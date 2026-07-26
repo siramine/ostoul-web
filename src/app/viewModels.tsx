@@ -179,7 +179,11 @@ export function buildCmdkResults(app: OstoulContextValue) {
           }
           try {
             await api.createExport({ type: 'overview', format: 'csv' });
-            app.pushToast({ tone: 'success', title: 'Export queued' });
+            app.pushToast({
+              tone: 'success',
+              title: 'Export queued (stub)',
+              msg: 'Download is not wired yet.',
+            });
           } catch (e) {
             app.pushToast({
               tone: 'danger',
@@ -377,33 +381,12 @@ export function buildOtaModel(app: OstoulContextValue) {
   const pending = Math.max(0, targets - success - failed);
   const pct = c.progress || 0;
   const columns = [col('Device'), col('Vehicle'), col('Version'), col('State'), col('Updated')];
-  const rsm: Record<string, [string, string, string]> = {
-    success: ['Success', 'var(--green)', 'var(--green-subtle)'],
-    updating: ['Updating', 'var(--violet)', 'var(--violet-subtle)'],
-    pending: ['Pending', 'var(--blue)', 'var(--blue-subtle)'],
-    failed: ['Failed', 'var(--red)', 'var(--red-subtle)'],
-  };
-  const pat =
-    c.status === 'completed'
-      ? Array(8).fill('success')
-      : c.status === 'scheduled'
-        ? Array(8).fill('pending')
-        : ['success', 'success', 'success', 'updating', 'pending', 'failed', 'success', 'pending'];
-
-  const rawRows = app.devices.slice(0, 8).map((d, ix) => ({
-    id: d.serial,
-    onClick: () => app.openDevice(d),
-    cells: [
-      text(d.serial, { weight: 600, mono: true }),
-      text(d.vehicle, { mono: true }),
-      text(`${String(d.firmware).split('→')[0]} → ${c.firmware || ''}`, {
-        mono: true,
-        color: 'var(--text-2)',
-      }),
-      badge(rsm[pat[ix] as string]!),
-      text(pat[ix] === 'pending' ? '—' : `${ix + 2}m ago`, { color: 'var(--muted)' }),
-    ],
-  }));
+  // Honest empty list until the API provides per-campaign device rows.
+  const rawRows: Array<{
+    id: string;
+    cells: DataTableCell[];
+    onClick?: () => void;
+  }> = [];
 
   const controls: Array<{
     id: string;
@@ -481,7 +464,11 @@ export function buildOtaModel(app: OstoulContextValue) {
             }
             try {
               await api.createExport({ type: 'ota', format: 'csv' });
-              app.pushToast({ tone: 'success', title: 'Export queued' });
+              app.pushToast({
+                tone: 'success',
+                title: 'Export queued (stub)',
+                msg: 'Download is not wired yet.',
+              });
             } catch (e) {
               app.pushToast({
                 tone: 'danger',
@@ -805,12 +792,20 @@ export function buildEntityModel(app: OstoulContextValue) {
         } else if (kind === 'device') {
           if (a === 'Configure') {
             await api.configureDevice(id, {});
-            app.pushToast({ tone: 'success', title: 'Configure queued', msg: id });
+            app.pushToast({
+              tone: 'success',
+              title: 'Configure queued (stub)',
+              msg: `${id} — no Traccar command sent yet.`,
+            });
             return;
           }
           if (a === 'Reboot') {
             await api.rebootDevice(id);
-            app.pushToast({ tone: 'success', title: 'Reboot queued', msg: id });
+            app.pushToast({
+              tone: 'success',
+              title: 'Reboot queued (stub)',
+              msg: `${id} — no Traccar command sent yet.`,
+            });
             return;
           }
           if (a === 'Unassign') {

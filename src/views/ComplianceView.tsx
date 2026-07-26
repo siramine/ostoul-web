@@ -131,8 +131,11 @@ export function ComplianceView({
       : 'Search entity, document, status…';
 
   const handleExport = () => {
-    onExport?.();
-    onToast?.('Compliance export queued');
+    if (onExport) {
+      onExport();
+      return;
+    }
+    onToast?.('Export queued (stub) — download is not wired yet');
   };
 
   const handlePrimary = () => {

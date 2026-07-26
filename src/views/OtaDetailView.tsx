@@ -7,6 +7,7 @@ import {
   type DataTableRow,
 } from '../components/ui/DataTable';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
 import { Panel } from '../components/ui/Panel';
 import styles from './views.module.css';
 
@@ -228,7 +229,16 @@ export function OtaDetailView({
                 </div>
               }
             >
-              <DataTable columns={columns} rows={rows} />
+              <DataTable
+                columns={columns}
+                rows={rows}
+                emptyState={
+                  <EmptyState
+                    title="No device rows yet"
+                    hint="Device rollout list is stub until API provides campaign devices"
+                  />
+                }
+              />
             </Panel>
 
             <Panel title="Campaign timeline">

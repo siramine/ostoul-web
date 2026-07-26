@@ -364,8 +364,8 @@ function AppContent() {
       await api.createExport({ type, format: 'csv' });
       app.pushToast({
         tone: 'success',
-        title: 'Export queued',
-        msg: `${type} export will download shortly.`,
+        title: 'Export queued (stub)',
+        msg: `${type} export accepted, but download is not wired yet.`,
       });
     } catch (e) {
       app.pushToast({
@@ -816,8 +816,8 @@ function AppContent() {
               await api.testSsoConnection(id);
               app.pushToast({
                 tone: 'success',
-                title: 'Test connection',
-                msg: `${id} OK`,
+                title: 'Test OK (stub)',
+                msg: `${id} — no IdP call was made.`,
               });
             } catch (e) {
               app.pushToast({
@@ -836,8 +836,8 @@ function AppContent() {
               await app.refreshCatalog(['sso']);
               app.pushToast({
                 tone: 'success',
-                title: 'Sync directory',
-                msg: `${id} synced.`,
+                title: 'Sync recorded (stub)',
+                msg: `${id} — directory was not synced.`,
               });
             } catch (e) {
               app.pushToast({
