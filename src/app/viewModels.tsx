@@ -97,18 +97,49 @@ function toRows(
 
 export function buildAlertTimeline(ad: Alert) {
   const m = sevMeta(ad.sev);
+  const triggered = ad.createdAt
+    ? relativeClock(ad.createdAt)
+    : ad.time;
   const events = [
-    { label: 'Alert triggered', sub: `${ad.type} · ${ad.plate}`, time: ad.time },
-    { label: 'Rule matched', sub: `Severity: ${m.label}`, time: ad.time },
+    { label: 'Alert triggered', sub: `${ad.type} · ${ad.plate}`, time: triggered },
+    { label: 'Rule matched', sub: `Severity: ${m.label}`, time: triggered },
   ];
-  if (ad.assigned) events.push({ label: 'Assigned', sub: ad.assigned, time: '—' });
-  if (ad.status === 'acknowledged') {
-    events.push({ label: 'Acknowledged', sub: 'by dispatcher', time: '—' });
+  if (ad.assigned) {
+    events.push({
+      label: 'Assigned',
+      sub: ad.assigned,
+      time: ad.acknowledgedAt
+        ? relativeClock(ad.acknowledgedAt)
+        : ad.createdAt
+          ? relativeClock(ad.createdAt)
+          : '—',
+    });
   }
-  if (ad.status === 'resolved') {
-    events.push({ label: 'Resolved', sub: 'by dispatcher', time: '—' });
+  if (ad.status === 'acknowledged' || ad.acknowledgedAt) {
+    events.push({
+      label: 'Acknowledged',
+      sub: ad.acknowledgedBy || ad.assigned || 'dispatcher',
+      time: ad.acknowledgedAt ? relativeClock(ad.acknowledgedAt) : '—',
+    });
+  }
+  if (ad.status === 'resolved' || ad.resolvedAt) {
+    events.push({
+      label: 'Resolved',
+      sub: ad.resolvedBy || ad.assigned || 'dispatcher',
+      time: ad.resolvedAt ? relativeClock(ad.resolvedAt) : '—',
+    });
   }
   return events;
+}
+
+function relativeClock(iso: string): string {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return '—';
+  const sec = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (sec < 60) return `${sec}s ago`;
+  if (sec < 3600) return `${Math.round(sec / 60)}m ago`;
+  if (sec < 86400) return `${Math.round(sec / 3600)}h ago`;
+  return `${Math.round(sec / 86400)}d ago`;
 }
 
 export function buildCmdkResults(app: OstoulContextValue) {
@@ -251,23 +282,24 @@ export function buildBreadcrumbs(app: OstoulContextValue) {
 
 export function buildTripModel(app: OstoulContextValue) {
   const d = (app.detail || {}) as Partial<Trip>;
-  const route: Array<[number, number]> = [
-    [12, 74], [19, 68], [26, 62], [31, 53], [38, 47],
-    [46, 43], [55, 38], [64, 31], [74, 24], [84, 18],
-  ];
+  const hasRoute = !!(d.routePoints && d.routePoints.length >= 2);
+  const route: Array<[number, number]> = hasRoute ? d.routePoints! : [];
   const n = route.length;
-  const f = ((app.playT || 0) / 100) * (n - 1);
-  const i = Math.min(n - 2, Math.floor(f));
+  const f = n >= 2 ? ((app.playT || 0) / 100) * (n - 1) : 0;
+  const i = n >= 2 ? Math.min(n - 2, Math.floor(f)) : 0;
   const fr = f - i;
-  const mx = route[i]![0] + (route[i + 1]![0] - route[i]![0]) * fr;
-  const my = route[i]![1] + (route[i + 1]![1] - route[i]![1]) * fr;
+  const mx = n >= 2 ? route[i]![0] + (route[i + 1]![0] - route[i]![0]) * fr : 50;
+  const my = n >= 2 ? route[i]![1] + (route[i + 1]![1] - route[i]![1]) * fr : 50;
   const full = route.map((p) => p.join(',')).join(' ');
-  const trav = [
-    ...route.slice(0, i + 1).map((p) => p.join(',')),
-    `${mx.toFixed(1)},${my.toFixed(1)}`,
-  ].join(' ');
+  const trav =
+    n >= 2
+      ? [
+          ...route.slice(0, i + 1).map((p) => p.join(',')),
+          `${mx.toFixed(1)},${my.toFixed(1)}`,
+        ].join(' ')
+      : '';
 
-  const routeOverlay: ReactNode = (
+  const routeOverlay: ReactNode = hasRoute ? (
     <svg
       viewBox="0 0 100 100"
       preserveAspectRatio="none"
@@ -293,23 +325,77 @@ export function buildTripModel(app: OstoulContextValue) {
         vectorEffect="non-scaling-stroke"
       />
     </svg>
+  ) : (
+    <div
+      style={{
+        position: 'absolute',
+        inset: 0,
+        display: 'grid',
+        placeItems: 'center',
+        color: 'var(--muted)',
+        fontSize: 12,
+        pointerEvents: 'none',
+      }}
+    >
+      No GPS breadcrumbs for this trip
+    </div>
   );
 
-  const carStyle: CSSProperties = {
-    position: 'absolute',
-    left: `${mx}%`,
-    top: `${my}%`,
-    transform: 'translate(-50%,-50%)',
-    width: 15,
-    height: 15,
-    borderRadius: '50%',
-    background: 'var(--accent)',
-    boxShadow:
-      '0 0 0 3px var(--surface),0 0 0 5px rgba(201,102,69,.35),0 2px 6px rgba(0,0,0,.4)',
-    zIndex: 5,
-  };
+  const carStyle: CSSProperties | undefined = hasRoute
+    ? {
+        position: 'absolute',
+        left: `${mx}%`,
+        top: `${my}%`,
+        transform: 'translate(-50%,-50%)',
+        width: 15,
+        height: 15,
+        borderRadius: '50%',
+        background: 'var(--accent)',
+        boxShadow:
+          '0 0 0 3px var(--surface),0 0 0 5px rgba(201,102,69,.35),0 2px 6px rgba(0,0,0,.4)',
+        zIndex: 5,
+      }
+    : undefined;
 
   const tm = tripMeta(d.status || 'completed');
+  const apiEvents = (d.tripEvents || []).map((e) => ({
+    time: e.time,
+    label: e.label,
+    icon: (e.type.includes('end')
+      ? 'circle'
+      : e.type.includes('start')
+        ? 'play'
+        : e.type.includes('geofence')
+          ? 'hexagon'
+          : 'triangle-alert') as IconName,
+    dotColor: e.type.includes('end')
+      ? 'var(--red)'
+      : e.type.includes('start')
+        ? 'var(--green)'
+        : 'var(--amber)',
+  }));
+  const events =
+    apiEvents.length > 0
+      ? apiEvents
+      : [
+          {
+            time: d.start || '—',
+            label: 'Trip started',
+            icon: 'play' as IconName,
+            dotColor: 'var(--green)',
+          },
+          ...(d.status === 'completed'
+            ? [
+                {
+                  time: d.endedAt ? relativeClock(d.endedAt) : '—',
+                  label: 'Trip ended',
+                  icon: 'circle' as IconName,
+                  dotColor: 'var(--red)',
+                },
+              ]
+            : []),
+        ];
+
   return {
     tripId: d.id || 'Trip',
     driver: d.driver || '',
@@ -319,22 +405,24 @@ export function buildTripModel(app: OstoulContextValue) {
     statusColor: tm[1],
     statusBackground: tm[2],
     routeOverlay,
-    markers: [
-      {
-        left: `${route[0]![0]}%`,
-        top: `${route[0]![1]}%`,
-        label: 'S',
-        shape: 'circle' as const,
-        color: 'var(--green)',
-      },
-      {
-        left: `${route[n - 1]![0]}%`,
-        top: `${route[n - 1]![1]}%`,
-        label: 'E',
-        shape: 'circle' as const,
-        color: 'var(--red)',
-      },
-    ],
+    markers: hasRoute
+      ? [
+          {
+            left: `${route[0]![0]}%`,
+            top: `${route[0]![1]}%`,
+            label: 'S',
+            shape: 'circle' as const,
+            color: 'var(--green)',
+          },
+          {
+            left: `${route[n - 1]![0]}%`,
+            top: `${route[n - 1]![1]}%`,
+            label: 'E',
+            shape: 'circle' as const,
+            color: 'var(--red)',
+          },
+        ]
+      : [],
     carStyle,
     metrics: [
       { label: 'Distance', value: d.dist || '—', unit: '' },
@@ -344,31 +432,14 @@ export function buildTripModel(app: OstoulContextValue) {
       { label: 'Harsh events', value: String(d.harsh ?? 0), unit: '' },
       { label: 'Status', value: tm[0], unit: '' },
     ],
-    events: [
-      {
-        time: d.start || '—',
-        label: 'Trip started',
-        icon: 'play' as IconName,
-        dotColor: 'var(--green)',
-      },
-      ...(d.status === 'completed'
-        ? [
-            {
-              time: '—',
-              label: 'Trip ended',
-              icon: 'circle' as IconName,
-              dotColor: 'var(--red)',
-            },
-          ]
-        : []),
-    ],
-    speedSeries: [] as number[],
-    fuelSeries: [] as number[],
+    events,
+    speedSeries: d.speedSeries || [],
+    fuelSeries: d.fuelSeries || [],
     playProgress: app.playT || 0,
     playing: app.playing,
     playSpeedLabel: `${app.playSpeed || 1}×`,
     playStart: d.start || '—',
-    playEnd: '—',
+    playEnd: d.endedAt ? relativeClock(d.endedAt) : d.status === 'active' ? 'now' : '—',
   };
 }
 

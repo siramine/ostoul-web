@@ -126,15 +126,43 @@ export interface OverviewAlert {
   ago?: string;
 }
 
+export interface Trip {
+  id: string;
+  plate: string;
+  driver: string;
+  from: string;
+  to: string;
+  start: string;
+  dist: string;
+  dur: string;
+  maxSpeed: string;
+  harsh: number;
+  status: TripStatus;
+  /** Absolute timestamps for playback / timeline. */
+  startedAt?: string;
+  endedAt?: string;
+  /** Map-plane route points from API breadcrumbs (0–100). */
+  routePoints?: Array<[number, number]>;
+  speedSeries?: number[];
+  fuelSeries?: number[];
+  tripEvents?: Array<{ time: string; label: string; type: string }>;
+}
+
 export interface Alert extends OverviewAlert {
   id: string;
   location: string;
   time: string;
   status: AlertStatus;
   assigned: string | null;
+  createdAt?: string;
+  acknowledgedAt?: string | null;
+  resolvedAt?: string | null;
+  acknowledgedBy?: string | null;
+  resolvedBy?: string | null;
 }
 
 export interface ActiveTrip {
+  id?: string;
   plate: string;
   driver: string;
   from: string;
@@ -159,20 +187,6 @@ export interface StatusSegment {
   count: number;
   color: string;
   icon: IconName;
-}
-
-export interface Trip {
-  id: string;
-  plate: string;
-  driver: string;
-  from: string;
-  to: string;
-  start: string;
-  dist: string;
-  dur: string;
-  maxSpeed: string;
-  harsh: number;
-  status: TripStatus;
 }
 
 export interface Driver {

@@ -160,6 +160,15 @@ export interface ApiAlert {
   status: 'active' | 'acknowledged' | 'resolved';
   assignedTo?: string;
   createdAt: string;
+  time?: string;
+  plate?: string;
+  driverName?: string | null;
+  city?: string | null;
+  location?: string | null;
+  acknowledgedAt?: string | null;
+  resolvedAt?: string | null;
+  acknowledgedBy?: string | null;
+  resolvedBy?: string | null;
 }
 
 export interface ApiAlertRule {
@@ -180,6 +189,50 @@ export interface ApiTrip {
   startedAt: string;
   endedAt?: string;
   distanceKm: number;
+  plate?: string;
+  driverName?: string;
+  from?: string;
+  to?: string;
+  duration?: string;
+  maxSpeedKmh?: number;
+  harshEvents?: number;
+  avgSpeedKmh?: number;
+  idleMinutes?: number;
+  fuelUsedL?: number;
+  stops?: number;
+}
+
+export interface ApiTripRoute {
+  tripId: string;
+  points: Array<{ lat: number; lng: number; t: string }>;
+}
+
+export interface ApiTripEvent {
+  type: string;
+  at: string;
+  label?: string;
+  lat?: number;
+  lng?: number;
+}
+
+export interface ApiTripSeries {
+  speed: number[];
+  fuel: number[];
+}
+
+export interface ApiStatusSegment {
+  label: string;
+  count: number;
+}
+
+export interface ApiActiveTrip {
+  id?: string;
+  plate: string;
+  driver: string;
+  from: string;
+  to: string;
+  dist: string;
+  dur: string;
 }
 
 export interface ApiDevice {
@@ -239,6 +292,26 @@ export const api = {
 
   overviewStats() {
     return request<ApiOverviewStats>('/overview/stats');
+  },
+  overviewStatusDistribution() {
+    return request<{ items: ApiStatusSegment[] }>('/overview/status-distribution');
+  },
+  overviewDistanceTrend(opts: { from?: string; to?: string } = {}) {
+    const q = new URLSearchParams();
+    if (opts.from) q.set('from', opts.from);
+    if (opts.to) q.set('to', opts.to);
+    const qs = q.toString();
+    return request<{ points: number[] }>(
+      `/overview/distance-trend${qs ? `?${qs}` : ''}`,
+    );
+  },
+  overviewActiveTrips() {
+    return request<{ items: ApiActiveTrip[] }>('/overview/active-trips');
+  },
+  overviewRecentAlerts(limit = 10) {
+    return request<{ items: ApiAlert[] }>(
+      `/overview/recent-alerts?limit=${limit}`,
+    );
   },
 
   listFleets() {
@@ -376,6 +449,15 @@ export const api = {
   },
   getTrip(id: string) {
     return request<ApiTrip>(`/trips/${id}`);
+  },
+  getTripRoute(id: string) {
+    return request<ApiTripRoute>(`/trips/${id}/route`);
+  },
+  listTripEvents(id: string) {
+    return request<{ items: ApiTripEvent[] }>(`/trips/${id}/events`);
+  },
+  getTripSeries(id: string) {
+    return request<ApiTripSeries>(`/trips/${id}/series`);
   },
 
   listDevices() {

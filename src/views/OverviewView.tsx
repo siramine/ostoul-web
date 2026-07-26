@@ -45,6 +45,7 @@ export interface OverviewViewProps {
   trendCaption?: string;
   trendValue?: string;
   trendDelta?: string;
+  trendAxis?: [string, string, string];
   onOpenMap?: () => void;
   onOpenTrips?: () => void;
   onOpenAlerts?: () => void;
@@ -72,6 +73,7 @@ export function OverviewView({
   trendCaption = 'Trips completed · last 14 days',
   trendValue = '8,930',
   trendDelta = '▲ 11% vs. prev.',
+  trendAxis = ['14d ago', '7d ago', 'Today'] as [string, string, string],
   onOpenMap,
   onOpenTrips,
   onOpenAlerts,
@@ -209,9 +211,9 @@ export function OverviewView({
                 color: 'var(--muted)',
               }}
             >
-              <span>Jul 10</span>
-              <span>Jul 17</span>
-              <span>Today</span>
+              <span>{trendAxis[0]}</span>
+              <span>{trendAxis[1]}</span>
+              <span>{trendAxis[2]}</span>
             </div>
           </Panel>
 

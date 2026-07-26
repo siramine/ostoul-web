@@ -61,10 +61,47 @@ import {
   type OstoulState,
 } from './state';
 import { overviewToStatCards } from '../lib/api/overview';
-import { mapAlert, mapDevice, mapTrip, mapVehicle } from '../lib/api/mappers';
+import { latLngToMap, mapAlert, mapDevice, mapTrip, mapVehicle } from '../lib/api/mappers';
 
 const THEME_KEY = 'ostoul-theme';
 const SSE_RETRY_MS = 15_000;
+
+function relativeFromIso(iso: string): string {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return '—';
+  const sec = Math.max(0, Math.round((Date.now() - t) / 1000));
+  if (sec < 60) return `${sec}s ago`;
+  if (sec < 3600) return `${Math.round(sec / 60)}m ago`;
+  if (sec < 86400) return `${Math.round(sec / 3600)}h ago`;
+  return `${Math.round(sec / 86400)}d ago`;
+}
+
+async function fetchTripPlayback(tripId: string, plates: Record<string, string>) {
+  const [raw, route, series, events] = await Promise.all([
+    api.getTrip(tripId),
+    api.getTripRoute(tripId).catch(() => ({ tripId, points: [] as Array<{ lat: number; lng: number; t: string }> })),
+    api.getTripSeries(tripId).catch(() => ({ speed: [] as number[], fuel: [] as number[] })),
+    api.listTripEvents(tripId).catch(() => ({ items: [] as Array<{ type: string; at: string; label?: string }> })),
+  ]);
+  const mapped = mapTrip(raw, plates);
+  const routePoints = (route.points || []).map((p) => {
+    const { x, y } = latLngToMap(p.lat, p.lng);
+    return [x, y] as [number, number];
+  });
+  const tripEvents = (events.items || []).map((e) => ({
+    time: relativeFromIso(e.at),
+    label: e.label || e.type,
+    type: e.type,
+  }));
+  return {
+    ...mapped,
+    routePoints: routePoints.length >= 2 ? routePoints : undefined,
+    speedSeries: series.speed || [],
+    fuelSeries: series.fuel || [],
+    tripEvents,
+    crumb: mapped.id,
+  };
+}
 
 function readStoredTheme(): ThemeMode {
   try {
@@ -297,6 +334,16 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
               drawer: null,
             };
             pendingRouteRef.current = null;
+            if (apiConnectedRef.current) {
+              void fetchTripPlayback(t.id, platesRef.current)
+                .then((detail) => {
+                  setState((cur) => {
+                    if (cur.view !== 'trip') return cur;
+                    return { ...cur, detail: { ...cur.detail, ...detail } };
+                  });
+                })
+                .catch(() => {});
+            }
           }
         }
 
@@ -358,15 +405,13 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           (x) => x.id === route.detailId,
         );
         if (!found && apiConnectedRef.current) {
-          void api
-            .getTrip(route.detailId)
-            .then((raw) => {
-              const mapped = mapTrip(raw, platesRef.current);
+          void fetchTripPlayback(route.detailId, platesRef.current)
+            .then((detail) => {
               skipUrlSyncRef.current = true;
               setState((s) => ({
                 ...s,
                 view: 'trip',
-                detail: { ...mapped, crumb: mapped.id },
+                detail,
                 drawer: null,
                 loading: false,
               }));
@@ -1261,16 +1306,11 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       openTrip: (t) => {
         goDetail('trip', { ...t, crumb: t.id });
         if (!apiConnectedRef.current) return;
-        void api
-          .getTrip(t.id)
-          .then((raw) => {
-            const mapped = mapTrip(raw, platesRef.current);
+        void fetchTripPlayback(t.id, platesRef.current)
+          .then((detail) => {
             setState((s) => {
               if (s.view !== 'trip') return s;
-              return {
-                ...s,
-                detail: { ...s.detail, ...mapped, crumb: mapped.id },
-              };
+              return { ...s, detail: { ...s.detail, ...detail } };
             });
           })
           .catch(() => {});

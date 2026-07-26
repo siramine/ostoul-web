@@ -165,17 +165,30 @@ export function mapAlert(
   a: ApiAlert,
   plateByVehicle: Record<string, string> = {},
 ): Alert {
+  const plate =
+    a.plate ||
+    (a.vehicleId && plateByVehicle[a.vehicleId]) ||
+    a.vehicleId ||
+    '—';
+  const driver = a.driverName?.trim() || '—';
+  const city = a.city?.trim() || '—';
+  const location = a.location?.trim() || city || a.vehicleId || '—';
   return {
     id: a.id,
     sev: a.severity as AlertSeverity,
     type: a.type,
-    plate: (a.vehicleId && plateByVehicle[a.vehicleId]) || a.vehicleId || '—',
-    driver: '—',
-    city: '—',
-    location: a.vehicleId || '—',
-    time: relativeTime(a.createdAt),
+    plate,
+    driver,
+    city,
+    location,
+    time: relativeTime(a.time || a.createdAt),
     status: a.status as AlertStatus,
     assigned: a.assignedTo || null,
+    createdAt: a.createdAt || a.time,
+    acknowledgedAt: a.acknowledgedAt ?? null,
+    resolvedAt: a.resolvedAt ?? null,
+    acknowledgedBy: a.acknowledgedBy ?? null,
+    resolvedBy: a.resolvedBy ?? null,
   };
 }
 
@@ -186,20 +199,46 @@ export function mapTrip(
   const status = (['active', 'completed', 'interrupted', 'invalid'].includes(t.status)
     ? t.status
     : 'completed') as TripStatus;
-  const plate = plateByVehicle[t.vehicleId] || t.vehicleId;
+  const plate = t.plate || plateByVehicle[t.vehicleId] || t.vehicleId;
+  const dur =
+    t.duration ||
+    formatDurationMs(
+      Number.isFinite(Date.parse(t.endedAt || ''))
+        ? Date.parse(t.endedAt!) - Date.parse(t.startedAt)
+        : status === 'active'
+          ? Date.now() - Date.parse(t.startedAt)
+          : Number.NaN,
+    );
+  const maxSpeed =
+    t.maxSpeedKmh != null && t.maxSpeedKmh > 0
+      ? `${Math.round(t.maxSpeedKmh)} km/h`
+      : '—';
   return {
     id: t.id,
     plate,
-    driver: '—',
-    from: '—',
-    to: '—',
+    driver: t.driverName?.trim() || '—',
+    from: t.from?.trim() || '—',
+    to: t.to?.trim() || '—',
     start: relativeTime(t.startedAt),
-    dist: `${t.distanceKm.toFixed(1)} km`,
-    dur: '—',
-    maxSpeed: '—',
-    harsh: 0,
+    dist: `${(t.distanceKm ?? 0).toFixed(1)} km`,
+    dur,
+    maxSpeed,
+    harsh: t.harshEvents ?? 0,
     status,
+    startedAt: t.startedAt,
+    endedAt: t.endedAt,
   };
+}
+
+function formatDurationMs(ms: number): string {
+  if (!Number.isFinite(ms) || ms < 0) return '—';
+  const totalMin = Math.round(ms / 60000);
+  const h = Math.floor(totalMin / 60);
+  const m = totalMin % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m`;
+  const s = Math.max(0, Math.round(ms / 1000));
+  return `${s}s`;
 }
 
 const DEVICE_STATES: DeviceState[] = [

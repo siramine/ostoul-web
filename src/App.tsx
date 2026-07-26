@@ -20,8 +20,9 @@ import {
 } from './components/overlays';
 import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
-import type { AppView, Vehicle } from './data/types';
+import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
 import { api } from './lib/api/client';
+import { mapAlert } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import type { CatalogKey } from './app/catalogLoaders';
 import { BUILT_VIEWS, compass } from './lib/meta';
@@ -95,9 +96,99 @@ function AuthenticatedApp() {
   const [geoTool, setGeoTool] = useState<GeofenceDrawTool>(null);
   const [geoDirty, setGeoDirty] = useState(false);
   const [siteSel, setSiteSel] = useState<string | null>(null);
+  const [overviewCharts, setOverviewCharts] = useState<{
+    loaded: boolean;
+    statusSegments: StatusSegment[];
+    trend: number[];
+    trendAxis: [string, string, string];
+    activeTrips: ActiveTrip[];
+    recentAlerts: OverviewAlert[];
+  }>({
+    loaded: false,
+    statusSegments: [],
+    trend: [],
+    trendAxis: ['14d ago', '7d ago', 'Today'],
+    activeTrips: [],
+    recentAlerts: [],
+  });
 
   const geofenceItems = app.geofences;
   const siteItems = app.catalog.sites;
+
+  useEffect(() => {
+    if (app.view !== 'overview' || !app.apiConnected) {
+      if (!app.apiConnected) {
+        setOverviewCharts((s) => (s.loaded ? { ...s, loaded: false } : s));
+      }
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [statusRes, trendRes, activeRes, recentRes] = await Promise.all([
+          api.overviewStatusDistribution(),
+          api.overviewDistanceTrend(),
+          api.overviewActiveTrips(),
+          api.overviewRecentAlerts(8),
+        ]);
+        if (cancelled) return;
+        const styleByLabel = Object.fromEntries(
+          statusRaw.map((s) => [s.label, s]),
+        );
+        const statusSegments: StatusSegment[] = (statusRes.items || []).map(
+          (seg) => {
+            const style = styleByLabel[seg.label];
+            return {
+              label: seg.label,
+              count: seg.count,
+              color: style?.color || 'var(--muted)',
+              icon: style?.icon || 'circle',
+            };
+          },
+        );
+        const points = trendRes.points || [];
+        const n = Math.max(1, points.length);
+        const mid = Math.floor((n - 1) / 2);
+        setOverviewCharts({
+          loaded: true,
+          statusSegments,
+          trend: points,
+          trendAxis: [
+            n > 1 ? `${n - 1}d ago` : 'start',
+            n > 2 ? `${n - 1 - mid}d ago` : 'mid',
+            'Today',
+          ],
+          activeTrips: (activeRes.items || []).map((t) => ({
+            id: t.id,
+            plate: t.plate,
+            driver: t.driver,
+            from: t.from,
+            to: t.to,
+            dist: t.dist,
+            dur: t.dur,
+          })),
+          recentAlerts: (recentRes.items || []).map((a) => {
+            const mapped = mapAlert(a, app.plateByVehicle);
+            return {
+              sev: mapped.sev,
+              type: mapped.type,
+              plate: mapped.plate,
+              city: mapped.city,
+              driver: mapped.driver,
+              ago: mapped.time,
+            };
+          }),
+        });
+      } catch {
+        if (!cancelled) {
+          setOverviewCharts((s) => ({ ...s, loaded: false }));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [app.view, app.apiConnected, app.plateByVehicle, app.tick]);
 
   useEffect(() => {
     if (!geofenceItems.length) {
@@ -498,52 +589,80 @@ function AuthenticatedApp() {
 
   if (app.view === 'overview') {
     const stats = app.overviewStatCards;
-    const recent = app.alertsFull.slice(0, 8).map((a) => ({
-      sev: a.sev,
-      type: a.type,
-      plate: a.plate,
-      city: a.city,
-      driver: a.driver,
-      ago: a.time,
-    }));
-    const activeFromApi = app.trips
-      .filter((t) => t.status === 'active')
-      .slice(0, 6)
-      .map((t) => ({
-        plate: t.plate,
-        driver: t.driver,
-        from: t.from,
-        to: t.to,
-        dist: t.dist,
-        dur: t.dur,
-        route: `${t.from} → ${t.to}`,
-        onSelect: () => app.openTrip(t),
-      }));
-    const statusSegments = statusRaw.map((seg) => {
-      const key =
-        seg.label === 'Moving'
-          ? 'moving'
-          : seg.label === 'Idling'
-            ? 'idling'
-            : seg.label === 'Parked'
-              ? 'parked'
-              : seg.label === 'Offline'
-                ? 'offline'
-                : seg.label === 'Maintenance'
-                  ? 'maintenance'
-                  : seg.label === 'Critical'
-                    ? 'critical'
-                    : null;
-      return {
-        ...seg,
-        count: key ? app.vehicles.filter((v) => v.status === key).length : 0,
-      };
-    });
+    const useLiveCharts = overviewCharts.loaded && app.apiConnected;
+    const recent = useLiveCharts
+      ? overviewCharts.recentAlerts
+      : app.alertsFull.slice(0, 8).map((a) => ({
+          sev: a.sev,
+          type: a.type,
+          plate: a.plate,
+          city: a.city,
+          driver: a.driver,
+          ago: a.time,
+        }));
+    const activeFromApi = useLiveCharts
+      ? overviewCharts.activeTrips.map((t) => ({
+          ...t,
+          route: `${t.from} → ${t.to}`,
+          onSelect: t.id
+            ? () =>
+                app.openTrip({
+                  id: t.id!,
+                  plate: t.plate,
+                  driver: t.driver,
+                  from: t.from,
+                  to: t.to,
+                  start: '',
+                  dist: t.dist,
+                  dur: t.dur,
+                  maxSpeed: '—',
+                  harsh: 0,
+                  status: 'active',
+                })
+            : undefined,
+        }))
+      : app.trips
+          .filter((t) => t.status === 'active')
+          .slice(0, 6)
+          .map((t) => ({
+            plate: t.plate,
+            driver: t.driver,
+            from: t.from,
+            to: t.to,
+            dist: t.dist,
+            dur: t.dur,
+            route: `${t.from} → ${t.to}`,
+            onSelect: () => app.openTrip(t),
+          }));
+    const statusSegments = useLiveCharts
+      ? overviewCharts.statusSegments
+      : statusRaw.map((seg) => {
+          const key =
+            seg.label === 'Moving'
+              ? 'moving'
+              : seg.label === 'Idling'
+                ? 'idling'
+                : seg.label === 'Parked'
+                  ? 'parked'
+                  : seg.label === 'Offline'
+                    ? 'offline'
+                    : seg.label === 'Maintenance'
+                      ? 'maintenance'
+                      : seg.label === 'Critical'
+                        ? 'critical'
+                        : null;
+          return {
+            ...seg,
+            count: key ? app.vehicles.filter((v) => v.status === key).length : 0,
+          };
+        });
     const dist24 = app.overviewStats?.distanceKm24h ?? 0;
+    const trend = useLiveCharts ? overviewCharts.trend : [0];
+    const trendSum = trend.reduce((a, b) => a + b, 0);
     content = (
       <OverviewView
         stats={stats}
-        trend={app.vehicles.map((v) => Math.round(v.speed || 0))}
+        trend={trend}
         statusSegments={statusSegments}
         cities={app.mapCities}
         vehicles={app.vehicles}
@@ -559,10 +678,11 @@ function AuthenticatedApp() {
             ? 'Map markers from API positions'
             : 'No position data — connect to the API'
         }
-        trendTitle="Fleet speed snapshot"
-        trendCaption="Current speed per tracked vehicle"
-        trendValue={dist24.toFixed(0)}
-        trendDelta="km in last 24h"
+        trendTitle="Distance trend"
+        trendCaption="Trip distance · last 14 days"
+        trendValue={trendSum > 0 ? trendSum.toFixed(0) : dist24.toFixed(0)}
+        trendDelta="km"
+        trendAxis={overviewCharts.trendAxis}
         quickActions={[
           {
             label: 'Add vehicle',
