@@ -21,7 +21,8 @@ import type {
   Vehicle,
 } from '../data/types';
 import type { Geofence } from '../data/domains';
-import { api, clearSession } from '../lib/api/client';
+import { api, clearSession, loginWithCredentials, restoreSession } from '../lib/api/client';
+import type { AuthUser } from '../lib/api/client';
 import { FormModal } from '../components/overlays/FormModal';
 import type { FormSpec, FormValues } from '../lib/forms/types';
 import { editFormSpecs } from '../lib/forms/specs';
@@ -119,6 +120,7 @@ export interface OstoulActions {
   refreshDevices: () => Promise<void>;
   refreshGeofences: () => Promise<void>;
   refreshAlerts: () => Promise<void>;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
   openForm: (spec: FormSpec) => Promise<FormValues | null>;
 }
@@ -253,37 +255,96 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     applyTheme(state.theme);
   }, [state.theme]);
 
+  const applyBootstrapped = useCallback(
+    (data: Awaited<ReturnType<typeof bootstrapCoreFromApi>>, user: AuthUser) => {
+      setState((s) => ({
+        ...s,
+        authStatus: 'authenticated',
+        vehicles: data.vehicles,
+        alertsFull: data.alerts,
+        trips: [],
+        devices: [],
+        geofences: [],
+        alertRules: [],
+        overviewStats: data.overviewStats,
+        overviewStatCards: data.overviewStatCards,
+        apiConnected: true,
+        apiUser: user,
+        apiUserEmail: user.email,
+        plateByVehicle: data.plateByVehicle,
+        catalog: emptyCatalog(),
+        hydrated: emptyHydrated(),
+        loading: false,
+      }));
+    },
+    [],
+  );
+
+  const loadFleetForUser = useCallback(
+    async (user: AuthUser) => {
+      const data = await bootstrapCoreFromApi(user);
+      applyBootstrapped(data, user);
+      pushToast({
+        tone: 'success',
+        title: 'Connected to Ostoul API',
+        msg: `Signed in as ${user.email}`,
+      });
+    },
+    [applyBootstrapped, pushToast],
+  );
+
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const data = await bootstrapCoreFromApi();
+        const user = await restoreSession();
         if (cancelled) return;
+        if (!user) {
+          setState((s) => ({
+            ...s,
+            authStatus: 'unauthenticated',
+            apiConnected: false,
+            apiUser: null,
+            apiUserEmail: null,
+            loading: false,
+          }));
+          return;
+        }
         setState((s) => ({
           ...s,
-          vehicles: data.vehicles,
-          alertsFull: data.alerts,
-          trips: [],
-          devices: [],
-          geofences: [],
-          alertRules: [],
-          overviewStats: data.overviewStats,
-          overviewStatCards: data.overviewStatCards,
-          apiConnected: true,
-          apiUserEmail: data.email,
-          plateByVehicle: data.plateByVehicle,
-          catalog: emptyCatalog(),
-          // Overview used a short alerts page; alerts view still needs a full hydrate.
-          hydrated: emptyHydrated(),
-          loading: false,
+          authStatus: 'authenticated',
+          apiUser: user,
+          apiUserEmail: user.email,
+          loading: true,
         }));
+        const data = await bootstrapCoreFromApi(user);
+        if (cancelled) return;
+        applyBootstrapped(data, user);
         pushToast({
           tone: 'success',
           title: 'Connected to Ostoul API',
-          msg: `Signed in as ${data.email}`,
+          msg: `Signed in as ${user.email}`,
         });
       } catch (err) {
         if (cancelled) return;
+        const token = (() => {
+          try {
+            return localStorage.getItem('ostoul_token');
+          } catch {
+            return null;
+          }
+        })();
+        if (!token) {
+          setState((s) => ({
+            ...s,
+            authStatus: 'unauthenticated',
+            apiConnected: false,
+            apiUser: null,
+            apiUserEmail: null,
+            loading: false,
+          }));
+          return;
+        }
         const msg = err instanceof Error ? err.message : 'API unavailable';
         pushToast({
           tone: 'danger',
@@ -292,6 +353,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         });
         setState((s) => ({
           ...s,
+          authStatus: 'authenticated',
           vehicles: [],
           alertsFull: [],
           alertRules: [],
@@ -301,7 +363,6 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           overviewStats: null,
           overviewStatCards: [],
           apiConnected: false,
-          apiUserEmail: null,
           plateByVehicle: {},
           catalog: emptyCatalog(),
           hydrated: emptyHydrated(),
@@ -312,11 +373,11 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [pushToast]);
+  }, [applyBootstrapped, pushToast]);
 
   // Fetch secondary / catalog resources only when that view is opened (once).
   useEffect(() => {
-    if (!state.apiConnected) return;
+    if (!state.apiConnected || state.authStatus !== 'authenticated') return;
     let cancelled = false;
     const plates = platesRef.current;
     const h = hydratedRef.current;
@@ -415,7 +476,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [state.apiConnected, state.view, pushToast]);
+  }, [state.apiConnected, state.authStatus, state.view, pushToast]);
 
   // Poll only what the current screen needs.
   useEffect(() => {
@@ -609,6 +670,36 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
+  const login = useCallback(
+    async (email: string, password: string) => {
+      const user = await loginWithCredentials(email, password);
+      setState((s) => ({
+        ...s,
+        authStatus: 'authenticated',
+        apiUser: user,
+        apiUserEmail: user.email,
+        loading: true,
+      }));
+      try {
+        await loadFleetForUser(user);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'API unavailable';
+        pushToast({
+          tone: 'danger',
+          title: 'Failed to load fleet data',
+          msg: `${msg}. Start the API and run make seed.`,
+        });
+        setState((s) => ({
+          ...s,
+          authStatus: 'authenticated',
+          apiConnected: false,
+          loading: false,
+        }));
+      }
+    },
+    [loadFleetForUser, pushToast],
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -618,7 +709,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     clearSession();
     setState((s) => ({
       ...s,
+      authStatus: 'unauthenticated',
       apiConnected: false,
+      apiUser: null,
       apiUserEmail: null,
       vehicles: [],
       alertsFull: [],
@@ -632,6 +725,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       overviewStatCards: [],
       drawer: null,
       alertDrawer: null,
+      loading: false,
     }));
     pushToast({
       tone: 'info',
@@ -1061,6 +1155,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       refreshDevices,
       refreshGeofences,
       refreshAlerts,
+      login,
       logout,
       openForm,
     };
@@ -1078,6 +1173,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     refreshDevices,
     refreshGeofences,
     refreshAlerts,
+    login,
     logout,
     openForm,
   ]);

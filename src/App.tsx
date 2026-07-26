@@ -34,6 +34,7 @@ import {
   EntityDetailView,
   GeofencesView,
   ListView,
+  LoginView,
   MapView,
   OtaDetailView,
   OverviewView,
@@ -45,7 +46,52 @@ import {
   type GeofenceDrawTool,
 } from './views';
 
+function userInitials(user: { name?: string; email: string } | null): string {
+  if (!user) return '—';
+  const name = (user.name || '').trim();
+  if (name) {
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  }
+  return user.email.slice(0, 2).toUpperCase();
+}
+
 function AppContent() {
+  const app = useOstoul();
+
+  if (app.authStatus === 'checking') {
+    return (
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'grid',
+          placeItems: 'center',
+          background: 'var(--canvas)',
+          color: 'var(--text-2)',
+          fontSize: 13,
+        }}
+      >
+        Restoring session…
+      </div>
+    );
+  }
+
+  if (app.authStatus === 'unauthenticated') {
+    return (
+      <>
+        <LoginView onLogin={app.login} />
+        <ToastStack toasts={app.toasts} />
+      </>
+    );
+  }
+
+  return <AuthenticatedApp />;
+}
+
+function AuthenticatedApp() {
   const app = useOstoul();
   const [complianceTab, setComplianceTab] = useState<ComplianceTab>('ifta');
   const [geoSel, setGeoSel] = useState<string | null>(null);
@@ -881,6 +927,13 @@ function AppContent() {
           onNavigate={(view) => app.navigate(view as AppView)}
           onOrgClick={toastComing}
           onSettingsClick={toastComing}
+          userName={
+            app.apiUser?.name ||
+            app.apiUserEmail?.split('@')[0] ||
+            'Signed in'
+          }
+          userRole={app.apiUser?.roles?.[0] || '—'}
+          userInitials={userInitials(app.apiUser)}
         />
       }
       topbar={
@@ -902,11 +955,7 @@ function AppContent() {
           onAvatarClick={() => void app.logout()}
           notificationCount={notifCount}
           connected={app.apiConnected}
-          avatarInitials={
-            app.apiUserEmail
-              ? app.apiUserEmail.slice(0, 2).toUpperCase()
-              : 'AT'
-          }
+          avatarInitials={userInitials(app.apiUser)}
         />
       }
       overlays={

@@ -1,4 +1,4 @@
-import { api, ensureSession, type ApiOverviewStats, type ApiPosition } from '../lib/api/client';
+import { api, type ApiOverviewStats, type ApiPosition, type AuthUser } from '../lib/api/client';
 import {
   mapAlert,
   mapDevice,
@@ -16,7 +16,7 @@ export interface BootstrappedCore {
   alerts: Alert[];
   overviewStats: ApiOverviewStats;
   overviewStatCards: StatCard[];
-  email: string;
+  user: AuthUser;
   plateByVehicle: Record<string, string>;
 }
 
@@ -38,10 +38,10 @@ function platesFromVehicles(
   return plateByVehicle;
 }
 
-/** Overview shell only: auth → vehicles → positions → stats → recent alerts. */
-export async function bootstrapCoreFromApi(): Promise<BootstrappedCore> {
-  const user = await ensureSession();
-
+/** Overview shell only: vehicles → positions → stats → recent alerts. Caller must already be authenticated. */
+export async function bootstrapCoreFromApi(
+  user: AuthUser,
+): Promise<BootstrappedCore> {
   const vehiclesPage = await api.listVehicles();
   const positions = await api.listPositions();
   const { byVehicle, byDevice } = indexPositions(positions.items || []);
@@ -69,7 +69,7 @@ export async function bootstrapCoreFromApi(): Promise<BootstrappedCore> {
     alerts,
     overviewStats: stats,
     overviewStatCards: overviewToStatCards(stats),
-    email: user.email,
+    user,
     plateByVehicle,
   };
 }

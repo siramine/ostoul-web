@@ -76,6 +76,9 @@ export type {
   LocationMapZone,
 } from './LocationMap';
 
+export { LoginView } from './LoginView';
+export type { LoginViewProps } from './LoginView';
+
 export { SsoView } from './SsoView';
 export type { SsoViewProps } from './SsoView';
 

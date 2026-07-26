@@ -32,9 +32,10 @@ import type {
   VehicleGroup,
   Webhook,
 } from '../data/domains';
-import type { ApiOverviewStats } from '../lib/api/client';
+import type { ApiOverviewStats, AuthUser } from '../lib/api/client';
 import { emptyCatalog, type CatalogSlice } from './catalogLoaders';
 
+export type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
 export type AlertTab = 'active' | 'acknowledged' | 'resolved' | 'rules';
 export type AlertViewMode = 'table' | 'timeline';
 
@@ -73,7 +74,9 @@ export interface OstoulState {
   geofences: Geofence[];
   overviewStats: ApiOverviewStats | null;
   overviewStatCards: StatCard[];
+  authStatus: AuthStatus;
   apiConnected: boolean;
+  apiUser: AuthUser | null;
   apiUserEmail: string | null;
   plateByVehicle: Record<string, string>;
   catalog: CatalogSlice;
@@ -136,7 +139,9 @@ export const initialOstoulState = (
   geofences: [],
   overviewStats: null,
   overviewStatCards: [],
+  authStatus: 'checking',
   apiConnected: false,
+  apiUser: null,
   apiUserEmail: null,
   plateByVehicle: {},
   catalog: emptyCatalog(),

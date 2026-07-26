@@ -96,11 +96,19 @@ export interface LoginResponse {
   accessToken: string;
   tokenType: string;
   expiresIn: number;
-  user: { userId: string; tenantId: string; email: string; roles: string[] };
+  user: AuthUser;
+}
+
+export interface AuthUser {
+  userId: string;
+  tenantId: string;
+  email: string;
+  name?: string;
+  roles: string[];
 }
 
 export interface MeResponse {
-  user: { userId: string; tenantId: string; email: string; roles: string[] };
+  user: AuthUser;
   roles?: string[];
 }
 
@@ -772,26 +780,30 @@ export const api = {
   },
 };
 
-/** Reuse stored token; validate via /auth/me, login when missing or invalid. */
-export async function ensureSession(
-  email = 'dispatcher@atlas-transport.ma',
-  password = 'password',
-): Promise<LoginResponse['user']> {
+/** Restore session from stored token via /auth/me. Returns null when signed out. */
+export async function restoreSession(): Promise<AuthUser | null> {
   const existing = getToken();
-  if (existing) {
-    try {
-      const me = await api.me();
-      const user = me.user;
-      setSession(
-        existing,
-        user.tenantId || getTenantId(),
-        user.email || getStoredEmail() || undefined,
-      );
-      return user;
-    } catch {
-      clearSession();
-    }
+  if (!existing) return null;
+  try {
+    const me = await api.me();
+    const user = me.user;
+    setSession(
+      existing,
+      user.tenantId || getTenantId(),
+      user.email || getStoredEmail() || undefined,
+    );
+    return user;
+  } catch {
+    clearSession();
+    return null;
   }
+}
+
+/** Explicit login used by the login form — never auto-called with seed credentials. */
+export async function loginWithCredentials(
+  email: string,
+  password: string,
+): Promise<AuthUser> {
   const login = await api.login(email, password);
   setSession(
     login.accessToken,

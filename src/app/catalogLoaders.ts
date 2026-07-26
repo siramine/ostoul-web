@@ -347,6 +347,7 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
       return {
         users: (res.items || []).map((u) => ({
           id: str(u.id) || undefined,
+          userId: str(u.userId) || undefined,
           name: str(u.name),
           email: str(u.email),
           role: str(u.role),
