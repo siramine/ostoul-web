@@ -1,0 +1,32 @@
+import type { FormSpec, FormValues } from './types';
+
+export function defaultsFromSpec(spec: FormSpec): FormValues {
+  const values: FormValues = {};
+  for (const f of spec.fields) {
+    values[f.key] = f.defaultValue ?? '';
+  }
+  return values;
+}
+
+export function validateForm(
+  spec: FormSpec,
+  values: FormValues,
+): string | null {
+  for (const f of spec.fields) {
+    if (f.required === false) continue;
+    const v = (values[f.key] ?? '').trim();
+    if (!v) return `${f.label} is required.`;
+    if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
+      return `Enter a valid email for ${f.label}.`;
+    }
+    if (f.type === 'number' && v && !Number.isFinite(Number(v))) {
+      return `${f.label} must be a number.`;
+    }
+  }
+  return null;
+}
+
+export function numOr(v: string, fallback: number): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}

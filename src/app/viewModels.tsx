@@ -1,10 +1,4 @@
 import type { CSSProperties, ReactNode } from 'react';
-import {
-  devicesData,
-  mtData,
-  otaData,
-  tripsData,
-} from '../data/catalog';
 import { NAV_GROUPS } from '../data/nav';
 import type {
   Alert,
@@ -17,13 +11,15 @@ import type {
   DataTableRow,
 } from '../components/ui/DataTable';
 import type { IconName } from '../lib/icons';
+import { api } from '../lib/api/client';
+import { runCreateFlow } from '../lib/api/createFlows';
+import { editFormSpecs } from '../lib/forms/specs';
 import {
   alertStatusMeta,
   compass,
   deviceMeta,
   driverMeta,
   licenseMeta,
-  mtMeta,
   otaMeta,
   PARENT_VIEW,
   sevMeta,
@@ -31,6 +27,33 @@ import {
   tripMeta,
 } from '../lib/meta';
 import type { OstoulContextValue } from './OstoulProvider';
+
+async function otaAction(
+  app: OstoulContextValue,
+  id: string | undefined,
+  label: string,
+  fn: (campaignId: string) => Promise<unknown>,
+) {
+  if (!app.apiConnected || !id) {
+    app.pushToast({
+      tone: 'danger',
+      title: `${label} failed`,
+      msg: 'Not connected to the API.',
+    });
+    return;
+  }
+  try {
+    await fn(id);
+    await app.refreshCatalog(['ota']);
+    app.pushToast({ tone: 'success', title: label, msg: id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: `${label} failed`,
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
 
 function col(label: string, align?: 'left' | 'right'): DataTableColumn {
   return { id: label, label, align };
@@ -115,18 +138,57 @@ export function buildCmdkResults(app: OstoulContextValue) {
       label: 'Add vehicle',
       section: 'Action',
       icon: 'plus' as const,
-      run: () =>
-        app.pushToast({
-          tone: 'success',
-          title: 'New vehicle',
-          msg: 'Opening the vehicle creation form.',
-        }),
+      run: () => {
+        void (async () => {
+          try {
+            const created = await runCreateFlow(
+              'vehicles',
+              app.apiConnected,
+              app.openForm,
+            );
+            if (!created) return;
+            await app.refreshVehicles();
+            app.pushToast({
+              tone: 'success',
+              title: 'Vehicle created',
+              msg: String((created as { plate?: string }).plate || 'Created'),
+            });
+          } catch (e) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Create failed',
+              msg: e instanceof Error ? e.message : 'Request failed',
+            });
+          }
+        })();
+      },
     },
     {
       label: 'Export overview report',
       section: 'Action',
       icon: 'download' as const,
-      run: () => app.pushToast({ tone: 'success', title: 'Export queued' }),
+      run: () => {
+        void (async () => {
+          if (!app.apiConnected) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Export failed',
+              msg: 'Not connected to the API.',
+            });
+            return;
+          }
+          try {
+            await api.createExport({ type: 'overview', format: 'csv' });
+            app.pushToast({ tone: 'success', title: 'Export queued' });
+          } catch (e) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Export failed',
+              msg: e instanceof Error ? e.message : 'Request failed',
+            });
+          }
+        })();
+      },
     },
   ];
   const vehItems = app.vehicles.map((v) => ({
@@ -229,29 +291,6 @@ export function buildTripModel(app: OstoulContextValue) {
     </svg>
   );
 
-  const mm: Record<string, [string, string]> = {
-    start: ['var(--green)', 'S'],
-    end: ['var(--red)', 'E'],
-    stop: ['var(--blue)', 'P'],
-    harsh: ['var(--amber)', '!'],
-    speed: ['var(--amber)', '▲'],
-  };
-  const markers = (
-    [
-      [route[0]!, 'start'],
-      [route[3]!, 'harsh'],
-      [route[5]!, 'stop'],
-      [route[7]!, 'speed'],
-      [route[n - 1]!, 'end'],
-    ] as const
-  ).map(([p, ty]) => ({
-    left: `${p[0]}%`,
-    top: `${p[1]}%`,
-    label: mm[ty]![1],
-    shape: (ty === 'start' || ty === 'end' ? 'circle' : 'square') as 'circle' | 'square',
-    color: mm[ty]![0],
-  }));
-
   const carStyle: CSSProperties = {
     position: 'absolute',
     left: `${mx}%`,
@@ -276,32 +315,56 @@ export function buildTripModel(app: OstoulContextValue) {
     statusColor: tm[1],
     statusBackground: tm[2],
     routeOverlay,
-    markers,
+    markers: [
+      {
+        left: `${route[0]![0]}%`,
+        top: `${route[0]![1]}%`,
+        label: 'S',
+        shape: 'circle' as const,
+        color: 'var(--green)',
+      },
+      {
+        left: `${route[n - 1]![0]}%`,
+        top: `${route[n - 1]![1]}%`,
+        label: 'E',
+        shape: 'circle' as const,
+        color: 'var(--red)',
+      },
+    ],
     carStyle,
     metrics: [
-      { label: 'Distance', value: d.dist || '38.4', unit: 'km' },
-      { label: 'Duration', value: d.dur || '52m', unit: '' },
-      { label: 'Avg speed', value: '44', unit: 'km/h' },
-      { label: 'Max speed', value: d.maxSpeed || '104', unit: 'km/h' },
-      { label: 'Idle time', value: '6', unit: 'min' },
-      { label: 'Fuel used', value: '8.2', unit: 'L' },
-      { label: 'Harsh events', value: String(d.harsh != null ? d.harsh : 1), unit: '' },
-      { label: 'Stops', value: '2', unit: '' },
+      { label: 'Distance', value: d.dist || '—', unit: '' },
+      { label: 'Duration', value: d.dur || '—', unit: '' },
+      { label: 'Started', value: d.start || '—', unit: '' },
+      { label: 'Max speed', value: d.maxSpeed || '—', unit: '' },
+      { label: 'Harsh events', value: String(d.harsh ?? 0), unit: '' },
+      { label: 'Status', value: tm[0], unit: '' },
     ],
     events: [
-      { time: '08:12', label: 'Trip started', icon: 'play' as IconName, dotColor: 'var(--green)' },
-      { time: '08:19', label: 'Harsh braking event', icon: 'triangle-alert' as IconName, dotColor: 'var(--amber)' },
-      { time: '08:31', label: 'Stop · Ain Sebaa · 6 min', icon: 'parking' as IconName, dotColor: 'var(--blue)' },
-      { time: '08:45', label: 'Speeding · 104 km/h', icon: 'gauge' as IconName, dotColor: 'var(--amber)' },
-      { time: '09:04', label: 'Trip ended', icon: 'circle' as IconName, dotColor: 'var(--red)' },
+      {
+        time: d.start || '—',
+        label: 'Trip started',
+        icon: 'play' as IconName,
+        dotColor: 'var(--green)',
+      },
+      ...(d.status === 'completed'
+        ? [
+            {
+              time: '—',
+              label: 'Trip ended',
+              icon: 'circle' as IconName,
+              dotColor: 'var(--red)',
+            },
+          ]
+        : []),
     ],
-    speedSeries: [0, 40, 62, 80, 58, 72, 90, 104, 60, 44, 70, 88, 52, 0],
-    fuelSeries: [100, 98, 96, 94, 92, 90, 89, 86, 84, 83, 82, 80, 79, 78],
+    speedSeries: [] as number[],
+    fuelSeries: [] as number[],
     playProgress: app.playT || 0,
     playing: app.playing,
     playSpeedLabel: `${app.playSpeed || 1}×`,
-    playStart: d.start || '08:12',
-    playEnd: '09:04',
+    playStart: d.start || '—',
+    playEnd: '—',
   };
 }
 
@@ -327,7 +390,7 @@ export function buildOtaModel(app: OstoulContextValue) {
         ? Array(8).fill('pending')
         : ['success', 'success', 'success', 'updating', 'pending', 'failed', 'success', 'pending'];
 
-  const rawRows = devicesData.slice(0, 8).map((d, ix) => ({
+  const rawRows = app.devices.slice(0, 8).map((d, ix) => ({
     id: d.serial,
     onClick: () => app.openDevice(d),
     cells: [
@@ -351,23 +414,83 @@ export function buildOtaModel(app: OstoulContextValue) {
 
   if (c.status === 'running') {
     controls.push(
-      { id: 'pause', label: 'Pause', variant: 'secondary', onClick: () => app.pushToast({ tone: 'warning', title: 'Campaign paused', msg: c.id }) },
-      { id: 'cancel', label: 'Cancel', variant: 'danger', onClick: () => app.pushToast({ tone: 'danger', title: 'Cancel campaign?', msg: `This stops ${pending} pending updates.` }) },
+      {
+        id: 'pause',
+        label: 'Pause',
+        variant: 'secondary',
+        onClick: () => void otaAction(app, c.id, 'Campaign paused', api.pauseCampaign),
+      },
+      {
+        id: 'cancel',
+        label: 'Cancel',
+        variant: 'danger',
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
+      },
     );
   } else if (c.status === 'paused') {
     controls.push(
-      { id: 'resume', label: 'Resume', variant: 'primary', onClick: () => app.pushToast({ tone: 'success', title: 'Resumed', msg: c.id }) },
-      { id: 'cancel', label: 'Cancel', variant: 'danger', onClick: () => app.pushToast({ tone: 'danger', title: 'Cancel campaign?' }) },
+      {
+        id: 'resume',
+        label: 'Resume',
+        variant: 'primary',
+        onClick: () => void otaAction(app, c.id, 'Resumed', api.resumeCampaign),
+      },
+      {
+        id: 'cancel',
+        label: 'Cancel',
+        variant: 'danger',
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
+      },
     );
   } else if (c.status === 'scheduled') {
     controls.push(
-      { id: 'start', label: 'Start now', variant: 'primary', onClick: () => app.pushToast({ tone: 'success', title: 'Started', msg: c.id }) },
-      { id: 'cancel', label: 'Cancel', variant: 'danger', onClick: () => app.pushToast({ tone: 'danger', title: 'Cancel campaign?' }) },
+      {
+        id: 'start',
+        label: 'Start now',
+        variant: 'primary',
+        onClick: () => void otaAction(app, c.id, 'Started', api.startCampaign),
+      },
+      {
+        id: 'cancel',
+        label: 'Cancel',
+        variant: 'danger',
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
+      },
     );
   } else {
     controls.push(
-      { id: 'dup', label: 'Duplicate', variant: 'secondary', onClick: () => app.pushToast({ tone: 'info', title: 'Duplicate campaign' }) },
-      { id: 'export', label: 'Export', variant: 'secondary', onClick: () => app.pushToast({ tone: 'success', title: 'Export queued' }) },
+      {
+        id: 'dup',
+        label: 'Duplicate',
+        variant: 'secondary',
+        onClick: () => void otaAction(app, c.id, 'Duplicated', api.duplicateCampaign),
+      },
+      {
+        id: 'export',
+        label: 'Export',
+        variant: 'secondary',
+        onClick: () =>
+          void (async () => {
+            if (!app.apiConnected) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Export failed',
+                msg: 'Not connected to the API.',
+              });
+              return;
+            }
+            try {
+              await api.createExport({ type: 'ota', format: 'csv' });
+              app.pushToast({ tone: 'success', title: 'Export queued' });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Export failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })(),
+      },
     );
   }
 
@@ -438,23 +561,23 @@ export function buildEntityModel(app: OstoulContextValue) {
     actions = ['Edit', 'Assign driver', 'Schedule service'];
     details = [
       ['Plate', plate],
-      ['VIN', `VF1R720${plate.replace(/\D/g, '').slice(0, 3) || '100'}`],
+      ['VIN', '—'],
       ['Class', str('cls')],
       ['Group', str('group')],
       ['Driver', str('driver')],
       ['Device', str('device')],
-      ['Odometer', `${num('odo') ? num('odo').toLocaleString('en-US') : '—'} km`],
-      ['Fuel type', 'Diesel'],
+      ['Odometer', num('odo') ? `${num('odo').toLocaleString('en-US')} km` : '—'],
+      ['Fuel type', '—'],
     ];
     metrics = [
       ['Speed', status === 'moving' ? Math.round(num('speed')) : 0, 'km/h', 'gauge'],
-      ['Fuel', num('fuel'), '%', 'fuel'],
+      ['Fuel', num('fuel') ? num('fuel') : '—', num('fuel') ? '%' : '', 'fuel'],
       ['Ignition', status === 'moving' || status === 'idling' ? 'On' : 'Off', '', 'power'],
-      ['Runtime', '6.4', 'h', 'clock'],
+      ['Updated', str('updated') || '—', '', 'clock'],
     ];
     related = [
-      { title: 'Assigned driver', rows: [['Name', str('driver')], ['Status', 'On duty'], ['Phone', '+212 6 61 20 44 18']] },
-      { title: 'Device', rows: [['Serial', str('device')], ['Model', 'Ostoul T-800'], ['Signal', 'Strong · 92%']] },
+      { title: 'Assigned driver', rows: [['Name', str('driver') || '—']] },
+      { title: 'Device', rows: [['Serial', str('device') || '—']] },
     ];
     hasMap = true;
     mapMarker = { x: num('x') || 30, y: num('y') || 40, color: m.color };
@@ -466,10 +589,8 @@ export function buildEntityModel(app: OstoulContextValue) {
         ['Speed', status === 'moving' ? `${Math.round(num('speed'))} km/h` : '0 km/h', 0],
         ['Heading', compass(num('heading')), 0],
         ['Ignition', status === 'moving' || status === 'idling' ? 'On' : 'Off', 0],
-        ['Fuel level', `${num('fuel')}%`, num('fuel') < 20 ? 1 : 0],
-        ['GPS fix', '3D · 9 sats', 0],
-        ['Coolant', '88 °C', 0],
-        ['Battery', '13.9 V', 0],
+        ['Position', addr || '—', 0],
+        ['Updated', str('updated') || '—', 0],
       ];
       rows = toRows(
         raw.map((r, i) => ({
@@ -486,7 +607,7 @@ export function buildEntityModel(app: OstoulContextValue) {
       recordTitle = 'Recent trips';
       columns = [col('Trip'), col('Route'), col('Distance', 'right'), col('Duration', 'right'), col('Status')];
       rows = toRows(
-        tripsData.filter((t) => t.plate === plate).map((t) => ({
+        app.trips.filter((t) => t.plate === plate).map((t) => ({
           id: t.id,
           onClick: () => app.openTrip(t),
           cells: [
@@ -502,40 +623,11 @@ export function buildEntityModel(app: OstoulContextValue) {
     } else if (tab === 'maintenance') {
       recordTitle = 'Work orders';
       columns = [col('Work order'), col('Service'), col('Due'), col('Cost (MAD)', 'right'), col('Status')];
-      rows = toRows(
-        mtData.filter((x) => x.vehicle === plate).map((x) => ({
-          id: x.id,
-          cells: [
-            text(x.id, { weight: 600, mono: true }),
-            text(x.type),
-            text(x.due, { color: 'var(--text-2)' }),
-            text(x.cost, { mono: true }),
-            badge(mtMeta(x.status)),
-          ],
-        })),
-        columns,
-      );
+      rows = [];
     } else if (tab === 'documents') {
       recordTitle = 'Documents';
       columns = [col('Document'), col('Number'), col('Expiry'), col('Status')];
-      rows = toRows(
-        (
-          [
-            ['Registration (Carte grise)', 'CG-45219', '2027-03', 0],
-            ['Insurance', 'POL-88231', '2026-09', 0],
-            ['Technical inspection', 'TI-10032', '2026-02', 1],
-          ] as Array<[string, string, string, number]>
-        ).map((r, i) => ({
-          id: `doc-${i}`,
-          cells: [
-            text(r[0], { weight: 600 }),
-            text(r[1], { mono: true, color: 'var(--text-2)' }),
-            text(r[2], { mono: true, color: 'var(--text-2)' }),
-            badge(r[3] ? ['Expiring', 'var(--amber)', 'var(--amber-subtle)'] : ['Valid', 'var(--green)', 'var(--green-subtle)']),
-          ],
-        })),
-        columns,
-      );
+      rows = [];
     } else if (tab === 'alerts') {
       recordTitle = 'Alerts';
       columns = [col('Alert'), col('Severity'), col('Time'), col('Status')];
@@ -600,39 +692,145 @@ export function buildEntityModel(app: OstoulContextValue) {
       ['Model', str('model')],
       ['Vehicle', str('vehicle')],
       ['Firmware', str('firmware')],
-      ['Protocol', 'Ostoul-TCP v3'],
-      ['ICCID', '8921 2030 0044 8821'],
-      ['APN', 'iot.maroc'],
+      ['State', str('state')],
     ];
     metrics = [
-      ['Signal', num('signal'), '%', 'signal'],
-      ['Battery', num('battery'), '%', 'power'],
+      ['State', str('state') || '—', '', 'signal'],
       ['Last msg', str('lastMsg') || '—', '', 'clock'],
-      ['Uptime', '14d', '', 'activity'],
+      ['Vehicle', str('vehicle') || '—', '', 'truck'],
+      ['Firmware', str('firmware') || '—', '', 'activity'],
     ];
-    related = [
-      { title: 'Connectivity', rows: [['Network', 'Maroc Telecom LTE'], ['RSSI', '-72 dBm'], ['IP', `10.44.${num('signal')}.12`]] },
-      { title: 'Assignment', rows: [['Vehicle', str('vehicle')], ['Since', '2025-09-20']] },
-    ];
+    related = [{ title: 'Assignment', rows: [['Vehicle', str('vehicle') || '—']] }];
     if (tab === 'ota') {
       recordTitle = 'OTA campaigns';
       columns = [col('Campaign'), col('Version'), col('Status')];
-      rows = toRows(
-        otaData.slice(0, 4).map((c) => ({
-          id: c.id,
-          onClick: () => app.openOta(c),
-          cells: [
-            text(c.id, { weight: 600, mono: true }),
-            text(c.firmware, { mono: true }),
-            badge(otaMeta(c.status)),
-          ],
-        })),
-        columns,
-      );
+      rows = [];
     }
   }
 
   const tabKeys = tabs.map((t) => t.toLowerCase());
+
+  const entityAction = (a: string) => {
+    if (!app.apiConnected) {
+      app.pushToast({
+        tone: 'danger',
+        title: `${a} failed`,
+        msg: 'Not connected to the API.',
+      });
+      return;
+    }
+    const id = str('id');
+    void (async () => {
+      try {
+        if (kind === 'vehicle') {
+          if (a === 'Edit') {
+            const body = await app.openForm(
+              editFormSpecs.editVehicle({
+                plate: str('plate'),
+                model: str('model'),
+              }),
+            );
+            if (!body) return;
+            await api.updateVehicle(id, body);
+            await app.refreshVehicles();
+            app.pushToast({ tone: 'success', title: 'Vehicle updated', msg: body.plate });
+            return;
+          }
+          if (a === 'Assign driver') {
+            const body = await app.openForm(editFormSpecs.assignDriver());
+            if (!body) return;
+            await api.assignDriver(id, body.driverId);
+            await app.refreshVehicles();
+            app.pushToast({
+              tone: 'success',
+              title: 'Driver assigned',
+              msg: body.driverId,
+            });
+            return;
+          }
+          if (a === 'Schedule service') {
+            const body = await app.openForm(
+              editFormSpecs.scheduleService({ plate: str('plate') }),
+            );
+            if (!body) return;
+            await api.createWorkOrder({
+              vehicle: str('plate'),
+              ...body,
+            });
+            await app.refreshCatalog(['maintenance']);
+            app.pushToast({
+              tone: 'success',
+              title: 'Service scheduled',
+              msg: str('plate'),
+            });
+            return;
+          }
+        } else if (kind === 'driver') {
+          if (a === 'Edit') {
+            const body = await app.openForm(
+              editFormSpecs.editDriver({
+                name: str('name'),
+                phone: str('phone'),
+                license: str('license') || 'valid',
+              }),
+            );
+            if (!body) return;
+            await api.updateDriver(id, {
+              ...body,
+              vehiclePlate: str('vehicle'),
+              status: str('status') || 'off-duty',
+            });
+            await app.refreshCatalog(['drivers']);
+            app.pushToast({ tone: 'success', title: 'Driver updated', msg: body.name });
+            return;
+          }
+          if (a === 'Assign vehicle') {
+            const body = await app.openForm(editFormSpecs.assignVehicle());
+            if (!body) return;
+            await api.updateDriver(id, {
+              name: str('name'),
+              phone: str('phone'),
+              license: str('license') || 'valid',
+              status: str('status') || 'off-duty',
+              vehiclePlate: body.vehiclePlate,
+            });
+            await app.refreshCatalog(['drivers']);
+            app.pushToast({
+              tone: 'success',
+              title: 'Vehicle assigned',
+              msg: body.vehiclePlate,
+            });
+            return;
+          }
+        } else if (kind === 'device') {
+          if (a === 'Configure') {
+            await api.configureDevice(id, {});
+            app.pushToast({ tone: 'success', title: 'Configure queued', msg: id });
+            return;
+          }
+          if (a === 'Reboot') {
+            await api.rebootDevice(id);
+            app.pushToast({ tone: 'success', title: 'Reboot queued', msg: id });
+            return;
+          }
+          if (a === 'Unassign') {
+            await api.unassignDevice(id);
+            await app.refreshDevices();
+            app.pushToast({ tone: 'success', title: 'Device unassigned', msg: id });
+            return;
+          }
+        }
+        app.pushToast({ tone: 'info', title: a, msg: `${a} · ${title}` });
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: `${a} failed`,
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    })();
+  };
+
   return {
     entityKind: kind,
     title,
@@ -648,7 +846,7 @@ export function buildEntityModel(app: OstoulContextValue) {
       id: a,
       label: a,
       primary: ix === 0,
-      onClick: () => app.pushToast({ tone: 'info', title: a, msg: `${a} · ${title}` }),
+      onClick: () => entityAction(a),
     })),
     details: details.map(([key, value]) => ({ key, value })),
     metrics: metrics.map(([label, value, unit, icon]) => ({ label, value, unit, icon })),

@@ -1,0 +1,435 @@
+import { api } from '../lib/api/client';
+import { mapToLatLng } from '../lib/api/mappers';
+import type {
+  ApiKey,
+  AuditEntry,
+  Driver,
+  DriverStatus,
+  LicenseStatus,
+  OtaCampaign,
+  OtaCampaignStatus,
+  User,
+  UserStatus,
+  WorkOrder,
+  WorkOrderStatus,
+} from '../data/types';
+import type {
+  Asset,
+  AssetStatus,
+  CoPair,
+  CoPairStatus,
+  ComplianceDoc,
+  ComplianceDocStatus,
+  DeviceModel,
+  FeatureFlag,
+  FirmwareRelease,
+  FirmwareRollout,
+  GdprRequest,
+  GdprRequestStatus,
+  GdprRequestType,
+  IftaCrossing,
+  Site,
+  SiteType,
+  SsoConnection,
+  SsoConnectionStatus,
+  SsoProtocol,
+  VehicleClass,
+  VehicleGroup,
+  Webhook,
+} from '../data/domains';
+import type { AppView } from '../data/types';
+
+function str(v: unknown, fallback = ''): string {
+  return typeof v === 'string' ? v : fallback;
+}
+function num(v: unknown, fallback = 0): number {
+  return typeof v === 'number' ? v : fallback;
+}
+function bool(v: unknown, fallback = false): boolean {
+  return typeof v === 'boolean' ? v : fallback;
+}
+
+export interface CatalogSlice {
+  drivers: Driver[];
+  assets: Asset[];
+  classes: VehicleClass[];
+  groups: VehicleGroup[];
+  coPairs: CoPair[];
+  maintenance: WorkOrder[];
+  sites: Site[];
+  complianceDocs: ComplianceDoc[];
+  iftaCrossings: IftaCrossing[];
+  webhooks: Webhook[];
+  deviceModels: DeviceModel[];
+  firmware: FirmwareRelease[];
+  ota: OtaCampaign[];
+  users: User[];
+  apiKeys: ApiKey[];
+  audit: AuditEntry[];
+  flags: FeatureFlag[];
+  gdpr: GdprRequest[];
+  sso: SsoConnection[];
+}
+
+export type CatalogKey = keyof CatalogSlice;
+
+export const emptyCatalog = (): CatalogSlice => ({
+  drivers: [],
+  assets: [],
+  classes: [],
+  groups: [],
+  coPairs: [],
+  maintenance: [],
+  sites: [],
+  complianceDocs: [],
+  iftaCrossings: [],
+  webhooks: [],
+  deviceModels: [],
+  firmware: [],
+  ota: [],
+  users: [],
+  apiKeys: [],
+  audit: [],
+  flags: [],
+  gdpr: [],
+  sso: [],
+});
+
+/** Map UI view → which catalog keys to fetch. */
+export function catalogKeysForView(view: AppView): CatalogKey[] {
+  switch (view) {
+    case 'drivers':
+    case 'driver':
+      return ['drivers'];
+    case 'assets':
+      return ['assets'];
+    case 'classes':
+      return ['classes'];
+    case 'groups':
+      return ['groups'];
+    case 'copairs':
+      return ['coPairs'];
+    case 'maintenance':
+      return ['maintenance'];
+    case 'sites':
+      return ['sites'];
+    case 'compliance':
+      return ['complianceDocs', 'iftaCrossings'];
+    case 'webhooks':
+      return ['webhooks'];
+    case 'models':
+      return ['deviceModels'];
+    case 'firmware':
+      return ['firmware'];
+    case 'ota':
+    case 'otaDetail':
+      return ['ota'];
+    case 'users':
+      return ['users'];
+    case 'apikeys':
+      return ['apiKeys'];
+    case 'audit':
+      return ['audit'];
+    case 'flags':
+      return ['flags'];
+    case 'gdpr':
+      return ['gdpr'];
+    case 'sso':
+      return ['sso'];
+    default:
+      return [];
+  }
+}
+
+export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogSlice>> {
+  switch (key) {
+    case 'drivers': {
+      const res = await api.listDrivers();
+      return {
+        drivers: (res.items || []).map((d) => ({
+          id: str(d.id),
+          name: str(d.name),
+          status: str(d.status, 'off-duty') as DriverStatus,
+          vehicle: str(d.vehiclePlate),
+          phone: str(d.phone),
+          license: str(d.license, 'valid') as LicenseStatus,
+          safety: num(d.safety),
+          lastTrip: str(d.lastTrip),
+        })),
+      };
+    }
+    case 'assets': {
+      const res = await api.listAssets();
+      return {
+        assets: (res.items || []).map((a) => ({
+          id: str(a.id),
+          name: str(a.name),
+          type: str(a.type),
+          plate: str(a.plate) || undefined,
+          assignedVehicle: str(a.assignedVehicle) || undefined,
+          site: str(a.site),
+          status: str(a.status, 'active') as AssetStatus,
+        })),
+      };
+    }
+    case 'classes': {
+      const res = await api.listVehicleClasses();
+      return {
+        classes: (res.items || []).map((c) => ({
+          id: str(c.id),
+          name: str(c.name),
+          capacity: str(c.capacity),
+          fuelType: str(c.fuelType),
+          markerColor: str(c.markerColor),
+          vehicleCount: num(c.vehicleCount),
+        })),
+      };
+    }
+    case 'groups': {
+      const res = await api.listVehicleGroups();
+      return {
+        groups: (res.items || []).map((g) => ({
+          id: str(g.id),
+          name: str(g.name),
+          parent: str(g.parent) || undefined,
+          manager: str(g.manager),
+          vehicleCount: num(g.vehicleCount),
+          region: str(g.region),
+        })),
+      };
+    }
+    case 'coPairs': {
+      const res = await api.listCoPairs();
+      return {
+        coPairs: (res.items || []).map((p) => ({
+          id: str(p.id),
+          primaryDriver: str(p.primaryDriver),
+          coDriver: str(p.coDriver),
+          vehicle: str(p.vehicle),
+          effectiveFrom: str(p.effectiveFrom),
+          effectiveTo: str(p.effectiveTo) || undefined,
+          status: str(p.status, 'active') as CoPairStatus,
+        })),
+      };
+    }
+    case 'maintenance': {
+      const res = await api.listMaintenance();
+      return {
+        maintenance: (res.items || []).map((w) => ({
+          id: str(w.id),
+          vehicle: str(w.vehicle),
+          type: str(w.type),
+          priority: (str(w.priority, 'Medium') as WorkOrder['priority']),
+          due: str(w.due),
+          assignee: str(w.assignee),
+          status: str(w.status, 'scheduled') as WorkOrderStatus,
+          cost: str(w.cost),
+        })),
+      };
+    }
+    case 'sites': {
+      const res = await api.listSites();
+      return {
+        sites: (res.items || []).map((s) => {
+          const x = num(s.x, 50);
+          const y = num(s.y, 50);
+          const fromXy = mapToLatLng(x, y);
+          const lat = Number(s.lat);
+          const lng = Number(s.lng);
+          return {
+            id: str(s.id),
+            name: str(s.name),
+            type: str(s.type, 'depot') as SiteType,
+            address: str(s.address),
+            city: str(s.city),
+            contact: str(s.contact),
+            vehiclesPresent: num(s.vehiclesPresent),
+            hours: str(s.hours),
+            x,
+            y,
+            lat: Number.isFinite(lat) ? lat : fromXy.lat,
+            lng: Number.isFinite(lng) ? lng : fromXy.lng,
+          };
+        }),
+      };
+    }
+    case 'complianceDocs': {
+      const res = await api.listComplianceDocs();
+      return {
+        complianceDocs: (res.items || []).map((d) => ({
+          id: str(d.id),
+          entity: str(d.entity),
+          entityType: str(d.entityType, 'vehicle') as ComplianceDoc['entityType'],
+          doc: str(d.doc),
+          expiry: str(d.expiry),
+          status: str(d.status, 'valid') as ComplianceDocStatus,
+        })),
+      };
+    }
+    case 'iftaCrossings': {
+      const res = await api.listIftaCrossings();
+      return {
+        iftaCrossings: (res.items || []).map((c) => ({
+          id: str(c.id),
+          plate: str(c.plate),
+          fromJuris: str(c.fromJuris),
+          toJuris: str(c.toJuris),
+          date: str(c.date),
+          distance: (() => {
+            const n = parseInt(str(c.odo).replace(/[^\d]/g, ''), 10);
+            return Number.isFinite(n) ? n : 0;
+          })(),
+        })),
+      };
+    }
+    case 'webhooks': {
+      const res = await api.listWebhooks();
+      return {
+        webhooks: (res.items || []).map((w) => ({
+          id: str(w.id),
+          name: str(w.name),
+          endpoint: str(w.endpoint),
+          events: str(w.events),
+          active: bool(w.active, true),
+          successRate: num(w.successRate),
+          lastDelivery: str(w.lastDelivery),
+          deliveries: num(w.deliveries),
+        })),
+      };
+    }
+    case 'deviceModels': {
+      const res = await api.listDeviceModels();
+      return {
+        deviceModels: (res.items || []).map((m) => ({
+          id: str(m.id),
+          name: str(m.name),
+          manufacturer: str(m.manufacturer),
+          protocol: str(m.protocol),
+          decoder: str(m.decoder),
+          capabilities: str(m.capabilities),
+          firmwareCompat: str(m.firmwareCompat),
+        })),
+      };
+    }
+    case 'firmware': {
+      const res = await api.listFirmware();
+      return {
+        firmware: (res.items || []).map((f) => ({
+          id: str(f.id),
+          version: str(f.version),
+          model: str(f.model),
+          rollout: str(f.rollout, 'draft') as FirmwareRollout,
+          size: str(f.size),
+          released: str(f.released),
+          notes: str(f.notes),
+        })),
+      };
+    }
+    case 'ota': {
+      const res = await api.listOtaCampaigns();
+      return {
+        ota: (res.items || []).map((c) => ({
+          id: str(c.id),
+          name: str(c.name),
+          model: str(c.model),
+          firmware: str(c.firmware),
+          targets: num(c.targets),
+          progress: num(c.progress),
+          success: num(c.success),
+          failed: num(c.failed),
+          status: str(c.status, 'scheduled') as OtaCampaignStatus,
+          by: str(c.createdBy),
+        })),
+      };
+    }
+    case 'users': {
+      const res = await api.listUsers();
+      return {
+        users: (res.items || []).map((u) => ({
+          id: str(u.id) || undefined,
+          name: str(u.name),
+          email: str(u.email),
+          role: str(u.role),
+          status: str(u.status, 'active') as UserStatus,
+          mfa: bool(u.mfa),
+          lastActive: str(u.lastActive),
+        })),
+      };
+    }
+    case 'apiKeys': {
+      const res = await api.listApiKeys();
+      return {
+        apiKeys: (res.items || []).map((k) => ({
+          name: str(k.name),
+          prefix: str(k.prefix),
+          scopes: str(k.scopes),
+          created: str(k.created),
+          lastUsed: str(k.lastUsed),
+          status: str(k.status, 'active') as ApiKey['status'],
+        })),
+      };
+    }
+    case 'audit': {
+      const res = await api.listAudit();
+      return {
+        audit: (res.items || []).map((a) => ({
+          actor: str(a.actor),
+          action: str(a.action),
+          entity: str(a.entity),
+          time: str(a.time),
+          ip: str(a.ip),
+        })),
+      };
+    }
+    case 'flags': {
+      const res = await api.listFeatureFlags();
+      return {
+        flags: (res.items || []).map((f) => ({
+          id: str(f.id),
+          name: str(f.name),
+          env: str(f.env),
+          enabled: bool(f.enabled),
+          rolloutPct: num(f.rolloutPct),
+          owner: str(f.owner),
+          updated: str(f.updated),
+        })),
+      };
+    }
+    case 'gdpr': {
+      const res = await api.listGdprRequests();
+      return {
+        gdpr: (res.items || []).map((g) => ({
+          id: str(g.id),
+          type: str(g.type, 'export') as GdprRequestType,
+          subject: str(g.subject),
+          status: str(g.status, 'queued') as GdprRequestStatus,
+          requested: str(g.requested),
+          due: str(g.due),
+        })),
+      };
+    }
+    case 'sso': {
+      const res = await api.listSsoConnections();
+      return {
+        sso: (res.items || []).map((s) => {
+          const proto = str(s.protocol, 'oidc').toLowerCase();
+          const st = str(s.status, 'active').toLowerCase();
+          return {
+            id: str(s.id),
+            name: str(s.name),
+            protocol: (proto === 'saml' ? 'SAML' : 'OIDC') as SsoProtocol,
+            status: (st === 'disabled' || st === 'error'
+              ? 'error'
+              : st === 'draft'
+                ? 'draft'
+                : 'connected') as SsoConnectionStatus,
+            lastSync: str(s.lastSync),
+            usersProvisioned: 0,
+          };
+        }),
+      };
+    }
+    default:
+      return {};
+  }
+}

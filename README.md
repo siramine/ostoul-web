@@ -1,25 +1,40 @@
 # ostoul-ui
 
-React extraction of the Ostoul Fleet Control prototype from `Ostoul.dc.html`.
+React Fleet Control UI for Ostoul. Loads fleet data from **ostoul-api** only — no mock fallbacks. Failures show as toast errors.
 
 ## Scripts
 
 ```bash
 npm install
-npm run dev
+npm run dev      # http://localhost:5173 — proxies /api → localhost:8080
 npm run build
 ```
+
+## API wiring
+
+On load the app signs in as `dispatcher@atlas-transport.ma` / `password`, then fetches vehicles, positions, alerts, trips, devices, geofences, and overview stats. Positions and alerts refresh every 8s while connected.
+
+If bootstrap or refresh fails, you get a danger toast and empty screens (not demo data).
+
+1. Start API (+ Postgres): from `ostoul-api`, `make compose-up` or `make run-api`
+2. Seed demo rows: `make seed` in `ostoul-api`
+3. Run this UI: `npm run dev`
+
+Optional: set `VITE_API_BASE` (default `/api/v1`).
+
+Roadmap (API + web iterations): see [`docs/roadmap.md`](../ostoul-api/docs/roadmap.md) in the ostoul-api repo.
 
 ## Structure
 
 ```
 src/
-  app/           # OstoulProvider state, list/view models
+  app/           # OstoulProvider state, list/view models, API bootstrap
   components/
     layout/      # AppShell, Sidebar, Topbar
     overlays/    # Command palette, drawers, toasts
     ui/          # Reusable primitives (Button, DataTable, …)
-  data/          # Typed mock fleet data + nav
+  data/          # Typed nav + residual prototype screens without API yet
+  lib/api/       # HTTP client + mappers
   lib/           # Icons, meta helpers, charts
   views/         # One screen per route/view
   styles/        # Design tokens

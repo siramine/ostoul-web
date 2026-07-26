@@ -1,4 +1,4 @@
-import { useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
 import { OstoulProvider, useOstoul } from './app/OstoulProvider';
 import { buildListModel, isListView } from './app/listModel';
 import {
@@ -19,22 +19,14 @@ import {
   VehicleDrawer,
 } from './components/overlays';
 import {
-  activeTripsRaw,
-  alerts as recentAlertsSeed,
   cities,
-  statsRaw,
   statusRaw,
-  trend,
 } from './data/fleet';
-import {
-  complianceDocs,
-  geofences as geofencesSeed,
-  iftaCrossings,
-  sites,
-  ssoConnections,
-} from './data/domains';
 import { NAV_GROUPS } from './data/nav';
 import type { AppView, Vehicle } from './data/types';
+import { api } from './lib/api/client';
+import { runCreateFlow } from './lib/api/createFlows';
+import type { CatalogKey } from './app/catalogLoaders';
 import { BUILT_VIEWS, compass } from './lib/meta';
 import {
   AlertsView,
@@ -56,11 +48,33 @@ import {
 function AppContent() {
   const app = useOstoul();
   const [complianceTab, setComplianceTab] = useState<ComplianceTab>('ifta');
-  const [siteSel, setSiteSel] = useState<string | null>(sites[0]?.id ?? null);
-  const [geoSel, setGeoSel] = useState<string | null>(geofencesSeed[0]?.id ?? null);
+  const [geoSel, setGeoSel] = useState<string | null>(null);
   const [geoTool, setGeoTool] = useState<GeofenceDrawTool>(null);
   const [geoDirty, setGeoDirty] = useState(false);
-  const [geoItems, setGeoItems] = useState(geofencesSeed);
+  const [siteSel, setSiteSel] = useState<string | null>(null);
+
+  const geofenceItems = app.geofences;
+  const siteItems = app.catalog.sites;
+
+  useEffect(() => {
+    if (!geofenceItems.length) {
+      setGeoSel(null);
+      return;
+    }
+    if (!geoSel || !geofenceItems.some((g) => g.id === geoSel)) {
+      setGeoSel(geofenceItems[0]!.id);
+    }
+  }, [geofenceItems, geoSel]);
+
+  useEffect(() => {
+    if (!siteItems.length) {
+      setSiteSel(null);
+      return;
+    }
+    if (!siteSel || !siteItems.some((s) => s.id === siteSel)) {
+      setSiteSel(siteItems[0]!.id);
+    }
+  }, [siteItems, siteSel]);
 
   const breadcrumbs = useMemo(() => buildBreadcrumbs(app), [app]);
   const cmdkResults = useMemo(() => buildCmdkResults(app), [app]);
@@ -190,22 +204,42 @@ function AppContent() {
         unit: '',
         icon: 'power' as const,
       },
-      { label: 'Fuel', value: dv.fuel, unit: '%', icon: 'fuel' as const },
+      {
+        label: 'Fuel',
+        value: dv.fuel ? dv.fuel : '—',
+        unit: dv.fuel ? '%' : '',
+        icon: 'fuel' as const,
+      },
       {
         label: 'Odometer',
-        value: dv.odo.toLocaleString('en-US'),
-        unit: 'km',
+        value: dv.odo ? dv.odo.toLocaleString('en-US') : '—',
+        unit: dv.odo ? 'km' : '',
         icon: 'activity' as const,
       },
-      { label: 'Runtime', value: '6.4', unit: 'h today', icon: 'clock' as const },
+      {
+        label: 'Updated',
+        value: dv.updated || '—',
+        unit: '',
+        icon: 'clock' as const,
+      },
     ];
   }, [app.drawer]);
 
   const drawerAlerts = useMemo(() => {
     const dv = app.drawer;
     if (!dv) return [];
-    return recentAlertsSeed.filter((a) => a.plate === dv.plate);
-  }, [app.drawer]);
+    return app.alertsFull
+      .filter((a) => a.plate === dv.plate)
+      .slice(0, 6)
+      .map((a) => ({
+        sev: a.sev,
+        type: a.type,
+        plate: a.plate,
+        city: a.city,
+        driver: a.driver,
+        ago: a.time,
+      }));
+  }, [app.drawer, app.alertsFull]);
 
   const curNav = useMemo(() => {
     const baseId = (PARENT_VIEW_LOOKUP[app.view] || app.view) as string;
@@ -234,67 +268,232 @@ function AppContent() {
       msg: 'This menu is part of the full product.',
     });
 
+  const requireApi = () => {
+    if (app.apiConnected) return true;
+    app.pushToast({
+      tone: 'danger',
+      title: 'Unavailable',
+      msg: 'Not connected to the API.',
+    });
+    return false;
+  };
+
+  const runMutation = async (
+    label: string,
+    fn: () => Promise<unknown>,
+    refresh?: () => Promise<void>,
+  ) => {
+    if (!requireApi()) return;
+    try {
+      const result = await fn();
+      if (result === null) return;
+      if (refresh) await refresh();
+      app.pushToast({ tone: 'success', title: label, msg: 'Saved.' });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: `${label} failed`,
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+  };
+
+  const catalogKeyForListView = (view: AppView): CatalogKey[] => {
+    switch (view) {
+      case 'drivers':
+        return ['drivers'];
+      case 'assets':
+        return ['assets'];
+      case 'classes':
+        return ['classes'];
+      case 'groups':
+        return ['groups'];
+      case 'copairs':
+        return ['coPairs'];
+      case 'maintenance':
+        return ['maintenance'];
+      case 'webhooks':
+        return ['webhooks'];
+      case 'models':
+        return ['deviceModels'];
+      case 'firmware':
+        return ['firmware'];
+      case 'ota':
+        return ['ota'];
+      case 'users':
+        return ['users'];
+      case 'apikeys':
+        return ['apiKeys'];
+      case 'flags':
+        return ['flags'];
+      case 'gdpr':
+        return ['gdpr'];
+      default:
+        return [];
+    }
+  };
+
+  const handleListPrimary = async () => {
+    if (!requireApi()) return;
+    try {
+      const created = await runCreateFlow(app.view, app.apiConnected, app.openForm);
+      if (created === null) return;
+      if (app.view === 'vehicles') await app.refreshVehicles();
+      else if (app.view === 'devices') await app.refreshDevices();
+      else {
+        const keys = catalogKeyForListView(app.view);
+        if (keys.length) await app.refreshCatalog(keys);
+      }
+      app.pushToast({
+        tone: 'success',
+        title: listModel?.primaryLabel || 'Created',
+        msg: 'Created successfully.',
+      });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Create failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+  };
+
+  const handleExport = async (type: string) => {
+    if (!requireApi()) return;
+    try {
+      await api.createExport({ type, format: 'csv' });
+      app.pushToast({
+        tone: 'success',
+        title: 'Export queued',
+        msg: `${type} export will download shortly.`,
+      });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Export failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+  };
+
   let content: ReactNode = null;
 
   if (app.view === 'overview') {
+    const stats = app.overviewStatCards;
+    const recent = app.alertsFull.slice(0, 8).map((a) => ({
+      sev: a.sev,
+      type: a.type,
+      plate: a.plate,
+      city: a.city,
+      driver: a.driver,
+      ago: a.time,
+    }));
+    const activeFromApi = app.trips
+      .filter((t) => t.status === 'active')
+      .slice(0, 6)
+      .map((t) => ({
+        plate: t.plate,
+        driver: t.driver,
+        from: t.from,
+        to: t.to,
+        dist: t.dist,
+        dur: t.dur,
+        route: `${t.from} → ${t.to}`,
+        onSelect: () => app.openTrip(t),
+      }));
+    const statusSegments = statusRaw.map((seg) => {
+      const key =
+        seg.label === 'Moving'
+          ? 'moving'
+          : seg.label === 'Idling'
+            ? 'idling'
+            : seg.label === 'Parked'
+              ? 'parked'
+              : seg.label === 'Offline'
+                ? 'offline'
+                : seg.label === 'Maintenance'
+                  ? 'maintenance'
+                  : seg.label === 'Critical'
+                    ? 'critical'
+                    : null;
+      return {
+        ...seg,
+        count: key ? app.vehicles.filter((v) => v.status === key).length : 0,
+      };
+    });
+    const dist24 = app.overviewStats?.distanceKm24h ?? 0;
     content = (
       <OverviewView
-        stats={statsRaw}
-        trend={trend}
-        statusSegments={statusRaw}
+        stats={stats}
+        trend={app.vehicles.map((v) => Math.round(v.speed || 0))}
+        statusSegments={statusSegments}
         cities={cities}
         vehicles={app.vehicles}
-        activeTrips={activeTripsRaw.map((t) => ({
-          ...t,
-          route: `${t.from} → ${t.to}`,
-          onSelect: () =>
-            app.pushToast({
-              tone: 'info',
-              title: `Trip ${t.plate}`,
-              msg: 'Trip detail with route playback.',
-            }),
-        }))}
-        recentAlerts={recentAlertsSeed}
+        activeTrips={activeFromApi}
+        recentAlerts={recent}
+        subtitle={
+          app.apiConnected
+            ? `Live from Ostoul API · ${app.apiUserEmail || 'signed in'} · ${app.vehicles.length} vehicles`
+            : 'API unavailable — fleet data not loaded'
+        }
+        mapFooter={
+          app.apiConnected
+            ? 'Map markers from API positions'
+            : 'No position data — connect to the API'
+        }
+        trendTitle="Fleet speed snapshot"
+        trendCaption="Current speed per tracked vehicle"
+        trendValue={dist24.toFixed(0)}
+        trendDelta="km in last 24h"
         quickActions={[
           {
             label: 'Add vehicle',
             icon: 'plus',
             onSelect: () =>
-              app.pushToast({
-                tone: 'success',
-                title: 'New vehicle',
-                msg: 'Opening the vehicle creation form.',
-              }),
+              void runMutation(
+                'Vehicle created',
+                () => runCreateFlow('vehicles', app.apiConnected, app.openForm),
+                () => app.refreshVehicles(),
+              ),
           },
           {
             label: 'Create geofence',
             icon: 'hexagon',
-            onSelect: () =>
-              app.pushToast({
-                tone: 'info',
-                title: 'Geofence editor',
-                msg: 'Draw a polygon or circle on the map.',
-              }),
+            onSelect: () => app.navigate('geofences'),
           },
           {
             label: 'Schedule maintenance',
             icon: 'wrench',
             onSelect: () =>
-              app.pushToast({
-                tone: 'info',
-                title: 'Maintenance',
-                msg: 'Work order draft created.',
-              }),
+              void (async () => {
+                if (!requireApi()) return;
+                try {
+                  const created = await runCreateFlow(
+                    'maintenance',
+                    app.apiConnected,
+                    app.openForm,
+                  );
+                  if (created === null) return;
+                  await app.refreshCatalog(['maintenance']);
+                  app.pushToast({
+                    tone: 'success',
+                    title: 'Work order created',
+                    msg: 'Scheduled successfully.',
+                  });
+                  app.navigate('maintenance');
+                } catch (e) {
+                  app.pushToast({
+                    tone: 'danger',
+                    title: 'Schedule failed',
+                    msg: e instanceof Error ? e.message : 'Request failed',
+                  });
+                }
+              })(),
           },
           {
             label: 'Export report',
             icon: 'download',
-            onSelect: () =>
-              app.pushToast({
-                tone: 'success',
-                title: 'Export queued',
-                msg: 'Overview report will download shortly.',
-              }),
+            onSelect: () => void handleExport('overview'),
           },
         ]}
         onOpenMap={() => app.navigate('map')}
@@ -324,13 +523,7 @@ function AppContent() {
         selectedId={app.selected}
         heatmap={app.heatmap}
         follow={app.follow}
-        onFit={() =>
-          app.pushToast({
-            tone: 'info',
-            title: 'Fit to fleet',
-            msg: `Zoomed to show all ${app.vehicles.length} vehicles.`,
-          })
-        }
+        onFit={undefined}
         onToggleHeatmap={app.toggleHeatmap}
         onToggleFollow={app.toggleFollow}
         onGroupFilter={toastComing}
@@ -361,11 +554,13 @@ function AppContent() {
         }
         allSelected={allSelected}
         someSelected={app.alertSel.length > 0 && !allSelected}
-        onExport={() =>
-          app.pushToast({ tone: 'success', title: 'Export queued' })
-        }
+        onExport={() => void handleExport('alerts')}
         onNewRule={() =>
-          app.pushToast({ tone: 'info', title: 'New rule' })
+          void runMutation(
+            'Alert rule created',
+            () => runCreateFlow('alert-rule', app.apiConnected, app.openForm),
+            () => app.refreshAlerts(),
+          )
         }
         onFilterSeverity={toastComing}
         onFilterType={toastComing}
@@ -386,21 +581,8 @@ function AppContent() {
         loading={app.loading}
         listQuery={app.listQuery}
         onListSearch={app.setListQuery}
-        onPrimary={() =>
-          listModel.primaryLabel &&
-          app.pushToast({
-            tone: 'success',
-            title: listModel.primaryLabel,
-            msg: `Opening the ${listModel.primaryLabel.toLowerCase()} flow.`,
-          })
-        }
-        onExport={() =>
-          app.pushToast({
-            tone: 'success',
-            title: 'Export queued',
-            msg: `${listModel.title} export will download shortly.`,
-          })
-        }
+        onPrimary={() => void handleListPrimary()}
+        onExport={() => void handleExport(app.view)}
         onFilter={(label) =>
           app.pushToast({ tone: 'info', title: label, msg: 'Filter menu.' })
         }
@@ -446,13 +628,7 @@ function AppContent() {
       <TripDetailView
         {...trip}
         onBack={() => app.navigate('trips')}
-        onExport={() =>
-          app.pushToast({
-            tone: 'success',
-            title: 'Export queued',
-            msg: `${trip.tripId} report will download shortly.`,
-          })
-        }
+        onExport={() => void handleExport('trips')}
         onTogglePlay={app.togglePlay}
         onSeek={app.seek}
         onCycleSpeed={app.cyclePlaySpeed}
@@ -465,11 +641,24 @@ function AppContent() {
         {...ota}
         onBack={() => app.navigate('ota')}
         onRetryFailed={() =>
-          app.pushToast({
-            tone: 'info',
-            title: 'Retrying failures',
-            msg: `${ota.failedCount} device(s) re-queued.`,
-          })
+          void (async () => {
+            if (!requireApi() || !ota.campaignId) return;
+            try {
+              await api.retryFailedCampaign(ota.campaignId);
+              await app.refreshCatalog(['ota']);
+              app.pushToast({
+                tone: 'success',
+                title: 'Retrying failures',
+                msg: `${ota.failedCount} device(s) re-queued.`,
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Retry failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
         }
       />
     );
@@ -478,40 +667,55 @@ function AppContent() {
       <ComplianceView
         tab={complianceTab}
         onTabChange={setComplianceTab}
-        docs={complianceDocs}
-        crossings={iftaCrossings}
+        docs={app.catalog.complianceDocs}
+        crossings={app.catalog.iftaCrossings}
         query={app.listQuery}
         onQueryChange={app.setListQuery}
-        onToast={(msg) =>
+        onToast={(msg) => {
+          if (msg === 'Upload document') {
+            void runMutation(
+              'Document uploaded',
+              () => runCreateFlow('compliance', app.apiConnected, app.openForm),
+              () => app.refreshCatalog(['complianceDocs']),
+            );
+            return;
+          }
           app.pushToast({
             tone: 'info',
-            title: msg || 'Compliance',
-            msg: '',
-          })
+            title: 'Compliance',
+            msg: msg || 'Action is not available yet.',
+          });
+        }}
+        onPrimary={() =>
+          void runMutation(
+            'Document uploaded',
+            () => runCreateFlow('compliance', app.apiConnected, app.openForm),
+            () => app.refreshCatalog(['complianceDocs']),
+          )
         }
       />
     );
   } else if (app.view === 'sites') {
     content = (
       <SitesView
-        sites={sites}
+        sites={app.catalog.sites}
         selectedId={siteSel}
         onSelect={setSiteSel}
         query={app.listQuery}
         onQueryChange={app.setListQuery}
         onCreate={() =>
-          app.pushToast({
-            tone: 'success',
-            title: 'Add site',
-            msg: 'Opening site creation form.',
-          })
+          void runMutation(
+            'Site created',
+            () => runCreateFlow('sites', app.apiConnected, app.openForm),
+            () => app.refreshCatalog(['sites']),
+          )
         }
       />
     );
   } else if (app.view === 'geofences') {
     content = (
       <GeofencesView
-        geofences={geoItems}
+        geofences={geofenceItems}
         selectedId={geoSel}
         onSelect={setGeoSel}
         activeTool={geoTool}
@@ -531,59 +735,127 @@ function AppContent() {
           setGeoDirty(false);
           setGeoTool(null);
         }}
+        onPrimary={() =>
+          void runMutation(
+            'Geofence created',
+            () => runCreateFlow('geofences', app.apiConnected, app.openForm),
+            () => app.refreshGeofences(),
+          )
+        }
         onSave={() => {
-          setGeoDirty(false);
-          setGeoTool(null);
-          app.pushToast({
-            tone: 'success',
-            title: 'Geofence saved',
-            msg: 'Zone rules updated.',
-          });
+          void (async () => {
+            if (!requireApi()) return;
+            try {
+              const created = await runCreateFlow('geofences', app.apiConnected, app.openForm);
+              if (created === null) return;
+              await app.refreshGeofences();
+              setGeoDirty(false);
+              setGeoTool(null);
+              app.pushToast({
+                tone: 'success',
+                title: 'Geofence saved',
+                msg: 'Created successfully.',
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Save failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
         }}
         onToggleActive={(id, active) => {
-          setGeoItems((prev) =>
+          if (!app.apiConnected) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Update failed',
+              msg: 'Not connected to the API.',
+            });
+            return;
+          }
+          app.setGeofences((prev) =>
             prev.map((g) => (g.id === id ? { ...g, active } : g)),
           );
-          app.pushToast({
-            tone: 'success',
-            title: active ? 'Activated' : 'Paused',
-            msg: id,
-          });
+          void api.setGeofenceActive(id, active).then(
+            () =>
+              app.pushToast({
+                tone: 'success',
+                title: active ? 'Activated' : 'Paused',
+                msg: id,
+              }),
+            (err: unknown) => {
+              app.setGeofences((prev) =>
+                prev.map((g) => (g.id === id ? { ...g, active: !active } : g)),
+              );
+              app.pushToast({
+                tone: 'danger',
+                title: 'Update failed',
+                msg: err instanceof Error ? err.message : 'Could not change geofence state.',
+              });
+            },
+          );
         }}
       />
     );
   } else if (app.view === 'sso') {
     content = (
       <SsoView
-        connections={ssoConnections}
+        connections={app.catalog.sso}
         onAddConnection={() =>
-          app.pushToast({
-            tone: 'success',
-            title: 'Add connection',
-            msg: 'OIDC / SAML wizard opening.',
-          })
+          void runMutation(
+            'SSO connection created',
+            () => runCreateFlow('sso', app.apiConnected, app.openForm),
+            () => app.refreshCatalog(['sso']),
+          )
         }
         onTestConnection={(id) =>
-          app.pushToast({
-            tone: 'info',
-            title: 'Testing connection',
-            msg: id,
-          })
+          void (async () => {
+            if (!requireApi()) return;
+            try {
+              await api.testSsoConnection(id);
+              app.pushToast({
+                tone: 'success',
+                title: 'Test connection',
+                msg: `${id} OK`,
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Test failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
         }
         onSync={(id) =>
-          app.pushToast({
-            tone: 'success',
-            title: 'Sync started',
-            msg: id,
-          })
+          void (async () => {
+            if (!requireApi()) return;
+            try {
+              await api.syncSsoConnection(id);
+              await app.refreshCatalog(['sso']);
+              app.pushToast({
+                tone: 'success',
+                title: 'Sync directory',
+                msg: `${id} synced.`,
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Sync failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
         }
-        onToast={(msg) =>
+        onToast={(msg) => {
+          if (msg === 'New SSO connection wizard') return;
           app.pushToast({
             tone: 'info',
-            title: msg || 'SSO',
-            msg: '',
-          })
-        }
+            title: 'SSO',
+            msg: msg || 'Action is not available yet.',
+          });
+        }}
       />
     );
   } else if (!BUILT_VIEWS.includes(app.view)) {
@@ -623,12 +895,18 @@ function AppContent() {
             app.pushToast({
               tone: 'info',
               title: 'Notification center',
-              msg: `${notifCount} unread · 2 critical alerts`,
+              msg: `${notifCount} active alerts`,
             })
           }
           onHelp={toastComing}
-          onAvatarClick={toastComing}
+          onAvatarClick={() => void app.logout()}
           notificationCount={notifCount}
+          connected={app.apiConnected}
+          avatarInitials={
+            app.apiUserEmail
+              ? app.apiUserEmail.slice(0, 2).toUpperCase()
+              : 'AT'
+          }
         />
       }
       overlays={

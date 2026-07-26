@@ -1,9 +1,10 @@
 import { useState } from 'react';
-import { geofences as defaultGeofences, type Geofence } from '../data/domains';
+import { type Geofence } from '../data/domains';
 import { Icon } from '../lib/icons';
 import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
+import { LocationMap } from './LocationMap';
 import styles from './views.module.css';
 
 export type GeofenceDrawTool = 'polygon' | 'circle' | null;
@@ -43,7 +44,7 @@ export function GeofencesView({
   onQueryChange,
   dirty = false,
 }: GeofencesViewProps) {
-  const geofences = geofencesProp ?? items ?? defaultGeofences;
+  const geofences = geofencesProp ?? items ?? [];
   const [selectedLocal, setSelectedLocal] = useState<string | null>(
     geofences[0]?.id ?? null,
   );
@@ -200,58 +201,26 @@ export function GeofencesView({
         </div>
 
         <div className={styles.sitesMapPane}>
-          <div className={[styles.mapCanvas, styles.geoMapCanvas].join(' ')}>
-            <div className={styles.mapGrid} style={{ backgroundSize: '34px 34px' }} />
-            <div className={styles.mapRoad} />
+          <LocationMap
+            className={styles.geoMapCanvas}
+            zones={filtered.map((g) => ({
+              id: g.id,
+              lat: g.lat,
+              lng: g.lng,
+              shape: g.shape,
+              active: g.active,
+              radiusM: g.radius,
+              ring: g.ring,
+            }))}
+            selectedId={selected?.id}
+            onSelect={pick}
+          >
             {activeTool ? (
-              <div className={styles.geoDrawHint}>
-                Drawing {activeTool} — click map to place points (mock)
+              <div className={styles.geoDrawHint} style={{ pointerEvents: 'none' }}>
+                Drawing {activeTool} — click map to place points (coming soon)
               </div>
             ) : null}
-            {filtered.map((g) => {
-              const isSel = g.id === (selected?.id ?? '');
-              if (g.shape === 'circle' && g.radius != null) {
-                const size = g.radius * 2 * 8;
-                return (
-                  <button
-                    key={g.id}
-                    type="button"
-                    className={[
-                      styles.geoCircle,
-                      g.active ? styles.geoShapeLive : styles.geoShapeOff,
-                      isSel ? styles.geoShapeSelected : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    style={{
-                      left: `${g.x}%`,
-                      top: `${g.y}%`,
-                      width: size,
-                      height: size,
-                    }}
-                    onClick={() => pick(g.id)}
-                    title={g.name}
-                  />
-                );
-              }
-              return (
-                <button
-                  key={g.id}
-                  type="button"
-                  className={[
-                    styles.geoPolygon,
-                    g.active ? styles.geoShapeLive : styles.geoShapeOff,
-                    isSel ? styles.geoShapeSelected : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' ')}
-                  style={{ left: `${g.x}%`, top: `${g.y}%` }}
-                  onClick={() => pick(g.id)}
-                  title={g.name}
-                />
-              );
-            })}
-          </div>
+          </LocationMap>
 
           {selected ? (
             <div className={styles.geoDetail}>

@@ -1,16 +1,39 @@
 import type {
   Alert,
   AlertRule,
+  ApiKey,
   AppView,
+  AuditEntry,
   Density,
   Device,
   Driver,
   OtaCampaign,
+  StatCard,
   ThemeMode,
   Toast,
   Trip,
+  User,
   Vehicle,
+  WorkOrder,
 } from '../data/types';
+import type {
+  Asset,
+  CoPair,
+  ComplianceDoc,
+  DeviceModel,
+  FeatureFlag,
+  FirmwareRelease,
+  Geofence,
+  GdprRequest,
+  IftaCrossing,
+  Site,
+  SsoConnection,
+  VehicleClass,
+  VehicleGroup,
+  Webhook,
+} from '../data/domains';
+import type { ApiOverviewStats } from '../lib/api/client';
+import { emptyCatalog, type CatalogSlice } from './catalogLoaders';
 
 export type AlertTab = 'active' | 'acknowledged' | 'resolved' | 'rules';
 export type AlertViewMode = 'table' | 'timeline';
@@ -45,6 +68,33 @@ export interface OstoulState {
   vehicles: Vehicle[];
   alertsFull: Alert[];
   alertRules: AlertRule[];
+  trips: Trip[];
+  devices: Device[];
+  geofences: Geofence[];
+  overviewStats: ApiOverviewStats | null;
+  overviewStatCards: StatCard[];
+  apiConnected: boolean;
+  apiUserEmail: string | null;
+  plateByVehicle: Record<string, string>;
+  catalog: CatalogSlice;
+  hydrated: {
+    trips: boolean;
+    devices: boolean;
+    geofences: boolean;
+    alerts: boolean;
+  } & Record<keyof CatalogSlice, boolean>;
+}
+
+export function emptyHydrated(): OstoulState['hydrated'] {
+  const c = emptyCatalog();
+  const h = {
+    trips: false,
+    devices: false,
+    geofences: false,
+    alerts: false,
+  } as OstoulState['hydrated'];
+  for (const k of Object.keys(c) as (keyof CatalogSlice)[]) h[k] = false;
+  return h;
 }
 
 export const initialOstoulState = (
@@ -81,6 +131,39 @@ export const initialOstoulState = (
   vehicles: vehicles.map((v) => ({ ...v })),
   alertsFull: alertsFull.map((a) => ({ ...a })),
   alertRules: alertRules.map((r) => ({ ...r })),
+  trips: [],
+  devices: [],
+  geofences: [],
+  overviewStats: null,
+  overviewStatCards: [],
+  apiConnected: false,
+  apiUserEmail: null,
+  plateByVehicle: {},
+  catalog: emptyCatalog(),
+  hydrated: emptyHydrated(),
 });
 
-export type DetailEntity = Trip | Vehicle | Driver | Device | OtaCampaign | Record<string, unknown>;
+export type DetailEntity =
+  | Trip
+  | Vehicle
+  | Driver
+  | Device
+  | OtaCampaign
+  | WorkOrder
+  | User
+  | ApiKey
+  | AuditEntry
+  | Asset
+  | VehicleClass
+  | VehicleGroup
+  | CoPair
+  | Site
+  | ComplianceDoc
+  | IftaCrossing
+  | Webhook
+  | DeviceModel
+  | FirmwareRelease
+  | FeatureFlag
+  | GdprRequest
+  | SsoConnection
+  | Record<string, unknown>;

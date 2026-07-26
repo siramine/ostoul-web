@@ -1,0 +1,802 @@
+/** Browser API client for Ostoul Fleet Control */
+
+const TOKEN_KEY = 'ostoul_token';
+const TENANT_KEY = 'ostoul_tenant';
+const EMAIL_KEY = 'ostoul_email';
+
+export function apiBase(): string {
+  const fromEnv = import.meta.env.VITE_API_BASE as string | undefined;
+  return (fromEnv || '/api/v1').replace(/\/$/, '');
+}
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setSession(token: string, tenantId: string, email?: string) {
+  localStorage.setItem(TOKEN_KEY, token);
+  localStorage.setItem(TENANT_KEY, tenantId);
+  if (email) localStorage.setItem(EMAIL_KEY, email);
+}
+
+export function clearSession() {
+  localStorage.removeItem(TOKEN_KEY);
+  localStorage.removeItem(TENANT_KEY);
+  localStorage.removeItem(EMAIL_KEY);
+}
+
+export function getTenantId(): string {
+  try {
+    return localStorage.getItem(TENANT_KEY) || 'org_atlas';
+  } catch {
+    return 'org_atlas';
+  }
+}
+
+export function getStoredEmail(): string | null {
+  try {
+    return localStorage.getItem(EMAIL_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  constructor(status: number, message: string, code?: string) {
+    super(message);
+    this.status = status;
+    this.code = code;
+  }
+}
+
+async function request<T>(
+  path: string,
+  init: RequestInit = {},
+  auth = true,
+): Promise<T> {
+  const headers = new Headers(init.headers);
+  if (!headers.has('Content-Type') && init.body) {
+    headers.set('Content-Type', 'application/json');
+  }
+  if (auth) {
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    headers.set('X-Org-Id', getTenantId());
+  }
+  const res = await fetch(`${apiBase()}${path}`, { ...init, headers });
+  if (res.status === 204) return undefined as T;
+  const text = await res.text();
+  let body: unknown = null;
+  if (text) {
+    try {
+      body = JSON.parse(text);
+    } catch {
+      body = text;
+    }
+  }
+  if (!res.ok) {
+    if (res.status === 401) clearSession();
+    const errObj = body as { error?: { message?: string; code?: string } } | null;
+    throw new ApiError(
+      res.status,
+      errObj?.error?.message || res.statusText || 'request failed',
+      errObj?.error?.code,
+    );
+  }
+  return body as T;
+}
+
+export interface LoginResponse {
+  accessToken: string;
+  tokenType: string;
+  expiresIn: number;
+  user: { userId: string; tenantId: string; email: string; roles: string[] };
+}
+
+export interface MeResponse {
+  user: { userId: string; tenantId: string; email: string; roles: string[] };
+  roles?: string[];
+}
+
+export interface Page<T> {
+  items: T[];
+  total: number;
+  page: number;
+  pageSize: number;
+}
+
+export interface ApiVehicle {
+  id: string;
+  tenantId: string;
+  fleetId?: string;
+  plate: string;
+  model: string;
+  status: string;
+  deviceId?: string;
+  driverId?: string;
+  updatedAt: string;
+}
+
+export interface ApiPosition {
+  id: string;
+  tenantId: string;
+  deviceId: string;
+  vehicleId?: string;
+  lat: number;
+  lng: number;
+  speedKmh: number;
+  heading: number;
+  recordedAt: string;
+  receivedAt: string;
+}
+
+export interface ApiAlert {
+  id: string;
+  tenantId: string;
+  severity: 'critical' | 'warning' | 'info';
+  type: string;
+  vehicleId?: string;
+  status: 'active' | 'acknowledged' | 'resolved';
+  assignedTo?: string;
+  createdAt: string;
+}
+
+export interface ApiAlertRule {
+  id: string;
+  tenantId: string;
+  name: string;
+  ruleType: string;
+  threshold: number;
+  active: boolean;
+}
+
+export interface ApiTrip {
+  id: string;
+  tenantId: string;
+  vehicleId: string;
+  driverId?: string;
+  status: string;
+  startedAt: string;
+  endedAt?: string;
+  distanceKm: number;
+}
+
+export interface ApiDevice {
+  id: string;
+  tenantId: string;
+  imei: string;
+  serial: string;
+  model: string;
+  vehicleId?: string;
+  state: string;
+  firmware?: string;
+  lastMessageAt?: string;
+}
+
+export interface ApiGeofence {
+  id: string;
+  tenantId: string;
+  name: string;
+  shape: 'polygon' | 'circle';
+  active: boolean;
+  centerLat?: number;
+  centerLng?: number;
+  radiusM?: number;
+  ring?: { lat: number; lng: number }[];
+}
+
+export interface ApiFleet {
+  id: string;
+  tenantId: string;
+  name: string;
+  region: string;
+}
+
+export interface ApiOverviewStats {
+  activeVehicles: number;
+  activeTrips: number;
+  openAlerts: number;
+  distanceKm24h: number;
+}
+
+type Json = Record<string, unknown>;
+
+export const api = {
+  login(email: string, password: string) {
+    return request<LoginResponse>(
+      '/auth/login',
+      { method: 'POST', body: JSON.stringify({ email, password }) },
+      false,
+    );
+  },
+  me() {
+    return request<MeResponse>('/auth/me');
+  },
+  logout() {
+    return request<void>('/auth/logout', { method: 'POST' });
+  },
+
+  overviewStats() {
+    return request<ApiOverviewStats>('/overview/stats');
+  },
+
+  listFleets() {
+    return request<{ items: ApiFleet[] }>('/fleets');
+  },
+  getFleet(id: string) {
+    return request<ApiFleet>(`/fleets/${id}`);
+  },
+  createFleet(body: { name: string; region: string }) {
+    return request<ApiFleet>('/fleets', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listVehicles(pageSize = 100) {
+    return request<Page<ApiVehicle>>(`/vehicles?page=1&pageSize=${pageSize}`);
+  },
+  getVehicle(id: string) {
+    return request<ApiVehicle>(`/vehicles/${id}`);
+  },
+  createVehicle(body: { fleetId?: string; plate: string; model: string }) {
+    return request<ApiVehicle>('/vehicles', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateVehicle(
+    id: string,
+    patch: {
+      fleetId?: string;
+      plate?: string;
+      model?: string;
+      status?: string;
+      deviceId?: string;
+    },
+  ) {
+    return request<ApiVehicle>(`/vehicles/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(patch),
+    });
+  },
+  assignDriver(id: string, driverId: string) {
+    return request<ApiVehicle>(`/vehicles/${id}/assign-driver`, {
+      method: 'POST',
+      body: JSON.stringify({ driverId }),
+    });
+  },
+  listPositions() {
+    return request<{ items: ApiPosition[] }>('/vehicles/positions');
+  },
+
+  listAlerts(pageSize = 50) {
+    return request<Page<ApiAlert>>(`/alerts?page=1&pageSize=${pageSize}`);
+  },
+  getAlert(id: string) {
+    return request<ApiAlert>(`/alerts/${id}`);
+  },
+  acknowledgeAlert(id: string) {
+    return request<ApiAlert>(`/alerts/${id}/acknowledge`, { method: 'POST' });
+  },
+  resolveAlert(id: string) {
+    return request<ApiAlert>(`/alerts/${id}/resolve`, { method: 'POST' });
+  },
+  assignAlert(id: string, assignee: string) {
+    return request<ApiAlert>(`/alerts/${id}/assign`, {
+      method: 'POST',
+      body: JSON.stringify({ assigneeUserId: assignee }),
+    });
+  },
+  bulkAcknowledge(ids: string[]) {
+    return request<{ updated: number }>('/alerts/bulk-acknowledge', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    });
+  },
+  bulkResolve(ids: string[]) {
+    return request<{ updated: number }>('/alerts/bulk-resolve', {
+      method: 'POST',
+      body: JSON.stringify({ ids }),
+    });
+  },
+
+  listAlertRules() {
+    return request<{ items: ApiAlertRule[] }>('/alert-rules');
+  },
+  createAlertRule(body: {
+    name: string;
+    ruleType: string;
+    threshold: number;
+    active?: boolean;
+  }) {
+    return request<ApiAlertRule>('/alert-rules', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateAlertRule(
+    id: string,
+    body: {
+      name?: string;
+      ruleType?: string;
+      threshold?: number;
+      active?: boolean;
+    },
+  ) {
+    return request<ApiAlertRule>(`/alert-rules/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteAlertRule(id: string) {
+    return request<void>(`/alert-rules/${id}`, { method: 'DELETE' });
+  },
+
+  listTrips() {
+    return request<{ items: ApiTrip[] }>('/trips');
+  },
+  getTrip(id: string) {
+    return request<ApiTrip>(`/trips/${id}`);
+  },
+
+  listDevices() {
+    return request<{ items: ApiDevice[] }>('/devices');
+  },
+  getDevice(id: string) {
+    return request<ApiDevice>(`/devices/${id}`);
+  },
+  createDevice(body: { imei: string; serial: string; model: string }) {
+    return request<ApiDevice>('/devices', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  configureDevice(id: string, config: Record<string, unknown> = {}) {
+    return request<Record<string, unknown>>(`/devices/${id}/configure`, {
+      method: 'POST',
+      body: JSON.stringify(config),
+    });
+  },
+  rebootDevice(id: string) {
+    return request<Record<string, unknown>>(`/devices/${id}/reboot`, {
+      method: 'POST',
+    });
+  },
+  unassignDevice(id: string) {
+    return request<ApiDevice>(`/devices/${id}/unassign`, { method: 'POST' });
+  },
+
+  listGeofences() {
+    return request<{ items: ApiGeofence[] }>('/geofences');
+  },
+  getGeofence(id: string) {
+    return request<ApiGeofence>(`/geofences/${id}`);
+  },
+  createGeofence(body: {
+    name: string;
+    shape: 'polygon' | 'circle';
+    centerLat?: number;
+    centerLng?: number;
+    radiusM?: number;
+    ring?: { lat: number; lng: number }[];
+  }) {
+    return request<ApiGeofence>('/geofences', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateGeofence(
+    id: string,
+    body: {
+      name?: string;
+      shape?: 'polygon' | 'circle';
+      centerLat?: number;
+      centerLng?: number;
+      radiusM?: number;
+      ring?: { lat: number; lng: number }[];
+    },
+  ) {
+    return request<ApiGeofence>(`/geofences/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteGeofence(id: string) {
+    return request<void>(`/geofences/${id}`, { method: 'DELETE' });
+  },
+  setGeofenceActive(id: string, active: boolean) {
+    return request<ApiGeofence>(`/geofences/${id}/active`, {
+      method: 'PATCH',
+      body: JSON.stringify({ active }),
+    });
+  },
+
+  listDrivers() {
+    return request<{ items: Record<string, unknown>[] }>('/drivers');
+  },
+  getDriver(id: string) {
+    return request<Record<string, unknown>>(`/drivers/${id}`);
+  },
+  createDriver(body: Json) {
+    return request<Record<string, unknown>>('/drivers', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateDriver(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/drivers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listAssets() {
+    return request<{ items: Record<string, unknown>[] }>('/assets');
+  },
+  getAsset(id: string) {
+    return request<Record<string, unknown>>(`/assets/${id}`);
+  },
+  createAsset(body: Json) {
+    return request<Record<string, unknown>>('/assets', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateAsset(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/assets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteAsset(id: string) {
+    return request<void>(`/assets/${id}`, { method: 'DELETE' });
+  },
+
+  listVehicleClasses() {
+    return request<{ items: Record<string, unknown>[] }>('/vehicle-classes');
+  },
+  createVehicleClass(body: Json) {
+    return request<Record<string, unknown>>('/vehicle-classes', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateVehicleClass(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/vehicle-classes/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteVehicleClass(id: string) {
+    return request<void>(`/vehicle-classes/${id}`, { method: 'DELETE' });
+  },
+
+  listVehicleGroups() {
+    return request<{ items: Record<string, unknown>[] }>('/vehicle-groups');
+  },
+  createVehicleGroup(body: Json) {
+    return request<Record<string, unknown>>('/vehicle-groups', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateVehicleGroup(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/vehicle-groups/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteVehicleGroup(id: string) {
+    return request<void>(`/vehicle-groups/${id}`, { method: 'DELETE' });
+  },
+
+  listCoPairs() {
+    return request<{ items: Record<string, unknown>[] }>('/co-pairs');
+  },
+  createCoPair(body: Json) {
+    return request<Record<string, unknown>>('/co-pairs', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateCoPair(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/co-pairs/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+
+  /** Alias kept for catalog loaders; same data as work-orders. */
+  listMaintenance() {
+    return request<{ items: Record<string, unknown>[] }>('/maintenance');
+  },
+  listWorkOrders() {
+    return request<{ items: Record<string, unknown>[] }>('/work-orders');
+  },
+  getWorkOrder(id: string) {
+    return request<Record<string, unknown>>(`/work-orders/${id}`);
+  },
+  createWorkOrder(body: Json) {
+    return request<Record<string, unknown>>('/work-orders', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateWorkOrder(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/work-orders/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listSites() {
+    return request<{ items: Record<string, unknown>[] }>('/sites');
+  },
+  getSite(id: string) {
+    return request<Record<string, unknown>>(`/sites/${id}`);
+  },
+  createSite(body: Json) {
+    return request<Record<string, unknown>>('/sites', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateSite(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/sites/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteSite(id: string) {
+    return request<void>(`/sites/${id}`, { method: 'DELETE' });
+  },
+
+  listComplianceDocs() {
+    return request<{ items: Record<string, unknown>[] }>('/compliance/documents');
+  },
+  createDocument(body: Json) {
+    return request<Record<string, unknown>>('/compliance/documents', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  listIftaCrossings() {
+    return request<{ items: Record<string, unknown>[] }>('/compliance/ifta/crossings');
+  },
+
+  listWebhooks() {
+    return request<{ items: Record<string, unknown>[] }>('/webhooks');
+  },
+  getWebhook(id: string) {
+    return request<Record<string, unknown>>(`/webhooks/${id}`);
+  },
+  createWebhook(body: Json) {
+    return request<Record<string, unknown>>('/webhooks', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateWebhook(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/webhooks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteWebhook(id: string) {
+    return request<void>(`/webhooks/${id}`, { method: 'DELETE' });
+  },
+
+  listDeviceModels() {
+    return request<{ items: Record<string, unknown>[] }>('/device-models');
+  },
+  createDeviceModel(body: Json) {
+    return request<Record<string, unknown>>('/device-models', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateDeviceModel(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/device-models/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteDeviceModel(id: string) {
+    return request<void>(`/device-models/${id}`, { method: 'DELETE' });
+  },
+
+  listFirmware() {
+    return request<{ items: Record<string, unknown>[] }>('/firmware');
+  },
+  createFirmware(body: Json) {
+    return request<Record<string, unknown>>('/firmware', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listOtaCampaigns() {
+    return request<{ items: Record<string, unknown>[] }>('/ota/campaigns');
+  },
+  createCampaign(body: Json) {
+    return request<Record<string, unknown>>('/ota/campaigns', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  getCampaign(id: string) {
+    return request<Record<string, unknown>>(`/ota/campaigns/${id}`);
+  },
+  startCampaign(id: string) {
+    return request<Record<string, unknown>>(`/ota/campaigns/${id}/start`, {
+      method: 'POST',
+    });
+  },
+  pauseCampaign(id: string) {
+    return request<Record<string, unknown>>(`/ota/campaigns/${id}/pause`, {
+      method: 'POST',
+    });
+  },
+  resumeCampaign(id: string) {
+    return request<Record<string, unknown>>(`/ota/campaigns/${id}/resume`, {
+      method: 'POST',
+    });
+  },
+  cancelCampaign(id: string) {
+    return request<Record<string, unknown>>(`/ota/campaigns/${id}/cancel`, {
+      method: 'POST',
+    });
+  },
+  retryFailedCampaign(id: string) {
+    return request<Record<string, unknown>>(
+      `/ota/campaigns/${id}/retry-failed`,
+      { method: 'POST' },
+    );
+  },
+  duplicateCampaign(id: string) {
+    return request<Record<string, unknown>>(`/ota/campaigns/${id}/duplicate`, {
+      method: 'POST',
+    });
+  },
+
+  listUsers() {
+    return request<{ items: Record<string, unknown>[] }>('/users');
+  },
+  createUser(body: Json) {
+    return request<Record<string, unknown>>('/users', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateUser(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/users/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listApiKeys() {
+    return request<{ items: Record<string, unknown>[] }>('/api-keys');
+  },
+  createApiKey(body: Json) {
+    return request<Record<string, unknown>>('/api-keys', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  rotateApiKey(id: string) {
+    return request<Record<string, unknown>>(`/api-keys/${id}/rotate`, {
+      method: 'POST',
+    });
+  },
+  revokeApiKey(id: string) {
+    return request<Record<string, unknown>>(`/api-keys/${id}/revoke`, {
+      method: 'POST',
+    });
+  },
+
+  listAudit() {
+    return request<{ items: Record<string, unknown>[] }>('/audit');
+  },
+
+  listFeatureFlags() {
+    return request<{ items: Record<string, unknown>[] }>('/feature-flags');
+  },
+  createFeatureFlag(body: Json) {
+    return request<Record<string, unknown>>('/feature-flags', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateFeatureFlag(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/feature-flags/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteFeatureFlag(id: string) {
+    return request<void>(`/feature-flags/${id}`, { method: 'DELETE' });
+  },
+
+  listGdprRequests() {
+    return request<{ items: Record<string, unknown>[] }>('/gdpr/requests');
+  },
+  createGdprRequest(body: Json) {
+    return request<Record<string, unknown>>('/gdpr/requests', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listSsoConnections() {
+    return request<{ items: Record<string, unknown>[] }>('/sso/connections');
+  },
+  createSsoConnection(body: Json) {
+    return request<Record<string, unknown>>('/sso/connections', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateSsoConnection(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/sso/connections/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteSsoConnection(id: string) {
+    return request<void>(`/sso/connections/${id}`, { method: 'DELETE' });
+  },
+  testSsoConnection(id: string) {
+    return request<Record<string, unknown>>(`/sso/connections/${id}/test`, {
+      method: 'POST',
+    });
+  },
+  syncSsoConnection(id: string) {
+    return request<Record<string, unknown>>(`/sso/connections/${id}/sync`, {
+      method: 'POST',
+    });
+  },
+
+  createExport(body: { type: string; format?: string }) {
+    return request<Record<string, unknown>>('/exports', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+};
+
+/** Reuse stored token; validate via /auth/me, login when missing or invalid. */
+export async function ensureSession(
+  email = 'dispatcher@atlas-transport.ma',
+  password = 'password',
+): Promise<LoginResponse['user']> {
+  const existing = getToken();
+  if (existing) {
+    try {
+      const me = await api.me();
+      const user = me.user;
+      setSession(
+        existing,
+        user.tenantId || getTenantId(),
+        user.email || getStoredEmail() || undefined,
+      );
+      return user;
+    } catch {
+      clearSession();
+    }
+  }
+  const login = await api.login(email, password);
+  setSession(
+    login.accessToken,
+    login.user.tenantId || 'org_atlas',
+    login.user.email,
+  );
+  return login.user;
+}

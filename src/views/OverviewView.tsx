@@ -39,6 +39,12 @@ export interface OverviewViewProps {
   activeTrips: OverviewActiveTripRow[];
   recentAlerts: OverviewAlert[];
   quickActions?: OverviewQuickAction[];
+  subtitle?: string;
+  mapFooter?: string;
+  trendTitle?: string;
+  trendCaption?: string;
+  trendValue?: string;
+  trendDelta?: string;
   onOpenMap?: () => void;
   onOpenTrips?: () => void;
   onOpenAlerts?: () => void;
@@ -60,6 +66,12 @@ export function OverviewView({
   activeTrips,
   recentAlerts,
   quickActions = [],
+  subtitle = 'Live operational summary · Africa/Casablanca · updated just now',
+  mapFooter = 'Stylized fleet canvas · positions simulated',
+  trendTitle = 'Operational Trend',
+  trendCaption = 'Trips completed · last 14 days',
+  trendValue = '8,930',
+  trendDelta = '▲ 11% vs. prev.',
   onOpenMap,
   onOpenTrips,
   onOpenAlerts,
@@ -77,7 +89,7 @@ export function OverviewView({
         <div>
           <h1 className={styles.pageTitle}>Fleet Overview</h1>
           <p className={styles.pageSubtitle}>
-            Live operational summary · Africa/Casablanca · updated just now
+            {subtitle}
           </p>
         </div>
         {quickActions.length > 0 ? (
@@ -154,7 +166,7 @@ export function OverviewView({
               cities={cities}
               vehicles={tracked}
               onVehicleSelect={onVehicleSelect}
-              footer="Stylized fleet canvas · positions simulated"
+              footer={mapFooter}
             />
           </Panel>
 
@@ -171,17 +183,17 @@ export function OverviewView({
                 }}
               >
                 <div>
-                  <div className={styles.sectionTitle}>Operational Trend</div>
+                  <div className={styles.sectionTitle}>{trendTitle}</div>
                   <div style={{ fontSize: '11.5px', color: 'var(--text-2)', marginTop: 3 }}>
-                    Trips completed · last 14 days
+                    {trendCaption}
                   </div>
                 </div>
                 <div style={{ textAlign: 'right' }}>
                   <div className={styles.serifNum} style={{ fontSize: 22 }}>
-                    8,930
+                    {trendValue}
                   </div>
                   <div style={{ fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>
-                    ▲ 11% vs. prev.
+                    {trendDelta}
                   </div>
                 </div>
               </div>

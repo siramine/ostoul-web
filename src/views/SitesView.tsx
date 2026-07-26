@@ -1,10 +1,11 @@
 import { useState } from 'react';
-import { sites as defaultSites, type Site } from '../data/domains';
+import { type Site } from '../data/domains';
 import { Icon } from '../lib/icons';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Panel } from '../components/ui/Panel';
 import { SearchInput } from '../components/ui/SearchInput';
+import { LocationMap } from './LocationMap';
 import styles from './views.module.css';
 
 const SITE_TYPE_LABEL: Record<Site['type'], string> = {
@@ -34,7 +35,7 @@ export interface SitesViewProps {
 }
 
 export function SitesView({
-  sites = defaultSites,
+  sites = [],
   selectedId: selectedIdProp,
   onSelect,
   onCreate,
@@ -146,14 +147,15 @@ export function SitesView({
         </div>
 
         <div className={styles.sitesMapPane}>
-          <div className={[styles.mapCanvas, styles.sitesMapCanvas].join(' ')}>
-            <div className={styles.mapGrid} style={{ backgroundSize: '34px 34px' }} />
-            <div className={styles.mapRoad} />
-            {filtered.map((s) => {
-              const active = s.id === (selected?.id ?? '');
+          <LocationMap
+            className={styles.sitesMapCanvas}
+            points={filtered}
+            selectedId={selected?.id}
+            onSelect={pick}
+            renderPoint={(p, active) => {
+              const site = filtered.find((s) => s.id === p.id);
               return (
                 <button
-                  key={s.id}
                   type="button"
                   className={[
                     styles.sitesMapMarker,
@@ -161,15 +163,14 @@ export function SitesView({
                   ]
                     .filter(Boolean)
                     .join(' ')}
-                  style={{ left: `${s.x}%`, top: `${s.y}%` }}
-                  onClick={() => pick(s.id)}
-                  title={s.name}
+                  style={{ position: 'relative', left: 0, top: 0, transform: active ? 'scale(1.08)' : 'none' }}
+                  title={site?.name ?? p.id}
                 >
                   <Icon name="building-2" size={14} />
                 </button>
               );
-            })}
-          </div>
+            }}
+          />
 
           {selected ? (
             <Panel

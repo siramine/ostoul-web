@@ -1,5 +1,5 @@
 import type { SsoConnection } from '../data/domains';
-import { ssoConnections as defaultConnections, ssoMeta } from '../data/domains';
+import { ssoMeta } from '../data/domains';
 import { Icon } from '../lib/icons';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -19,7 +19,7 @@ export interface SsoViewProps {
 }
 
 export function SsoView({
-  connections = defaultConnections,
+  connections = [],
   onTestConnection,
   onSync,
   onAddConnection,
@@ -65,7 +65,10 @@ export function SsoView({
   });
 
   const handleAdd = () => {
-    onAddConnection?.();
+    if (onAddConnection) {
+      onAddConnection();
+      return;
+    }
     onPrimary?.();
     onToast?.('New SSO connection wizard');
   };

@@ -8,8 +8,6 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { alertRules as seedRules, alertsFull as seedAlerts } from '../data/catalog';
-import { vehicles as seedVehicles } from '../data/fleet';
 import type {
   Alert,
   AppView,
@@ -22,7 +20,30 @@ import type {
   Trip,
   Vehicle,
 } from '../data/types';
-import { initialOstoulState, type OstoulState } from './state';
+import type { Geofence } from '../data/domains';
+import { api, clearSession } from '../lib/api/client';
+import { FormModal } from '../components/overlays/FormModal';
+import type { FormSpec, FormValues } from '../lib/forms/types';
+import { editFormSpecs } from '../lib/forms/specs';
+import {
+  bootstrapCoreFromApi,
+  loadAlertsFromApi,
+  loadAlertRulesFromApi,
+  loadDevicesFromApi,
+  loadGeofencesFromApi,
+  loadTripsFromApi,
+  platesFromVehicles,
+  refreshPositionsOnto,
+} from './bootstrapApi';
+import {
+  catalogKeysForView,
+  emptyCatalog,
+  fetchCatalogKey,
+  type CatalogKey,
+} from './catalogLoaders';
+import { emptyHydrated, initialOstoulState, type OstoulState } from './state';
+import { overviewToStatCards } from '../lib/api/overview';
+import { mapDevice, mapTrip, mapVehicle } from '../lib/api/mappers';
 
 const THEME_KEY = 'ostoul-theme';
 
@@ -91,7 +112,15 @@ export interface OstoulActions {
   seek: (v: number) => void;
   cyclePlaySpeed: () => void;
   setVehicles: (updater: (prev: Vehicle[]) => Vehicle[]) => void;
+  setGeofences: (updater: (prev: Geofence[]) => Geofence[]) => void;
   bumpTick: () => void;
+  refreshCatalog: (keys?: CatalogKey[]) => Promise<void>;
+  refreshVehicles: () => Promise<void>;
+  refreshDevices: () => Promise<void>;
+  refreshGeofences: () => Promise<void>;
+  refreshAlerts: () => Promise<void>;
+  logout: () => Promise<void>;
+  openForm: (spec: FormSpec) => Promise<FormValues | null>;
 }
 
 export type OstoulContextValue = OstoulState & OstoulActions;
@@ -112,12 +141,52 @@ function applyDensity(density: OstoulState['density']) {
 
 export function OstoulProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(() => {
-    const base = initialOstoulState(seedVehicles, seedAlerts, seedRules);
-    return { ...base, theme: readStoredTheme() };
+    // Start empty — do not flash mock fleet data before API bootstrap finishes.
+    const base = initialOstoulState([], [], []);
+    return { ...base, theme: readStoredTheme(), loading: true };
   });
   const playRef = useRef<number | null>(null);
   const loadRef = useRef<number | null>(null);
   const toastTimers = useRef<Map<number, number>>(new Map());
+  const vehiclesRef = useRef(state.vehicles);
+  vehiclesRef.current = state.vehicles;
+  const apiConnectedRef = useRef(state.apiConnected);
+  apiConnectedRef.current = state.apiConnected;
+  const viewRef = useRef(state.view);
+  viewRef.current = state.view;
+  const platesRef = useRef(state.plateByVehicle);
+  platesRef.current = state.plateByVehicle;
+  const hydratedRef = useRef(state.hydrated);
+  hydratedRef.current = state.hydrated;
+
+  const formResolveRef = useRef<((values: FormValues | null) => void) | null>(
+    null,
+  );
+  const [formSpec, setFormSpec] = useState<FormSpec | null>(null);
+
+  const closeFormModal = useCallback(() => {
+    const resolve = formResolveRef.current;
+    formResolveRef.current = null;
+    setFormSpec(null);
+    resolve?.(null);
+  }, []);
+
+  const openForm = useCallback((spec: FormSpec) => {
+    return new Promise<FormValues | null>((resolve) => {
+      if (formResolveRef.current) {
+        formResolveRef.current(null);
+      }
+      formResolveRef.current = resolve;
+      setFormSpec(spec);
+    });
+  }, []);
+
+  const handleFormSubmit = useCallback((values: FormValues) => {
+    const resolve = formResolveRef.current;
+    formResolveRef.current = null;
+    setFormSpec(null);
+    resolve?.(values);
+  }, []);
 
   const pushToast = useCallback<PushToast>((t) => {
     const id = Date.now() + Math.random();
@@ -185,6 +254,246 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   }, [state.theme]);
 
   useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const data = await bootstrapCoreFromApi();
+        if (cancelled) return;
+        setState((s) => ({
+          ...s,
+          vehicles: data.vehicles,
+          alertsFull: data.alerts,
+          trips: [],
+          devices: [],
+          geofences: [],
+          alertRules: [],
+          overviewStats: data.overviewStats,
+          overviewStatCards: data.overviewStatCards,
+          apiConnected: true,
+          apiUserEmail: data.email,
+          plateByVehicle: data.plateByVehicle,
+          catalog: emptyCatalog(),
+          // Overview used a short alerts page; alerts view still needs a full hydrate.
+          hydrated: emptyHydrated(),
+          loading: false,
+        }));
+        pushToast({
+          tone: 'success',
+          title: 'Connected to Ostoul API',
+          msg: `Signed in as ${data.email}`,
+        });
+      } catch (err) {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : 'API unavailable';
+        pushToast({
+          tone: 'danger',
+          title: 'Failed to load fleet data',
+          msg: `${msg}. Start the API and run make seed.`,
+        });
+        setState((s) => ({
+          ...s,
+          vehicles: [],
+          alertsFull: [],
+          alertRules: [],
+          trips: [],
+          devices: [],
+          geofences: [],
+          overviewStats: null,
+          overviewStatCards: [],
+          apiConnected: false,
+          apiUserEmail: null,
+          plateByVehicle: {},
+          catalog: emptyCatalog(),
+          hydrated: emptyHydrated(),
+          loading: false,
+        }));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [pushToast]);
+
+  // Fetch secondary / catalog resources only when that view is opened (once).
+  useEffect(() => {
+    if (!state.apiConnected) return;
+    let cancelled = false;
+    const plates = platesRef.current;
+    const h = hydratedRef.current;
+
+    const fail = (title: string, err: unknown) => {
+      const msg = err instanceof Error ? err.message : 'Request failed';
+      pushToast({ tone: 'danger', title, msg });
+    };
+
+    (async () => {
+      if (
+        (state.view === 'trips' ||
+          state.view === 'trip' ||
+          state.view === 'overview') &&
+        !h.trips
+      ) {
+        try {
+          const trips = await loadTripsFromApi(plates);
+          if (cancelled) return;
+          setState((s) => ({
+            ...s,
+            trips,
+            hydrated: { ...s.hydrated, trips: true },
+          }));
+        } catch (err) {
+          if (!cancelled) fail('Failed to load trips', err);
+        }
+      }
+
+      if (
+        (state.view === 'devices' || state.view === 'device') &&
+        !h.devices
+      ) {
+        try {
+          const devices = await loadDevicesFromApi(plates);
+          if (cancelled) return;
+          setState((s) => ({
+            ...s,
+            devices,
+            hydrated: { ...s.hydrated, devices: true },
+          }));
+        } catch (err) {
+          if (!cancelled) fail('Failed to load devices', err);
+        }
+      }
+
+      if (state.view === 'geofences' && !h.geofences) {
+        try {
+          const geofences = await loadGeofencesFromApi();
+          if (cancelled) return;
+          setState((s) => ({
+            ...s,
+            geofences,
+            hydrated: { ...s.hydrated, geofences: true },
+          }));
+        } catch (err) {
+          if (!cancelled) fail('Failed to load geofences', err);
+        }
+      }
+
+      if (state.view === 'alerts' && !h.alerts) {
+        try {
+          const [alerts, alertRules] = await Promise.all([
+            loadAlertsFromApi(plates, 50),
+            loadAlertRulesFromApi(),
+          ]);
+          if (cancelled) return;
+          setState((s) => ({
+            ...s,
+            alertsFull: alerts,
+            alertRules,
+            hydrated: { ...s.hydrated, alerts: true },
+          }));
+        } catch (err) {
+          if (!cancelled) fail('Failed to load alerts', err);
+        }
+      }
+
+      const keys = catalogKeysForView(state.view).filter((k) => !h[k]);
+      for (const key of keys) {
+        if (cancelled) return;
+        try {
+          const slice = await fetchCatalogKey(key);
+          if (cancelled) return;
+          setState((s) => ({
+            ...s,
+            catalog: { ...s.catalog, ...slice },
+            hydrated: { ...s.hydrated, [key]: true },
+          }));
+        } catch (err) {
+          if (!cancelled) fail(`Failed to load ${key}`, err);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [state.apiConnected, state.view, pushToast]);
+
+  // Poll only what the current screen needs.
+  useEffect(() => {
+    if (!state.apiConnected) return;
+    let pollFailNotified = false;
+    const poll = window.setInterval(() => {
+      void (async () => {
+        try {
+          const view = viewRef.current;
+          const needsPositions =
+            view === 'overview' || view === 'map' || view === 'vehicles';
+          const needsStats = view === 'overview';
+          const needsAlerts = view === 'overview' || view === 'alerts';
+
+          if (!needsPositions && !needsStats && !needsAlerts) return;
+
+          let updated = vehiclesRef.current;
+          if (needsPositions) {
+            updated = await refreshPositionsOnto(vehiclesRef.current);
+            if (!apiConnectedRef.current) return;
+          }
+
+          let stats = null as Awaited<ReturnType<typeof api.overviewStats>> | null;
+          if (needsStats) {
+            stats = await api.overviewStats();
+            if (!apiConnectedRef.current) return;
+          }
+
+          let alertsFull: Alert[] | null = null;
+          if (needsAlerts) {
+            const pageSize = view === 'alerts' ? 50 : 12;
+            alertsFull = await loadAlertsFromApi(platesRef.current, pageSize);
+            if (!apiConnectedRef.current) return;
+          }
+
+          pollFailNotified = false;
+          setState((s) => {
+            const next: typeof s = { ...s, tick: s.tick + 1 };
+            if (needsPositions) {
+              next.vehicles = updated;
+              const plateByVehicle: Record<string, string> = {};
+              for (const v of updated) plateByVehicle[v.id] = v.plate;
+              next.plateByVehicle = plateByVehicle;
+            }
+            if (stats) {
+              next.overviewStats = stats;
+              next.overviewStatCards =
+                s.overviewStatCards.length >= 4
+                  ? s.overviewStatCards.map((c, i) => ({
+                      ...c,
+                      value: [
+                        String(stats.activeVehicles),
+                        String(stats.activeTrips),
+                        String(stats.openAlerts),
+                        stats.distanceKm24h.toFixed(0),
+                      ][i]!,
+                    }))
+                  : overviewToStatCards(stats);
+            }
+            if (alertsFull) next.alertsFull = alertsFull;
+            return next;
+          });
+        } catch (err) {
+          if (pollFailNotified) return;
+          pollFailNotified = true;
+          const msg = err instanceof Error ? err.message : 'Refresh failed';
+          pushToast({
+            tone: 'danger',
+            title: 'API refresh failed',
+            msg,
+          });
+        }
+      })();
+    }, 8000);
+    return () => clearInterval(poll);
+  }, [state.apiConnected, pushToast]);
+
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const k = (e.key || '').toLowerCase();
       if ((e.metaKey || e.ctrlKey) && k === 'k') {
@@ -202,85 +511,6 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-
-  useEffect(() => {
-    const sim = window.setInterval(() => {
-      setState((s) => {
-        if (s.view !== 'overview' && s.view !== 'map') {
-          return s;
-        }
-        const vehicles = s.vehicles.map((veh) => {
-          if (veh.status !== 'moving') return veh;
-          const next = { ...veh };
-          const rad = (next.heading * Math.PI) / 180;
-          next.x += Math.cos(rad) * 0.5;
-          next.y += Math.sin(rad) * 0.45;
-          if (next.x < 5) {
-            next.x = 5;
-            next.heading = 180 - next.heading;
-          }
-          if (next.x > 62) {
-            next.x = 62;
-            next.heading = 180 - next.heading;
-          }
-          if (next.y < 6) {
-            next.y = 6;
-            next.heading = -next.heading;
-          }
-          if (next.y > 92) {
-            next.y = 92;
-            next.heading = -next.heading;
-          }
-          next.speed = Math.max(
-            28,
-            Math.min(118, next.speed + (Math.random() * 8 - 4)),
-          );
-          return next;
-        });
-        return { ...s, vehicles, tick: s.tick + 1 };
-      });
-    }, 1500);
-    return () => clearInterval(sim);
-  }, []);
-
-  useEffect(() => {
-    const inject = window.setInterval(() => {
-      setState((s) => {
-        const tmpl: Array<[Alert['sev'], string]> = [
-          ['warning', 'Speeding · 121 km/h'],
-          ['critical', 'Harsh braking'],
-          ['warning', 'Idle over 15 min'],
-          ['info', 'Ignition on'],
-          ['warning', 'Geofence entry · DC Zone'],
-          ['critical', 'Rapid acceleration'],
-        ];
-        const t = tmpl[Math.floor(Math.random() * tmpl.length)]!;
-        const vh = s.vehicles[Math.floor(Math.random() * s.vehicles.length)]!;
-        const id = `AL-${2292 + s.alertsFull.length}`;
-        const alert: Alert = {
-          id,
-          sev: t[0],
-          type: t[1],
-          plate: vh.plate,
-          driver: vh.driver,
-          city: vh.city,
-          location: vh.addr,
-          time: 'just now',
-          status: 'active',
-          assigned: null,
-          ago: 'just now',
-        };
-        const alertsFull = [alert, ...s.alertsFull].slice(0, 44);
-        return { ...s, alertsFull };
-      });
-      pushToast({
-        tone: 'info',
-        title: 'New alert',
-        msg: 'A live alert was injected into the feed.',
-      });
-    }, 1500 * 8);
-    return () => clearInterval(inject);
-  }, [pushToast]);
 
   useEffect(() => {
     return () => {
@@ -319,14 +549,190 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     }, 70);
   }, []);
 
+  const refreshCatalog = useCallback(async (keys?: CatalogKey[]) => {
+    const toFetch = keys ?? catalogKeysForView(viewRef.current);
+    for (const key of toFetch) {
+      const slice = await fetchCatalogKey(key);
+      setState((s) => ({
+        ...s,
+        catalog: { ...s.catalog, ...slice },
+        hydrated: { ...s.hydrated, [key]: true },
+      }));
+    }
+  }, []);
+
+  const refreshVehicles = useCallback(async () => {
+    const page = await api.listVehicles();
+    const plateByVehicle = platesFromVehicles(page.items || []);
+    let vehicles = (page.items || []).map((v) =>
+      mapVehicle(v, {
+        fleetName: v.fleetId || undefined,
+        deviceSerial: v.deviceId || undefined,
+      }),
+    );
+    vehicles = await refreshPositionsOnto(vehicles);
+    setState((s) => ({
+      ...s,
+      vehicles,
+      plateByVehicle,
+    }));
+  }, []);
+
+  const refreshDevices = useCallback(async () => {
+    const devices = await loadDevicesFromApi(platesRef.current);
+    setState((s) => ({
+      ...s,
+      devices,
+      hydrated: { ...s.hydrated, devices: true },
+    }));
+  }, []);
+
+  const refreshGeofences = useCallback(async () => {
+    const geofences = await loadGeofencesFromApi();
+    setState((s) => ({
+      ...s,
+      geofences,
+      hydrated: { ...s.hydrated, geofences: true },
+    }));
+  }, []);
+
+  const refreshAlerts = useCallback(async () => {
+    const [alerts, alertRules] = await Promise.all([
+      loadAlertsFromApi(platesRef.current, 50),
+      loadAlertRulesFromApi(),
+    ]);
+    setState((s) => ({
+      ...s,
+      alertsFull: alerts,
+      alertRules,
+      hydrated: { ...s.hydrated, alerts: true },
+    }));
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await api.logout();
+    } catch {
+      /* still clear local session */
+    }
+    clearSession();
+    setState((s) => ({
+      ...s,
+      apiConnected: false,
+      apiUserEmail: null,
+      vehicles: [],
+      alertsFull: [],
+      alertRules: [],
+      trips: [],
+      devices: [],
+      geofences: [],
+      catalog: emptyCatalog(),
+      hydrated: emptyHydrated(),
+      overviewStats: null,
+      overviewStatCards: [],
+      drawer: null,
+      alertDrawer: null,
+    }));
+    pushToast({
+      tone: 'info',
+      title: 'Signed out',
+      msg: 'Session cleared.',
+    });
+  }, [pushToast]);
+
   const value = useMemo<OstoulContextValue>(() => {
     const actions: OstoulActions = {
       navigate,
       goDetail,
-      openTrip: (t) => goDetail('trip', { ...t, crumb: t.id }),
-      openVehicleDetail: (v) => goDetail('vehicle', { ...v, crumb: v.plate }),
-      openDriver: (d) => goDetail('driver', { ...d, crumb: d.name }),
-      openDevice: (d) => goDetail('device', { ...d, crumb: d.serial }),
+      openTrip: (t) => {
+        goDetail('trip', { ...t, crumb: t.id });
+        if (!apiConnectedRef.current) return;
+        void api
+          .getTrip(t.id)
+          .then((raw) => {
+            const mapped = mapTrip(raw, platesRef.current);
+            setState((s) => {
+              if (s.view !== 'trip') return s;
+              return {
+                ...s,
+                detail: { ...s.detail, ...mapped, crumb: mapped.id },
+              };
+            });
+          })
+          .catch(() => {});
+      },
+      openVehicleDetail: (v) => {
+        goDetail('vehicle', { ...v, crumb: v.plate });
+        if (!apiConnectedRef.current) return;
+        void api
+          .getVehicle(v.id)
+          .then((raw) => {
+            const mapped = mapVehicle(raw, {
+              fleetName: raw.fleetId || v.group,
+              deviceSerial: raw.deviceId || v.device,
+              driverName: v.driver,
+            });
+            setState((s) => {
+              if (s.view !== 'vehicle') return s;
+              return {
+                ...s,
+                detail: {
+                  ...s.detail,
+                  ...mapped,
+                  driver: mapped.driver || v.driver,
+                  group: mapped.group || v.group,
+                  crumb: mapped.plate,
+                },
+              };
+            });
+          })
+          .catch(() => {});
+      },
+      openDriver: (d) => {
+        goDetail('driver', { ...d, crumb: d.name });
+        if (!apiConnectedRef.current) return;
+        void api
+          .getDriver(d.id)
+          .then((raw) => {
+            setState((s) => {
+              if (s.view !== 'driver') return s;
+              return {
+                ...s,
+                detail: {
+                  ...s.detail,
+                  id: String(raw.id ?? d.id),
+                  name: String(raw.name ?? d.name),
+                  phone: String(raw.phone ?? d.phone),
+                  license: String(raw.license ?? d.license),
+                  status: String(raw.status ?? d.status),
+                  vehicle: String(raw.vehiclePlate ?? d.vehicle),
+                  safety: Number(raw.safety ?? d.safety),
+                  lastTrip: String(raw.lastTrip ?? d.lastTrip),
+                  crumb: String(raw.name ?? d.name),
+                },
+              };
+            });
+          })
+          .catch(() => {});
+      },
+      openDevice: (d) => {
+        goDetail('device', { ...d, crumb: d.serial });
+        const deviceId = d.id || d.serial;
+        if (!apiConnectedRef.current || !deviceId) return;
+        void api
+          .getDevice(deviceId)
+          .then((raw) => {
+            const mapped = mapDevice(raw, platesRef.current);
+            setState((s) => {
+              if (s.view !== 'device') return s;
+              return {
+                ...s,
+                detail: { ...s.detail, ...mapped, crumb: mapped.serial },
+              };
+            });
+          })
+          .catch(() => {});
+      },
       openOta: (c) => goDetail('otaDetail', { ...c, crumb: c.id }),
       openVehicle: (v) => setState((s) => ({ ...s, drawer: v, cmdk: false })),
       openAlert: (a) => setState((s) => ({ ...s, alertDrawer: a })),
@@ -381,45 +787,115 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             : [...s.alertSel, id],
         })),
       setAlertSel: (alertSel) => setState((s) => ({ ...s, alertSel })),
-      ackSel: () =>
+      ackSel: () => {
         setState((s) => {
-          const alertsFull = s.alertsFull.map((a) =>
-            s.alertSel.includes(a.id) ? { ...a, status: 'acknowledged' as const } : a,
-          );
-          queueMicrotask(() =>
-            pushToast({
-              tone: 'success',
-              title: 'Acknowledged',
-              msg: `${s.alertSel.length} alert(s) acknowledged.`,
-            }),
-          );
-          return { ...s, alertsFull, alertSel: [] };
-        }),
-      resolveSel: () =>
+          const ids = [...s.alertSel];
+          if (!ids.length) return s;
+          if (!s.apiConnected) {
+            queueMicrotask(() =>
+              pushToast({
+                tone: 'danger',
+                title: 'Acknowledge failed',
+                msg: 'Not connected to the API.',
+              }),
+            );
+            return s;
+          }
+          const prev = s.alertsFull;
+          void api
+            .bulkAcknowledge(ids)
+            .then(() =>
+              pushToast({
+                tone: 'success',
+                title: 'Acknowledged',
+                msg: `${ids.length} alert(s) acknowledged.`,
+              }),
+            )
+            .catch((err) => {
+              const msg = err instanceof Error ? err.message : 'Request failed';
+              pushToast({ tone: 'danger', title: 'Acknowledge failed', msg });
+              setState((cur) => ({ ...cur, alertsFull: prev }));
+            });
+          return {
+            ...s,
+            alertsFull: s.alertsFull.map((a) =>
+              ids.includes(a.id) ? { ...a, status: 'acknowledged' as const } : a,
+            ),
+            alertSel: [],
+          };
+        });
+      },
+      resolveSel: () => {
         setState((s) => {
-          const alertsFull = s.alertsFull.map((a) =>
-            s.alertSel.includes(a.id) ? { ...a, status: 'resolved' as const } : a,
-          );
-          queueMicrotask(() =>
-            pushToast({
-              tone: 'success',
-              title: 'Resolved',
-              msg: `${s.alertSel.length} alert(s) resolved.`,
-            }),
-          );
-          return { ...s, alertsFull, alertSel: [] };
-        }),
-      ackOne: () =>
+          const ids = [...s.alertSel];
+          if (!ids.length) return s;
+          if (!s.apiConnected) {
+            queueMicrotask(() =>
+              pushToast({
+                tone: 'danger',
+                title: 'Resolve failed',
+                msg: 'Not connected to the API.',
+              }),
+            );
+            return s;
+          }
+          const prev = s.alertsFull;
+          void api
+            .bulkResolve(ids)
+            .then(() =>
+              pushToast({
+                tone: 'success',
+                title: 'Resolved',
+                msg: `${ids.length} alert(s) resolved.`,
+              }),
+            )
+            .catch((err) => {
+              const msg = err instanceof Error ? err.message : 'Request failed';
+              pushToast({ tone: 'danger', title: 'Resolve failed', msg });
+              setState((cur) => ({ ...cur, alertsFull: prev }));
+            });
+          return {
+            ...s,
+            alertsFull: s.alertsFull.map((a) =>
+              ids.includes(a.id) ? { ...a, status: 'resolved' as const } : a,
+            ),
+            alertSel: [],
+          };
+        });
+      },
+      ackOne: () => {
         setState((s) => {
           const ad = s.alertDrawer;
           if (!ad) return s;
-          queueMicrotask(() =>
-            pushToast({
-              tone: 'success',
-              title: 'Acknowledged',
-              msg: `${ad.id} acknowledged.`,
-            }),
-          );
+          if (!s.apiConnected) {
+            queueMicrotask(() =>
+              pushToast({
+                tone: 'danger',
+                title: 'Acknowledge failed',
+                msg: 'Not connected to the API.',
+              }),
+            );
+            return s;
+          }
+          const prev = s.alertsFull;
+          void api
+            .acknowledgeAlert(ad.id)
+            .then(() =>
+              pushToast({
+                tone: 'success',
+                title: 'Acknowledged',
+                msg: `${ad.id} acknowledged.`,
+              }),
+            )
+            .catch((err) => {
+              const msg = err instanceof Error ? err.message : 'Request failed';
+              pushToast({ tone: 'danger', title: 'Acknowledge failed', msg });
+              setState((cur) => ({
+                ...cur,
+                alertsFull: prev,
+                alertDrawer: ad,
+              }));
+            });
           return {
             ...s,
             alertsFull: s.alertsFull.map((a) =>
@@ -427,18 +903,41 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             ),
             alertDrawer: null,
           };
-        }),
-      resolveOne: () =>
+        });
+      },
+      resolveOne: () => {
         setState((s) => {
           const ad = s.alertDrawer;
           if (!ad) return s;
-          queueMicrotask(() =>
-            pushToast({
-              tone: 'success',
-              title: 'Resolved',
-              msg: `${ad.id} resolved.`,
-            }),
-          );
+          if (!s.apiConnected) {
+            queueMicrotask(() =>
+              pushToast({
+                tone: 'danger',
+                title: 'Resolve failed',
+                msg: 'Not connected to the API.',
+              }),
+            );
+            return s;
+          }
+          const prev = s.alertsFull;
+          void api
+            .resolveAlert(ad.id)
+            .then(() =>
+              pushToast({
+                tone: 'success',
+                title: 'Resolved',
+                msg: `${ad.id} resolved.`,
+              }),
+            )
+            .catch((err) => {
+              const msg = err instanceof Error ? err.message : 'Request failed';
+              pushToast({ tone: 'danger', title: 'Resolve failed', msg });
+              setState((cur) => ({
+                ...cur,
+                alertsFull: prev,
+                alertDrawer: ad,
+              }));
+            });
           return {
             ...s,
             alertsFull: s.alertsFull.map((a) =>
@@ -446,30 +945,90 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             ),
             alertDrawer: null,
           };
-        }),
-      assignOne: () =>
+        });
+      },
+      assignOne: () => {
+        void (async () => {
+          const ad = state.alertDrawer;
+          if (!ad) return;
+          if (!apiConnectedRef.current) {
+            pushToast({
+              tone: 'danger',
+              title: 'Assign failed',
+              msg: 'Not connected to the API.',
+            });
+            return;
+          }
+          const values = await openForm(editFormSpecs.assignAlert());
+          if (!values) return;
+          const assignee = values.assignee.trim();
+          const prev = state.alertsFull;
+          setState((s) => ({
+            ...s,
+            alertsFull: s.alertsFull.map((a) =>
+              a.id === ad.id ? { ...a, assigned: assignee } : a,
+            ),
+            alertDrawer: null,
+          }));
+          try {
+            await api.assignAlert(ad.id, assignee);
+            pushToast({
+              tone: 'success',
+              title: 'Assigned',
+              msg: `${ad.id} → ${assignee}`,
+            });
+          } catch (err) {
+            const msg = err instanceof Error ? err.message : 'Request failed';
+            pushToast({ tone: 'danger', title: 'Assign failed', msg });
+            setState((cur) => ({ ...cur, alertsFull: prev }));
+          }
+        })();
+      },
+      toggleRule: (name) => {
         setState((s) => {
-          const ad = s.alertDrawer;
-          if (!ad) return s;
-          queueMicrotask(() =>
-            pushToast({ tone: 'info', title: 'Assigned', msg: 'Assigned to you.' }),
-          );
-          const next = { ...ad, assigned: 'Amine Kaabouch' };
+          const rule = s.alertRules.find((r) => r.name === name);
+          if (!rule) return s;
+          if (!s.apiConnected || !rule.id) {
+            queueMicrotask(() =>
+              pushToast({
+                tone: 'danger',
+                title: 'Toggle failed',
+                msg: !s.apiConnected
+                  ? 'Not connected to the API.'
+                  : 'Rule has no API id.',
+              }),
+            );
+            return s;
+          }
+          const nextActive = !rule.active;
+          const prev = s.alertRules;
+          void api
+            .updateAlertRule(rule.id, {
+              name: rule.name,
+              ruleType: rule.ruleType || 'overspeed',
+              threshold: rule.threshold ?? 120,
+              active: nextActive,
+            })
+            .then(() =>
+              pushToast({
+                tone: 'success',
+                title: nextActive ? 'Rule enabled' : 'Rule disabled',
+                msg: name,
+              }),
+            )
+            .catch((err) => {
+              const msg = err instanceof Error ? err.message : 'Request failed';
+              pushToast({ tone: 'danger', title: 'Toggle failed', msg });
+              setState((cur) => ({ ...cur, alertRules: prev }));
+            });
           return {
             ...s,
-            alertsFull: s.alertsFull.map((a) => (a.id === ad.id ? next : a)),
-            alertDrawer: next,
-            tick: s.tick + 1,
+            alertRules: s.alertRules.map((r) =>
+              r.name === name ? { ...r, active: nextActive } : r,
+            ),
           };
-        }),
-      toggleRule: (name) =>
-        setState((s) => ({
-          ...s,
-          alertRules: s.alertRules.map((r) =>
-            r.name === name ? { ...r, active: !r.active } : r,
-          ),
-          tick: s.tick + 1,
-        })),
+        });
+      },
       setDetailTab: (detailTab) => setState((s) => ({ ...s, detailTab })),
       togglePlay: () => {
         setState((s) => {
@@ -494,14 +1053,48 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       },
       setVehicles: (updater) =>
         setState((s) => ({ ...s, vehicles: updater(s.vehicles) })),
+      setGeofences: (updater) =>
+        setState((s) => ({ ...s, geofences: updater(s.geofences) })),
       bumpTick: () => setState((s) => ({ ...s, tick: s.tick + 1 })),
+      refreshCatalog,
+      refreshVehicles,
+      refreshDevices,
+      refreshGeofences,
+      refreshAlerts,
+      logout,
+      openForm,
     };
 
     return { ...state, ...actions };
-  }, [state, navigate, goDetail, pushToast, startPlay, stopPlay]);
+  }, [
+    state,
+    navigate,
+    goDetail,
+    pushToast,
+    startPlay,
+    stopPlay,
+    refreshCatalog,
+    refreshVehicles,
+    refreshDevices,
+    refreshGeofences,
+    refreshAlerts,
+    logout,
+    openForm,
+  ]);
 
   return (
-    <OstoulContext.Provider value={value}>{children}</OstoulContext.Provider>
+    <OstoulContext.Provider value={value}>
+      {children}
+      <FormModal
+        open={!!formSpec}
+        spec={formSpec}
+        vehicles={state.vehicles}
+        catalog={state.catalog}
+        refreshCatalog={refreshCatalog}
+        onClose={closeFormModal}
+        onSubmit={handleFormSubmit}
+      />
+    </OstoulContext.Provider>
   );
 }
 

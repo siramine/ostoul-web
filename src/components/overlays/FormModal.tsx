@@ -1,0 +1,368 @@
+import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import type { CatalogSlice } from '../../app/catalogLoaders';
+import type { Vehicle } from '../../data/types';
+import { api, type ApiFleet } from '../../lib/api/client';
+import { Icon } from '../../lib/icons';
+import {
+  catalogKeysForEntities,
+  entitiesInSpec,
+  optionsForField,
+  type EntityLists,
+} from '../../lib/forms/entities';
+import { defaultsFromSpec, validateForm } from '../../lib/forms/helpers';
+import type { FormField, FormSpec, FormValues } from '../../lib/forms/types';
+import { Button } from '../ui/Button';
+import styles from './overlays.module.css';
+
+export interface FormModalProps {
+  open: boolean;
+  spec: FormSpec | null;
+  vehicles: Vehicle[];
+  catalog: CatalogSlice;
+  refreshCatalog: (keys?: (keyof CatalogSlice)[]) => Promise<void>;
+  submitting?: boolean;
+  error?: string | null;
+  onClose: () => void;
+  onSubmit: (values: FormValues) => void;
+}
+
+function FieldControl({
+  field,
+  id,
+  value,
+  options,
+  disabled,
+  autoFocus,
+  onChange,
+}: {
+  field: FormField;
+  id: string;
+  value: string;
+  options: { value: string; label: string }[];
+  disabled?: boolean;
+  autoFocus?: boolean;
+  onChange: (v: string) => void;
+}) {
+  const type = field.type ?? 'text';
+
+  if (type === 'select' || type === 'entity') {
+    const emptyLabel =
+      field.required === false
+        ? '— None —'
+        : `Select ${field.label.toLowerCase()}…`;
+    return (
+      <select
+        id={id}
+        className={styles.formControl}
+        value={value}
+        disabled={disabled || (type === 'entity' && options.length === 0)}
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value)}
+      >
+        <option value="">{emptyLabel}</option>
+        {options.map((opt) => (
+          <option key={opt.value} value={opt.value}>
+            {opt.label}
+          </option>
+        ))}
+      </select>
+    );
+  }
+
+  if (type === 'textarea') {
+    return (
+      <textarea
+        id={id}
+        className={styles.formTextarea}
+        value={value}
+        placeholder={field.placeholder}
+        disabled={disabled}
+        rows={3}
+        autoFocus={autoFocus}
+        onChange={(e) => onChange(e.target.value)}
+      />
+    );
+  }
+
+  if (type === 'color') {
+    const hex = value || '#3d7ea6';
+    return (
+      <div className={styles.formColorRow}>
+        <input
+          id={id}
+          className={styles.formColorSwatch}
+          type="color"
+          value={/^#[0-9a-fA-F]{6}$/.test(hex) ? hex : '#3d7ea6'}
+          disabled={disabled}
+          autoFocus={autoFocus}
+          onChange={(e) => onChange(e.target.value)}
+          aria-label={`${field.label} picker`}
+        />
+        <input
+          className={styles.formControl}
+          type="text"
+          value={hex}
+          disabled={disabled}
+          placeholder="#000000"
+          spellCheck={false}
+          onChange={(e) => onChange(e.target.value)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <input
+      id={id}
+      className={styles.formControl}
+      type={
+        type === 'number'
+          ? 'number'
+          : type === 'email'
+            ? 'email'
+            : type === 'date'
+              ? 'date'
+              : 'text'
+      }
+      value={value}
+      placeholder={field.placeholder}
+      disabled={disabled}
+      autoComplete="off"
+      autoFocus={autoFocus}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+}
+
+export function FormModal({
+  open,
+  spec,
+  vehicles,
+  catalog,
+  refreshCatalog,
+  submitting,
+  error,
+  onClose,
+  onSubmit,
+}: FormModalProps) {
+  const titleId = useId();
+  const [values, setValues] = useState<FormValues>({});
+  const [localError, setLocalError] = useState<string | null>(null);
+  const [fleets, setFleets] = useState<ApiFleet[]>([]);
+  const [loadingEntities, setLoadingEntities] = useState(false);
+
+  useEffect(() => {
+    if (open && spec) {
+      setValues(defaultsFromSpec(spec));
+      setLocalError(null);
+    }
+  }, [open, spec]);
+
+  useEffect(() => {
+    if (!open || !spec) return;
+    const entities = entitiesInSpec(spec);
+    if (!entities.length) return;
+
+    let cancelled = false;
+    setLoadingEntities(true);
+
+    void (async () => {
+      try {
+        const keys = catalogKeysForEntities(entities);
+        if (keys.length) await refreshCatalog(keys);
+        if (entities.includes('fleet')) {
+          const res = await api.listFleets();
+          if (!cancelled) setFleets(res.items || []);
+        }
+      } catch {
+        /* empty options handled in UI */
+      } finally {
+        if (!cancelled) setLoadingEntities(false);
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [open, spec, refreshCatalog]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !submitting) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [open, submitting, onClose]);
+
+  const lists: EntityLists = useMemo(
+    () => ({
+      fleets,
+      vehicles,
+      drivers: catalog.drivers,
+      sites: catalog.sites,
+      users: catalog.users,
+      deviceModels: catalog.deviceModels,
+      firmware: catalog.firmware,
+      assets: catalog.assets,
+    }),
+    [
+      fleets,
+      vehicles,
+      catalog.drivers,
+      catalog.sites,
+      catalog.users,
+      catalog.deviceModels,
+      catalog.firmware,
+      catalog.assets,
+    ],
+  );
+
+  if (!open || !spec) return null;
+
+  const setField = (key: string, value: string) => {
+    setValues((prev) => {
+      const next = { ...prev, [key]: value };
+      if (key === 'entityType' && prev.entityType !== value) {
+        next.entity = '';
+      }
+      return next;
+    });
+    if (localError) setLocalError(null);
+  };
+
+  const handleSubmit = (e: FormEvent) => {
+    e.preventDefault();
+    const err = validateForm(spec, values);
+    if (err) {
+      setLocalError(err);
+      return;
+    }
+    for (const field of spec.fields) {
+      if (field.type !== 'entity' || field.required === false) continue;
+      const opts = optionsForField(field, lists, values);
+      if (!opts.length) {
+        setLocalError(
+          `No ${field.label.toLowerCase()} available yet. Load or create some first.`,
+        );
+        return;
+      }
+    }
+    onSubmit(values);
+  };
+
+  const displayError = localError || error;
+
+  return (
+    <div
+      className={styles.formBackdrop}
+      onClick={() => {
+        if (!submitting) onClose();
+      }}
+      role="presentation"
+    >
+      <div
+        className={styles.formModal}
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal
+        aria-labelledby={titleId}
+      >
+        <header className={styles.formHeader}>
+          <div className={styles.formHeaderText}>
+            <h2 id={titleId} className={styles.formTitle}>
+              {spec.title}
+            </h2>
+            {spec.description ? (
+              <p className={styles.formDescription}>{spec.description}</p>
+            ) : null}
+          </div>
+          <button
+            type="button"
+            className={styles.closeBtn}
+            onClick={onClose}
+            disabled={submitting}
+            aria-label="Close"
+          >
+            <Icon name="x" size={16} />
+          </button>
+        </header>
+
+        <form className={styles.formBody} onSubmit={handleSubmit}>
+          {loadingEntities ? (
+            <p className={styles.formLoading}>Loading options…</p>
+          ) : null}
+          <div className={styles.formGrid}>
+            {spec.fields.map((field, index) => {
+              const id = `${spec.id}-${field.key}`;
+              const value = values[field.key] ?? '';
+              const type = field.type ?? 'text';
+              const wide =
+                field.wide ||
+                type === 'textarea' ||
+                type === 'entity' ||
+                spec.fields.length === 1;
+              const options = optionsForField(field, lists, values);
+              return (
+                <label
+                  key={field.key}
+                  className={wide ? styles.formFieldWide : styles.formField}
+                  htmlFor={id}
+                >
+                  <span className={styles.formLabel}>
+                    {field.label}
+                    {field.required === false ? (
+                      <span className={styles.formOptional}>Optional</span>
+                    ) : null}
+                  </span>
+                  <FieldControl
+                    field={field}
+                    id={id}
+                    value={value}
+                    options={options}
+                    disabled={submitting || loadingEntities}
+                    autoFocus={index === 0}
+                    onChange={(v) => setField(field.key, v)}
+                  />
+                  {field.type === 'entity' &&
+                  !loadingEntities &&
+                  options.length === 0 ? (
+                    <span className={styles.formHint}>
+                      No {field.label.toLowerCase()} records found.
+                    </span>
+                  ) : field.hint ? (
+                    <span className={styles.formHint}>{field.hint}</span>
+                  ) : null}
+                </label>
+              );
+            })}
+          </div>
+
+          {displayError ? (
+            <div className={styles.formError} role="alert">
+              {displayError}
+            </div>
+          ) : null}
+
+          <footer className={styles.formFooter}>
+            <Button
+              type="button"
+              variant="secondary"
+              onClick={onClose}
+              disabled={submitting}
+            >
+              Cancel
+            </Button>
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={submitting || loadingEntities}
+            >
+              {submitting ? 'Saving…' : spec.submitLabel || 'Save'}
+            </Button>
+          </footer>
+        </form>
+      </div>
+    </div>
+  );
+}

@@ -159,6 +159,13 @@
   );
 }
 
+.mapUiOverlay {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
 .mapGrid {
   position: absolute;
   inset: 0;
@@ -896,7 +903,6 @@
 .sitesMapMarkerActive {
   outline: 2px solid var(--accent-hover);
   outline-offset: 2px;
-  transform: translate(-50%, -50%) scale(1.08);
 }
 
 .sitesDetailPanel {
@@ -1014,7 +1020,8 @@
 
 .geoMapCanvas {
   flex: 1;
-  min-height: 280px;
+  min-height: 240px;
+  position: relative;
 }
 
 .geoDrawHint {
@@ -1022,15 +1029,17 @@
   top: 12px;
   left: 50%;
   transform: translateX(-50%);
-  padding: 7px 14px;
+  z-index: 2;
+  padding: 8px 12px;
   border-radius: 8px;
+  background: var(--glass-strong);
+  border: 1px solid var(--border-strong);
   font-size: 12px;
   font-weight: 600;
-  color: var(--text);
-  background: var(--glass);
-  border: 1px solid var(--border);
+  color: var(--text-2);
+  box-shadow: var(--shadow);
+  white-space: nowrap;
   backdrop-filter: blur(8px);
-  z-index: 2;
 }
 
 .geoCircle,

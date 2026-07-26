@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import type { CityTag, Vehicle, VehicleStatus } from '../data/types';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
@@ -6,7 +7,7 @@ import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { IconButton } from '../components/ui/IconButton';
-import { FleetMapCanvas, LivePulse } from './shared';
+import { FleetMapCanvas, LivePulse, type FleetMapHandle } from './shared';
 import styles from './views.module.css';
 
 export interface MapStatusChip {
@@ -71,6 +72,7 @@ export function MapView({
   onTimeFilter,
   legend,
 }: MapViewProps) {
+  const mapRef = useRef<FleetMapHandle>(null);
   const mapVehicles = vehicles.map((r) => r.vehicle);
   const activeChip = statusChips.find((c) => c.active)?.id ?? statusChips[0]?.id ?? 'all';
 
@@ -215,15 +217,18 @@ export function MapView({
 
         <div style={{ flex: 1, position: 'relative', minHeight: 0 }}>
           <FleetMapCanvas
+            ref={mapRef}
             height="100%"
             cities={cities}
             vehicles={mapVehicles}
             selectedId={selectedId}
             showLabelOnSelected
-            gridSize={38}
             heatmap={heatmap}
+            follow={follow}
             onVehicleSelect={(v) => vehicles.find((r) => r.vehicle.id === v.id)?.onSelect()}
-          >
+          />
+
+          <div className={styles.mapUiOverlay}>
             {!listOpen ? (
               <button
                 type="button"
@@ -244,6 +249,7 @@ export function MapView({
                   gap: 7,
                   boxShadow: 'var(--shadow)',
                   cursor: 'pointer',
+                  pointerEvents: 'auto',
                 }}
               >
                 <Icon name="panel-left" size={15} />
@@ -259,9 +265,24 @@ export function MapView({
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 6,
+                pointerEvents: 'auto',
               }}
             >
-              <MapToolBtn title="Fit to fleet" onClick={onFit} icon="crosshair" active={false} />
+              <MapToolBtn
+                title="Fit to fleet"
+                onClick={() => {
+                  mapRef.current?.fit();
+                  onFit?.();
+                }}
+                icon="crosshair"
+                active={false}
+              />
+              <MapToolBtn
+                title="Street view"
+                onClick={() => mapRef.current?.streetView()}
+                icon="navigation"
+                active={false}
+              />
               <MapToolBtn
                 title="Toggle heatmap"
                 onClick={onToggleHeatmap}
@@ -275,8 +296,18 @@ export function MapView({
                 active={follow}
               />
               <div style={{ height: 1, background: 'var(--border)', margin: '1px 5px' }} />
-              <MapToolBtn title="Zoom in" onClick={onFit} icon="plus" active={false} />
-              <MapToolBtn title="Zoom out" onClick={onFit} icon="minus" active={false} />
+              <MapToolBtn
+                title="Zoom in"
+                onClick={() => mapRef.current?.zoomIn()}
+                icon="plus"
+                active={false}
+              />
+              <MapToolBtn
+                title="Zoom out"
+                onClick={() => mapRef.current?.zoomOut()}
+                icon="minus"
+                active={false}
+              />
             </div>
 
             <div
@@ -292,6 +323,7 @@ export function MapView({
                 flexDirection: 'column',
                 gap: 5,
                 boxShadow: 'var(--shadow)',
+                pointerEvents: 'none',
               }}
             >
               <span
@@ -321,22 +353,7 @@ export function MapView({
                 </div>
               ))}
             </div>
-
-            <div
-              style={{
-                position: 'absolute',
-                right: 10,
-                bottom: 8,
-                fontSize: '9.5px',
-                color: 'var(--muted)',
-                background: 'var(--glass)',
-                padding: '2px 7px',
-                borderRadius: 5,
-              }}
-            >
-              Stylized fleet canvas · © Ostoul
-            </div>
-          </FleetMapCanvas>
+          </div>
         </div>
       </div>
     </div>

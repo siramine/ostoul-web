@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ComplianceDoc, IftaCrossing } from '../data/domains';
-import { complianceDocs, docMeta, iftaCrossings } from '../data/domains';
+import { docMeta } from '../data/domains';
 import { Icon } from '../lib/icons';
 import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
@@ -34,8 +34,8 @@ export interface ComplianceViewProps {
 export function ComplianceView({
   tab: tabProp,
   onTabChange,
-  docs = complianceDocs,
-  crossings = iftaCrossings,
+  docs = [],
+  crossings = [],
   query: queryProp,
   onQueryChange,
   onToast,
@@ -136,7 +136,10 @@ export function ComplianceView({
   };
 
   const handlePrimary = () => {
-    onPrimary?.();
+    if (onPrimary) {
+      onPrimary();
+      return;
+    }
     onToast?.('Upload document');
   };
 

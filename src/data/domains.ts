@@ -55,7 +55,11 @@ export interface Site {
   contact: string;
   vehiclesPresent: number;
   hours: string;
+  lat: number;
+  lng: number;
+  /** @deprecated Prefer lat/lng. */
   x: number;
+  /** @deprecated Prefer lat/lng. */
   y: number;
 }
 
@@ -70,9 +74,16 @@ export interface Geofence {
   entryRule: string;
   exitRule: string;
   active: boolean;
+  lat: number;
+  lng: number;
+  /** @deprecated Prefer lat/lng. */
   x: number;
+  /** @deprecated Prefer lat/lng. */
   y: number;
+  /** Circle radius in meters when shape is circle. */
   radius?: number;
+  /** Polygon ring when shape is polygon. */
+  ring?: { lat: number; lng: number }[];
 }
 
 export interface Webhook {
@@ -351,6 +362,8 @@ export const sites: Site[] = [
     contact: '+212 522 40 18 00',
     vehiclesPresent: 24,
     hours: '06:00 – 22:00',
+    lat: 33.595,
+    lng: -7.54,
     x: 22,
     y: 38,
   },
@@ -363,6 +376,8 @@ export const sites: Site[] = [
     contact: '+212 522 55 91 20',
     vehiclesPresent: 11,
     hours: '24/7',
+    lat: 33.265,
+    lng: -7.58,
     x: 26,
     y: 42,
   },
@@ -375,6 +390,8 @@ export const sites: Site[] = [
     contact: '+212 539 39 80 00',
     vehiclesPresent: 8,
     hours: '24/7',
+    lat: 35.89,
+    lng: -5.5,
     x: 31,
     y: 12,
   },
@@ -387,6 +404,8 @@ export const sites: Site[] = [
     contact: '+212 537 70 12 44',
     vehiclesPresent: 3,
     hours: '08:30 – 18:00',
+    lat: 34.0,
+    lng: -6.85,
     x: 24,
     y: 34,
   },
@@ -399,6 +418,8 @@ export const sites: Site[] = [
     contact: '+212 524 33 88 10',
     vehiclesPresent: 6,
     hours: '07:00 – 20:00',
+    lat: 31.61,
+    lng: -7.98,
     x: 38,
     y: 58,
   },
@@ -411,6 +432,8 @@ export const sites: Site[] = [
     contact: '+212 535 62 44 00',
     vehiclesPresent: 9,
     hours: '06:00 – 23:00',
+    lat: 34.03,
+    lng: -5.0,
     x: 41,
     y: 28,
   },
@@ -426,6 +449,8 @@ export const geofences: Geofence[] = [
     entryRule: 'Alert dispatcher',
     exitRule: 'Log trip segment',
     active: true,
+    lat: 33.58,
+    lng: -7.62,
     x: 23,
     y: 39,
   },
@@ -438,9 +463,11 @@ export const geofences: Geofence[] = [
     entryRule: 'Notify customs liaison',
     exitRule: 'Resume corridor timer',
     active: true,
+    lat: 35.78,
+    lng: -5.8,
     x: 31,
     y: 13,
-    radius: 6,
+    radius: 2000,
   },
   {
     id: 'geo-cold-berrechid',
@@ -451,6 +478,8 @@ export const geofences: Geofence[] = [
     entryRule: 'Start reefer monitor',
     exitRule: 'Stop reefer monitor',
     active: true,
+    lat: 33.27,
+    lng: -7.59,
     x: 26,
     y: 41,
   },
@@ -463,9 +492,11 @@ export const geofences: Geofence[] = [
     entryRule: 'Suggest break',
     exitRule: 'None',
     active: false,
+    lat: 33.89,
+    lng: -5.55,
     x: 36,
     y: 30,
-    radius: 4,
+    radius: 800,
   },
   {
     id: 'geo-agdal-depot',
@@ -476,6 +507,8 @@ export const geofences: Geofence[] = [
     entryRule: 'Speed limit 15 km/h',
     exitRule: 'Speed limit restore',
     active: true,
+    lat: 34.0,
+    lng: -6.85,
     x: 24,
     y: 35,
   },

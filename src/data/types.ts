@@ -99,14 +99,20 @@ export interface Vehicle {
   device: string;
   addr: string;
   updated: string;
+  /** WGS84 latitude when a live position exists. */
+  lat: number | null;
+  /** WGS84 longitude when a live position exists. */
+  lng: number | null;
+  /** @deprecated Prototype canvas coords — prefer lat/lng. */
   x: number;
+  /** @deprecated Prototype canvas coords — prefer lat/lng. */
   y: number;
 }
 
 export interface CityTag {
   name: string;
-  x: number;
-  y: number;
+  lat: number;
+  lng: number;
 }
 
 export interface OverviewAlert {
@@ -179,6 +185,7 @@ export interface Driver {
 }
 
 export interface Device {
+  id?: string;
   imei: string;
   serial: string;
   model: string;
@@ -191,6 +198,7 @@ export interface Device {
 }
 
 export interface User {
+  id?: string;
   name: string;
   email: string;
   role: string;
@@ -241,11 +249,14 @@ export interface OtaCampaign {
 }
 
 export interface AlertRule {
+  id?: string;
   name: string;
   cond: string;
   sev: AlertSeverity;
   scope: string;
   active: boolean;
+  ruleType?: string;
+  threshold?: number;
 }
 
 export type NavBadgeTone = 'critical' | 'warn';

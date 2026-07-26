@@ -69,6 +69,13 @@ export type { SitesViewProps } from './SitesView';
 export { GeofencesView } from './GeofencesView';
 export type { GeofencesViewProps, GeofenceDrawTool } from './GeofencesView';
 
+export { LocationMap } from './LocationMap';
+export type {
+  LocationMapProps,
+  LocationMapPoint,
+  LocationMapZone,
+} from './LocationMap';
+
 export { SsoView } from './SsoView';
 export type { SsoViewProps } from './SsoView';
 
@@ -80,3 +87,4 @@ export {
   MetaBadge,
   SectionLink,
 } from './shared';
+export type { FleetMapHandle, FleetMapCanvasProps } from './shared';

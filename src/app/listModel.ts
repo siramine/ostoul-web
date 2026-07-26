@@ -1,34 +1,15 @@
-import {
-  apiKeysData,
-  auditData,
-  devicesData,
-  driversData,
-  mtData,
-  otaData,
-  tripsData,
-  usersData,
-} from '../data/catalog';
-import {
-  assetMeta,
-  assetsData,
-  coPairsData,
-  deviceModelsData,
-  featureFlagsData,
-  firmwareData,
-  firmwareMeta,
-  gdprMeta,
-  gdprRequestsData,
-  pairMeta,
-  vehicleClassesData,
-  vehicleGroupsData,
-  webhooksData,
-} from '../data/domains';
 import type { AppView, Vehicle } from '../data/types';
 import type {
   DataTableCell,
   DataTableColumn,
   DataTableRow,
 } from '../components/ui/DataTable';
+import {
+  assetMeta,
+  firmwareMeta,
+  gdprMeta,
+  pairMeta,
+} from '../data/domains';
 import {
   deviceMeta,
   driverMeta,
@@ -39,7 +20,6 @@ import {
   tripMeta,
   userMeta,
 } from '../lib/meta';
-import { SUBS } from '../lib/meta';
 import type { OstoulContextValue } from './OstoulProvider';
 
 const LIST_VIEWS: AppView[] = [
@@ -98,6 +78,11 @@ function bar(pct: number, label: string, color: string): DataTableCell {
   return { kind: 'bar', pct, label, color };
 }
 
+function apiSubtitle(connected: boolean, count: number, noun: string): string {
+  if (!connected) return `API unavailable — no ${noun} loaded`;
+  return `${count} ${noun} from API`;
+}
+
 export interface ListModel {
   title: string;
   subtitle: string;
@@ -130,6 +115,7 @@ export function buildListModel(
   let filterLabels: string[] = [];
   let columns: DataTableColumn[] = [];
   const rows: DataTableRow[] = [];
+  const cat = app.catalog;
 
   const add = (
     id: string,
@@ -147,7 +133,7 @@ export function buildListModel(
 
   if (view === 'trips') {
     title = 'Trips';
-    subtitle = SUBS.trips ?? '';
+    subtitle = apiSubtitle(app.apiConnected, app.trips.length, 'trips');
     ph = 'Search trip, plate, driver, city…';
     filterLabels = ['Date range', 'Vehicle', 'Status'];
     columns = cols(
@@ -161,7 +147,7 @@ export function buildListModel(
       ['Harsh', 'right'],
       'Status',
     );
-    tripsData.forEach((t) => {
+    app.trips.forEach((t) => {
       const tm = tripMeta(t.status);
       add(
         t.id,
@@ -186,7 +172,7 @@ export function buildListModel(
     });
   } else if (view === 'vehicles') {
     title = 'Vehicles';
-    subtitle = `${vehicles.length} vehicles across 5 groups`;
+    subtitle = apiSubtitle(app.apiConnected, vehicles.length, 'vehicles');
     primaryLabel = 'Add vehicle';
     ph = 'Search plate, VIN, driver, device…';
     filterLabels = ['Status', 'Group', 'Class'];
@@ -201,59 +187,35 @@ export function buildListModel(
       'Fuel',
       'Updated',
     );
-    vehicles.forEach((v, i) => {
+    vehicles.forEach((v) => {
       const m = statusMeta(v.status);
-      const vin = `VF1R${720100 + i}`;
+      const odoLabel = v.odo ? v.odo.toLocaleString('en-US') : '—';
       add(
         v.id,
-        [v.plate, vin, v.driver, v.device, v.group, v.cls].join(' '),
+        [v.plate, v.driver, v.device, v.group, v.cls].join(' '),
         [
-          two(v.plate, vin),
+          two(v.plate, v.model || '—'),
           text(v.cls, { color: 'var(--text-2)' }),
           text(v.group, { color: 'var(--text-2)' }),
           text(v.driver, { color: 'var(--text-2)' }),
           text(v.device, { mono: true, color: 'var(--text-2)' }),
           badge([m.label, m.color, m.bg]),
-          text(v.odo.toLocaleString('en-US'), { mono: true }),
-          bar(
-            v.fuel,
-            `${v.fuel}%`,
-            v.fuel < 20 ? 'var(--red)' : v.fuel < 50 ? 'var(--amber)' : 'var(--green)',
-          ),
+          text(odoLabel, { mono: true }),
+          v.fuel
+            ? bar(
+                v.fuel,
+                `${v.fuel}%`,
+                v.fuel < 20 ? 'var(--red)' : v.fuel < 50 ? 'var(--amber)' : 'var(--green)',
+              )
+            : text('—', { color: 'var(--muted)' }),
           text(v.updated, { color: 'var(--muted)' }),
         ],
         () => app.openVehicleDetail(v),
       );
     });
-  } else if (view === 'drivers') {
-    title = 'Driver Roster';
-    subtitle = `${driversData.length} drivers · safety and compliance`;
-    primaryLabel = 'Add driver';
-    ph = 'Search driver, vehicle, phone…';
-    filterLabels = ['Status', 'License', 'Group'];
-    columns = cols('Driver', 'Status', 'Vehicle', 'License', 'Safety', 'Last trip');
-    driversData.forEach((d) => {
-      add(
-        d.id,
-        [d.name, d.vehicle, d.phone, d.id].join(' '),
-        [
-          two(d.name, d.id),
-          badge(driverMeta(d.status)),
-          text(d.vehicle, { mono: true }),
-          badge(licenseMeta(d.license)),
-          bar(
-            d.safety,
-            String(d.safety),
-            d.safety >= 85 ? 'var(--green)' : d.safety >= 70 ? 'var(--amber)' : 'var(--red)',
-          ),
-          text(d.lastTrip, { color: 'var(--text-2)' }),
-        ],
-        () => app.openDriver(d),
-      );
-    });
   } else if (view === 'devices') {
     title = 'Devices';
-    subtitle = `${devicesData.length} telematics devices`;
+    subtitle = apiSubtitle(app.apiConnected, app.devices.length, 'devices');
     primaryLabel = 'Provision device';
     ph = 'Search IMEI, serial, vehicle…';
     filterLabels = ['State', 'Model', 'Signal'];
@@ -267,7 +229,7 @@ export function buildListModel(
       'Firmware',
       'Last message',
     );
-    devicesData.forEach((d) => {
+    app.devices.forEach((d) => {
       add(
         d.serial,
         [d.serial, d.imei, d.vehicle, d.model].join(' '),
@@ -276,30 +238,50 @@ export function buildListModel(
           text(d.model, { color: 'var(--text-2)' }),
           text(d.vehicle, { mono: true }),
           badge(deviceMeta(d.state)),
-          bar(
-            d.signal,
-            String(d.signal),
-            d.signal >= 70 ? 'var(--green)' : d.signal >= 40 ? 'var(--amber)' : 'var(--red)',
-          ),
-          bar(
-            d.battery,
-            `${d.battery}%`,
-            d.battery >= 50 ? 'var(--green)' : d.battery >= 20 ? 'var(--amber)' : 'var(--red)',
-          ),
+          text('—', { color: 'var(--muted)' }),
+          text('—', { color: 'var(--muted)' }),
           text(d.firmware, { mono: true, color: 'var(--text-2)' }),
           text(d.lastMsg, { color: 'var(--muted)' }),
         ],
         () => app.openDevice(d),
       );
     });
+  } else if (view === 'drivers') {
+    title = 'Driver Roster';
+    subtitle = apiSubtitle(app.apiConnected, cat.drivers.length, 'drivers');
+    primaryLabel = 'Add driver';
+    ph = 'Search driver, vehicle, phone…';
+    filterLabels = ['Status', 'License', 'Group'];
+    columns = cols('Driver', 'Status', 'Vehicle', 'License', 'Safety', 'Last trip');
+    cat.drivers.forEach((d) => {
+      add(
+        d.id,
+        [d.name, d.vehicle, d.phone, d.id].join(' '),
+        [
+          two(d.name, d.id),
+          badge(driverMeta(d.status)),
+          text(d.vehicle || '—', { mono: true }),
+          badge(licenseMeta(d.license)),
+          d.safety
+            ? bar(
+                d.safety,
+                String(d.safety),
+                d.safety >= 85 ? 'var(--green)' : d.safety >= 70 ? 'var(--amber)' : 'var(--red)',
+              )
+            : text('—', { color: 'var(--muted)' }),
+          text(d.lastTrip || '—', { color: 'var(--text-2)' }),
+        ],
+        () => app.openDriver(d),
+      );
+    });
   } else if (view === 'users') {
     title = 'Users & Roles';
-    subtitle = `${usersData.length} members · roles and access`;
+    subtitle = apiSubtitle(app.apiConnected, cat.users.length, 'users');
     primaryLabel = 'Invite user';
     ph = 'Search name, email, role…';
     filterLabels = ['Role', 'Status'];
     columns = cols('User', 'Role', 'Status', 'MFA', 'Last active');
-    usersData.forEach((u) => {
+    cat.users.forEach((u) => {
       add(
         u.email,
         [u.name, u.email, u.role].join(' '),
@@ -310,23 +292,17 @@ export function buildListModel(
           u.mfa
             ? badge(['On', 'var(--green)', 'var(--green-subtle)'])
             : badge(['Off', 'var(--muted)', 'var(--surface-2)'], false),
-          text(u.lastActive, { color: 'var(--muted)' }),
+          text(u.lastActive || '—', { color: 'var(--muted)' }),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: u.name,
-            msg: `${u.role} · ${u.email}`,
-          }),
       );
     });
   } else if (view === 'audit') {
     title = 'Audit Log';
-    subtitle = 'System activity · newest first';
+    subtitle = apiSubtitle(app.apiConnected, cat.audit.length, 'audit entries');
     ph = 'Search actor, action, entity…';
     filterLabels = ['Date range', 'Actor', 'Action'];
     columns = cols('Actor', 'Action', 'Entity', 'Time', 'IP address');
-    auditData.forEach((a, i) => {
+    cat.audit.forEach((a, i) => {
       const sys = a.actor === 'system';
       add(
         `${a.time}-${i}`,
@@ -341,22 +317,16 @@ export function buildListModel(
           text(a.time, { mono: true, color: 'var(--text-2)' }),
           text(a.ip, { mono: true, color: 'var(--muted)' }),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: 'Audit entry',
-            msg: `${a.actor} · ${a.action}`,
-          }),
       );
     });
   } else if (view === 'apikeys') {
     title = 'API Keys';
-    subtitle = 'Programmatic access · rotate regularly';
+    subtitle = apiSubtitle(app.apiConnected, cat.apiKeys.length, 'API keys');
     primaryLabel = 'Create key';
     ph = 'Search key name…';
     filterLabels = ['Status'];
     columns = cols('Name', 'Key', 'Scopes', 'Created', 'Last used', 'Status');
-    apiKeysData.forEach((k) => {
+    cat.apiKeys.forEach((k) => {
       add(
         k.prefix,
         [k.name, k.prefix, k.scopes].join(' '),
@@ -365,17 +335,16 @@ export function buildListModel(
           text(k.prefix, { mono: true, color: 'var(--text-2)' }),
           text(k.scopes, { color: 'var(--text-2)' }),
           text(k.created, { mono: true, color: 'var(--text-2)' }),
-          text(k.lastUsed, { color: 'var(--muted)' }),
+          text(k.lastUsed || '—', { color: 'var(--muted)' }),
           k.status === 'active'
             ? badge(['Active', 'var(--green)', 'var(--green-subtle)'])
             : badge(['Revoked', 'var(--muted)', 'var(--surface-2)'], false),
         ],
-        () => app.pushToast({ tone: 'info', title: k.name, msg: k.prefix }),
       );
     });
   } else if (view === 'maintenance') {
     title = 'Maintenance';
-    subtitle = 'Work orders and service schedules';
+    subtitle = apiSubtitle(app.apiConnected, cat.maintenance.length, 'work orders');
     primaryLabel = 'New work order';
     ph = 'Search work order, vehicle, service…';
     filterLabels = ['Status', 'Priority', 'Vehicle'];
@@ -389,7 +358,7 @@ export function buildListModel(
       ['Cost (MAD)', 'right'],
       'Status',
     );
-    mtData.forEach((w) => {
+    cat.maintenance.forEach((w) => {
       const pc =
         w.priority === 'High'
           ? 'var(--red)'
@@ -406,20 +375,14 @@ export function buildListModel(
           text(w.priority, { color: pc, weight: 600 }),
           text(w.due, { color: 'var(--text-2)' }),
           text(w.assignee, { color: 'var(--text-2)' }),
-          text(w.cost, { mono: true }),
+          text(w.cost || '—', { mono: true }),
           badge(mtMeta(w.status)),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: w.id,
-            msg: `${w.type} · ${w.vehicle}`,
-          }),
       );
     });
   } else if (view === 'ota') {
     title = 'OTA Campaigns';
-    subtitle = 'Over-the-air firmware rollouts';
+    subtitle = apiSubtitle(app.apiConnected, cat.ota.length, 'campaigns');
     primaryLabel = 'New campaign';
     ph = 'Search campaign, model…';
     filterLabels = ['Status', 'Model'];
@@ -433,7 +396,7 @@ export function buildListModel(
       'Status',
       'Created by',
     );
-    otaData.forEach((c) => {
+    cat.ota.forEach((c) => {
       add(
         c.id,
         [c.id, c.name, c.model].join(' '),
@@ -448,26 +411,19 @@ export function buildListModel(
             color: c.failed > 0 ? 'var(--red)' : 'var(--muted)',
           }),
           badge(otaMeta(c.status)),
-          text(c.by, { color: 'var(--text-2)' }),
+          text(c.by || '—', { color: 'var(--text-2)' }),
         ],
         () => app.openOta(c),
       );
     });
   } else if (view === 'assets') {
     title = 'Assets';
-    subtitle = SUBS.assets!;
+    subtitle = apiSubtitle(app.apiConnected, cat.assets.length, 'assets');
     primaryLabel = 'Add asset';
     ph = 'Search asset, type, site…';
     filterLabels = ['Type', 'Status', 'Site'];
-    columns = cols(
-      'Asset',
-      'Type',
-      'Linked vehicle',
-      'Site',
-      'Plate',
-      'Status',
-    );
-    assetsData.forEach((a) => {
+    columns = cols('Asset', 'Type', 'Linked vehicle', 'Site', 'Plate', 'Status');
+    cat.assets.forEach((a) => {
       add(
         a.id,
         [a.id, a.name, a.type, a.site, a.plate].join(' '),
@@ -479,34 +435,19 @@ export function buildListModel(
             color: a.assignedVehicle ? 'var(--text)' : 'var(--muted)',
           }),
           text(a.site, { color: 'var(--text-2)' }),
-          text(a.plate ?? '—', {
-            mono: true,
-            color: a.plate ? 'var(--muted)' : 'var(--muted)',
-          }),
+          text(a.plate ?? '—', { mono: true, color: 'var(--muted)' }),
           badge(assetMeta(a.status)),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: a.name,
-            msg: `${a.type} · ${a.site}`,
-          }),
       );
     });
   } else if (view === 'classes') {
     title = 'Vehicle Classes';
-    subtitle = SUBS.classes!;
+    subtitle = apiSubtitle(app.apiConnected, cat.classes.length, 'classes');
     primaryLabel = 'Add class';
     ph = 'Search class, fuel, capacity…';
     filterLabels = ['Fuel'];
-    columns = cols(
-      'Class',
-      'Capacity',
-      'Fuel',
-      ['Vehicles', 'right'],
-      'Marker',
-    );
-    vehicleClassesData.forEach((c) => {
+    columns = cols('Class', 'Capacity', 'Fuel', ['Vehicles', 'right'], 'Marker');
+    cat.classes.forEach((c) => {
       add(
         c.id,
         [c.id, c.name, c.fuelType, c.capacity].join(' '),
@@ -517,28 +458,16 @@ export function buildListModel(
           text(String(c.vehicleCount), { mono: true }),
           text(c.markerColor, { mono: true, color: c.markerColor }),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: c.name,
-            msg: `${c.fuelType} · ${c.vehicleCount} vehicles`,
-          }),
       );
     });
   } else if (view === 'groups') {
     title = 'Vehicle Groups';
-    subtitle = SUBS.groups!;
+    subtitle = apiSubtitle(app.apiConnected, cat.groups.length, 'groups');
     primaryLabel = 'Create group';
     ph = 'Search group, region…';
     filterLabels = ['Region'];
-    columns = cols(
-      'Group',
-      'Region',
-      'Parent',
-      ['Vehicles', 'right'],
-      'Manager',
-    );
-    vehicleGroupsData.forEach((g) => {
+    columns = cols('Group', 'Region', 'Parent', ['Vehicles', 'right'], 'Manager');
+    cat.groups.forEach((g) => {
       add(
         g.id,
         [g.id, g.name, g.region, g.manager].join(' '),
@@ -551,29 +480,16 @@ export function buildListModel(
           text(String(g.vehicleCount), { mono: true }),
           text(g.manager, { color: 'var(--text-2)' }),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: g.name,
-            msg: `${g.region} · ${g.vehicleCount} vehicles`,
-          }),
       );
     });
   } else if (view === 'copairs') {
     title = 'Co-driver Pairs';
-    subtitle = SUBS.copairs!;
+    subtitle = apiSubtitle(app.apiConnected, cat.coPairs.length, 'pairings');
     primaryLabel = 'New pairing';
     ph = 'Search drivers, vehicle…';
     filterLabels = ['Status'];
-    columns = cols(
-      'Pair',
-      'Primary',
-      'Co-driver',
-      'Vehicle',
-      'Effective',
-      'Status',
-    );
-    coPairsData.forEach((p) => {
+    columns = cols('Pair', 'Primary', 'Co-driver', 'Vehicle', 'Effective', 'Status');
+    cat.coPairs.forEach((p) => {
       add(
         p.id,
         [p.id, p.primaryDriver, p.coDriver, p.vehicle].join(' '),
@@ -590,17 +506,11 @@ export function buildListModel(
           ),
           badge(pairMeta(p.status)),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: p.id,
-            msg: `${p.primaryDriver} + ${p.coDriver}`,
-          }),
       );
     });
   } else if (view === 'webhooks') {
     title = 'Webhooks';
-    subtitle = SUBS.webhooks!;
+    subtitle = apiSubtitle(app.apiConnected, cat.webhooks.length, 'webhooks');
     primaryLabel = 'Add webhook';
     ph = 'Search endpoint, event…';
     filterLabels = ['Status', 'Event'];
@@ -612,7 +522,7 @@ export function buildListModel(
       'Last delivery',
       'Status',
     );
-    webhooksData.forEach((w) => {
+    cat.webhooks.forEach((w) => {
       add(
         w.id,
         [w.id, w.name, w.endpoint, w.events].join(' '),
@@ -624,24 +534,18 @@ export function buildListModel(
             color: w.successRate >= 99 ? 'var(--green)' : 'var(--amber)',
           }),
           text(String(w.deliveries), { mono: true }),
-          text(w.lastDelivery, { color: 'var(--muted)' }),
+          text(w.lastDelivery || '—', { color: 'var(--muted)' }),
           badge(
             w.active
               ? ['Active', 'var(--green)', 'var(--green-subtle)']
               : ['Paused', 'var(--amber)', 'var(--amber-subtle)'],
           ),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: w.name,
-            msg: w.endpoint,
-          }),
       );
     });
   } else if (view === 'models') {
     title = 'Device Models';
-    subtitle = SUBS.models!;
+    subtitle = apiSubtitle(app.apiConnected, cat.deviceModels.length, 'models');
     primaryLabel = 'Add model';
     ph = 'Search model, manufacturer…';
     filterLabels = ['Manufacturer', 'Protocol'];
@@ -653,7 +557,7 @@ export function buildListModel(
       'Capabilities',
       'Firmware',
     );
-    deviceModelsData.forEach((m) => {
+    cat.deviceModels.forEach((m) => {
       add(
         m.id,
         [m.id, m.name, m.manufacturer, m.decoder].join(' '),
@@ -665,29 +569,16 @@ export function buildListModel(
           text(m.capabilities, { color: 'var(--muted)' }),
           text(m.firmwareCompat, { mono: true, color: 'var(--text-2)' }),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: m.name,
-            msg: `${m.manufacturer} · ${m.protocol}`,
-          }),
       );
     });
   } else if (view === 'firmware') {
     title = 'Firmware';
-    subtitle = SUBS.firmware!;
+    subtitle = apiSubtitle(app.apiConnected, cat.firmware.length, 'releases');
     primaryLabel = 'Upload package';
     ph = 'Search version, model…';
     filterLabels = ['Rollout', 'Model'];
-    columns = cols(
-      'Version',
-      'Model',
-      'Size',
-      'Released',
-      'Notes',
-      'Rollout',
-    );
-    firmwareData.forEach((f) => {
+    columns = cols('Version', 'Model', 'Size', 'Released', 'Notes', 'Rollout');
+    cat.firmware.forEach((f) => {
       add(
         f.id,
         [f.id, f.version, f.model, f.notes].join(' '),
@@ -699,17 +590,11 @@ export function buildListModel(
           text(f.notes, { color: 'var(--muted)' }),
           badge(firmwareMeta(f.rollout)),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: f.version,
-            msg: `${f.model} · ${f.size}`,
-          }),
       );
     });
   } else if (view === 'flags') {
     title = 'Feature Flags';
-    subtitle = SUBS.flags!;
+    subtitle = apiSubtitle(app.apiConnected, cat.flags.length, 'flags');
     primaryLabel = 'Create flag';
     ph = 'Search flag, owner…';
     filterLabels = ['Env', 'State'];
@@ -721,7 +606,7 @@ export function buildListModel(
       'Updated',
       'State',
     );
-    featureFlagsData.forEach((f) => {
+    cat.flags.forEach((f) => {
       add(
         f.id,
         [f.id, f.name, f.env, f.owner].join(' '),
@@ -737,29 +622,16 @@ export function buildListModel(
               : ['Off', 'var(--muted)', 'var(--surface-2)'],
           ),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: f.name,
-            msg: `${f.env} · ${f.rolloutPct}%`,
-          }),
       );
     });
   } else if (view === 'gdpr') {
     title = 'GDPR';
-    subtitle = SUBS.gdpr!;
+    subtitle = apiSubtitle(app.apiConnected, cat.gdpr.length, 'requests');
     primaryLabel = 'New request';
     ph = 'Search subject, type…';
     filterLabels = ['Type', 'Status'];
-    columns = cols(
-      'Request',
-      'Subject',
-      'Type',
-      'Requested',
-      'Due',
-      'Status',
-    );
-    gdprRequestsData.forEach((r) => {
+    columns = cols('Request', 'Subject', 'Type', 'Requested', 'Due', 'Status');
+    cat.gdpr.forEach((r) => {
       add(
         r.id,
         [r.id, r.subject, r.type].join(' '),
@@ -773,12 +645,6 @@ export function buildListModel(
           text(r.due, { color: 'var(--muted)' }),
           badge(gdprMeta(r.status)),
         ],
-        () =>
-          app.pushToast({
-            tone: 'info',
-            title: r.id,
-            msg: `${r.type} · ${r.subject}`,
-          }),
       );
     });
   }
