@@ -455,7 +455,8 @@ export const createFormSpecs: Record<string, FormSpec> = {
   geofences: {
     id: 'geofences',
     title: 'Create geofence',
-    submitLabel: 'Create geofence',
+    description: 'Place the zone on the map first, then name it.',
+    submitLabel: 'Continue',
     fields: [
       { key: 'name', label: 'Name', required: true },
       {
@@ -465,9 +466,6 @@ export const createFormSpecs: Record<string, FormSpec> = {
         options: shapeOpts,
         defaultValue: 'circle',
       },
-      { key: 'centerLat', label: 'Center latitude', type: 'number', defaultValue: '33.5731' },
-      { key: 'centerLng', label: 'Center longitude', type: 'number', defaultValue: '-7.5898' },
-      { key: 'radiusM', label: 'Radius (m)', type: 'number', defaultValue: '500' },
     ],
   },
   sso: {
@@ -649,10 +647,10 @@ export const editFormSpecs = {
     submitLabel: 'Assign',
     fields: [
       {
-        key: 'vehiclePlate',
+        key: 'vehicleId',
         label: 'Vehicle',
         type: 'entity',
-        entity: 'vehiclePlate',
+        entity: 'vehicleId',
         required: true,
       },
     ],
@@ -668,6 +666,27 @@ export const editFormSpecs = {
         type: 'entity',
         entity: 'user',
         required: true,
+      },
+    ],
+  }),
+  geofenceDetails: (defaults: {
+    shape?: string;
+    hint?: string;
+    name?: string;
+  }): FormSpec => ({
+    id: 'geofence-details',
+    title: 'Name geofence',
+    description:
+      defaults.hint ??
+      'Geometry comes from the map. Add a name to finish creating the zone.',
+    submitLabel: 'Create geofence',
+    fields: [
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+        placeholder: defaults.shape === 'polygon' ? 'Yard perimeter' : 'Depot zone',
       },
     ],
   }),

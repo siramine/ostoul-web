@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { CityTag, Vehicle, VehicleStatus } from '../data/types';
+import type { Vehicle, VehicleStatus } from '../data/types';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
 import { statusMeta } from '../lib/meta';
@@ -38,7 +38,6 @@ export interface MapViewProps {
   onQueryChange: (q: string) => void;
   statusChips: MapStatusChip[];
   vehicles: MapVehicleRow[];
-  cities: CityTag[];
   mapCount: number;
   listOpen: boolean;
   onToggleList: () => void;
@@ -60,7 +59,6 @@ export function MapView({
   onQueryChange,
   statusChips,
   vehicles,
-  cities,
   mapCount,
   listOpen,
   onToggleList,
@@ -223,7 +221,6 @@ export function MapView({
           <FleetMapCanvas
             ref={mapRef}
             height="100%"
-            cities={cities}
             vehicles={mapVehicles}
             selectedId={selectedId}
             showLabelOnSelected

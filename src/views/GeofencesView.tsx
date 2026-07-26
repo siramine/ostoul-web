@@ -4,7 +4,11 @@ import { Icon } from '../lib/icons';
 import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
-import { LocationMap } from './LocationMap';
+import {
+  LocationMap,
+  mapHaversineM,
+  type LocationMapDraft,
+} from './LocationMap';
 import styles from './views.module.css';
 
 export type GeofenceDrawTool = 'polygon' | 'circle' | null;
@@ -21,10 +25,16 @@ export interface GeofencesViewProps {
   onCancel?: () => void;
   onToggleActive?: (id: string, active: boolean) => void;
   onToggle?: (geofence: Geofence) => void;
+  /** Starts map-first create (place on map, then name). */
   onPrimary?: () => void;
+  onDelete?: (id: string) => void;
   query?: string;
   onQueryChange?: (q: string) => void;
   dirty?: boolean;
+  draft?: LocationMapDraft | null;
+  onDraftChange?: (draft: LocationMapDraft | null) => void;
+  /** True while placing a brand-new zone (Save will create, not PATCH). */
+  creating?: boolean;
 }
 
 export function GeofencesView({
@@ -40,9 +50,13 @@ export function GeofencesView({
   onToggleActive,
   onToggle,
   onPrimary,
+  onDelete,
   query: queryProp,
   onQueryChange,
   dirty = false,
+  draft: draftProp,
+  onDraftChange,
+  creating = false,
 }: GeofencesViewProps) {
   const geofences = geofencesProp ?? items ?? [];
   const [selectedLocal, setSelectedLocal] = useState<string | null>(
@@ -50,6 +64,7 @@ export function GeofencesView({
   );
   const [toolLocal, setToolLocal] = useState<GeofenceDrawTool>(null);
   const [queryLocal, setQueryLocal] = useState('');
+  const [draftLocal, setDraftLocal] = useState<LocationMapDraft | null>(null);
   const [activeMap, setActiveMap] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(geofences.map((g) => [g.id, g.active])),
   );
@@ -59,6 +74,8 @@ export function GeofencesView({
   const setTool = onToolChange ?? setToolLocal;
   const query = queryProp ?? queryLocal;
   const setQuery = onQueryChange ?? setQueryLocal;
+  const draft = draftProp !== undefined ? draftProp : draftLocal;
+  const setDraft = onDraftChange ?? setDraftLocal;
 
   const rows = geofences.map((g) => ({
     ...g,
@@ -72,7 +89,9 @@ export function GeofencesView({
     return hay.includes(q);
   });
 
-  const selected = rows.find((g) => g.id === selectedId) ?? filtered[0] ?? null;
+  const selected = creating
+    ? null
+    : (rows.find((g) => g.id === selectedId) ?? filtered[0] ?? null);
 
   const pick = (id: string) => {
     if (selectedIdProp == null) setSelectedLocal(id);
@@ -85,6 +104,75 @@ export function GeofencesView({
     const g = rows.find((x) => x.id === id);
     if (g) onToggle?.({ ...g, active });
   };
+
+  const startTool = (tool: GeofenceDrawTool) => {
+    const next = activeTool === tool ? null : tool;
+    setTool(next);
+    if (!next) {
+      if (!creating) setDraft(null);
+      return;
+    }
+    if (creating) {
+      setDraft({ shape: next, points: [] });
+      return;
+    }
+    const sel = rows.find((g) => g.id === selectedId);
+    if (next === 'polygon' && sel?.shape === 'polygon' && sel.ring && sel.ring.length >= 3) {
+      setDraft({ shape: 'polygon', points: [...sel.ring] });
+    } else if (next === 'circle' && sel?.shape === 'circle') {
+      setDraft({
+        shape: 'circle',
+        points: [{ lat: sel.lat, lng: sel.lng }],
+        radiusM: sel.radius && sel.radius > 0 ? sel.radius : 500,
+      });
+    } else {
+      setDraft({ shape: next, points: [] });
+    }
+  };
+
+  const onDrawClick = (lat: number, lng: number) => {
+    if (!activeTool) return;
+    if (activeTool === 'polygon') {
+      const prev = draft?.shape === 'polygon' ? draft.points : [];
+      setDraft({ shape: 'polygon', points: [...prev, { lat, lng }] });
+      return;
+    }
+    if (!draft || draft.shape !== 'circle' || draft.points.length === 0) {
+      setDraft({ shape: 'circle', points: [{ lat, lng }], radiusM: 500 });
+      return;
+    }
+    const center = draft.points[0]!;
+    const radiusM = Math.max(50, Math.round(mapHaversineM(center, { lat, lng })));
+    setDraft({ shape: 'circle', points: [center, { lat, lng }], radiusM });
+  };
+
+  const draftReady =
+    draft?.shape === 'polygon'
+      ? draft.points.length >= 3
+      : draft?.shape === 'circle'
+        ? Boolean(draft.points[0] && (draft.radiusM ?? 0) > 0)
+        : false;
+
+  const hint = (() => {
+    if (creating && !activeTool) {
+      return 'New zone — choose Polygon or Circle, then click the map';
+    }
+    if (!activeTool) return null;
+    if (activeTool === 'polygon') {
+      const n = draft?.shape === 'polygon' ? draft.points.length : 0;
+      return n < 3
+        ? `Drawing polygon — click to add vertices (${n}/3 min)`
+        : `Drawing polygon — ${n} vertices · Save to ${creating ? 'name & create' : 'apply'}`;
+    }
+    if (!draft?.points[0]) {
+      return creating
+        ? 'New circle — click the map to place the center'
+        : 'Drawing circle — click map to place center';
+    }
+    return `Drawing circle — click to set radius (${Math.round(draft.radiusM ?? 0)} m) · Save to ${
+      creating ? 'name & create' : 'apply'
+    }`;
+  })();
 
   return (
     <div className={styles.pageFull}>
@@ -101,12 +189,12 @@ export function GeofencesView({
           <div>
             <h1 className={styles.pageTitleSm}>Geofences</h1>
             <p className={styles.subtitleSm}>
-              {geofences.length} zones · entry and exit rules
+              {geofences.length} zones · draw on the map to place a zone
             </p>
           </div>
-          <Button variant="primary" onClick={onPrimary}>
+          <Button variant="primary" onClick={onPrimary} disabled={creating}>
             <Icon name="plus" size={14} style={{ marginRight: 7 }} />
-            New geofence
+            {creating ? 'Placing on map…' : 'New geofence'}
           </Button>
         </div>
         <div className={[styles.geoToolbar, styles.listToolbar].join(' ')}>
@@ -125,7 +213,7 @@ export function GeofencesView({
             ]
               .filter(Boolean)
               .join(' ')}
-            onClick={() => setTool(activeTool === 'polygon' ? null : 'polygon')}
+            onClick={() => startTool('polygon')}
           >
             <Icon name="hexagon" size={15} />
             Polygon
@@ -138,20 +226,20 @@ export function GeofencesView({
             ]
               .filter(Boolean)
               .join(' ')}
-            onClick={() => setTool(activeTool === 'circle' ? null : 'circle')}
+            onClick={() => startTool('circle')}
           >
             <Icon name="circle" size={15} />
             Circle
           </button>
           <div className={styles.geoToolDivider} aria-hidden />
-          <Button variant="ghost" onClick={onUndo} disabled={!dirty}>
+          <Button variant="ghost" onClick={onUndo} disabled={!dirty && !draft && !creating}>
             Undo
           </Button>
           <Button variant="secondary" onClick={onCancel}>
             Cancel
           </Button>
-          <Button variant="primary" onClick={onSave} disabled={!dirty}>
-            Save
+          <Button variant="primary" onClick={onSave} disabled={!dirty || !draftReady}>
+            {creating ? 'Save & name' : 'Save'}
           </Button>
         </div>
       </div>
@@ -159,11 +247,14 @@ export function GeofencesView({
       <div className={styles.sitesLayout}>
         <div className={styles.sitesList}>
           <div className={styles.sitesListHead}>
-            <span className={styles.sectionTitle}>Zones · {filtered.length}</span>
+            <span className={styles.sectionTitle}>
+              Zones · {filtered.length}
+              {creating ? ' · placing new' : ''}
+            </span>
           </div>
           <div className={styles.sitesListScroll}>
             {filtered.map((g) => {
-              const activeRow = g.id === selectedId;
+              const activeRow = !creating && g.id === selectedId;
               return (
                 <div
                   key={g.id}
@@ -214,17 +305,30 @@ export function GeofencesView({
             }))}
             selectedId={selected?.id}
             onSelect={pick}
+            drawMode={activeTool}
+            draft={draft}
+            onDrawClick={onDrawClick}
           >
-            {activeTool ? (
+            {hint ? (
               <div className={styles.geoDrawHint} style={{ pointerEvents: 'none' }}>
-                Drawing {activeTool} — click map to place points (coming soon)
+                {hint}
               </div>
             ) : null}
           </LocationMap>
 
           {selected ? (
             <div className={styles.geoDetail}>
-              <div className={styles.geoDetailTitle}>{selected.name}</div>
+              <div className={styles.geoDetailHeader}>
+                <div className={styles.geoDetailTitle}>{selected.name}</div>
+                <Button
+                  variant="danger"
+                  onClick={() => onDelete?.(selected.id)}
+                  aria-label={`Delete ${selected.name}`}
+                >
+                  <Icon name="trash" size={14} style={{ marginRight: 6 }} />
+                  Delete
+                </Button>
+              </div>
               <div className={styles.geoDetailGrid}>
                 <span className={styles.geoDetailKey}>Entry</span>
                 <span>{selected.entryRule}</span>
@@ -235,6 +339,13 @@ export function GeofencesView({
                 <span className={styles.geoDetailKey}>Groups</span>
                 <span>{selected.groups}</span>
               </div>
+            </div>
+          ) : creating ? (
+            <div className={styles.geoDetail}>
+              <div className={styles.geoDetailTitle}>New geofence</div>
+              <p className={styles.subtitleSm} style={{ margin: 0 }}>
+                Click the map to place the zone, then Save &amp; name.
+              </p>
             </div>
           ) : null}
         </div>

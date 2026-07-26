@@ -143,18 +143,10 @@ export async function submitCreateFlow(
         city: body.city,
         contact: body.contact,
       });
-    case 'geofences': {
-      const shape = (body.shape === 'polygon' ? 'polygon' : 'circle') as
-        | 'circle'
-        | 'polygon';
-      return api.createGeofence({
-        name: body.name,
-        shape,
-        centerLat: numOr(body.centerLat, 33.5731),
-        centerLng: numOr(body.centerLng, -7.5898),
-        radiusM: numOr(body.radiusM, 500),
-      });
-    }
+    case 'geofences':
+      throw new Error(
+        'Place the geofence on the map (New geofence → draw → Save), then name it.',
+      );
     case 'sso':
       return api.createSsoConnection({
         name: body.name,

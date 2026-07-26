@@ -1,7 +1,6 @@
 import type { IconName } from '../lib/icons';
 import type {
   ActiveTrip,
-  CityTag,
   OverviewAlert,
   StatCard,
   StatusSegment,
@@ -34,7 +33,6 @@ export interface OverviewViewProps {
   stats: StatCard[];
   trend: number[];
   statusSegments: StatusSegment[];
-  cities: CityTag[];
   vehicles: Vehicle[];
   activeTrips: OverviewActiveTripRow[];
   recentAlerts: OverviewAlert[];
@@ -62,7 +60,6 @@ export function OverviewView({
   stats,
   trend,
   statusSegments,
-  cities,
   vehicles,
   activeTrips,
   recentAlerts,
@@ -165,7 +162,6 @@ export function OverviewView({
           >
             <FleetMapCanvas
               height={288}
-              cities={cities}
               vehicles={tracked}
               onVehicleSelect={onVehicleSelect}
               footer={mapFooter}

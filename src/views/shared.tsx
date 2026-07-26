@@ -15,7 +15,7 @@ import Map, {
 import { LngLatBounds } from 'maplibre-gl';
 import type { FeatureCollection, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { CityTag, Vehicle, VehicleStatus } from '../data/types';
+import type { Vehicle, VehicleStatus } from '../data/types';
 import { Icon } from '../lib/icons';
 import {
   MAP_DEFAULT_VIEW,
@@ -31,7 +31,6 @@ import styles from './views.module.css';
 
 export interface FleetMapCanvasProps {
   height?: number | string;
-  cities: CityTag[];
   vehicles: Vehicle[];
   onVehicleSelect?: (v: Vehicle) => void;
   selectedId?: string | null;
@@ -123,7 +122,6 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
   function FleetMapCanvas(
     {
       height = 288,
-      cities,
       vehicles,
       onVehicleSelect,
       selectedId,
@@ -237,23 +235,6 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
               />
             </Source>
           ) : null}
-
-          {cities.map((c) => (
-            <Marker key={c.name} longitude={c.lng} latitude={c.lat} anchor="center">
-              <div className={styles.cityTag} style={{ position: 'relative', left: 0, top: 0, transform: 'none' }}>
-                <span
-                  style={{
-                    width: 5,
-                    height: 5,
-                    borderRadius: '50%',
-                    background: 'var(--muted)',
-                    flex: 'none',
-                  }}
-                />
-                {c.name}
-              </div>
-            </Marker>
-          ))}
 
           {tracked.map((v) => {
             const color = markerColor(v.status);

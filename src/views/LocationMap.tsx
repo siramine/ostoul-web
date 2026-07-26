@@ -41,6 +41,15 @@ export interface LocationMapZone {
   ring?: { lat: number; lng: number }[];
 }
 
+export type LocationMapDrawMode = 'polygon' | 'circle' | null;
+
+export interface LocationMapDraft {
+  shape: 'polygon' | 'circle';
+  points: { lat: number; lng: number }[];
+  /** Circle radius in meters when shape is circle and center is set. */
+  radiusM?: number;
+}
+
 export interface LocationMapProps {
   height?: number | string;
   className?: string;
@@ -52,6 +61,9 @@ export interface LocationMapProps {
   renderPoint?: (point: LocationMapPoint, selected: boolean) => ReactNode;
   children?: ReactNode;
   fitPadding?: number;
+  drawMode?: LocationMapDrawMode;
+  draft?: LocationMapDraft | null;
+  onDrawClick?: (lat: number, lng: number) => void;
 }
 
 function circleRing(
@@ -89,6 +101,22 @@ function squareRing(lng: number, lat: number, halfM = 450): Position[] {
   ];
 }
 
+function haversineM(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  const R = 6371000;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(b.lat - a.lat);
+  const dLng = toRad(b.lng - a.lng);
+  const lat1 = toRad(a.lat);
+  const lat2 = toRad(b.lat);
+  const h =
+    Math.sin(dLat / 2) ** 2 +
+    Math.cos(lat1) * Math.cos(lat2) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(h));
+}
+
 function zoneToFeature(z: LocationMapZone): Feature<Polygon> {
   let coordinates: Position[][];
   if (z.shape === 'circle') {
@@ -110,6 +138,38 @@ function zoneToFeature(z: LocationMapZone): Feature<Polygon> {
       selected: false,
     },
     geometry: { type: 'Polygon', coordinates },
+  };
+}
+
+function draftToFeature(draft: LocationMapDraft): Feature<Polygon> | null {
+  if (draft.shape === 'circle') {
+    const center = draft.points[0];
+    if (!center) return null;
+    const radius =
+      draft.radiusM && draft.radiusM > 0
+        ? draft.radiusM
+        : draft.points[1]
+          ? haversineM(center, draft.points[1])
+          : 0;
+    if (radius <= 0) return null;
+    return {
+      type: 'Feature',
+      properties: { id: '__draft__', active: true, selected: true },
+      geometry: {
+        type: 'Polygon',
+        coordinates: [circleRing(center.lng, center.lat, radius)],
+      },
+    };
+  }
+  if (draft.points.length < 3) return null;
+  const ring = draft.points.map((p) => [p.lng, p.lat] as Position);
+  const first = ring[0];
+  const last = ring[ring.length - 1];
+  if (first[0] !== last[0] || first[1] !== last[1]) ring.push([...first]);
+  return {
+    type: 'Feature',
+    properties: { id: '__draft__', active: true, selected: true },
+    geometry: { type: 'Polygon', coordinates: [ring] },
   };
 }
 
@@ -164,28 +224,33 @@ export function LocationMap({
   renderPoint,
   children,
   fitPadding = 48,
+  drawMode = null,
+  draft = null,
+  onDrawClick,
 }: LocationMapProps) {
   ensureMapRtlTextPlugin();
   const mapRef = useRef<MapRef>(null);
   const didFit = useRef(false);
 
   const zoneData = useMemo<FeatureCollection<Polygon>>(() => {
-    return {
-      type: 'FeatureCollection',
-      features: zones.map((z) => {
-        const f = zoneToFeature(z);
-        f.properties = {
-          ...f.properties,
-          selected: z.id === selectedId,
-        };
-        return f;
-      }),
-    };
-  }, [zones, selectedId]);
+    const features = zones.map((z) => {
+      const f = zoneToFeature(z);
+      f.properties = {
+        ...f.properties,
+        selected: z.id === selectedId,
+      };
+      return f;
+    });
+    if (draft) {
+      const df = draftToFeature(draft);
+      if (df) features.push(df);
+    }
+    return { type: 'FeatureCollection', features };
+  }, [zones, selectedId, draft]);
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !selectedId) return;
+    if (!map || !selectedId || drawMode) return;
     const point = points.find((p) => p.id === selectedId);
     const zone = zones.find((z) => z.id === selectedId);
     const target = point ?? zone;
@@ -196,11 +261,15 @@ export function LocationMap({
       zoom: Math.max(instance.getZoom(), 12),
       duration: 450,
     });
-  }, [selectedId, points, zones]);
+  }, [selectedId, points, zones, drawMode]);
 
   const onMapClick = (e: MapLayerMouseEvent) => {
+    if (drawMode && onDrawClick) {
+      onDrawClick(e.lngLat.lat, e.lngLat.lng);
+      return;
+    }
     const id = e.features?.[0]?.properties?.id;
-    if (typeof id === 'string') onSelect?.(id);
+    if (typeof id === 'string' && id !== '__draft__') onSelect?.(id);
   };
 
   return (
@@ -217,9 +286,11 @@ export function LocationMap({
         attributionControl={{ compact: true }}
         dragRotate={false}
         pitchWithRotate={false}
-        interactiveLayerIds={zones.length ? ['location-zone-fill'] : undefined}
+        interactiveLayerIds={
+          drawMode ? undefined : zones.length ? ['location-zone-fill'] : undefined
+        }
         onClick={onMapClick}
-        cursor={zones.length ? 'pointer' : undefined}
+        cursor={drawMode ? 'crosshair' : zones.length ? 'pointer' : undefined}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         onLoad={() => {
           if (didFit.current) return;
@@ -228,7 +299,7 @@ export function LocationMap({
           if (map) fitMap(map, points, zones, fitPadding);
         }}
       >
-        {zones.length > 0 ? (
+        {zoneData.features.length > 0 ? (
           <Source id="location-zones" type="geojson" data={zoneData}>
             <Layer
               id="location-zone-fill"
@@ -236,6 +307,8 @@ export function LocationMap({
               paint={{
                 'fill-color': [
                   'case',
+                  ['==', ['get', 'id'], '__draft__'],
+                  '#f59e0b',
                   ['get', 'selected'],
                   '#2563eb',
                   ['get', 'active'],
@@ -244,6 +317,8 @@ export function LocationMap({
                 ],
                 'fill-opacity': [
                   'case',
+                  ['==', ['get', 'id'], '__draft__'],
+                  0.32,
                   ['get', 'selected'],
                   0.28,
                   ['get', 'active'],
@@ -258,17 +333,51 @@ export function LocationMap({
               paint={{
                 'line-color': [
                   'case',
+                  ['==', ['get', 'id'], '__draft__'],
+                  '#d97706',
                   ['get', 'selected'],
                   '#1d4ed8',
                   ['get', 'active'],
                   '#0f766e',
                   '#64748b',
                 ],
-                'line-width': ['case', ['get', 'selected'], 2.5, 1.5],
+                'line-width': [
+                  'case',
+                  ['==', ['get', 'id'], '__draft__'],
+                  2.5,
+                  ['get', 'selected'],
+                  2.5,
+                  1.5,
+                ],
               }}
             />
           </Source>
         ) : null}
+
+        {draft?.points.map((p, i) => (
+          <Marker
+            key={`draft-${i}`}
+            longitude={p.lng}
+            latitude={p.lat}
+            anchor="center"
+            style={{ zIndex: 5 }}
+          >
+            <span
+              className={styles.sitesMapMarker}
+              style={{
+                position: 'relative',
+                left: 0,
+                top: 0,
+                transform: 'none',
+                background: '#f59e0b',
+                borderColor: '#b45309',
+                width: 10,
+                height: 10,
+              }}
+              title={`Point ${i + 1}`}
+            />
+          </Marker>
+        ))}
 
         {points.map((p) => {
           const selected = p.id === selectedId;
@@ -306,4 +415,12 @@ export function LocationMap({
       {children ? <div className={styles.mapUiOverlay}>{children}</div> : null}
     </div>
   );
+}
+
+/** Distance in meters between two lat/lng points (exported for circle draft UX). */
+export function mapHaversineM(
+  a: { lat: number; lng: number },
+  b: { lat: number; lng: number },
+): number {
+  return haversineM(a, b);
 }

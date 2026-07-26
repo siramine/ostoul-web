@@ -24,6 +24,7 @@ import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from 
 import { api } from './lib/api/client';
 import { mapAlert } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
+import { editFormSpecs } from './lib/forms/specs';
 import type { CatalogKey } from './app/catalogLoaders';
 import { BUILT_VIEWS, compass } from './lib/meta';
 import {
@@ -43,6 +44,7 @@ import {
   type ComplianceTab,
   type GeofenceDrawTool,
 } from './views';
+import type { LocationMapDraft } from './views/LocationMap';
 
 function userInitials(user: { name?: string; email: string } | null): string {
   if (!user) return '—';
@@ -95,6 +97,8 @@ function AuthenticatedApp() {
   const [geoSel, setGeoSel] = useState<string | null>(null);
   const [geoTool, setGeoTool] = useState<GeofenceDrawTool>(null);
   const [geoDirty, setGeoDirty] = useState(false);
+  const [geoDraft, setGeoDraft] = useState<LocationMapDraft | null>(null);
+  const [geoCreating, setGeoCreating] = useState(false);
   const [siteSel, setSiteSel] = useState<string | null>(null);
   const [overviewCharts, setOverviewCharts] = useState<{
     loaded: boolean;
@@ -664,7 +668,6 @@ function AuthenticatedApp() {
         stats={stats}
         trend={trend}
         statusSegments={statusSegments}
-        cities={app.mapCities}
         vehicles={app.vehicles}
         activeTrips={activeFromApi}
         recentAlerts={recent}
@@ -754,7 +757,6 @@ function AuthenticatedApp() {
             app.openVehicle(v);
           },
         }))}
-        cities={app.mapCities}
         mapCount={mapList.length}
         listOpen={app.listOpen}
         onToggleList={app.toggleListOpen}
@@ -974,44 +976,230 @@ function AuthenticatedApp() {
       <GeofencesView
         geofences={geofenceItems}
         selectedId={geoSel}
-        onSelect={setGeoSel}
+        onSelect={(id) => {
+          setGeoSel(id);
+          setGeoCreating(false);
+          setGeoDirty(false);
+          setGeoTool(null);
+          setGeoDraft(null);
+        }}
+        creating={geoCreating}
         activeTool={geoTool}
         onToolChange={(tool) => {
           setGeoTool(tool);
-          if (tool) setGeoDirty(true);
+          if (!tool && !geoCreating) {
+            setGeoDirty(false);
+            setGeoDraft(null);
+          }
+        }}
+        draft={geoDraft}
+        onDraftChange={(d) => {
+          setGeoDraft(d);
+          setGeoDirty(Boolean(d && d.points.length > 0));
         }}
         query={app.listQuery}
         onQueryChange={app.setListQuery}
         dirty={geoDirty}
         onUndo={() => {
+          if (geoDraft && geoDraft.points.length > 0) {
+            const points = geoDraft.points.slice(0, -1);
+            if (points.length === 0) {
+              setGeoDraft({
+                ...geoDraft,
+                points: [],
+                radiusM: geoDraft.shape === 'circle' ? undefined : geoDraft.radiusM,
+              });
+              setGeoDirty(false);
+            } else {
+              const next: LocationMapDraft = { ...geoDraft, points };
+              if (next.shape === 'circle' && points.length === 1) {
+                next.radiusM = next.radiusM ?? 500;
+              }
+              setGeoDraft(next);
+              setGeoDirty(true);
+            }
+            return;
+          }
           setGeoDirty(false);
           setGeoTool(null);
+          setGeoDraft(null);
+          setGeoCreating(false);
           app.pushToast({ tone: 'info', title: 'Undo', msg: 'Draft discarded.' });
         }}
         onCancel={() => {
           setGeoDirty(false);
           setGeoTool(null);
+          setGeoDraft(null);
+          setGeoCreating(false);
         }}
-        onPrimary={() =>
-          void runMutation(
-            'Geofence created',
-            () => runCreateFlow('geofences', app.apiConnected, app.openForm),
-            () => app.refreshGeofences(),
-          )
-        }
-        onSave={() => {
+        onPrimary={() => {
+          setGeoCreating(true);
+          setGeoDirty(false);
+          setGeoTool('circle');
+          setGeoDraft({ shape: 'circle', points: [] });
+          app.pushToast({
+            tone: 'info',
+            title: 'Place on map',
+            msg: 'Click to set the center, click again for radius (or switch to Polygon). Then Save & name.',
+          });
+        }}
+        onDelete={(id) => {
+          const g = geofenceItems.find((x) => x.id === id);
+          if (!g) return;
+          if (!window.confirm(`Delete geofence “${g.name}”? This cannot be undone.`)) {
+            return;
+          }
           void (async () => {
             if (!requireApi()) return;
             try {
-              const created = await runCreateFlow('geofences', app.apiConnected, app.openForm);
-              if (created === null) return;
+              await api.deleteGeofence(id);
+              await app.refreshGeofences();
+              if (geoSel === id) setGeoSel(null);
+              app.pushToast({
+                tone: 'success',
+                title: 'Geofence deleted',
+                msg: g.name,
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Delete failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+        onSave={() => {
+          void (async () => {
+            if (!requireApi()) return;
+            if (!geoDraft) return;
+            try {
+              if (geoCreating) {
+                if (geoDraft.shape === 'polygon' && geoDraft.points.length < 3) {
+                  app.pushToast({
+                    tone: 'danger',
+                    title: 'Save failed',
+                    msg: 'Polygon needs at least 3 points.',
+                  });
+                  return;
+                }
+                if (
+                  geoDraft.shape === 'circle' &&
+                  (!geoDraft.points[0] || !(geoDraft.radiusM && geoDraft.radiusM > 0))
+                ) {
+                  app.pushToast({
+                    tone: 'danger',
+                    title: 'Save failed',
+                    msg: 'Circle needs a center and radius on the map.',
+                  });
+                  return;
+                }
+                const shapeHint =
+                  geoDraft.shape === 'circle'
+                    ? `Circle · ${Math.round(geoDraft.radiusM ?? 0)} m radius`
+                    : `Polygon · ${geoDraft.points.length} vertices`;
+                const body = await app.openForm(
+                  editFormSpecs.geofenceDetails({
+                    shape: geoDraft.shape,
+                    hint: `${shapeHint}. Geometry is taken from the map.`,
+                  }),
+                );
+                if (!body) return;
+                const name = String(body.name || '').trim();
+                if (!name) {
+                  app.pushToast({
+                    tone: 'danger',
+                    title: 'Save failed',
+                    msg: 'Name is required.',
+                  });
+                  return;
+                }
+                if (geoDraft.shape === 'polygon') {
+                  const ring = geoDraft.points;
+                  const center = ring[0]!;
+                  await api.createGeofence({
+                    name,
+                    shape: 'polygon',
+                    ring,
+                    centerLat: center.lat,
+                    centerLng: center.lng,
+                  });
+                } else {
+                  const center = geoDraft.points[0]!;
+                  await api.createGeofence({
+                    name,
+                    shape: 'circle',
+                    centerLat: center.lat,
+                    centerLng: center.lng,
+                    radiusM: geoDraft.radiusM,
+                  });
+                }
+                await app.refreshGeofences();
+                setGeoDirty(false);
+                setGeoTool(null);
+                setGeoDraft(null);
+                setGeoCreating(false);
+                app.pushToast({
+                  tone: 'success',
+                  title: 'Geofence created',
+                  msg: name,
+                });
+                return;
+              }
+
+              const selected = geoSel
+                ? geofenceItems.find((g) => g.id === geoSel)
+                : null;
+              if (!selected) {
+                app.pushToast({
+                  tone: 'danger',
+                  title: 'Save failed',
+                  msg: 'Select a geofence to update, or click New geofence.',
+                });
+                return;
+              }
+              if (geoDraft.shape === 'polygon') {
+                if (geoDraft.points.length < 3) {
+                  app.pushToast({
+                    tone: 'danger',
+                    title: 'Save failed',
+                    msg: 'Polygon needs at least 3 points.',
+                  });
+                  return;
+                }
+                const ring = geoDraft.points;
+                const center = ring[0]!;
+                await api.updateGeofence(selected.id, {
+                  shape: 'polygon',
+                  ring,
+                  centerLat: center.lat,
+                  centerLng: center.lng,
+                });
+              } else {
+                const center = geoDraft.points[0];
+                if (!center || !(geoDraft.radiusM && geoDraft.radiusM > 0)) {
+                  app.pushToast({
+                    tone: 'danger',
+                    title: 'Save failed',
+                    msg: 'Circle needs a center and radius.',
+                  });
+                  return;
+                }
+                await api.updateGeofence(selected.id, {
+                  shape: 'circle',
+                  centerLat: center.lat,
+                  centerLng: center.lng,
+                  radiusM: geoDraft.radiusM,
+                });
+              }
               await app.refreshGeofences();
               setGeoDirty(false);
               setGeoTool(null);
+              setGeoDraft(null);
               app.pushToast({
                 tone: 'success',
-                title: 'Geofence saved',
-                msg: 'Created successfully.',
+                title: 'Geofence updated',
+                msg: selected.name,
               });
             } catch (e) {
               app.pushToast({

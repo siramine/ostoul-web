@@ -550,6 +550,12 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  assignDriverVehicle(id: string, vehicleId: string) {
+    return request<Record<string, unknown>>(`/drivers/${id}/assign-vehicle`, {
+      method: 'POST',
+      body: JSON.stringify({ vehicleId }),
+    });
+  },
 
   listAssets() {
     return request<{ items: Record<string, unknown>[] }>('/assets');

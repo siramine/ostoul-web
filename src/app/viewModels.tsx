@@ -799,6 +799,7 @@ export function buildEntityModel(app: OstoulContextValue) {
             if (!body) return;
             await api.assignDriver(id, body.driverId);
             await app.refreshVehicles();
+            await app.refreshCatalog(['drivers']);
             app.pushToast({
               tone: 'success',
               title: 'Driver assigned',
@@ -845,18 +846,14 @@ export function buildEntityModel(app: OstoulContextValue) {
           if (a === 'Assign vehicle') {
             const body = await app.openForm(editFormSpecs.assignVehicle());
             if (!body) return;
-            await api.updateDriver(id, {
-              name: str('name'),
-              phone: str('phone'),
-              license: str('license') || 'valid',
-              status: str('status') || 'off-duty',
-              vehiclePlate: body.vehiclePlate,
-            });
+            const vehicleId = String(body.vehicleId || '');
+            await api.assignDriverVehicle(id, vehicleId);
             await app.refreshCatalog(['drivers']);
+            await app.refreshVehicles();
             app.pushToast({
               tone: 'success',
               title: 'Vehicle assigned',
-              msg: body.vehiclePlate,
+              msg: vehicleId,
             });
             return;
           }
@@ -865,8 +862,8 @@ export function buildEntityModel(app: OstoulContextValue) {
             await api.configureDevice(id, {});
             app.pushToast({
               tone: 'success',
-              title: 'Configure queued (stub)',
-              msg: `${id} — no Traccar command sent yet.`,
+              title: 'Configure queued',
+              msg: `${id} — Traccar custom command sent.`,
             });
             return;
           }
@@ -874,8 +871,8 @@ export function buildEntityModel(app: OstoulContextValue) {
             await api.rebootDevice(id);
             app.pushToast({
               tone: 'success',
-              title: 'Reboot queued (stub)',
-              msg: `${id} — no Traccar command sent yet.`,
+              title: 'Reboot queued',
+              msg: `${id} — Traccar deviceReboot sent.`,
             });
             return;
           }

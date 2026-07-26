@@ -808,28 +808,12 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         (state.view === 'map' || state.view === 'overview') &&
         !h.mapCities
       ) {
-        try {
-          const res = await api.listMapCities();
-          if (cancelled) return;
-          const items = (res.items || []).map((c) => ({
-            name: c.name,
-            lat: c.lat,
-            lng: c.lng,
-          }));
-          setState((s) => ({
-            ...s,
-            mapCities: items,
-            hydrated: { ...s.hydrated, mapCities: true },
-          }));
-        } catch {
-          if (!cancelled) {
-            setState((s) => ({
-              ...s,
-              mapCities: [],
-              hydrated: { ...s.hydrated, mapCities: true },
-            }));
-          }
-        }
+        // City name tags were removed from maps; mark hydrated without fetching.
+        setState((s) => ({
+          ...s,
+          mapCities: [],
+          hydrated: { ...s.hydrated, mapCities: true },
+        }));
       }
 
       const keys = catalogKeysForView(state.view).filter((k) => !h[k]);
