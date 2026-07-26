@@ -1,0 +1,280 @@
+import type { IconName } from '../lib/icons';
+
+export type Density = 'calm' | 'operational';
+
+export type ThemeMode = 'light' | 'dark';
+
+export type AppView =
+  | 'overview'
+  | 'map'
+  | 'alerts'
+  | 'trips'
+  | 'trip'
+  | 'vehicle'
+  | 'device'
+  | 'driver'
+  | 'vehicles'
+  | 'drivers'
+  | 'devices'
+  | 'users'
+  | 'audit'
+  | 'apikeys'
+  | 'maintenance'
+  | 'ota'
+  | 'otaDetail'
+  | 'assets'
+  | 'classes'
+  | 'groups'
+  | 'copairs'
+  | 'compliance'
+  | 'sites'
+  | 'geofences'
+  | 'webhooks'
+  | 'models'
+  | 'firmware'
+  | 'sso'
+  | 'flags'
+  | 'gdpr';
+
+export type VehicleStatus =
+  | 'moving'
+  | 'idling'
+  | 'parked'
+  | 'offline'
+  | 'maintenance'
+  | 'critical';
+
+export type AlertSeverity = 'critical' | 'warning' | 'info';
+
+export type AlertStatus = 'active' | 'acknowledged' | 'resolved';
+
+export type TripStatus = 'active' | 'completed' | 'interrupted' | 'invalid';
+
+export type DriverStatus = 'driving' | 'on-duty' | 'rest' | 'off-duty';
+
+export type LicenseStatus = 'valid' | 'expiring' | 'expired';
+
+export type DeviceState =
+  | 'online'
+  | 'delayed'
+  | 'offline'
+  | 'unassigned'
+  | 'updating'
+  | 'failed';
+
+export type UserStatus = 'active' | 'invited' | 'suspended';
+
+export type ApiKeyStatus = 'active' | 'revoked';
+
+export type WorkOrderStatus =
+  | 'scheduled'
+  | 'due-soon'
+  | 'overdue'
+  | 'in-progress'
+  | 'completed'
+  | 'cancelled';
+
+export type OtaCampaignStatus =
+  | 'scheduled'
+  | 'running'
+  | 'paused'
+  | 'completed'
+  | 'failed';
+
+export type ToastTone = 'success' | 'danger' | 'warning' | 'info';
+
+export interface Vehicle {
+  id: string;
+  plate: string;
+  model: string;
+  driver: string;
+  group: string;
+  cls: string;
+  status: VehicleStatus;
+  speed: number;
+  heading: number;
+  city: string;
+  odo: number;
+  fuel: number;
+  device: string;
+  addr: string;
+  updated: string;
+  x: number;
+  y: number;
+}
+
+export interface CityTag {
+  name: string;
+  x: number;
+  y: number;
+}
+
+export interface OverviewAlert {
+  sev: AlertSeverity;
+  type: string;
+  plate: string;
+  city: string;
+  driver: string;
+  ago?: string;
+}
+
+export interface Alert extends OverviewAlert {
+  id: string;
+  location: string;
+  time: string;
+  status: AlertStatus;
+  assigned: string | null;
+}
+
+export interface ActiveTrip {
+  plate: string;
+  driver: string;
+  from: string;
+  to: string;
+  dist: string;
+  dur: string;
+}
+
+export interface StatCard {
+  label: string;
+  value: string;
+  unit: string;
+  icon: IconName;
+  delta: string;
+  dir: 'up' | 'down';
+  tone: 'neutral' | 'good' | 'bad';
+  note: string;
+}
+
+export interface StatusSegment {
+  label: string;
+  count: number;
+  color: string;
+  icon: IconName;
+}
+
+export interface Trip {
+  id: string;
+  plate: string;
+  driver: string;
+  from: string;
+  to: string;
+  start: string;
+  dist: string;
+  dur: string;
+  maxSpeed: string;
+  harsh: number;
+  status: TripStatus;
+}
+
+export interface Driver {
+  id: string;
+  name: string;
+  status: DriverStatus;
+  vehicle: string;
+  phone: string;
+  license: LicenseStatus;
+  safety: number;
+  lastTrip: string;
+}
+
+export interface Device {
+  imei: string;
+  serial: string;
+  model: string;
+  vehicle: string;
+  state: DeviceState;
+  lastMsg: string;
+  firmware: string;
+  signal: number;
+  battery: number;
+}
+
+export interface User {
+  name: string;
+  email: string;
+  role: string;
+  status: UserStatus;
+  mfa: boolean;
+  lastActive: string;
+}
+
+export interface AuditEntry {
+  actor: string;
+  action: string;
+  entity: string;
+  time: string;
+  ip: string;
+}
+
+export interface ApiKey {
+  name: string;
+  prefix: string;
+  scopes: string;
+  created: string;
+  lastUsed: string;
+  status: ApiKeyStatus;
+}
+
+export interface WorkOrder {
+  id: string;
+  vehicle: string;
+  type: string;
+  priority: 'High' | 'Medium' | 'Low';
+  due: string;
+  assignee: string;
+  status: WorkOrderStatus;
+  cost: string;
+}
+
+export interface OtaCampaign {
+  id: string;
+  name: string;
+  model: string;
+  firmware: string;
+  targets: number;
+  progress: number;
+  success: number;
+  failed: number;
+  status: OtaCampaignStatus;
+  by: string;
+}
+
+export interface AlertRule {
+  name: string;
+  cond: string;
+  sev: AlertSeverity;
+  scope: string;
+  active: boolean;
+}
+
+export type NavBadgeTone = 'critical' | 'warn';
+
+export interface NavItem {
+  id: AppView | string;
+  label: string;
+  icon: IconName;
+  badge?: string;
+  badgeTone?: NavBadgeTone;
+}
+
+export interface NavGroup {
+  group: string;
+  items: NavItem[];
+}
+
+export interface Toast {
+  id?: number;
+  tone: ToastTone;
+  title: string;
+  msg?: string;
+}
+
+export interface StatusMeta {
+  label: string;
+  color: string;
+  bg: string;
+  icon: IconName;
+}
+
+export type MetaTriple = [label: string, color: string, bg: string];

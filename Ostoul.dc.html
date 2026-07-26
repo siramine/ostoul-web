@@ -1,0 +1,1486 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;450;500;600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<style>
+:root{
+--canvas:#F7F3EC;--surface:#FFFCF7;--surface-2:#F1ECE4;--elevated:#FFFDF9;
+--text:#292620;--text-2:#6F685F;--muted:#91897E;
+--border:#DDD5C9;--border-strong:#C8BEB0;
+--accent:#C96645;--accent-hover:#B85739;--accent-subtle:#F5E2D9;
+--green:#5C7A52;--green-subtle:#E7EDDF;
+--amber:#B0812F;--amber-subtle:#F3E9D2;
+--red:#B4432E;--red-subtle:#F4DDD5;
+--blue:#4E6E82;--blue-subtle:#DEE8ED;
+--violet:#7A6488;--violet-subtle:#E9E2ED;
+--sidebar-w:262px;--topbar-h:56px;--radius:8px;--radius-lg:12px;
+--shadow:0 1px 2px rgba(41,38,32,.05),0 12px 32px -14px rgba(41,38,32,.22);
+--ease:cubic-bezier(.22,.61,.24,1);
+--pad-y:8px;--ctl-h:30px;--sec-gap:16px;--font:13px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--canvas);color:var(--text);font-size:var(--font);-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:5px}
+::selection{background:var(--accent-subtle);color:var(--text)}
+button{font:inherit;color:inherit;background:none;border:none;padding:0;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+a:hover{color:var(--accent-hover)}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:20px;border:3px solid transparent;background-clip:content-box}
+::-webkit-scrollbar-thumb:hover{background:var(--muted);background-clip:content-box}
+@keyframes om-spin{to{transform:rotate(360deg)}}
+@keyframes om-ping{0%{transform:scale(1);opacity:.5}70%,100%{transform:scale(2.6);opacity:0}}
+@keyframes om-shimmer{0%{background-position:200% 0}100%{background-position:-200% 0}}
+@keyframes om-fade{from{opacity:0}to{opacity:1}}
+@keyframes om-slide{from{transform:translateX(18px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes om-pop{from{transform:scale(.97);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes om-toast{from{transform:translateY(10px);opacity:0}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){*{animation-duration:.001ms!important;transition-duration:.001ms!important}}
+@media (max-width:1200px){[data-om-hide-md]{display:none!important}}
+</style>
+</helmet>
+<div style="display:grid;grid-template-columns:var(--sidebar-w) 1fr;height:100vh;width:100%;overflow:hidden;background:var(--canvas)">
+<aside style="display:flex;flex-direction:column;background:var(--surface);border-right:1px solid var(--border);height:100vh;overflow:hidden">
+<div style="padding:14px 16px 12px;border-bottom:1px solid var(--border)">
+<div style="display:flex;align-items:center;gap:10px">
+<div style="width:32px;height:32px;border-radius:9px;background:var(--accent);display:grid;place-items:center;flex:none;box-shadow:inset 0 0 0 1px rgba(0,0,0,.06)">
+<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#FFF6EE" stroke-width="1.9"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.4" fill="#FFF6EE" stroke="none"></circle><path d="M12 5V2.4"></path></svg>
+</div>
+<div style="line-height:1"><div style="font-family:'Source Serif 4',Georgia,serif;font-size:20px;font-weight:600;letter-spacing:-.015em;color:var(--text)">Ostoul</div><div style="font-size:10px;color:var(--muted);letter-spacing:.09em;text-transform:uppercase;margin-top:3px">Fleet Control</div></div>
+</div>
+<button onClick="{{ onToast }}" style="margin-top:12px;width:100%;display:flex;align-items:center;gap:10px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--elevated);text-align:left;transition:border-color .15s var(--ease)" style-hover="border-color:var(--border-strong)">
+<div style="width:24px;height:24px;border-radius:6px;background:var(--surface-2);display:grid;place-items:center;font-size:10.5px;font-weight:700;color:var(--text-2);flex:none">AT</div>
+<div style="flex:1;min-width:0"><div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Atlas Transport</div><div style="font-size:10.5px;color:var(--muted)">Casablanca HQ · Enterprise</div></div>
+<span style="color:var(--muted);display:flex;width:15px;flex:none">{{ chevDown }}</span>
+</button>
+</div>
+<nav style="flex:1;overflow-y:auto;padding:6px 10px 16px">
+<sc-for list="{{ navGroups }}" as="g" hint-placeholder-count="6">
+<div style="margin-top:12px">
+<div style="padding:0 8px 5px;font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)">{{ g.label }}</div>
+<sc-for list="{{ g.items }}" as="it">
+<button style="{{ it.rowStyle }}" style-hover="background:var(--surface-2)" onClick="{{ it.onSelect }}">
+<span style="display:flex;flex:none;width:17px;height:17px">{{ it.iconEl }}</span>
+<span style="flex:1;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ it.label }}</span>
+<sc-if value="{{ it.badge }}"><span style="{{ it.badgeStyle }}">{{ it.badge }}</span></sc-if>
+<sc-if value="{{ it.active }}"><span style="position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--accent)"></span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-for>
+</nav>
+<div style="border-top:1px solid var(--border);padding:9px 10px">
+<button onClick="{{ onToast }}" style="width:100%;display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:8px" style-hover="background:var(--surface-2)">
+<div style="width:30px;height:30px;border-radius:50%;background:var(--accent-subtle);color:var(--accent-hover);display:grid;place-items:center;font-size:12px;font-weight:700;flex:none">IR</div>
+<div style="flex:1;min-width:0;text-align:left"><div style="font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Amine Kaabouch</div><div style="font-size:10.5px;color:var(--muted)">Dispatcher</div></div>
+<span style="color:var(--muted);display:flex;width:16px;flex:none">{{ settingsIcon }}</span>
+</button>
+</div>
+</aside>
+<div style="display:flex;flex-direction:column;height:100vh;overflow:hidden;min-width:0">
+<header style="height:var(--topbar-h);flex:none;display:flex;align-items:center;gap:12px;padding:0 16px;border-bottom:1px solid var(--border);background:var(--surface)">
+<div style="display:flex;align-items:center;gap:7px;min-width:0;flex:none">
+<sc-for list="{{ crumbs }}" as="cr">
+<sc-if value="{{ cr.notFirst }}"><span style="color:var(--border-strong);display:flex;width:14px">{{ cr.sepIcon }}</span></sc-if>
+<button onClick="{{ cr.onSelect }}" style="{{ cr.style }}">{{ cr.label }}</button>
+</sc-for>
+</div>
+<button onClick="{{ onOpenCmdk }}" style="margin-left:4px;flex:0 1 300px;min-width:80px;display:flex;align-items:center;gap:8px;height:var(--ctl-h);min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--canvas);color:var(--muted);transition:border-color .15s var(--ease)" style-hover="border-color:var(--border-strong)">
+<span style="display:flex;width:15px;flex:none">{{ searchIcon }}</span>
+<span style="flex:1;text-align:left;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Search fleet, drivers, devices…</span>
+<kbd style="font-size:10px;font-weight:600;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:1px 5px;color:var(--text-2);background:var(--surface);flex:none">⌘K</kbd>
+</button>
+<div style="flex:1"></div>
+<button onClick="{{ onToggleDensity }}" style="display:flex;align-items:center;gap:7px;height:var(--ctl-h);min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:12px;font-weight:600;transition:border-color .15s var(--ease)" style-hover="border-color:var(--border-strong)" title="Toggle density">
+<span style="display:flex;width:15px">{{ densityIcon }}</span><span data-om-hide-md>{{ densityLabel }}</span>
+</button>
+<div style="display:flex;align-items:center;gap:7px;height:var(--ctl-h);min-height:32px;padding:0 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface)">
+<span style="position:relative;display:flex;width:8px;height:8px;flex:none"><span style="position:absolute;inset:0;border-radius:50%;background:var(--green)"></span><span style="position:absolute;inset:0;border-radius:50%;background:var(--green);animation:om-ping 2.4s var(--ease) infinite"></span></span>
+<span data-om-hide-md style="font-size:12px;font-weight:600;color:var(--text-2)">Connected</span>
+</div>
+<button onClick="{{ onNotifs }}" style="position:relative;width:var(--ctl-h);height:var(--ctl-h);min-width:32px;min-height:32px;display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);transition:border-color .15s var(--ease)" style-hover="border-color:var(--border-strong)" title="Notifications">
+<span style="display:flex;width:17px">{{ bellIcon }}</span>
+<span style="position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:20px;background:var(--red);color:#fff;font-size:9.5px;font-weight:700;display:grid;place-items:center;font-variant-numeric:tabular-nums;border:1.5px solid var(--surface)">5</span>
+</button>
+<button onClick="{{ onToast }}" style="width:var(--ctl-h);height:var(--ctl-h);min-width:32px;min-height:32px;display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);transition:border-color .15s var(--ease)" style-hover="border-color:var(--border-strong)" title="Help">
+<span style="display:flex;width:17px">{{ helpIcon }}</span>
+</button>
+<button onClick="{{ onToast }}" style="width:32px;height:32px;border-radius:50%;background:var(--accent-subtle);color:var(--accent-hover);font-weight:700;font-size:12px;display:grid;place-items:center;border:1px solid var(--border);flex:none">IR</button>
+</header>
+<main id="om-main" style="flex:1;overflow-y:auto;overflow-x:hidden;position:relative">
+<sc-if value="{{ isOverview }}" hint-placeholder-val="{{ true }}">
+<div style="max-width:1440px;margin:0 auto;padding:18px 22px 44px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:16px">
+<div>
+<h1 style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:26px;font-weight:600;letter-spacing:-.02em;color:var(--text)">Fleet Overview</h1>
+<p style="margin:5px 0 0;font-size:13px;color:var(--text-2)">Live operational summary · Africa/Casablanca · updated just now</p>
+</div>
+<div style="display:flex;gap:8px;flex-wrap:wrap">
+<sc-for list="{{ quickActions }}" as="qa" hint-placeholder-count="4">
+<button onClick="{{ qa.onSelect }}" style="display:flex;align-items:center;gap:7px;height:var(--ctl-h);min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600;transition:border-color .15s var(--ease)" style-hover="border-color:var(--border-strong)">
+<span style="display:flex;width:15px;color:var(--accent)">{{ qa.iconEl }}</span>{{ qa.label }}
+</button>
+</sc-for>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px">
+<sc-for list="{{ stats }}" as="s" hint-placeholder-count="8">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px">
+<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+<span style="font-size:11.5px;font-weight:600;color:var(--text-2)">{{ s.label }}</span>
+<span style="display:flex;width:15px;color:var(--muted)">{{ s.iconEl }}</span>
+</div>
+<div style="display:flex;align-items:baseline;gap:5px;margin-top:9px">
+<span style="font-family:'Source Serif 4',Georgia,serif;font-size:27px;font-weight:600;line-height:1;color:var(--text);font-variant-numeric:tabular-nums">{{ s.value }}</span>
+<span style="font-size:12px;color:var(--muted)">{{ s.unit }}</span>
+</div>
+<div style="display:flex;align-items:center;gap:5px;margin-top:9px">
+<span style="{{ s.deltaStyle }}"><span style="display:flex;width:13px">{{ s.deltaIconEl }}</span>{{ s.delta }}</span>
+<span style="font-size:11px;color:var(--muted)">{{ s.note }}</span>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="display:grid;grid-template-columns:1.62fr 1fr;gap:14px;align-items:start">
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--border)">
+<div style="display:flex;align-items:center;gap:9px"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Live Positions</span><span style="font-size:11px;color:var(--text-2)">10 tracked</span></div>
+<button onClick="{{ onOpenMap }}" style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--accent)" style-hover="color:var(--accent-hover)">Open Live Map<span style="display:flex;width:14px">{{ arrowIcon }}</span></button>
+</div>
+<div style="position:relative;height:288px;overflow:hidden;background:radial-gradient(130% 100% at 28% 18%,#EFE7D9 0%,#F1ECE3 46%,#EAE1D3 100%)">
+<div style="position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:34px 34px;opacity:.32"></div>
+<div style="position:absolute;left:0;right:0;top:44%;height:38%;background:linear-gradient(90deg,transparent,rgba(78,110,130,.10),transparent)"></div>
+<sc-for list="{{ cityTags }}" as="c">
+<div style="{{ c.style }}"><span style="width:5px;height:5px;border-radius:50%;background:var(--muted);flex:none"></span>{{ c.name }}</div>
+</sc-for>
+<sc-for list="{{ miniVehicles }}" as="v">
+<button style="{{ v.markerStyle }}" onClick="{{ v.onSelect }}" title="{{ v.plate }}">
+<sc-if value="{{ v.pulse }}"><span style="{{ v.ringStyle }}"></span></sc-if>
+<span style="{{ v.dotStyle }}"></span>
+</button>
+</sc-for>
+<div style="position:absolute;right:8px;bottom:7px;font-size:9.5px;color:var(--muted);background:rgba(255,252,247,.7);padding:2px 7px;border-radius:5px">Stylized fleet canvas · positions simulated</div>
+</div>
+</div>
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px">
+<div style="display:flex;align-items:flex-end;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--border)">
+<div><div style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Operational Trend</div><div style="font-size:11.5px;color:var(--text-2);margin-top:3px">Trips completed · last 14 days</div></div>
+<div style="text-align:right"><div style="font-family:'Source Serif 4',Georgia,serif;font-size:22px;font-weight:600;color:var(--text);font-variant-numeric:tabular-nums">8,930</div><div style="font-size:11px;color:var(--green);font-weight:600">▲ 11% vs. prev.</div></div>
+</div>
+<div style="padding:14px 15px 10px">
+<div style="width:100%">{{ trendChart }}</div>
+<div style="display:flex;justify-content:space-between;margin-top:6px;font-size:10.5px;color:var(--muted)"><span>Jul 10</span><span>Jul 17</span><span>Today</span></div>
+</div>
+</div>
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--border)">
+<span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Active Trips</span>
+<button onClick="{{ onOpenTrips }}" style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--accent)" style-hover="color:var(--accent-hover)">All trips<span style="display:flex;width:14px">{{ arrowIcon }}</span></button>
+</div>
+<div style="overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:12.5px">
+<thead><tr>
+<th style="text-align:left;padding:8px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Vehicle</th>
+<th style="text-align:left;padding:8px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Driver</th>
+<th style="text-align:left;padding:8px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Route</th>
+<th style="text-align:right;padding:8px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Distance</th>
+<th style="text-align:right;padding:8px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Duration</th>
+<th style="text-align:left;padding:8px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border)">Status</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ activeTrips }}" as="t" hint-placeholder-count="5">
+<tr style="cursor:pointer;transition:background .12s var(--ease)" style-hover="background:var(--surface-2)" onClick="{{ t.onSelect }}">
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);font-weight:600;font-variant-numeric:tabular-nums">{{ t.plate }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);color:var(--text-2)">{{ t.driver }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);color:var(--text-2)">{{ t.route }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums">{{ t.dist }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);text-align:right;font-variant-numeric:tabular-nums;color:var(--text-2)">{{ t.dur }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border)"><span style="{{ t.statusStyle }}"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);flex:none"></span>Active</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px">
+<div style="padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Vehicle Status</span></div>
+<div style="padding:15px;display:flex;gap:16px;align-items:center">
+<div style="position:relative;flex:none;width:118px;height:118px">
+<div style="position:absolute;inset:0">{{ donutChart }}</div>
+<div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-family:'Source Serif 4',Georgia,serif;font-size:26px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums">263</span><span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-top:2px">Active</span></div>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:6px;min-width:0">
+<sc-for list="{{ statusDist }}" as="d" hint-placeholder-count="6">
+<div style="display:flex;align-items:center;gap:8px">
+<span style="{{ d.swatchStyle }}"></span>
+<span style="flex:1;font-size:12px;color:var(--text-2);white-space:nowrap">{{ d.label }}</span>
+<span style="font-size:12px;font-weight:700;font-variant-numeric:tabular-nums">{{ d.count }}</span>
+<span style="font-size:10.5px;color:var(--muted);font-variant-numeric:tabular-nums;width:34px;text-align:right">{{ d.pct }}</span>
+</div>
+</sc-for>
+</div>
+</div>
+</div>
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--border)">
+<span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Recent Alerts</span>
+<button onClick="{{ onOpenAlerts }}" style="display:flex;align-items:center;gap:5px;font-size:12px;font-weight:600;color:var(--accent)" style-hover="color:var(--accent-hover)">View all<span style="display:flex;width:14px">{{ arrowIcon }}</span></button>
+</div>
+<div>
+<sc-for list="{{ recentAlerts }}" as="a" hint-placeholder-count="6">
+<button onClick="{{ onOpenAlerts }}" style="{{ a.rowStyle }}" style-hover="background:var(--surface-2)">
+<span style="{{ a.iconWrap }}"><span style="display:flex;width:14px">{{ a.iconEl }}</span></span>
+<div style="flex:1;min-width:0;text-align:left"><div style="font-size:12.5px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a.type }}</div><div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ a.meta }}</div></div>
+<span style="font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none">{{ a.ago }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isOta }}">
+<div style="height:100%;display:flex;flex-direction:column;background:var(--canvas)">
+<div style="flex:none;padding:13px 22px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:13px;flex-wrap:wrap">
+<button onClick="{{ onOtaBack }}" style="display:flex;align-items:center;gap:5px;height:30px;padding:0 10px 0 7px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text-2)" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:15px">{{ backIcon }}</span>Campaigns</button>
+<div style="min-width:0"><div style="display:flex;align-items:center;gap:10px"><h1 style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:20px;font-weight:600">{{ otaName }}</h1><span style="{{ otaStatusBadge }}"><span style="{{ otaStatusDot }}"></span>{{ otaStatusLabel }}</span></div><div style="font-size:12px;color:var(--text-2);margin-top:1px;font-variant-numeric:tabular-nums">{{ otaId }} · {{ otaMetaLine }}</div></div>
+<div style="flex:1"></div>
+<sc-for list="{{ otaControls }}" as="c"><button onClick="{{ c.onSelect }}" style="{{ c.style }}" style-hover="opacity:.92">{{ c.label }}</button></sc-for>
+</div>
+<div style="flex:1;overflow:auto;padding:16px 22px 28px">
+<div style="max-width:1200px;margin:0 auto;display:flex;flex-direction:column;gap:14px">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:16px 18px;display:flex;align-items:center;gap:24px;flex-wrap:wrap">
+<div style="width:118px;height:118px;position:relative;flex:none"><div style="position:absolute;inset:0">{{ otaRing }}</div><div style="position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center"><span style="font-family:'Source Serif 4',Georgia,serif;font-size:25px;font-weight:600;font-variant-numeric:tabular-nums">{{ otaPct }}</span><span style="font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em">Complete</span></div></div>
+<div style="flex:1;min-width:260px">
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px">
+<sc-for list="{{ otaStats }}" as="st"><div><div style="font-size:11px;color:var(--muted);margin-bottom:3px">{{ st.l }}</div><div style="{{ st.style }}">{{ st.v }}</div></div></sc-for>
+</div>
+<div style="margin-top:14px;font-size:12px;color:var(--text-2)">{{ otaMetaLine }}</div>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:1.55fr 1fr;gap:14px;align-items:start">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden;min-width:0">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Device rollout</span><button onClick="{{ onRetryFailed }}" style="display:flex;align-items:center;gap:6px;height:28px;padding:0 11px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:12px;font-weight:600;color:var(--text-2)" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:13px">{{ retryIcon }}</span>Retry failed</button></div>
+<div style="overflow:auto">
+<table style="width:100%;border-collapse:collapse;font-size:12.5px">
+<thead><tr><sc-for list="{{ otaColumns }}" as="col"><th style="{{ col.thStyle }}">{{ col.label }}</th></sc-for></tr></thead>
+<tbody><sc-for list="{{ otaRows }}" as="r"><tr onClick="{{ r.onSelect }}" style="{{ r.trStyle }}" style-hover="background:var(--surface-2)"><sc-for list="{{ r.cells }}" as="cell"><td style="{{ cell.tdStyle }}"><sc-if value="{{ cell.isBadge }}"><span style="{{ cell.badgeStyle }}"><sc-if value="{{ cell.dotStyle }}"><span style="{{ cell.dotStyle }}"></span></sc-if>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isText }}">{{ cell.text }}</sc-if></td></sc-for></tr></sc-for></tbody>
+</table>
+</div>
+</div>
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px">
+<div style="padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Campaign timeline</span></div>
+<div style="padding:14px 15px 6px"><div style="position:relative;padding-left:18px"><div style="position:absolute;left:4px;top:4px;bottom:14px;width:2px;background:var(--border)"></div>
+<sc-for list="{{ otaTimeline }}" as="e"><div style="position:relative;padding-bottom:15px"><span style="position:absolute;left:-18px;top:2px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--surface)"></span><div style="font-size:12.5px;font-weight:600">{{ e.label }}</div><div style="font-size:11.5px;color:var(--muted)">{{ e.sub }} · {{ e.t }}</div></div></sc-for>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isEntity }}">
+<div style="height:100%;display:flex;flex-direction:column;background:var(--canvas)">
+<div style="flex:none;padding:13px 22px 0;border-bottom:1px solid var(--border);background:var(--surface)">
+<div style="display:flex;align-items:center;gap:13px;flex-wrap:wrap">
+<button onClick="{{ onEntBack }}" style="display:flex;align-items:center;gap:5px;height:30px;padding:0 10px 0 7px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text-2)" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:15px">{{ backIcon }}</span>{{ entBackLabel }}</button>
+<div style="width:40px;height:40px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;color:var(--text-2);flex:none">{{ entIconEl }}</div>
+<div style="min-width:0"><div style="display:flex;align-items:center;gap:10px"><h1 style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums">{{ entTitle }}</h1><span style="{{ entStatusBadge }}"><span style="{{ entStatusDot }}"></span>{{ entStatusLabel }}</span></div><div style="font-size:12px;color:var(--text-2);margin-top:1px">{{ entSub }}</div></div>
+<div style="flex:1"></div>
+<sc-for list="{{ entActions }}" as="a">
+<button onClick="{{ a.onSelect }}" style="{{ a.style }}" style-hover="opacity:.92">{{ a.label }}</button>
+</sc-for>
+</div>
+<div style="display:flex;align-items:center;margin-top:12px;overflow-x:auto">
+<sc-for list="{{ entTabs }}" as="tb"><button onClick="{{ tb.onSelect }}" style="{{ tb.style }}">{{ tb.label }}</button></sc-for>
+</div>
+</div>
+<div style="flex:1;overflow:auto;padding:16px 22px 28px">
+<sc-if value="{{ isOverviewTab }}">
+<div style="display:grid;grid-template-columns:1.4fr 1fr;gap:14px;align-items:start;max-width:1440px;margin:0 auto">
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px">
+<div style="padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Details</span></div>
+<div style="padding:14px 16px;display:grid;grid-template-columns:auto 1fr;gap:11px 18px">
+<sc-for list="{{ entDetails }}" as="x"><span style="color:var(--muted);font-size:12.5px">{{ x.k }}</span><span style="font-size:12.5px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums">{{ x.v }}</span></sc-for>
+</div>
+</div>
+<sc-if value="{{ entHasMap }}">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="padding:12px 15px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Location</span><span style="font-size:11.5px;color:var(--text-2)">{{ entAddr }}</span></div>
+<div style="position:relative;height:200px;background:radial-gradient(130% 100% at 30% 20%,#EFE7D9 0%,#F1ECE3 46%,#EAE1D3 100%)"><div style="position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:34px 34px;opacity:.3"></div><div style="{{ entMapMarker }}"></div></div>
+</div>
+</sc-if>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px">
+<div style="padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Live telemetry</span></div>
+<div style="padding:14px 15px;display:grid;grid-template-columns:1fr 1fr;gap:12px">
+<sc-for list="{{ entMetrics }}" as="m"><div style="background:var(--canvas);border:1px solid var(--border);border-radius:9px;padding:10px 12px"><div style="display:flex;align-items:center;gap:6px;color:var(--muted)"><span style="display:flex;width:13px">{{ m.iconEl }}</span><span style="font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.03em">{{ m.l }}</span></div><div style="margin-top:5px;display:flex;align-items:baseline;gap:4px"><span style="font-family:'Source Serif 4',Georgia,serif;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums">{{ m.v }}</span><span style="font-size:11px;color:var(--muted)">{{ m.u }}</span></div></div></sc-for>
+</div>
+</div>
+<sc-for list="{{ entRelated }}" as="rc">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px">
+<div style="padding:11px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">{{ rc.title }}</span></div>
+<div style="padding:12px 16px;display:grid;grid-template-columns:auto 1fr;gap:9px 18px"><sc-for list="{{ rc.rows }}" as="rr"><span style="color:var(--muted);font-size:12.5px">{{ rr.k }}</span><span style="font-size:12.5px;text-align:right;font-weight:500;font-variant-numeric:tabular-nums">{{ rr.v }}</span></sc-for></div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isRecordTab }}">
+<div style="max-width:1100px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">{{ entRecordTitle }}</span></div>
+<div style="overflow:auto">
+<table style="width:100%;border-collapse:collapse;font-size:12.5px">
+<thead><tr><sc-for list="{{ entColumns }}" as="col"><th style="{{ col.thStyle }}">{{ col.label }}</th></sc-for></tr></thead>
+<tbody><sc-for list="{{ entRows }}" as="r"><tr onClick="{{ r.onSelect }}" style="{{ r.trStyle }}" style-hover="background:var(--surface-2)"><sc-for list="{{ r.cells }}" as="cell"><td style="{{ cell.tdStyle }}"><sc-if value="{{ cell.isBadge }}"><span style="{{ cell.badgeStyle }}"><sc-if value="{{ cell.dotStyle }}"><span style="{{ cell.dotStyle }}"></span></sc-if>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isTwo }}"><div style="font-weight:600;font-variant-numeric:tabular-nums">{{ cell.text }}</div><div style="font-size:11px;color:var(--muted)">{{ cell.sub }}</div></sc-if><sc-if value="{{ cell.isText }}">{{ cell.text }}</sc-if></td></sc-for></tr></sc-for></tbody>
+</table>
+<sc-if value="{{ entRecordEmpty }}"><div style="padding:44px 20px;text-align:center;font-size:13px;color:var(--text-2)">Nothing to show here yet.</div></sc-if>
+</div>
+</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isTrip }}">
+<div style="height:100%;display:flex;flex-direction:column;background:var(--canvas)">
+<div style="flex:none;padding:13px 22px;border-bottom:1px solid var(--border);background:var(--surface);display:flex;align-items:center;gap:14px;flex-wrap:wrap">
+<button onClick="{{ onBackTrips }}" style="display:flex;align-items:center;gap:5px;height:30px;padding:0 10px 0 7px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12.5px;font-weight:600;color:var(--text-2)" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:15px">{{ backIcon }}</span>Trips</button>
+<div style="min-width:0"><div style="display:flex;align-items:center;gap:10px"><h1 style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:21px;font-weight:600;font-variant-numeric:tabular-nums">{{ tripId }}</h1><span style="{{ tripStatusBadge }}"><span style="{{ tripStatusDot }}"></span>{{ tripStatusLabel }}</span></div><div style="font-size:12px;color:var(--text-2);margin-top:1px">{{ tripDriver }} · {{ tripPlate }} · {{ tripRoute }}</div></div>
+<div style="flex:1"></div>
+<button onClick="{{ onExportTrip }}" style="display:flex;align-items:center;gap:7px;height:30px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:14px;color:var(--text-2)">{{ downloadIcon }}</span>Export</button>
+<button onClick="{{ onToast }}" style="width:30px;height:30px;display:grid;place-items:center;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2)" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:16px">{{ moreIcon }}</span></button>
+</div>
+<div style="flex:1;overflow:auto;padding:16px 22px 28px">
+<div style="display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start;max-width:1440px;margin:0 auto">
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Route playback</span><span style="font-size:11.5px;color:var(--text-2)">Casablanca region</span></div>
+<div style="position:relative;height:330px;overflow:hidden;background:radial-gradient(130% 100% at 30% 20%,#EFE7D9 0%,#F1ECE3 46%,#EAE1D3 100%)">
+<div style="position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:36px 36px;opacity:.3"></div>
+{{ routeSvg }}
+<sc-for list="{{ tripMarkers }}" as="m"><div style="{{ m.style }}">{{ m.label }}</div></sc-for>
+<div style="{{ carStyle }}"></div>
+</div>
+<div style="padding:11px 15px;border-top:1px solid var(--border);display:flex;align-items:center;gap:12px">
+<button onClick="{{ onTogglePlay }}" style="width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;flex:none" style-hover="background:var(--accent-hover)"><span style="display:flex;width:15px">{{ playIconEl }}</span></button>
+<span style="font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none">{{ playStart }}</span>
+<input type="range" min="0" max="100" value="{{ playT }}" onInput="{{ onSeek }}" style="flex:1;accent-color:var(--accent);height:4px;cursor:pointer">
+<span style="font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none">{{ playEnd }}</span>
+<button onClick="{{ onCycleSpeed }}" style="height:28px;padding:0 10px;border:1px solid var(--border);border-radius:7px;background:var(--surface);font-size:12px;font-weight:600;color:var(--text-2);flex:none;font-variant-numeric:tabular-nums" style-hover="border-color:var(--border-strong)">{{ playSpeedLabel }}</button>
+</div>
+</div>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px"><div style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Speed · km/h</div>{{ speedChart }}</div>
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:12px 14px"><div style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:10px">Fuel · L</div>{{ fuelChart }}</div>
+</div>
+</div>
+<div style="display:flex;flex-direction:column;gap:14px;min-width:0">
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px">
+<div style="padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Trip metrics</span></div>
+<div style="padding:14px 15px;display:grid;grid-template-columns:1fr 1fr;gap:13px">
+<sc-for list="{{ tripMetrics }}" as="m"><div><div style="font-size:11px;color:var(--muted)">{{ m.l }}</div><div style="margin-top:3px;display:flex;align-items:baseline;gap:4px"><span style="font-family:'Source Serif 4',Georgia,serif;font-size:20px;font-weight:600;font-variant-numeric:tabular-nums">{{ m.v }}</span><span style="font-size:11px;color:var(--muted)">{{ m.u }}</span></div></div></sc-for>
+</div>
+</div>
+<div style="background:var(--surface);border:1px solid var(--border);border-radius:12px">
+<div style="padding:12px 15px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Event timeline</span></div>
+<div style="padding:14px 15px 6px"><div style="position:relative;padding-left:18px"><div style="position:absolute;left:4px;top:4px;bottom:14px;width:2px;background:var(--border)"></div>
+<sc-for list="{{ tripEvents }}" as="e"><div style="position:relative;padding-bottom:15px"><span style="{{ e.dotStyle }}"></span><div style="display:flex;align-items:center;gap:7px"><span style="display:flex;width:13px;color:var(--text-2)">{{ e.iconEl }}</span><span style="font-size:12.5px;font-weight:600">{{ e.label }}</span></div><div style="font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:20px">{{ e.t }}</div></div></sc-for>
+</div></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isAlerts }}">
+<div style="height:100%;display:flex;flex-direction:column;background:var(--canvas)">
+<div style="flex:none;padding:15px 22px 0;border-bottom:1px solid var(--border);background:var(--surface)">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+<div><h1 style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:22px;font-weight:600;letter-spacing:-.02em">Alerts</h1><p style="margin:4px 0 0;font-size:12.5px;color:var(--text-2)">Live alert feed · acknowledge and resolve</p></div>
+<div style="display:flex;gap:8px;align-items:center">
+<div style="display:flex;gap:3px;background:var(--surface-2);padding:3px;border-radius:9px">
+<button onClick="{{ onTableView }}" style="{{ tableViewStyle }}">Table</button>
+<button onClick="{{ onTimelineView }}" style="{{ timelineViewStyle }}">Timeline</button>
+</div>
+<button onClick="{{ onToast }}" style="display:flex;align-items:center;gap:7px;height:var(--ctl-h);min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:14px;color:var(--text-2)">{{ downloadIcon }}</span>Export</button>
+</div>
+</div>
+<div style="display:flex;align-items:center;margin-top:14px;border-bottom:1px solid var(--border)">
+<sc-for list="{{ alertTabs }}" as="tb"><button onClick="{{ tb.onSelect }}" style="{{ tb.style }}">{{ tb.label }}<sc-if value="{{ tb.count }}"><span style="{{ tb.badgeStyle }}">{{ tb.count }}</span></sc-if></button></sc-for>
+</div>
+</div>
+<sc-if value="{{ notRules }}">
+<div style="flex:none;display:flex;align-items:center;gap:9px;padding:11px 22px;border-bottom:1px solid var(--border);background:var(--surface);min-height:54px">
+<sc-if value="{{ alertBulkShow }}">
+<span style="font-size:12.5px;font-weight:600;color:var(--text)">{{ alertSelCount }} selected</span>
+<button onClick="{{ onAckSel }}" style="display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:8px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:600" style-hover="background:var(--accent-hover)"><span style="display:flex;width:14px">{{ checkIcon }}</span>Acknowledge</button>
+<button onClick="{{ onResolveSel }}" style="height:30px;padding:0 12px;border-radius:8px;background:var(--surface);border:1px solid var(--border-strong);font-size:12.5px;font-weight:600;color:var(--text)" style-hover="background:var(--surface-2)">Resolve</button>
+<button onClick="{{ onClearSel }}" style="height:30px;padding:0 8px;font-size:12.5px;font-weight:600;color:var(--text-2)">Clear</button>
+</sc-if>
+<sc-if value="{{ alertBulkHide }}">
+<div style="position:relative;width:min(240px,32vw)"><span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);display:flex;width:14px;color:var(--muted)">{{ searchIcon }}</span><input value="{{ alertQuery }}" onInput="{{ onAlertSearch }}" placeholder="Search alert, plate, driver…" style="width:100%;height:var(--ctl-h);min-height:32px;padding:0 10px 0 30px;border:1px solid var(--border);border-radius:8px;background:var(--canvas);font-size:12.5px;outline:none"></div>
+<button onClick="{{ onToast }}" style="display:flex;align-items:center;gap:6px;height:var(--ctl-h);min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:12px;font-weight:600" style-hover="border-color:var(--border-strong)">Severity</button>
+<button onClick="{{ onToast }}" style="display:flex;align-items:center;gap:6px;height:var(--ctl-h);min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:12px;font-weight:600" style-hover="border-color:var(--border-strong)">Type</button>
+<div style="flex:1"></div>
+<span style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--text-2)"><span style="position:relative;display:flex;width:8px;height:8px"><span style="position:absolute;inset:0;border-radius:50%;background:var(--green)"></span><span style="position:absolute;inset:0;border-radius:50%;background:var(--green);animation:om-ping 2.4s var(--ease) infinite"></span></span>Auto-refresh</span>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ showAlertTable }}">
+<div style="flex:1;overflow:auto">
+<table style="width:100%;border-collapse:collapse;font-size:12.5px">
+<thead><tr>
+<th style="width:26px;padding:9px 8px 9px 22px;border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2"><button onClick="{{ onToggleAll }}" style="{{ allCheckStyle }}"><sc-if value="{{ allCheckIconEl }}">{{ allCheckIconEl }}</sc-if></button></th>
+<th style="padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;text-align:left">Sev</th>
+<th style="padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;text-align:left">Alert</th>
+<th style="padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;text-align:left">Vehicle</th>
+<th style="padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;text-align:left">Driver</th>
+<th style="padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;text-align:left">Location</th>
+<th style="padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;text-align:left">Triggered</th>
+<th style="padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;text-align:left">Assigned</th>
+<th style="padding:9px 14px;font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1px solid var(--border);position:sticky;top:0;background:var(--surface);z-index:2;text-align:left">Status</th>
+</tr></thead>
+<tbody>
+<sc-for list="{{ alertRows }}" as="r" hint-placeholder-count="8">
+<tr onClick="{{ r.onOpen }}" style="{{ r.trStyle }}" style-hover="background:var(--surface-2)">
+<td style="padding:var(--pad-y) 8px var(--pad-y) 22px;border-bottom:1px solid var(--border)"><button onClick="{{ r.onToggle }}" style="{{ r.checkStyle }}"><sc-if value="{{ r.checkIconEl }}">{{ r.checkIconEl }}</sc-if></button></td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border)"><span style="{{ r.sevWrap }}">{{ r.sevIconEl }}</span></td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);font-weight:600;white-space:nowrap">{{ r.type }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);font-variant-numeric:tabular-nums;white-space:nowrap">{{ r.plate }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);color:var(--text-2);white-space:nowrap">{{ r.driver }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);color:var(--text-2);white-space:nowrap">{{ r.location }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);color:var(--text-2);font-variant-numeric:tabular-nums;white-space:nowrap">{{ r.time }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border);color:var(--text-2);white-space:nowrap">{{ r.assigned }}</td>
+<td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border)"><span style="{{ r.statusBadge }}"><span style="{{ r.statusDot }}"></span>{{ r.statusLabel }}</span></td>
+</tr>
+</sc-for>
+</tbody>
+</table>
+<sc-if value="{{ alertEmpty }}"><div style="padding:56px 20px;text-align:center;font-size:13.5px;color:var(--text-2)">No alerts in this tab.</div></sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ showAlertTimeline }}">
+<div style="flex:1;overflow:auto;padding:16px 22px 28px">
+<div style="position:relative;max-width:780px;margin:0 auto">
+<div style="position:absolute;left:5px;top:20px;bottom:20px;width:2px;background:var(--border)"></div>
+<sc-for list="{{ alertRows }}" as="r">
+<button onClick="{{ r.onOpen }}" style="position:relative;width:100%;display:flex;gap:16px;padding:5px 0;text-align:left;background:none;border:none;cursor:pointer">
+<span style="{{ r.tlDot }}"></span>
+<div style="flex:1;background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 14px;display:flex;align-items:center;gap:12px" style-hover="border-color:var(--border-strong)">
+<span style="{{ r.sevWrap }}">{{ r.sevIconEl }}</span>
+<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">{{ r.type }}</div><div style="font-size:11.5px;color:var(--muted)">{{ r.plate }} · {{ r.driver }} · {{ r.location }}</div></div>
+<span style="{{ r.statusBadge }}"><span style="{{ r.statusDot }}"></span>{{ r.statusLabel }}</span>
+<span style="font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums;flex:none">{{ r.time }}</span>
+</div>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isRules }}">
+<div style="flex:1;overflow:auto;padding:18px 22px">
+<div style="max-width:900px;margin:0 auto;background:var(--surface);border:1px solid var(--border);border-radius:12px;overflow:hidden">
+<div style="display:flex;align-items:center;justify-content:space-between;padding:13px 16px;border-bottom:1px solid var(--border)"><span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Alert rules</span><button onClick="{{ onToast }}" style="display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:8px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:600" style-hover="background:var(--accent-hover)"><span style="display:flex;width:14px">{{ plusIconSmall }}</span>New rule</button></div>
+<sc-for list="{{ alertRulesRows }}" as="r">
+<div style="display:flex;align-items:center;gap:14px;padding:13px 16px;border-bottom:1px solid var(--border)">
+<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:600">{{ r.name }}</div><div style="font-size:11.5px;color:var(--muted)">{{ r.cond }} · {{ r.scope }}</div></div>
+<span style="{{ r.sevBadge }}"><span style="{{ r.sevDot }}"></span>{{ r.sevLabel }}</span>
+<button onClick="{{ r.onToggle }}" style="{{ r.toggleStyle }}"><span style="{{ r.knobStyle }}"></span></button>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ isList }}">
+<div style="height:100%;display:flex;flex-direction:column;background:var(--canvas)">
+<div style="flex:none;padding:15px 22px 0;border-bottom:1px solid var(--border);background:var(--surface)">
+<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap">
+<div><h1 style="margin:0;font-family:'Source Serif 4',Georgia,serif;font-size:22px;font-weight:600;letter-spacing:-.02em">{{ L.title }}</h1><p style="margin:4px 0 0;font-size:12.5px;color:var(--text-2)">{{ L.subtitle }}</p></div>
+<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+<button onClick="{{ L.onExport }}" style="display:flex;align-items:center;gap:7px;height:var(--ctl-h);min-height:32px;padding:0 12px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:14px;color:var(--text-2)">{{ downloadIcon }}</span>Export</button>
+<sc-if value="{{ L.primaryLabel }}"><button onClick="{{ L.onPrimary }}" style="display:flex;align-items:center;gap:7px;height:var(--ctl-h);min-height:32px;padding:0 13px;border-radius:8px;background:var(--accent);color:#fff;font-size:12.5px;font-weight:600;transition:background .15s var(--ease)" style-hover="background:var(--accent-hover)"><span style="display:flex;width:14px">{{ L.primaryIconEl }}</span>{{ L.primaryLabel }}</button></sc-if>
+</div>
+</div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:13px;flex-wrap:wrap">
+<div style="position:relative;width:min(260px,34vw)"><span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);display:flex;width:14px;color:var(--muted)">{{ searchIcon }}</span><input value="{{ listQuery }}" onInput="{{ onListSearch }}" placeholder="{{ L.searchPlaceholder }}" style="width:100%;height:var(--ctl-h);min-height:32px;padding:0 10px 0 30px;border:1px solid var(--border);border-radius:8px;background:var(--canvas);font-size:12.5px;outline:none"></div>
+<sc-for list="{{ L.filters }}" as="f"><button onClick="{{ f.onSelect }}" style="display:flex;align-items:center;gap:6px;height:var(--ctl-h);min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:12px;font-weight:600" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:13px">{{ f.iconEl }}</span>{{ f.label }}<span style="display:flex;width:12px;opacity:.6">{{ f.chevEl }}</span></button></sc-for>
+<div style="flex:1"></div>
+<button onClick="{{ onToast }}" style="display:flex;align-items:center;gap:6px;height:var(--ctl-h);min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:12px;font-weight:600" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:13px">{{ starIcon }}</span>Saved views</button>
+<button onClick="{{ onToast }}" style="display:flex;align-items:center;gap:6px;height:var(--ctl-h);min-height:32px;padding:0 10px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text-2);font-size:12px;font-weight:600" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:13px">{{ densityIcon }}</span>Columns</button>
+</div>
+<div style="display:flex;align-items:center;gap:10px;padding:9px 0 10px"><span style="font-size:11.5px;color:var(--muted);font-variant-numeric:tabular-nums">{{ L.count }} results</span></div>
+</div>
+<div style="flex:1;overflow:auto">
+<table style="width:100%;border-collapse:collapse;font-size:12.5px">
+<thead><tr><sc-for list="{{ L.columns }}" as="col"><th style="{{ col.thStyle }}">{{ col.label }}</th></sc-for></tr></thead>
+<tbody>
+<sc-if value="{{ L.loading }}"><sc-for list="{{ L.skeleton }}" as="sk"><tr><sc-for list="{{ L.columns }}" as="col"><td style="padding:var(--pad-y) 14px;border-bottom:1px solid var(--border)"><div style="height:12px;border-radius:4px;background:linear-gradient(90deg,var(--surface-2),var(--elevated),var(--surface-2));background-size:200% 100%;animation:om-shimmer 1.4s infinite"></div></td></sc-for></tr></sc-for></sc-if>
+<sc-if value="{{ L.ready }}"><sc-for list="{{ L.rows }}" as="r" hint-placeholder-count="10"><tr onClick="{{ r.onSelect }}" style="{{ r.trStyle }}" style-hover="background:var(--surface-2)"><sc-for list="{{ r.cells }}" as="cell"><td style="{{ cell.tdStyle }}"><sc-if value="{{ cell.isBadge }}"><span style="{{ cell.badgeStyle }}"><sc-if value="{{ cell.dotStyle }}"><span style="{{ cell.dotStyle }}"></span></sc-if>{{ cell.text }}</span></sc-if><sc-if value="{{ cell.isTwo }}"><div style="font-weight:600;font-variant-numeric:tabular-nums">{{ cell.text }}</div><div style="font-size:11px;color:var(--muted)">{{ cell.sub }}</div></sc-if><sc-if value="{{ cell.isBar }}"><div style="display:flex;align-items:center;gap:8px"><div style="flex:1;height:5px;border-radius:3px;background:var(--surface-2);overflow:hidden;min-width:56px"><div style="{{ cell.barFill }}"></div></div><span style="font-size:11.5px;font-variant-numeric:tabular-nums;color:var(--text-2);width:36px;text-align:right">{{ cell.text }}</span></div></sc-if><sc-if value="{{ cell.isText }}">{{ cell.text }}</sc-if></td></sc-for></tr></sc-for></sc-if>
+</tbody>
+</table>
+<sc-if value="{{ L.empty }}"><div style="padding:60px 20px;text-align:center"><div style="font-size:13.5px;color:var(--text-2)">No results match “{{ listQuery }}”.</div></div></sc-if>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ isMap }}">
+<div style="height:100%;display:flex;flex-direction:column;background:var(--canvas)">
+<div style="flex:none;display:flex;align-items:center;gap:9px;padding:9px 14px;border-bottom:1px solid var(--border);background:var(--surface);flex-wrap:wrap">
+<div style="position:relative;width:min(240px,36vw)">
+<span style="position:absolute;left:9px;top:50%;transform:translateY(-50%);display:flex;width:14px;color:var(--muted)">{{ searchIcon }}</span>
+<input value="{{ mapQuery }}" onInput="{{ onMapSearch }}" placeholder="Plate, driver, device…" style="width:100%;height:var(--ctl-h);min-height:32px;padding:0 10px 0 30px;border:1px solid var(--border);border-radius:8px;background:var(--canvas);font-size:12.5px;outline:none">
+</div>
+<div style="display:flex;gap:3px;background:var(--surface-2);padding:3px;border-radius:9px;flex-wrap:wrap">
+<sc-for list="{{ mapStatusChips }}" as="c" hint-placeholder-count="6">
+<button onClick="{{ c.onSelect }}" style="{{ c.style }}"><span style="{{ c.dot }}"></span>{{ c.label }}<span style="opacity:.65;font-variant-numeric:tabular-nums">{{ c.count }}</span></button>
+</sc-for>
+</div>
+<button onClick="{{ onToast }}" style="height:var(--ctl-h);min-height:32px;padding:0 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:6px" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:14px">{{ filterIcon }}</span>Group</button>
+<button onClick="{{ onToast }}" style="height:var(--ctl-h);min-height:32px;padding:0 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);font-size:12px;font-weight:600;color:var(--text-2);display:flex;align-items:center;gap:6px" style-hover="border-color:var(--border-strong)"><span style="display:flex;width:14px">{{ clockIcon }}</span>Last 15 min</button>
+<div style="flex:1"></div>
+<div style="display:flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--text-2);padding:0 6px">
+<span style="position:relative;display:flex;width:8px;height:8px"><span style="position:absolute;inset:0;border-radius:50%;background:var(--green)"></span><span style="position:absolute;inset:0;border-radius:50%;background:var(--green);animation:om-ping 2.4s var(--ease) infinite"></span></span>Live · {{ mapCount }} shown
+</div>
+</div>
+<div style="flex:1;display:flex;min-height:0">
+<sc-if value="{{ listOpen }}">
+<div style="width:296px;flex:none;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;min-height:0">
+<div style="flex:none;display:flex;align-items:center;justify-content:space-between;padding:10px 13px;border-bottom:1px solid var(--border)">
+<span style="font-size:11.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Vehicles · {{ mapCount }}</span>
+<button onClick="{{ onToggleList }}" style="width:26px;height:26px;display:grid;place-items:center;border-radius:7px;color:var(--muted)" style-hover="background:var(--surface-2)" title="Collapse list"><span style="display:flex;width:16px">{{ panelIcon }}</span></button>
+</div>
+<div style="flex:1;overflow-y:auto">
+<sc-for list="{{ mapVehicles }}" as="v" hint-placeholder-count="8">
+<button onClick="{{ v.onSelect }}" style="{{ v.rowStyle }}" style-hover="background:var(--surface-2)">
+<span style="{{ v.listDot }}"></span>
+<div style="flex:1;min-width:0;text-align:left"><div style="font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ v.plate }}</div><div style="font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ v.driver }}</div></div>
+<div style="text-align:right;flex:none"><div style="{{ v.speedStyle }}">{{ v.speedLabel }}</div><div style="font-size:10.5px;color:var(--muted)">{{ v.updated }}</div></div>
+</button>
+</sc-for>
+<sc-if value="{{ mapEmpty }}"><div style="padding:26px 16px;text-align:center;font-size:12.5px;color:var(--muted)">No vehicles match this filter.</div></sc-if>
+</div>
+</div>
+</sc-if>
+<div style="flex:1;position:relative;overflow:hidden;background:radial-gradient(130% 100% at 30% 20%,#EFE7D9 0%,#F1ECE3 46%,#EAE1D3 100%)">
+<div style="position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:38px 38px;opacity:.3"></div>
+<div style="position:absolute;left:0;right:0;top:40%;height:34%;background:linear-gradient(90deg,transparent,rgba(78,110,130,.1),transparent)"></div>
+<sc-if value="{{ heatmapOn }}"><sc-for list="{{ heatBlobs }}" as="b"><div style="{{ b.style }}"></div></sc-for></sc-if>
+<sc-for list="{{ cityTags }}" as="c"><div style="{{ c.style }}"><span style="width:5px;height:5px;border-radius:50%;background:var(--muted);flex:none"></span>{{ c.name }}</div></sc-for>
+<sc-for list="{{ mapVehicles }}" as="v">
+<button style="{{ v.markerStyle }}" onClick="{{ v.onSelect }}" title="{{ v.plate }}">
+<sc-if value="{{ v.selected }}"><span style="{{ v.haloStyle }}"></span></sc-if>
+<sc-if value="{{ v.ring }}"><span style="{{ v.ringStyle }}"></span></sc-if>
+<span style="{{ v.markerDot }}"></span>
+<sc-if value="{{ v.selected }}"><span style="{{ v.labelStyle }}">{{ v.plate }}</span></sc-if>
+</button>
+</sc-for>
+<sc-if value="{{ listClosed }}">
+<button onClick="{{ onToggleList }}" style="position:absolute;left:12px;top:12px;height:32px;padding:0 12px;border-radius:8px;background:var(--surface);border:1px solid var(--border-strong);font-size:12px;font-weight:600;display:flex;align-items:center;gap:7px;box-shadow:var(--shadow)"><span style="display:flex;width:15px">{{ panelIcon }}</span>Vehicles · {{ mapCount }}</button>
+</sc-if>
+<div style="position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px">
+<button onClick="{{ onFit }}" style="{{ fitBtn }}" title="Fit to fleet"><span style="display:flex;width:17px">{{ fitIconEl }}</span></button>
+<button onClick="{{ onToggleHeatmap }}" style="{{ heatBtn }}" title="Toggle heatmap"><span style="display:flex;width:17px">{{ heatIconEl }}</span></button>
+<button onClick="{{ onToggleFollow }}" style="{{ followBtn }}" title="Follow selected"><span style="display:flex;width:17px">{{ followIconEl }}</span></button>
+<div style="height:1px;background:var(--border);margin:1px 5px"></div>
+<button onClick="{{ onToast }}" style="{{ plusBtn }}" title="Zoom in"><span style="display:flex;width:17px">{{ plusIconEl }}</span></button>
+<button onClick="{{ onToast }}" style="{{ minusBtn }}" title="Zoom out"><span style="display:flex;width:17px">{{ minusIconEl }}</span></button>
+</div>
+<div style="position:absolute;left:12px;bottom:12px;background:rgba(255,252,247,.92);border:1px solid var(--border);border-radius:10px;padding:9px 12px;display:flex;flex-direction:column;gap:5px;box-shadow:var(--shadow)">
+<span style="font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:1px">Status</span>
+<sc-for list="{{ legend }}" as="l"><div style="display:flex;align-items:center;gap:8px"><span style="{{ l.dot }}"></span><span style="font-size:11.5px;color:var(--text-2)">{{ l.label }}</span></div></sc-for>
+</div>
+<div style="position:absolute;right:10px;bottom:8px;font-size:9.5px;color:var(--muted);background:rgba(255,252,247,.7);padding:2px 7px;border-radius:5px">Stylized fleet canvas · © Ostoul</div>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ showPlaceholder }}">
+<div style="max-width:640px;margin:0 auto;padding:72px 22px;display:flex;flex-direction:column;align-items:center;text-align:center">
+<div style="width:60px;height:60px;border-radius:16px;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;color:var(--muted)"><span style="display:flex;width:26px">{{ placeholderIconEl }}</span></div>
+<h2 style="margin:18px 0 0;font-family:'Source Serif 4',Georgia,serif;font-size:23px;font-weight:600;color:var(--text)">{{ title }}</h2>
+<p style="margin:8px 0 0;font-size:13.5px;color:var(--text-2);line-height:1.55;max-width:420px">This route exists in the Ostoul sitemap. It isn’t built out in this interactive prototype — the reference screens below are.</p>
+<div style="display:flex;gap:8px;margin-top:18px;flex-wrap:wrap;justify-content:center">
+<button onClick="{{ onOpenOverview }}" style="height:34px;padding:0 15px;border-radius:8px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;transition:background .15s var(--ease)" style-hover="background:var(--accent-hover)">Back to Overview</button>
+<button onClick="{{ onOpenMap }}" style="height:34px;padding:0 15px;border-radius:8px;background:var(--surface);border:1px solid var(--border-strong);color:var(--text);font-size:13px;font-weight:600" style-hover="background:var(--surface-2)">Open Live Map</button>
+</div>
+</div>
+</sc-if>
+</main>
+</div>
+</div>
+<sc-if value="{{ cmdkOpen }}">
+<div style="position:fixed;inset:0;z-index:80;display:flex;align-items:flex-start;justify-content:center;padding-top:11vh;background:rgba(41,38,32,.3);backdrop-filter:blur(2px);animation:om-fade .14s var(--ease)" onClick="{{ onCloseCmdk }}">
+<div onClick="{{ stop }}" style="width:min(580px,92vw);background:var(--elevated);border:1px solid var(--border-strong);border-radius:14px;box-shadow:var(--shadow);overflow:hidden;animation:om-pop .16s var(--ease)">
+<div style="display:flex;align-items:center;gap:11px;padding:13px 15px;border-bottom:1px solid var(--border)">
+<span style="display:flex;width:18px;color:var(--muted);flex:none">{{ searchIcon }}</span>
+<input ref="{{ cmdkRef }}" value="{{ cmdkQuery }}" onInput="{{ onCmdkInput }}" placeholder="Search screens, vehicles, actions…" style="flex:1;border:none;outline:none;background:none;font-size:15px;color:var(--text)">
+<kbd style="font-size:10px;font-weight:600;border:1px solid var(--border);border-bottom-width:2px;border-radius:5px;padding:2px 6px;color:var(--text-2);background:var(--surface);flex:none">Esc</kbd>
+</div>
+<div style="max-height:52vh;overflow-y:auto;padding:8px">
+<sc-for list="{{ cmdkResults }}" as="r" hint-placeholder-count="6">
+<button onClick="{{ r.onSelect }}" style="width:100%;display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:8px;text-align:left" style-hover="background:var(--surface-2)">
+<span style="display:flex;width:17px;color:var(--text-2);flex:none">{{ r.iconEl }}</span>
+<span style="flex:1;font-size:13.5px;font-weight:500;color:var(--text)">{{ r.label }}</span>
+<span style="font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em">{{ r.section }}</span>
+</button>
+</sc-for>
+<sc-if value="{{ cmdkEmpty }}"><div style="padding:26px;text-align:center;font-size:13px;color:var(--muted)">No matches for “{{ cmdkQuery }}”</div></sc-if>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ drawerOpen }}">
+<div style="position:fixed;inset:0;z-index:70;display:flex;justify-content:flex-end;background:rgba(41,38,32,.3);animation:om-fade .14s var(--ease)" onClick="{{ onCloseDrawer }}">
+<div onClick="{{ stop }}" style="width:min(430px,94vw);height:100%;background:var(--surface);border-left:1px solid var(--border-strong);box-shadow:var(--shadow);display:flex;flex-direction:column;animation:om-slide .2s var(--ease)">
+<div style="padding:16px;border-bottom:1px solid var(--border);display:flex;gap:12px;align-items:flex-start">
+<div style="width:42px;height:42px;border-radius:10px;background:var(--surface-2);border:1px solid var(--border);display:grid;place-items:center;color:var(--text-2);flex:none"><span style="display:flex;width:22px">{{ truckIcon }}</span></div>
+<div style="flex:1;min-width:0"><div style="font-family:'Source Serif 4',Georgia,serif;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums">{{ drawer.plate }}</div><div style="font-size:12px;color:var(--text-2)">{{ drawer.model }} · {{ drawer.cls }}</div><div style="font-size:11.5px;color:var(--muted);margin-top:1px">{{ drawer.group }}</div></div>
+<button onClick="{{ onCloseDrawer }}" style="width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none" style-hover="background:var(--surface-2)"><span style="display:flex;width:17px">{{ xIcon }}</span></button>
+</div>
+<div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;gap:10px">
+<span style="{{ drawer.statusStyle }}"><span style="display:flex;width:13px">{{ drawer.statusIconEl }}</span>{{ drawer.statusLabel }}</span>
+<span style="font-size:11.5px;color:var(--muted)">Updated {{ drawer.updated }}</span>
+</div>
+<div style="padding:14px 16px;display:grid;grid-template-columns:1fr 1fr;gap:11px;border-bottom:1px solid var(--border)">
+<sc-for list="{{ drawerMetrics }}" as="m">
+<div style="background:var(--canvas);border:1px solid var(--border);border-radius:9px;padding:9px 11px">
+<div style="display:flex;align-items:center;gap:6px;color:var(--muted)"><span style="display:flex;width:13px">{{ m.iconEl }}</span><span style="font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase">{{ m.label }}</span></div>
+<div style="margin-top:5px;display:flex;align-items:baseline;gap:4px"><span style="font-family:'Source Serif 4',Georgia,serif;font-size:19px;font-weight:600;font-variant-numeric:tabular-nums">{{ m.value }}</span><span style="font-size:11px;color:var(--muted)">{{ m.unit }}</span></div>
+</div>
+</sc-for>
+</div>
+<div style="padding:13px 16px;border-bottom:1px solid var(--border)">
+<div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted)">Current location</div>
+<div style="font-size:13px;color:var(--text);margin-top:5px">{{ drawer.addr }}</div>
+<div style="font-size:11.5px;color:var(--muted);margin-top:2px;font-variant-numeric:tabular-nums">Device {{ drawer.device }} · {{ drawer.city }}</div>
+</div>
+<div style="padding:13px 16px;flex:1;overflow-y:auto">
+<div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:8px">Recent alerts</div>
+<sc-for list="{{ drawerAlerts }}" as="a">
+<div style="display:flex;align-items:center;gap:9px;padding:7px 0;border-bottom:1px solid var(--border)">
+<span style="{{ a.iconWrap }}"><span style="display:flex;width:12px">{{ a.iconEl }}</span></span>
+<div style="flex:1;min-width:0"><div style="font-size:12px;font-weight:600">{{ a.type }}</div></div>
+<span style="font-size:11px;color:var(--muted)">{{ a.ago }}</span>
+</div>
+</sc-for>
+<sc-if value="{{ drawerNoAlerts }}"><div style="padding:14px 0;font-size:12.5px;color:var(--muted)">No recent alerts for this vehicle.</div></sc-if>
+</div>
+<div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px">
+<button onClick="{{ onFollow }}" style="flex:1;height:36px;border-radius:8px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px;transition:background .15s var(--ease)" style-hover="background:var(--accent-hover)"><span style="display:flex;width:15px">{{ pinIcon }}</span>Follow</button>
+<button onClick="{{ onOpenVehicleDetail }}" style="flex:1;height:36px;border-radius:8px;background:var(--surface);border:1px solid var(--border-strong);color:var(--text);font-size:13px;font-weight:600" style-hover="background:var(--surface-2)">Open detail</button>
+</div>
+</div>
+</div>
+</sc-if>
+<sc-if value="{{ alertDrawerOpen }}">
+<div style="position:fixed;inset:0;z-index:72;display:flex;justify-content:flex-end;background:rgba(41,38,32,.3);animation:om-fade .14s var(--ease)" onClick="{{ onCloseAlert }}">
+<div onClick="{{ stop }}" style="width:min(440px,94vw);height:100%;background:var(--surface);border-left:1px solid var(--border-strong);box-shadow:var(--shadow);display:flex;flex-direction:column;animation:om-slide .2s var(--ease)">
+<div style="padding:16px;border-bottom:1px solid var(--border);display:flex;gap:13px;align-items:flex-start">
+<span style="{{ alertD.sevWrap }}">{{ alertD.sevIconEl }}</span>
+<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:8px"><span style="font-family:'Source Serif 4',Georgia,serif;font-size:18px;font-weight:600">{{ alertD.type }}</span></div><div style="font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums">{{ alertD.id }} · {{ alertD.sevLabel }}</div></div>
+<button onClick="{{ onCloseAlert }}" style="width:30px;height:30px;display:grid;place-items:center;border-radius:8px;color:var(--muted);flex:none" style-hover="background:var(--surface-2)"><span style="display:flex;width:17px">{{ xIcon }}</span></button>
+</div>
+<div style="padding:12px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between"><span style="{{ alertD.statusBadge }}">{{ alertD.statusLabel }}</span><span style="font-size:11.5px;color:var(--muted)">Triggered {{ alertD.time }}</span></div>
+<div style="padding:15px 16px;border-bottom:1px solid var(--border);display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:12.5px">
+<span style="color:var(--muted)">Vehicle</span><span style="font-weight:600;font-variant-numeric:tabular-nums;text-align:right">{{ alertD.plate }}</span>
+<span style="color:var(--muted)">Driver</span><span style="text-align:right">{{ alertD.driver }}</span>
+<span style="color:var(--muted)">Location</span><span style="text-align:right">{{ alertD.location }}</span>
+<span style="color:var(--muted)">Assigned</span><span style="text-align:right">{{ alertD.assigned }}</span>
+</div>
+<div style="padding:15px 16px;flex:1;overflow-y:auto">
+<div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:12px">Activity</div>
+<div style="position:relative;padding-left:18px">
+<div style="position:absolute;left:4px;top:4px;bottom:8px;width:2px;background:var(--border)"></div>
+<sc-for list="{{ alertD.timeline }}" as="e">
+<div style="position:relative;padding-bottom:16px"><span style="position:absolute;left:-18px;top:2px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--surface)"></span><div style="font-size:12.5px;font-weight:600">{{ e.label }}</div><div style="font-size:11.5px;color:var(--muted)">{{ e.sub }} · {{ e.t }}</div></div>
+</sc-for>
+</div>
+<div style="margin-top:6px"><div style="font-size:10.5px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;color:var(--muted);margin-bottom:7px">Add note</div><textarea placeholder="Write an internal note…" style="width:100%;min-height:64px;padding:9px 11px;border:1px solid var(--border);border-radius:9px;background:var(--canvas);font-size:12.5px;resize:vertical;outline:none"></textarea></div>
+</div>
+<div style="padding:12px 16px;border-top:1px solid var(--border);display:flex;gap:8px">
+<button onClick="{{ onAckOne }}" style="flex:1;height:36px;border-radius:8px;background:var(--accent);color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:7px" style-hover="background:var(--accent-hover)"><span style="display:flex;width:15px">{{ checkIcon }}</span>Acknowledge</button>
+<button onClick="{{ onResolveOne }}" style="height:36px;padding:0 14px;border-radius:8px;background:var(--surface);border:1px solid var(--border-strong);color:var(--text);font-size:13px;font-weight:600" style-hover="background:var(--surface-2)">Resolve</button>
+<button onClick="{{ onAssignOne }}" style="height:36px;padding:0 14px;border-radius:8px;background:var(--surface);border:1px solid var(--border-strong);color:var(--text);font-size:13px;font-weight:600" style-hover="background:var(--surface-2)">Assign me</button>
+</div>
+</div>
+</div>
+</sc-if>
+<div style="position:fixed;right:18px;bottom:18px;z-index:90;display:flex;flex-direction:column;gap:9px;pointer-events:none">
+<sc-for list="{{ toasts }}" as="t">
+<div style="{{ t.style }}"><span style="display:flex;width:17px;flex:none">{{ t.iconEl }}</span><div style="min-width:0"><div style="font-size:12.5px;font-weight:600;color:var(--text)">{{ t.title }}</div><sc-if value="{{ t.msg }}"><div style="font-size:11.5px;color:var(--text-2);margin-top:1px">{{ t.msg }}</div></sc-if></div></div>
+</sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:&quot;100%&quot;,&quot;height&quot;:&quot;100%&quot;}}">
+class Component extends DCLogic {
+  state = { view:'overview', density:'operational', cmdk:false, cmdkQuery:'', drawer:null, toasts:[], tick:0, selected:null, mapQuery:'', mapStatus:'all', heatmap:false, follow:false, listOpen:true, detail:null, listQuery:'', loading:false, alertTab:'active', alertQuery:'', alertSel:[], alertView:'table', alertDrawer:null, playT:0, playing:false, playSpeed:1, detailTab:'overview' };
+
+  ICONS = {
+    dot:'<circle cx="12" cy="12" r="4" fill="currentColor" stroke="none"/>',
+    'layout-dashboard':'<rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="5" x="14" y="3" rx="1"/><rect width="7" height="9" x="14" y="12" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/>',
+    map:'<path d="M14.106 5.553a2 2 0 0 0 1.788 0l3.659-1.83A1 1 0 0 1 21 4.619v12.764a1 1 0 0 1-.553.894l-4.553 2.277a2 2 0 0 1-1.788 0l-4.212-2.106a2 2 0 0 0-1.788 0l-3.659 1.83A1 1 0 0 1 3 19.381V6.618a1 1 0 0 1 .553-.894l4.553-2.277a2 2 0 0 1 1.788 0z"/><path d="M15 5.764v15"/><path d="M9 3.236v15"/>',
+    route:'<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+    'triangle-alert':'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
+    'octagon-alert':'<path d="M12 16h.01"/><path d="M12 8v4"/><path d="M15.312 2a2 2 0 0 1 1.414.586l4.688 4.688A2 2 0 0 1 22 8.688v6.624a2 2 0 0 1-.586 1.414l-4.688 4.688a2 2 0 0 1-1.414.586H8.688a2 2 0 0 1-1.414-.586l-4.688-4.688A2 2 0 0 1 2 15.312V8.688a2 2 0 0 1 .586-1.414l4.688-4.688A2 2 0 0 1 8.688 2z"/>',
+    info:'<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    truck:'<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',
+    container:'<path d="M22 7.7c0-.6-.4-1.2-.8-1.5l-6.3-3.9a1.72 1.72 0 0 0-1.7 0l-10.3 6c-.5.2-.9.8-.9 1.4v6.6c0 .5.4 1.2.8 1.5l6.3 3.9a1.72 1.72 0 0 0 1.7 0l10.3-6c.5-.3.9-1 .9-1.5Z"/><path d="M10 21.9V14L2.1 9.1"/><path d="m10 14 11.9-6.9"/><path d="M14 19.8v-8.1"/><path d="M18 17.5V9.4"/>',
+    layers:'<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+    folders:'<path d="M20 17a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3.9a2 2 0 0 1-1.69-.9l-.81-1.2a2 2 0 0 0-1.67-.9H8a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2Z"/><path d="M2 8v11a2 2 0 0 0 2 2h14"/>',
+    wrench:'<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>',
+    users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+    'user-check':'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><polyline points="16 11 18 13 22 9"/>',
+    'shield-check':'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/>',
+    'building-2':'<path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/><path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/><path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/><path d="M10 6h4"/><path d="M10 10h4"/><path d="M10 14h4"/><path d="M10 18h4"/>',
+    hexagon:'<path d="M21 8.94a2 2 0 0 0-1-1.73l-7-4.05a2 2 0 0 0-2 0l-7 4.05a2 2 0 0 0-1 1.73v6.12a2 2 0 0 0 1 1.73l7 4.05a2 2 0 0 0 2 0l7-4.05a2 2 0 0 0 1-1.73Z"/>',
+    webhook:'<path d="M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2"/><path d="m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06"/><path d="m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8"/>',
+    cpu:'<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
+    box:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+    'memory-stick':'<path d="M6 19v-3"/><path d="M10 19v-3"/><path d="M14 19v-3"/><path d="M18 19v-3"/><path d="M8 11V9"/><path d="M16 11V9"/><path d="M12 11V9"/><path d="M2 15h20"/><path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"/>',
+    'satellite-dish':'<path d="M4 10a7.31 7.31 0 0 0 10 10Z"/><path d="m9 15 3-3"/><path d="M17 13a6 6 0 0 0-6-6"/><path d="M21 13A10 10 0 0 0 11 3"/>',
+    'key-round':'<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>',
+    'scroll-text':'<path d="M15 12h-5"/><path d="M15 8h-5"/><path d="M19 17V5a2 2 0 0 0-2-2H4"/><path d="M8 21h12a2 2 0 0 0 2-2v-1a1 1 0 0 0-1-1H11a1 1 0 0 0-1 1v1a2 2 0 1 1-4 0V5a2 2 0 0 0-2-2"/>',
+    flag:'<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
+    lock:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+    search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+    bell:'<path d="M10.268 21a2 2 0 0 0 3.464 0"/><path d="M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326"/>',
+    'circle-help':'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/>',
+    'chevron-down':'<path d="m6 9 6 6 6-6"/>',
+    'chevron-right':'<path d="m9 18 6-6-6-6"/>',
+    'panel-left':'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/>',
+    plus:'<path d="M5 12h14"/><path d="M12 5v14"/>',
+    download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>',
+    x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    check:'<path d="M20 6 9 17l-5-5"/>',
+    'arrow-right':'<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
+    activity:'<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
+    gauge:'<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
+    fuel:'<line x1="3" x2="15" y1="22" y2="22"/><line x1="4" x2="14" y1="9" y2="9"/><path d="M14 22V4a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v18"/><path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 2 2 2 2 0 0 0 2-2V9.83a2 2 0 0 0-.59-1.42L18 5"/>',
+    clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
+    'map-pin':'<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
+    navigation:'<path d="M12.146 2.146a.5.5 0 0 1 .708 0l7 7A.5.5 0 0 1 19.5 10h-4a.5.5 0 0 0-.5.5v10a.5.5 0 0 1-.854.354l-2-2a.5.5 0 0 1-.146-.354V10.5a.5.5 0 0 0-.5-.5h-4a.5.5 0 0 1-.354-.854z"/>',
+    power:'<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
+    parking:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 17V7h4a3 3 0 0 1 0 6H9"/>',
+    'wifi-off':'<path d="M12 20h.01"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/><path d="M5 12.859a10 10 0 0 1 5.17-2.69"/><path d="M19 12.859a10 10 0 0 0-2.007-1.523"/><path d="M2 8.82a15 15 0 0 1 4.177-2.643"/><path d="M22 8.82a15 15 0 0 0-11.288-3.764"/><path d="m2 2 20 20"/>',
+    signal:'<path d="M2 20h.01"/><path d="M7 20v-4"/><path d="M12 20v-8"/><path d="M17 20V8"/><path d="M22 4v16"/>',
+    'sliders-horizontal':'<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
+    'trending-up':'<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>',
+    'trending-down':'<path d="M16 17h6v-6"/><path d="m22 17-8.5-8.5-5 5L2 7"/>',
+    settings:'<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
+    pin:'<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+    calendar:'<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+    crosshair:'<circle cx="12" cy="12" r="10"/><line x1="22" x2="18" y1="12" y2="12"/><line x1="6" x2="2" y1="12" y2="12"/><line x1="12" x2="12" y1="6" y2="2"/><line x1="12" x2="12" y1="22" y2="18"/>',
+    minus:'<path d="M5 12h14"/>',
+    'file-text':'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
+    play:'<polygon points="6 3 20 12 6 21 6 3"/>',
+    pause:'<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
+    'skip-back':'<polygon points="19 20 9 12 19 4 19 20"/><line x1="5" x2="5" y1="19" y2="5"/>',
+    'skip-forward':'<polygon points="5 4 15 12 5 20 5 4"/><line x1="19" x2="19" y1="5" y2="19"/>',
+    circle:'<circle cx="12" cy="12" r="10"/>',
+    'chevron-left':'<path d="m15 18-6-6 6-6"/>',
+    upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
+    'rotate-cw':'<path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/>',
+    ellipsis:'<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
+    phone:'<path d="M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384"/>',
+    star:'<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>',
+    'shield-alert':'<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="M12 8v4"/><path d="M12 16h.01"/>'
+  };
+
+  nav = [
+    { group:'Operations', items:[
+      {id:'overview',label:'Overview',icon:'layout-dashboard'},
+      {id:'map',label:'Live Map',icon:'map'},
+      {id:'trips',label:'Trips',icon:'route'},
+      {id:'alerts',label:'Alerts',icon:'triangle-alert',badge:'4',badgeTone:'critical'}
+    ]},
+    { group:'Fleet', items:[
+      {id:'vehicles',label:'Vehicles',icon:'truck'},
+      {id:'assets',label:'Assets',icon:'container'},
+      {id:'classes',label:'Vehicle Classes',icon:'layers'},
+      {id:'groups',label:'Vehicle Groups',icon:'folders'},
+      {id:'maintenance',label:'Maintenance',icon:'wrench',badge:'3',badgeTone:'warn'}
+    ]},
+    { group:'Drivers', items:[
+      {id:'drivers',label:'Driver Roster',icon:'users'},
+      {id:'copairs',label:'Co-driver Pairs',icon:'user-check'},
+      {id:'compliance',label:'Compliance',icon:'shield-check'}
+    ]},
+    { group:'Locations', items:[
+      {id:'sites',label:'Sites',icon:'building-2'},
+      {id:'geofences',label:'Geofences',icon:'hexagon'}
+    ]},
+    { group:'Integrations', items:[
+      {id:'webhooks',label:'Webhooks',icon:'webhook'},
+      {id:'devices',label:'Devices',icon:'cpu'},
+      {id:'models',label:'Device Models',icon:'box'},
+      {id:'firmware',label:'Firmware',icon:'memory-stick'},
+      {id:'ota',label:'OTA Campaigns',icon:'satellite-dish'}
+    ]},
+    { group:'Administration', items:[
+      {id:'users',label:'Users & Roles',icon:'users'},
+      {id:'sso',label:'SSO & SCIM',icon:'key-round'},
+      {id:'apikeys',label:'API Keys',icon:'key-round'},
+      {id:'audit',label:'Audit Log',icon:'scroll-text'},
+      {id:'flags',label:'Feature Flags',icon:'flag'},
+      {id:'gdpr',label:'GDPR',icon:'lock'}
+    ]}
+  ];
+
+  builtViews(){ return ['overview','map','alerts','trips','trip','vehicle','device','driver','vehicles','drivers','devices','users','audit','apikeys','maintenance','ota','otaDetail']; }
+  parentView(){ return {trip:'trips',vehicle:'vehicles',device:'devices',driver:'drivers',otaDetail:'ota'}; }
+
+  subs = {
+    overview:'Live operational summary', map:'Real-time fleet positions', trips:'Completed and active trips',
+    alerts:'Live alert feed and rules', vehicles:'Fleet vehicle registry', maintenance:'Work orders and schedules',
+    drivers:'Driver roster and safety', devices:'Telematics device fleet', ota:'Over-the-air firmware rollouts',
+    users:'Users, roles and access', audit:'System activity log', apikeys:'Programmatic access keys'
+  };
+
+  vehicles = [
+    {id:'v-1042',plate:'45219-A-6',model:'Renault Master',driver:'Youssef El Amrani',group:'Casablanca Metro',cls:'Cargo Van',status:'moving',speed:68,heading:40,city:'Casablanca',odo:128443,fuel:62,device:'OST-8821',addr:'Bd Zerktouni, Casablanca',updated:'12s ago',x:22,y:38},
+    {id:'v-1088',plate:'22841-B-1',model:'Iveco Daily',driver:'Salma Bennani',group:'Coastal Distribution',cls:'Refrigerated',status:'moving',speed:82,heading:120,city:'Rabat',odo:88210,fuel:44,device:'OST-7710',addr:'N1 near Bouznika',updated:'8s ago',x:26,y:31},
+    {id:'v-1105',plate:'51120-C-16',model:'Mercedes Actros',driver:'Karim Tazi',group:'Atlas Logistics',cls:'Semi-Trailer',status:'idling',speed:0,heading:0,city:'Tangier',odo:302118,fuel:71,device:'OST-9002',addr:'Port Tanger Med',updated:'1m ago',x:31,y:12},
+    {id:'v-1150',plate:'33450-D-6',model:'Ford Transit',driver:'Nadia Chraibi',group:'Rabat Municipal',cls:'Cargo Van',status:'parked',speed:0,heading:0,city:'Rabat',odo:45120,fuel:88,device:'OST-6650',addr:'Agdal depot, Rabat',updated:'4m ago',x:24,y:34},
+    {id:'v-1176',plate:'77012-E-20',model:'Volvo FH',driver:'Omar El Fassi',group:'Northern Corridor',cls:'Semi-Trailer',status:'moving',speed:91,heading:200,city:'Fez',odo:210554,fuel:33,device:'OST-9100',addr:'A2 toward Meknès',updated:'5s ago',x:41,y:28},
+    {id:'v-1201',plate:'10983-F-40',model:'Hyundai H350',driver:'Leila Bouziane',group:'Atlas Logistics',cls:'Box Truck',status:'critical',speed:0,heading:0,city:'Marrakech',odo:66230,fuel:12,device:'OST-8450',addr:"Route de l'Ourika",updated:'2m ago',x:30,y:58},
+    {id:'v-1233',plate:'60471-G-45',model:'Renault Kangoo',driver:'Hamza Alaoui',group:'Coastal Distribution',cls:'Light Utility',status:'offline',speed:0,heading:0,city:'Agadir',odo:39002,fuel:0,device:'OST-7005',addr:'Last: Founty, Agadir',updated:'34m ago',x:20,y:73},
+    {id:'v-1250',plate:'28190-H-1',model:'Scania R450',driver:'Rachid Mansouri',group:'Casablanca Metro',cls:'Semi-Trailer',status:'moving',speed:74,heading:300,city:'Casablanca',odo:415890,fuel:58,device:'OST-9210',addr:'A7 toward Berrechid',updated:'9s ago',x:20,y:41},
+    {id:'v-1279',plate:'49005-J-6',model:'Mercedes Sprinter',driver:'Sanaa Idrissi',group:'Rabat Municipal',cls:'Cargo Van',status:'maintenance',speed:0,heading:0,city:'Rabat',odo:152300,fuel:40,device:'OST-6600',addr:'Service center, Salé',updated:'18m ago',x:27,y:29},
+    {id:'v-1290',plate:'81223-K-30',model:'Peugeot Boxer',driver:'Fatima Zahra Benali',group:'Coastal Distribution',cls:'Cargo Van',status:'idling',speed:0,heading:0,city:'Marrakech',odo:74110,fuel:66,device:'OST-8300',addr:'Gueliz, Marrakech',updated:'40s ago',x:32,y:57}
+  ];
+
+  cities = [ {name:'Tangier',x:31,y:9},{name:'Fez',x:44,y:26},{name:'Rabat',x:22,y:29},{name:'Casablanca',x:17,y:40},{name:'Marrakech',x:33,y:61},{name:'Agadir',x:17,y:76} ];
+
+  alerts = [
+    {sev:'critical',type:'Harsh braking',plate:'10983-F-40',city:'Marrakech',driver:'L. Bouziane',ago:'2m'},
+    {sev:'critical',type:'Low fuel · 12%',plate:'10983-F-40',city:'Marrakech',driver:'L. Bouziane',ago:'6m'},
+    {sev:'warning',type:'Speeding · 118 km/h',plate:'77012-E-20',city:'Fez',driver:'O. El Fassi',ago:'3m'},
+    {sev:'warning',type:'Geofence exit · Port Zone',plate:'51120-C-16',city:'Tangier',driver:'K. Tazi',ago:'11m'},
+    {sev:'warning',type:'Idle over 15 min',plate:'22841-B-1',city:'Rabat',driver:'S. Bennani',ago:'15m'},
+    {sev:'info',type:'Ignition on',plate:'28190-H-1',city:'Casablanca',driver:'R. Mansouri',ago:'18m'}
+  ];
+
+  activeTripsRaw = [
+    {plate:'45219-A-6',driver:'Youssef El Amrani',from:'Casablanca',to:'Berrechid',dist:'38 km',dur:'47 min'},
+    {plate:'22841-B-1',driver:'Salma Bennani',from:'Rabat',to:'Kénitra',dist:'52 km',dur:'41 min'},
+    {plate:'77012-E-20',driver:'Omar El Fassi',from:'Fez',to:'Meknès',dist:'61 km',dur:'1h 04m'},
+    {plate:'28190-H-1',driver:'Rachid Mansouri',from:'Casablanca',to:'Settat',dist:'74 km',dur:'58 min'},
+    {plate:'81223-K-30',driver:'F.Z. Benali',from:'Marrakech',to:'Marrakech',dist:'12 km',dur:'22 min'}
+  ];
+
+  statsRaw = [
+    {label:'Active vehicles',value:'248',unit:'/ 312',icon:'truck',delta:'+6',dir:'up',tone:'neutral',note:'vs. yesterday'},
+    {label:'Moving now',value:'96',unit:'',icon:'navigation',delta:'+12',dir:'up',tone:'good',note:'live'},
+    {label:'Offline',value:'18',unit:'',icon:'wifi-off',delta:'+3',dir:'up',tone:'bad',note:'needs check'},
+    {label:'Critical alerts',value:'4',unit:'',icon:'triangle-alert',delta:'+2',dir:'up',tone:'bad',note:'unacked'},
+    {label:'Trips today',value:'1,204',unit:'',icon:'route',delta:'+84',dir:'up',tone:'good',note:'vs. yesterday'},
+    {label:'Distance today',value:'38,412',unit:'km',icon:'activity',delta:'+5%',dir:'up',tone:'good',note:'vs. yesterday'},
+    {label:'In maintenance',value:'11',unit:'',icon:'wrench',delta:'-2',dir:'down',tone:'good',note:'this week'},
+    {label:'Fleet utilization',value:'79',unit:'%',icon:'gauge',delta:'+3%',dir:'up',tone:'good',note:'7-day avg'}
+  ];
+
+  trend = [512,548,506,612,590,668,624,712,760,690,742,806,918,884];
+
+  statusRaw = [
+    {label:'Moving',count:96,color:'var(--green)',icon:'navigation'},
+    {label:'Idling',count:42,color:'var(--amber)',icon:'clock'},
+    {label:'Parked',count:92,color:'var(--blue)',icon:'parking'},
+    {label:'Offline',count:18,color:'var(--muted)',icon:'wifi-off'},
+    {label:'Maintenance',count:11,color:'var(--violet)',icon:'wrench'},
+    {label:'Critical',count:4,color:'var(--red)',icon:'triangle-alert'}
+  ];
+
+  componentDidMount(){
+    this.applyDensity();
+    this._key = (e)=>{
+      const k=(e.key||'').toLowerCase();
+      if((e.metaKey||e.ctrlKey)&&k==='k'){ e.preventDefault(); this.setState(s=>({cmdk:!s.cmdk,cmdkQuery:''})); }
+      else if(k==='escape'){ this.setState({cmdk:false,drawer:null,alertDrawer:null}); }
+    };
+    window.addEventListener('keydown',this._key);
+    this._sim = setInterval(()=>this.simTick(),1500);
+  }
+  componentWillUnmount(){ window.removeEventListener('keydown',this._key); clearInterval(this._sim); clearInterval(this._pb); }
+
+  applyDensity(){
+    const r=document.documentElement.style;
+    const v = this.state.density==='calm' ? {p:'14px',c:'38px',g:'22px',f:'14px'} : {p:'8px',c:'30px',g:'16px',f:'13px'};
+    r.setProperty('--pad-y',v.p); r.setProperty('--ctl-h',v.c); r.setProperty('--sec-gap',v.g); r.setProperty('--font',v.f);
+  }
+
+  simTick(){
+    const v=this.state.view;
+    if(v==='overview'||v==='map'){
+      this.vehicles.forEach(veh=>{
+        if(veh.status==='moving'){
+          const rad=veh.heading*Math.PI/180;
+          veh.x+=Math.cos(rad)*0.5; veh.y+=Math.sin(rad)*0.45;
+          if(veh.x<5){veh.x=5;veh.heading=180-veh.heading;} if(veh.x>62){veh.x=62;veh.heading=180-veh.heading;}
+          if(veh.y<6){veh.y=6;veh.heading=-veh.heading;} if(veh.y>92){veh.y=92;veh.heading=-veh.heading;}
+          veh.speed=Math.max(28,Math.min(118,veh.speed+(Math.random()*8-4)));
+        }
+      });
+      this.setState(s=>({tick:s.tick+1}));
+    }
+    this._at=(this._at||0)+1;
+    if(this._at%8===0){ this.injectAlert(); }
+  }
+  injectAlert(){
+    const tmpl=[['warning','Speeding · 121 km/h'],['critical','Harsh braking'],['warning','Idle over 15 min'],['info','Ignition on'],['warning','Geofence entry · DC Zone'],['critical','Rapid acceleration']];
+    const t=tmpl[Math.floor(Math.random()*tmpl.length)], vh=this.vehicles[Math.floor(Math.random()*this.vehicles.length)];
+    const id='AL-'+(2292+(this._newAlerts=(this._newAlerts||0)+1));
+    this.alertsFull.unshift({id,sev:t[0],type:t[1],plate:vh.plate,driver:vh.driver,city:vh.city,location:vh.addr,time:'just now',status:'active',assigned:null});
+    if(this.alertsFull.length>44){ this.alertsFull.pop(); }
+    this.pushToast({tone:t[0]==='critical'?'danger':t[0]==='warning'?'warning':'info',title:'New '+t[0]+' alert',msg:t[1]+' · '+vh.plate});
+  }
+
+  icon(name,size){ const s=size||18; return React.createElement('svg',{width:s,height:s,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor',strokeWidth:2,strokeLinecap:'round',strokeLinejoin:'round',style:{display:'block',flex:'none'},dangerouslySetInnerHTML:{__html:this.ICONS[name]||this.ICONS.dot}}); }
+
+  navigate(view){ clearTimeout(this._ld); clearInterval(this._pb); this.setState({view,drawer:null,cmdk:false,listQuery:'',loading:true,playing:false}); this._ld=setTimeout(()=>this.setState({loading:false}),600); const m=document.getElementById('om-main'); if(m){m.scrollTop=0;} }
+  goDetail(view,detail){ clearTimeout(this._ld); clearInterval(this._pb); this.setState({view,detail,drawer:null,cmdk:false,loading:true,playT:0,playing:false,detailTab:'overview'}); this._ld=setTimeout(()=>this.setState({loading:false}),600); const m=document.getElementById('om-main'); if(m){m.scrollTop=0;} }
+  openTrip(t){ this.goDetail('trip',{...t,crumb:t.id}); }
+  openVehicleDetail(v){ this.goDetail('vehicle',{...v,crumb:v.plate}); }
+  openDriver(d){ this.goDetail('driver',{...d,crumb:d.name}); }
+  openDevice(d){ this.goDetail('device',{...d,crumb:d.serial}); }
+  openOta(c){ this.goDetail('otaDetail',{...c,crumb:c.id}); }
+  toggleDensity(){ this.setState(s=>({density:s.density==='calm'?'operational':'calm'}),()=>this.applyDensity()); }
+  openVehicle(v){ this.setState({drawer:v,cmdk:false}); }
+  pushToast(t){ const id=Date.now()+Math.random(); this.setState(s=>({toasts:[...s.toasts,{id,...t}]})); setTimeout(()=>this.setState(s=>({toasts:s.toasts.filter(x=>x.id!==id)})),3200); }
+
+  statusMeta(st){
+    const m={ moving:{label:'Moving',color:'var(--green)',bg:'var(--green-subtle)',icon:'navigation'},
+      idling:{label:'Idling',color:'var(--amber)',bg:'var(--amber-subtle)',icon:'clock'},
+      parked:{label:'Parked',color:'var(--blue)',bg:'var(--blue-subtle)',icon:'parking'},
+      offline:{label:'Offline',color:'var(--muted)',bg:'var(--surface-2)',icon:'wifi-off'},
+      maintenance:{label:'Maintenance',color:'var(--violet)',bg:'var(--violet-subtle)',icon:'wrench'},
+      critical:{label:'Critical',color:'var(--red)',bg:'var(--red-subtle)',icon:'triangle-alert'} };
+    return m[st]||m.parked;
+  }
+  sevMeta(sv){
+    const m={ critical:{label:'Critical',color:'var(--red)',bg:'var(--red-subtle)',icon:'octagon-alert'},
+      warning:{label:'Warning',color:'var(--amber)',bg:'var(--amber-subtle)',icon:'triangle-alert'},
+      info:{label:'Info',color:'var(--blue)',bg:'var(--blue-subtle)',icon:'info'} };
+    return m[sv]||m.info;
+  }
+  compass(deg){ const d=['N','NE','E','SE','S','SW','W','NW']; return d[Math.round(((deg%360)/45))%8]; }
+
+  pill(color,bg){ return {display:'inline-flex',alignItems:'center',gap:'5px',height:'22px',padding:'0 9px',borderRadius:'6px',fontSize:'11.5px',fontWeight:600,color:color,background:bg,whiteSpace:'nowrap'}; }
+
+  buildTrend(){
+    const tr=this.trend, W=320,H=88,pad=6, h=React.createElement;
+    const mx=Math.max(...tr), mn=Math.min(...tr);
+    const pts=tr.map((v,i)=>[ (i/(tr.length-1))*W, H-((v-mn)/((mx-mn)||1))*(H-2*pad)-pad ]);
+    const line=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+    const area='M0,'+H+' '+pts.map(p=>'L'+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+' L'+W+','+H+' Z';
+    return h('svg',{viewBox:'0 0 '+W+' '+H,preserveAspectRatio:'none',style:{width:'100%',height:'112px',display:'block'}},[
+      h('line',{key:'g1',x1:0,y1:H*0.5,x2:W,y2:H*0.5,stroke:'var(--border)',strokeWidth:1,vectorEffect:'non-scaling-stroke',opacity:0.6}),
+      h('path',{key:'a',d:area,fill:'var(--accent-subtle)',stroke:'none',opacity:0.6}),
+      h('polyline',{key:'l',points:line,fill:'none',stroke:'var(--accent)',strokeWidth:2,strokeLinejoin:'round',strokeLinecap:'round',vectorEffect:'non-scaling-stroke'})
+    ]);
+  }
+  buildDonut(){
+    const segs=this.statusRaw, total=segs.reduce((a,s)=>a+s.count,0), R=54,C=2*Math.PI*R,cx=64,cy=64,SW=15, h=React.createElement;
+    let acc=0; const arcs=segs.map((s,i)=>{ const len=(s.count/total)*C, seg=Math.max(0,len-2.5);
+      const el=h('circle',{key:i,cx,cy,r:R,fill:'none',stroke:s.color,strokeWidth:SW,strokeDasharray:seg.toFixed(2)+' '+(C-seg).toFixed(2),strokeDashoffset:(-acc).toFixed(2),transform:'rotate(-90 '+cx+' '+cy+')'}); acc+=len; return el; });
+    return h('svg',{viewBox:'0 0 128 128',style:{width:'100%',height:'100%',display:'block'}},[ h('circle',{key:'t',cx,cy,r:R,fill:'none',stroke:'var(--surface-2)',strokeWidth:SW}), ...arcs ]);
+  }
+
+  tripsData=[
+    {id:'T-88213',plate:'45219-A-6',driver:'Youssef El Amrani',from:'Casablanca · Ain Sebaa',to:'Berrechid · DC',start:'08:12',dist:'38.4',dur:'52m',maxSpeed:'104',harsh:1,status:'active'},
+    {id:'T-88198',plate:'28190-H-1',driver:'Rachid Mansouri',from:'Casablanca · Port',to:'Settat · Hub',start:'07:40',dist:'74.1',dur:'1h12m',maxSpeed:'118',harsh:3,status:'active'},
+    {id:'T-88150',plate:'22841-B-1',driver:'Salma Bennani',from:'Rabat · Agdal',to:'Kénitra · Cold Store',start:'06:55',dist:'52.0',dur:'53m',maxSpeed:'96',harsh:0,status:'completed'},
+    {id:'T-88101',plate:'51120-C-16',driver:'Karim Tazi',from:'Tangier · Med Port',to:'Tétouan · Yard',start:'05:30',dist:'61.7',dur:'1h08m',maxSpeed:'88',harsh:2,status:'completed'},
+    {id:'T-88044',plate:'77012-E-20',driver:'Omar El Fassi',from:'Fez · Bensouda',to:'Meknès · Depot',start:'Yesterday',dist:'12.3',dur:'19m',maxSpeed:'71',harsh:0,status:'interrupted'},
+    {id:'T-87990',plate:'81223-K-30',driver:'F.Z. Benali',from:'Marrakech · Gueliz',to:'Sidi Ghanem',start:'Yesterday',dist:'0.4',dur:'2m',maxSpeed:'18',harsh:0,status:'invalid'},
+    {id:'T-87921',plate:'33450-D-6',driver:'Nadia Chraibi',from:'Rabat · Hay Riad',to:'Salé · Tabriquet',start:'Yesterday',dist:'14.8',dur:'31m',maxSpeed:'62',harsh:1,status:'completed'},
+    {id:'T-87880',plate:'10983-F-40',driver:'Leila Bouziane',from:'Marrakech · Menara',to:'Ourika · Site',start:'Yesterday',dist:'41.2',dur:'58m',maxSpeed:'92',harsh:4,status:'completed'},
+    {id:'T-87844',plate:'49005-J-6',driver:'Sanaa Idrissi',from:'Salé · Service',to:'Rabat · Océan',start:'Yesterday',dist:'9.6',dur:'24m',maxSpeed:'58',harsh:0,status:'completed'},
+    {id:'T-87799',plate:'60471-G-45',driver:'Hamza Alaoui',from:'Agadir · Founty',to:'Inezgane · Market',start:'2 days ago',dist:'7.1',dur:'16m',maxSpeed:'54',harsh:0,status:'completed'}
+  ];
+  driversData=[
+    {id:'D-204',name:'Youssef El Amrani',status:'driving',vehicle:'45219-A-6',phone:'+212 6 61 20 44 18',license:'valid',safety:92,lastTrip:'Active now'},
+    {id:'D-118',name:'Salma Bennani',status:'on-duty',vehicle:'22841-B-1',phone:'+212 6 62 88 10 90',license:'expiring',safety:88,lastTrip:'07:48'},
+    {id:'D-076',name:'Karim Tazi',status:'rest',vehicle:'51120-C-16',phone:'+212 6 55 71 02 33',license:'valid',safety:79,lastTrip:'06:38'},
+    {id:'D-241',name:'Omar El Fassi',status:'driving',vehicle:'77012-E-20',phone:'+212 6 70 19 55 21',license:'valid',safety:95,lastTrip:'Active now'},
+    {id:'D-159',name:'Leila Bouziane',status:'on-duty',vehicle:'10983-F-40',phone:'+212 6 61 44 87 05',license:'expired',safety:64,lastTrip:'Yesterday'},
+    {id:'D-088',name:'Rachid Mansouri',status:'driving',vehicle:'28190-H-1',phone:'+212 6 63 30 12 47',license:'valid',safety:90,lastTrip:'Active now'},
+    {id:'D-303',name:'Nadia Chraibi',status:'off-duty',vehicle:'33450-D-6',phone:'+212 6 78 20 61 14',license:'valid',safety:85,lastTrip:'Yesterday'},
+    {id:'D-121',name:'Sanaa Idrissi',status:'off-duty',vehicle:'49005-J-6',phone:'+212 6 66 90 33 28',license:'valid',safety:87,lastTrip:'Yesterday'},
+    {id:'D-267',name:'Hamza Alaoui',status:'rest',vehicle:'60471-G-45',phone:'+212 6 59 71 40 62',license:'expiring',safety:73,lastTrip:'2 days ago'},
+    {id:'D-045',name:'Fatima Zahra Benali',status:'on-duty',vehicle:'81223-K-30',phone:'+212 6 62 18 09 51',license:'valid',safety:91,lastTrip:'Yesterday'}
+  ];
+  devicesData=[
+    {imei:'865120040012881',serial:'OST-8821',model:'Ostoul T-800',vehicle:'45219-A-6',state:'online',lastMsg:'6s ago',firmware:'4.2.1',signal:92,battery:100},
+    {imei:'865120040077104',serial:'OST-7710',model:'Ostoul T-800',vehicle:'22841-B-1',state:'online',lastMsg:'8s ago',firmware:'4.2.1',signal:78,battery:100},
+    {imei:'865120040090025',serial:'OST-9002',model:'Ostoul T-950',vehicle:'51120-C-16',state:'delayed',lastMsg:'3m ago',firmware:'4.1.6',signal:41,battery:96},
+    {imei:'865120040066501',serial:'OST-6650',model:'Ostoul T-500',vehicle:'33450-D-6',state:'online',lastMsg:'14s ago',firmware:'3.9.2',signal:64,battery:100},
+    {imei:'865120040091008',serial:'OST-9100',model:'Ostoul T-950',vehicle:'77012-E-20',state:'online',lastMsg:'5s ago',firmware:'4.2.1',signal:88,battery:100},
+    {imei:'865120040084507',serial:'OST-8450',model:'Ostoul T-800',vehicle:'10983-F-40',state:'updating',lastMsg:'1m ago',firmware:'4.2.0→1',signal:70,battery:98},
+    {imei:'865120040070055',serial:'OST-7005',model:'Ostoul T-500',vehicle:'60471-G-45',state:'offline',lastMsg:'34m ago',firmware:'3.9.2',signal:0,battery:12},
+    {imei:'865120040092107',serial:'OST-9210',model:'Ostoul T-950',vehicle:'28190-H-1',state:'online',lastMsg:'9s ago',firmware:'4.2.1',signal:83,battery:100},
+    {imei:'865120040066002',serial:'OST-6600',model:'Ostoul T-500',vehicle:'49005-J-6',state:'delayed',lastMsg:'6m ago',firmware:'3.9.2',signal:52,battery:90},
+    {imei:'865120040083004',serial:'OST-8300',model:'Ostoul T-800',vehicle:'81223-K-30',state:'online',lastMsg:'40s ago',firmware:'4.2.1',signal:75,battery:100},
+    {imei:'865120040099010',serial:'OST-9910',model:'Ostoul T-950',vehicle:'—',state:'unassigned',lastMsg:'—',firmware:'4.2.1',signal:0,battery:100},
+    {imei:'865120040055201',serial:'OST-5521',model:'Ostoul T-500',vehicle:'—',state:'failed',lastMsg:'2h ago',firmware:'3.8.0',signal:0,battery:0}
+  ];
+  usersData=[
+    {name:'Amine Kaabouch',email:'amine.kaabouch@atlas.ma',role:'Administrator',status:'active',mfa:true,lastActive:'Now'},
+    {name:'Younes Berrada',email:'younes.berrada@atlas.ma',role:'Manager',status:'active',mfa:true,lastActive:'12m ago'},
+    {name:'Khadija Ouazzani',email:'khadija.o@atlas.ma',role:'Dispatcher',status:'active',mfa:true,lastActive:'1h ago'},
+    {name:'Mehdi Sabri',email:'mehdi.sabri@atlas.ma',role:'Safety officer',status:'active',mfa:false,lastActive:'3h ago'},
+    {name:'Aicha Lahlou',email:'aicha.lahlou@atlas.ma',role:'Finance',status:'active',mfa:true,lastActive:'Yesterday'},
+    {name:'Tarik Amrani',email:'tarik.amrani@atlas.ma',role:'Mechanic',status:'invited',mfa:false,lastActive:'—'},
+    {name:'Sofia Bennis',email:'sofia.bennis@ext.atlas.ma',role:'Auditor',status:'active',mfa:true,lastActive:'2 days ago'},
+    {name:'Driss Kabbaj',email:'driss.kabbaj@atlas.ma',role:'Dispatcher',status:'suspended',mfa:false,lastActive:'2 weeks ago'}
+  ];
+  auditData=[
+    {actor:'Amine Kaabouch',action:'acknowledged alert',entity:'ALERT-2291 · Harsh braking',time:'09:04:18',ip:'196.200.14.22'},
+    {actor:'Younes Berrada',action:'updated vehicle',entity:'45219-A-6',time:'08:51:02',ip:'196.200.14.09'},
+    {actor:'system',action:'OTA rollout started',entity:'CMP-118 · T-800 4.2.1',time:'08:30:00',ip:'—'},
+    {actor:'Khadija Ouazzani',action:'created geofence',entity:'GF-Port-Tanger',time:'08:12:47',ip:'105.155.9.88'},
+    {actor:'Mehdi Sabri',action:'assigned driver',entity:'D-159 → 10983-F-40',time:'07:59:31',ip:'196.200.14.31'},
+    {actor:'Aicha Lahlou',action:'exported report',entity:'Trips · Jul 2026',time:'07:44:10',ip:'41.92.7.140'},
+    {actor:'system',action:'device offline',entity:'OST-7005',time:'07:20:55',ip:'—'},
+    {actor:'Driss Kabbaj',action:'failed login',entity:'—',time:'07:02:18',ip:'102.50.201.7'},
+    {actor:'Younes Berrada',action:'rotated API key',entity:'key_live_…a91f',time:'Yesterday',ip:'196.200.14.09'},
+    {actor:'Amine Kaabouch',action:'invited user',entity:'tarik.amrani@atlas.ma',time:'Yesterday',ip:'196.200.14.22'},
+    {actor:'system',action:'retention purge',entity:'positions > 400d',time:'Yesterday',ip:'—'},
+    {actor:'Sofia Bennis',action:'viewed audit log',entity:'—',time:'2 days ago',ip:'81.192.44.3'}
+  ];
+  apiKeysData=[
+    {name:'Production server',prefix:'key_live_…a91f',scopes:'read, write',created:'2026-01-14',lastUsed:'2m ago',status:'active'},
+    {name:'Analytics ETL',prefix:'key_live_…7c02',scopes:'read',created:'2025-11-02',lastUsed:'1h ago',status:'active'},
+    {name:'Mobile dispatch',prefix:'key_live_…33be',scopes:'read, write',created:'2025-09-20',lastUsed:'Yesterday',status:'active'},
+    {name:'Legacy import',prefix:'key_live_…10aa',scopes:'write',created:'2024-06-11',lastUsed:'3 months ago',status:'revoked'},
+    {name:'Webhook signer',prefix:'key_live_…f5d1',scopes:'read',created:'2025-12-30',lastUsed:'8m ago',status:'active'},
+    {name:'Sandbox test',prefix:'key_test_…0b9c',scopes:'read, write',created:'2026-03-01',lastUsed:'Never',status:'active'}
+  ];
+  mtData=[
+    {id:'WO-4471',vehicle:'10983-F-40',type:'Brake inspection',priority:'High',due:'Overdue · 3d',assignee:'T. Amrani',status:'overdue',cost:'1,850'},
+    {id:'WO-4468',vehicle:'51120-C-16',type:'Oil & filter',priority:'Medium',due:'In 2 days',assignee:'T. Amrani',status:'due-soon',cost:'620'},
+    {id:'WO-4460',vehicle:'49005-J-6',type:'Clutch replacement',priority:'High',due:'Today',assignee:'M. Sabri',status:'in-progress',cost:'4,300'},
+    {id:'WO-4452',vehicle:'28190-H-1',type:'Tyre rotation',priority:'Low',due:'In 6 days',assignee:'T. Amrani',status:'scheduled',cost:'380'},
+    {id:'WO-4448',vehicle:'77012-E-20',type:'Coolant flush',priority:'Medium',due:'In 9 days',assignee:'Garage Fès',status:'scheduled',cost:'540'},
+    {id:'WO-4441',vehicle:'45219-A-6',type:'Annual service',priority:'Medium',due:'Completed',assignee:'T. Amrani',status:'completed',cost:'2,100'},
+    {id:'WO-4433',vehicle:'22841-B-1',type:'Refrigeration check',priority:'High',due:'In 1 day',assignee:'Cold-Tech',status:'due-soon',cost:'1,240'},
+    {id:'WO-4420',vehicle:'33450-D-6',type:'Battery replacement',priority:'Low',due:'Completed',assignee:'T. Amrani',status:'completed',cost:'760'},
+    {id:'WO-4410',vehicle:'60471-G-45',type:'Diagnostics',priority:'Medium',due:'Cancelled',assignee:'—',status:'cancelled',cost:'0'},
+    {id:'WO-4402',vehicle:'81223-K-30',type:'Brake pads',priority:'Medium',due:'In 4 days',assignee:'Garage Marrakech',status:'scheduled',cost:'890'}
+  ];
+  otaData=[
+    {id:'CMP-118',name:'T-800 Summer patch',model:'Ostoul T-800',firmware:'4.2.1',targets:142,progress:68,success:94,failed:3,status:'running',by:'Y. Berrada'},
+    {id:'CMP-115',name:'T-950 Security 4.2.1',model:'Ostoul T-950',firmware:'4.2.1',targets:64,progress:100,success:63,failed:1,status:'completed',by:'System'},
+    {id:'CMP-112',name:'T-500 Stability',model:'Ostoul T-500',firmware:'3.9.2',targets:88,progress:41,success:34,failed:2,status:'paused',by:'Y. Berrada'},
+    {id:'CMP-109',name:'T-800 Decoder fix',model:'Ostoul T-800',firmware:'4.2.0',targets:120,progress:0,success:0,failed:0,status:'scheduled',by:'K. Ouazzani'},
+    {id:'CMP-104',name:'T-950 GPS accuracy',model:'Ostoul T-950',firmware:'4.1.6',targets:52,progress:100,success:48,failed:4,status:'completed',by:'System'},
+    {id:'CMP-098',name:'T-500 Rollback',model:'Ostoul T-500',firmware:'3.8.1',targets:22,progress:73,success:9,failed:8,status:'failed',by:'Y. Berrada'}
+  ];
+
+  tripMeta(x){const m={completed:['Completed','var(--green)','var(--green-subtle)'],active:['Active','var(--blue)','var(--blue-subtle)'],interrupted:['Interrupted','var(--amber)','var(--amber-subtle)'],invalid:['Invalid','var(--red)','var(--red-subtle)']};return m[x]||m.completed;}
+  driverMeta(x){const m={driving:['Driving','var(--green)','var(--green-subtle)'],'on-duty':['On duty','var(--blue)','var(--blue-subtle)'],rest:['Rest','var(--amber)','var(--amber-subtle)'],'off-duty':['Off duty','var(--muted)','var(--surface-2)']};return m[x]||m['off-duty'];}
+  deviceMeta(x){const m={online:['Online','var(--green)','var(--green-subtle)'],delayed:['Delayed','var(--amber)','var(--amber-subtle)'],offline:['Offline','var(--muted)','var(--surface-2)'],unassigned:['Unassigned','var(--blue)','var(--blue-subtle)'],updating:['Updating','var(--violet)','var(--violet-subtle)'],failed:['Failed','var(--red)','var(--red-subtle)']};return m[x]||m.offline;}
+  mtMeta(x){const m={scheduled:['Scheduled','var(--blue)','var(--blue-subtle)'],'due-soon':['Due soon','var(--amber)','var(--amber-subtle)'],overdue:['Overdue','var(--red)','var(--red-subtle)'],'in-progress':['In progress','var(--violet)','var(--violet-subtle)'],completed:['Completed','var(--green)','var(--green-subtle)'],cancelled:['Cancelled','var(--muted)','var(--surface-2)']};return m[x]||m.scheduled;}
+  otaMeta(x){const m={scheduled:['Scheduled','var(--blue)','var(--blue-subtle)'],running:['Running','var(--green)','var(--green-subtle)'],paused:['Paused','var(--amber)','var(--amber-subtle)'],completed:['Completed','var(--green)','var(--green-subtle)'],failed:['Failed','var(--red)','var(--red-subtle)']};return m[x]||m.scheduled;}
+  userMeta(x){const m={active:['Active','var(--green)','var(--green-subtle)'],invited:['Invited','var(--blue)','var(--blue-subtle)'],suspended:['Suspended','var(--red)','var(--red-subtle)']};return m[x]||m.active;}
+  licenseMeta(x){const m={valid:['Valid','var(--green)','var(--green-subtle)'],expiring:['Expiring','var(--amber)','var(--amber-subtle)'],expired:['Expired','var(--red)','var(--red-subtle)']};return m[x]||m.valid;}
+
+  tdBase(x){return Object.assign({padding:'var(--pad-y) 14px',borderBottom:'1px solid var(--border)',whiteSpace:'nowrap',verticalAlign:'middle'},x||{});}
+  cText(text,o){o=o||{};return {isText:true,text:String(text),tdStyle:this.tdBase({textAlign:o.align||'left',color:o.color||'var(--text)',fontWeight:o.weight||400,fontVariantNumeric:o.mono?'tabular-nums':'normal'})};}
+  cTwo(text,sub,o){o=o||{};return {isTwo:true,text:String(text),sub:String(sub),tdStyle:this.tdBase({textAlign:o.align||'left'})};}
+  cBadge(text,color,bg,dot){return {isBadge:true,text,badgeStyle:{display:'inline-flex',alignItems:'center',gap:'5px',height:'21px',padding:'0 8px',borderRadius:'6px',fontSize:'11px',fontWeight:600,color,background:bg,whiteSpace:'nowrap'},dotStyle:dot?{width:'6px',height:'6px',borderRadius:'50%',background:color,flex:'none'}:null,tdStyle:this.tdBase({})};}
+  bMeta(m){return this.cBadge(m[0],m[1],m[2],true);}
+  cBar(pct,text,color){return {isBar:true,text:String(text),barFill:{height:'100%',borderRadius:'3px',width:Math.max(2,pct)+'%',background:color},tdStyle:this.tdBase({minWidth:'132px'})};}
+
+  alertsFull=[
+    {id:'AL-2291',sev:'critical',type:'Harsh braking',plate:'10983-F-40',driver:'Leila Bouziane',city:'Marrakech',location:"Route de l'Ourika, km 12",time:'09:04',status:'active',assigned:null},
+    {id:'AL-2288',sev:'critical',type:'Low fuel · 12%',plate:'10983-F-40',driver:'Leila Bouziane',city:'Marrakech',location:'Menara district',time:'08:58',status:'active',assigned:null},
+    {id:'AL-2284',sev:'warning',type:'Speeding · 118 km/h',plate:'77012-E-20',driver:'Omar El Fassi',city:'Fez',location:'A2 toward Meknès',time:'08:51',status:'active',assigned:'M. Sabri'},
+    {id:'AL-2280',sev:'warning',type:'Geofence exit · Port Zone',plate:'51120-C-16',driver:'Karim Tazi',city:'Tangier',location:'Tanger Med perimeter',time:'08:40',status:'active',assigned:null},
+    {id:'AL-2277',sev:'warning',type:'Idle over 15 min',plate:'22841-B-1',driver:'Salma Bennani',city:'Rabat',location:'N1 near Bouznika',time:'08:33',status:'acknowledged',assigned:'K. Ouazzani'},
+    {id:'AL-2271',sev:'info',type:'Ignition on',plate:'28190-H-1',driver:'Rachid Mansouri',city:'Casablanca',location:'Port depot',time:'08:20',status:'acknowledged',assigned:'K. Ouazzani'},
+    {id:'AL-2264',sev:'critical',type:'Power disconnected',plate:'60471-G-45',driver:'Hamza Alaoui',city:'Agadir',location:'Founty parking',time:'07:52',status:'resolved',assigned:'T. Amrani'},
+    {id:'AL-2258',sev:'warning',type:'Harsh cornering',plate:'45219-A-6',driver:'Youssef El Amrani',city:'Casablanca',location:'Bd Zerktouni',time:'07:41',status:'resolved',assigned:'M. Sabri'},
+    {id:'AL-2249',sev:'info',type:'Trip started',plate:'81223-K-30',driver:'F.Z. Benali',city:'Marrakech',location:'Gueliz',time:'07:30',status:'resolved',assigned:null},
+    {id:'AL-2242',sev:'warning',type:'Temperature breach · +2°C',plate:'22841-B-1',driver:'Salma Bennani',city:'Rabat',location:'Cold chain',time:'07:12',status:'resolved',assigned:'Cold-Tech'}
+  ];
+  alertRules=[
+    {name:'Harsh braking',cond:'Deceleration > 0.5g',sev:'critical',scope:'All vehicles',active:true},
+    {name:'Speeding',cond:'Speed > 115 km/h for 10s',sev:'warning',scope:'Highways',active:true},
+    {name:'Low fuel',cond:'Fuel level < 15%',sev:'warning',scope:'All vehicles',active:true},
+    {name:'Geofence exit',cond:'Exit · Port Zone',sev:'warning',scope:'Northern Corridor',active:true},
+    {name:'Idle timeout',cond:'Idle > 15 minutes',sev:'info',scope:'All vehicles',active:false},
+    {name:'Power disconnected',cond:'Device main power lost',sev:'critical',scope:'All devices',active:true}
+  ];
+  alertStatusMeta(x){const m={active:['Active','var(--red)','var(--red-subtle)'],acknowledged:['Acknowledged','var(--amber)','var(--amber-subtle)'],resolved:['Resolved','var(--green)','var(--green-subtle)']};return m[x]||m.active;}
+  segStyle(on){return {height:'26px',padding:'0 11px',borderRadius:'7px',fontSize:'12px',fontWeight:600,border:'none',cursor:'pointer',background:on?'var(--surface)':'transparent',color:on?'var(--text)':'var(--text-2)',boxShadow:on?'0 1px 2px rgba(41,38,32,.1)':'none',display:'inline-flex',alignItems:'center',gap:'6px'};}
+  toggleAlertSel(id){ this.setState(s=>({alertSel:s.alertSel.includes(id)?s.alertSel.filter(x=>x!==id):[...s.alertSel,id]})); }
+  ackSel(){ const sel=this.state.alertSel; this.alertsFull.forEach(a=>{if(sel.includes(a.id))a.status='acknowledged';}); this.setState({alertSel:[]}); this.pushToast({tone:'success',title:'Acknowledged',msg:sel.length+' alert(s) acknowledged.'}); }
+  resolveSel(){ const sel=this.state.alertSel; this.alertsFull.forEach(a=>{if(sel.includes(a.id))a.status='resolved';}); this.setState({alertSel:[]}); this.pushToast({tone:'success',title:'Resolved',msg:sel.length+' alert(s) resolved.'}); }
+  openAlert(a){ this.setState({alertDrawer:a}); }
+
+  togglePlay(){ if(this.state.playing){ this.stopPlay(); } else { this.startPlay(); } }
+  startPlay(){ if((this.state.playT||0)>=100){ this.setState({playT:0}); } this.setState({playing:true}); clearInterval(this._pb); this._pb=setInterval(()=>{ this.setState(s=>{ let t=(s.playT||0)+(s.playSpeed||1)*0.8; if(t>=100){ clearInterval(this._pb); return {playT:100,playing:false}; } return {playT:t}; }); },70); }
+  stopPlay(){ clearInterval(this._pb); this.setState({playing:false}); }
+  seek(v){ this.stopPlay(); this.setState({playT:Number(v)}); }
+  cyclePlaySpeed(){ const o=[1,2,4], i=o.indexOf(this.state.playSpeed||1); this.setState({playSpeed:o[(i+1)%o.length]}); }
+
+  otaDetailVals(s){
+    if(s.view!=='otaDetail') return {isOta:false};
+    const c=s.detail||{}, h=React.createElement, m=this.otaMeta(c.status||'running');
+    const targets=c.targets||100, success=c.success||0, failed=c.failed||0, pending=Math.max(0,targets-success-failed), pct=c.progress||0;
+    const R=52,Cc=2*Math.PI*R,dash=(pct/100)*Cc;
+    const otaRing=h('svg',{viewBox:'0 0 128 128',style:{width:'100%',height:'100%',display:'block'}},[h('circle',{key:'t',cx:64,cy:64,r:R,fill:'none',stroke:'var(--surface-2)',strokeWidth:12}),h('circle',{key:'p',cx:64,cy:64,r:R,fill:'none',stroke:'var(--accent)',strokeWidth:12,strokeDasharray:dash.toFixed(1)+' '+(Cc-dash).toFixed(1),transform:'rotate(-90 64 64)',strokeLinecap:'round'})]);
+    const otaStats=[['Targets',targets,'var(--text)'],['Succeeded',success,'var(--green)'],['Failed',failed,'var(--red)'],['Pending',pending,'var(--amber)']].map(x=>({l:x[0],v:x[1],style:{fontFamily:"'Source Serif 4',Georgia,serif",fontSize:'22px',fontWeight:600,color:x[2],fontVariantNumeric:'tabular-nums',lineHeight:1}}));
+    const rsm={success:['Success','var(--green)','var(--green-subtle)'],updating:['Updating','var(--violet)','var(--violet-subtle)'],pending:['Pending','var(--blue)','var(--blue-subtle)'],failed:['Failed','var(--red)','var(--red-subtle)']};
+    const pat=(c.status==='completed')?['success','success','success','success','success','success','success','success']:(c.status==='scheduled')?['pending','pending','pending','pending','pending','pending','pending','pending']:['success','success','success','updating','pending','failed','success','pending'];
+    const C=(l,a)=>({label:l,thStyle:{padding:'9px 14px',fontSize:'10px',fontWeight:600,letterSpacing:'.06em',textTransform:'uppercase',color:'var(--muted)',borderBottom:'1px solid var(--border)',position:'sticky',top:'0',background:'var(--surface)',zIndex:2,whiteSpace:'nowrap',textAlign:a||'left'}});
+    const otaColumns=[C('Device'),C('Vehicle'),C('Version'),C('State'),C('Updated')];
+    const otaRows=this.devicesData.slice(0,8).map((d,ix)=>({onSelect:()=>this.openDevice(d),trStyle:{cursor:'pointer'},cells:[this.cText(d.serial,{weight:600,mono:true}),this.cText(d.vehicle,{mono:true}),this.cText(String(d.firmware).split('→')[0]+' → '+(c.firmware||''),{mono:true,color:'var(--text-2)'}),this.bMeta(rsm[pat[ix]]),this.cText(pat[ix]==='pending'?'—':(ix+2)+'m ago',{color:'var(--muted)'})]}));
+    const otaTimeline=[['Created',(c.by||'System')+' created campaign','—'],['Scheduled','Rollout window opened','08:00'],['Started','First batch dispatched','08:30'],['In progress',success+' of '+targets+' devices updated','09:04']].map(e=>({label:e[0],sub:e[1],t:e[2]}));
+    const controls=[]; const P=(label,kind,fn)=>controls.push({label,onSelect:fn,style:kind==='primary'?{height:'30px',padding:'0 13px',borderRadius:'8px',background:'var(--accent)',color:'#fff',fontSize:'12.5px',fontWeight:600}:kind==='danger'?{height:'30px',padding:'0 12px',borderRadius:'8px',background:'var(--surface)',border:'1px solid var(--red)',color:'var(--red)',fontSize:'12.5px',fontWeight:600}:{height:'30px',padding:'0 12px',borderRadius:'8px',background:'var(--surface)',border:'1px solid var(--border)',color:'var(--text)',fontSize:'12.5px',fontWeight:600}});
+    if(c.status==='running'){ P('Pause','secondary',()=>this.pushToast({tone:'warning',title:'Campaign paused',msg:c.id})); P('Cancel','danger',()=>this.pushToast({tone:'danger',title:'Cancel campaign?',msg:'This stops '+pending+' pending updates. Requires confirmation.'})); }
+    else if(c.status==='paused'){ P('Resume','primary',()=>this.pushToast({tone:'success',title:'Resumed',msg:c.id})); P('Cancel','danger',()=>this.pushToast({tone:'danger',title:'Cancel campaign?',msg:'Requires confirmation.'})); }
+    else if(c.status==='scheduled'){ P('Start now','primary',()=>this.pushToast({tone:'success',title:'Started',msg:c.id})); P('Cancel','danger',()=>this.pushToast({tone:'danger',title:'Cancel campaign?'})); }
+    else { P('Duplicate','secondary',()=>this.pushToast({tone:'info',title:'Duplicate campaign'})); P('Export','secondary',()=>this.pushToast({tone:'success',title:'Export queued'})); }
+    return { isOta:true, otaId:c.id||'Campaign', otaName:c.name||'', otaStatusBadge:{display:'inline-flex',alignItems:'center',gap:'5px',height:'22px',padding:'0 9px',borderRadius:'6px',fontSize:'11.5px',fontWeight:600,color:m[1],background:m[2]}, otaStatusDot:{width:'6px',height:'6px',borderRadius:'50%',background:m[1]}, otaStatusLabel:m[0],
+      otaRing, otaPct:pct+'%', otaStats, otaMetaLine:(c.model||'')+' · Firmware '+(c.firmware||'')+' · Created by '+(c.by||'System'),
+      otaColumns, otaRows, otaTimeline, otaControls:controls, onOtaBack:()=>this.navigate('ota'), backIcon:this.icon('chevron-left',15), onRetryFailed:()=>this.pushToast({tone:'info',title:'Retrying failures',msg:failed+' device(s) re-queued.'}), retryIcon:this.icon('rotate-cw',14) };
+  }
+
+  entityVals(s){
+    const V=s.view; if(V!=='vehicle'&&V!=='device'&&V!=='driver') return {isEntity:false};
+    const d=s.detail||{}, tab=s.detailTab||'overview';
+    const C=(l,a)=>({label:l,thStyle:{padding:'9px 14px',fontSize:'10px',fontWeight:600,letterSpacing:'.06em',textTransform:'uppercase',color:'var(--muted)',borderBottom:'1px solid var(--border)',position:'sticky',top:'0',background:'var(--surface)',zIndex:2,whiteSpace:'nowrap',textAlign:a||'left'}});
+    const RT=(cols,rws)=>{columns=cols;rows=rws;};
+    let title='',sub='',sm=['','var(--text-2)','var(--surface-2)'],tabs=[],actions=[],parent='',details=[],metrics=[],related=[],hasMap=false,mapMarker=null,recordTitle='',columns=[],rows=[],addr='';
+    if(V==='vehicle'){ const m=this.statusMeta(d.status||'parked'); parent='vehicles'; sm=[m.label,m.color,m.bg]; addr=d.addr||'';
+      title=d.plate; sub=(d.model||'')+' · '+(d.cls||'')+' · '+(d.group||'');
+      tabs=['Overview','Telemetry','Trips','Maintenance','Documents','Alerts']; actions=['Edit','Assign driver','Schedule service'];
+      details=[['Plate',d.plate],['VIN','VF1R720'+(d.plate?String(d.plate).replace(/\D/g,'').slice(0,3):'100')],['Class',d.cls],['Group',d.group],['Driver',d.driver],['Device',d.device],['Odometer',(d.odo?d.odo.toLocaleString('en-US'):'—')+' km'],['Fuel type','Diesel']];
+      metrics=[['Speed',d.status==='moving'?Math.round(d.speed):0,'km/h','gauge'],['Fuel',d.fuel,'%','fuel'],['Ignition',(d.status==='moving'||d.status==='idling')?'On':'Off','','power'],['Runtime','6.4','h','clock']];
+      related=[{title:'Assigned driver',rows:[['Name',d.driver],['Status','On duty'],['Phone','+212 6 61 20 44 18']]},{title:'Device',rows:[['Serial',d.device],['Model','Ostoul T-800'],['Signal','Strong · 92%']]}];
+      hasMap=true; mapMarker={x:d.x||30,y:d.y||40,color:m.color};
+      if(tab==='telemetry'){ recordTitle='Live telemetry'; RT([C('Parameter'),C('Value','right'),C('Status')],[['Speed',(d.status==='moving'?Math.round(d.speed)+' km/h':'0 km/h'),0],['Heading',this.compass(d.heading||0),0],['Ignition',(d.status==='moving'||d.status==='idling')?'On':'Off',0],['Fuel level',d.fuel+'%',d.fuel<20?1:0],['GPS fix','3D · 9 sats',0],['Coolant','88 °C',0],['Battery','13.9 V',0]].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0]),this.cText(r[1],{align:'right',mono:true}),this.bMeta(r[2]?['Warning','var(--amber)','var(--amber-subtle)']:['Normal','var(--green)','var(--green-subtle)'])]}))); }
+      else if(tab==='trips'){ recordTitle='Recent trips'; RT([C('Trip'),C('Route'),C('Distance','right'),C('Duration','right'),C('Status')],this.tripsData.filter(t=>t.plate===d.plate).map(t=>({onSelect:()=>this.openTrip(t),trStyle:{cursor:'pointer'},cells:[this.cText(t.id,{weight:600,mono:true}),this.cText(t.from+' → '+t.to,{color:'var(--text-2)'}),this.cText(t.dist,{align:'right',mono:true}),this.cText(t.dur,{align:'right',mono:true}),this.bMeta(this.tripMeta(t.status))]}))); }
+      else if(tab==='maintenance'){ recordTitle='Work orders'; RT([C('Work order'),C('Service'),C('Due'),C('Cost (MAD)','right'),C('Status')],this.mtData.filter(x=>x.vehicle===d.plate).map(x=>({onSelect:()=>{},trStyle:{},cells:[this.cText(x.id,{weight:600,mono:true}),this.cText(x.type),this.cText(x.due,{color:'var(--text-2)'}),this.cText(x.cost,{align:'right',mono:true}),this.bMeta(this.mtMeta(x.status))]}))); }
+      else if(tab==='documents'){ recordTitle='Documents'; RT([C('Document'),C('Number'),C('Expiry'),C('Status')],[['Registration (Carte grise)','CG-45219','2027-03',0],['Insurance','POL-88231','2026-09',0],['Technical inspection','TI-10032','2026-02',1]].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0],{weight:600}),this.cText(r[1],{mono:true,color:'var(--text-2)'}),this.cText(r[2],{mono:true,color:'var(--text-2)'}),this.bMeta(r[3]?['Expiring','var(--amber)','var(--amber-subtle)']:['Valid','var(--green)','var(--green-subtle)'])]}))); }
+      else if(tab==='alerts'){ recordTitle='Alerts'; RT([C('Alert'),C('Severity'),C('Time'),C('Status')],this.alertsFull.filter(a=>a.plate===d.plate).map(a=>{const x=this.sevMeta(a.sev);return {onSelect:()=>this.setState({alertDrawer:a}),trStyle:{cursor:'pointer'},cells:[this.cText(a.type,{weight:600}),this.bMeta([x.label,x.color,x.bg]),this.cText(a.time,{mono:true,color:'var(--text-2)'}),this.bMeta(this.alertStatusMeta(a.status))]};})); }
+    } else if(V==='driver'){ const m=this.driverMeta(d.status||'off-duty'), lm=this.licenseMeta(d.license||'valid'); parent='drivers'; sm=m;
+      title=d.name; sub=(d.id||'')+' · '+(d.phone||'');
+      tabs=['Overview','Trips','Safety','Compliance','Documents','Activity']; actions=['Edit','Assign vehicle','Message'];
+      details=[['Driver ID',d.id],['Phone',d.phone],['License',lm[0]],['License expiry','2027-05'],['Assigned vehicle',d.vehicle],['Group','Casablanca Metro'],['Hire date','2022-04-11']];
+      metrics=[['Safety score',d.safety,'/100','shield-check'],['Trips · 30d','128','','route'],['Distance · 30d','4,210','km','activity'],['Harsh · 30d','7','','triangle-alert']];
+      related=[{title:'License',rows:[['Class','C — Heavy goods'],['Status',lm[0]],['Expiry','2027-05-18']]},{title:'Assigned vehicle',rows:[['Plate',d.vehicle],['Group','Casablanca Metro']]}];
+      if(tab==='trips'){ recordTitle='Recent trips'; RT([C('Trip'),C('Route'),C('Distance','right'),C('Duration','right'),C('Status')],this.tripsData.filter(t=>t.driver===d.name).map(t=>({onSelect:()=>this.openTrip(t),trStyle:{cursor:'pointer'},cells:[this.cText(t.id,{weight:600,mono:true}),this.cText(t.from+' → '+t.to,{color:'var(--text-2)'}),this.cText(t.dist,{align:'right',mono:true}),this.cText(t.dur,{align:'right',mono:true}),this.bMeta(this.tripMeta(t.status))]}))); }
+      else if(tab==='safety'){ recordTitle='Safety breakdown'; RT([C('Metric'),C('Value','right'),C('Rating')],[['Harsh braking','2 / 1000 km',0],['Harsh acceleration','1 / 1000 km',0],['Speeding events','4 this week',1],['Cornering','0.9 / 1000 km',0],['Seatbelt use','99%',0]].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0]),this.cText(r[1],{align:'right',mono:true}),this.bMeta(r[2]?['Watch','var(--amber)','var(--amber-subtle)']:['Good','var(--green)','var(--green-subtle)'])]}))); }
+      else if(tab==='compliance'){ recordTitle='Compliance'; RT([C('Item'),C('Detail'),C('Status')],[['Driving hours','8h 12m / 9h today'],['License','Valid to 2027-05'],['Medical certificate','Expires 2026-11'],['Training','Defensive driving · done']].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0],{weight:600}),this.cText(r[1],{color:'var(--text-2)'}),this.bMeta(['Compliant','var(--green)','var(--green-subtle)'])]}))); }
+      else if(tab==='documents'){ recordTitle='Documents'; RT([C('Document'),C('Number'),C('Expiry'),C('Status')],[['Driving license','DL-'+(d.id||''),'2027-05'],['ID card','CIN · masked','—'],['Medical certificate','MED-2291','2026-11']].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0],{weight:600}),this.cText(r[1],{mono:true,color:'var(--text-2)'}),this.cText(r[2],{mono:true,color:'var(--text-2)'}),this.bMeta(['Valid','var(--green)','var(--green-subtle)'])]}))); }
+      else if(tab==='activity'){ recordTitle='Activity'; RT([C('Time'),C('Event')],[['09:04','Started trip T-88213'],['08:58','Logged in · mobile'],['Yesterday','Completed 6 trips'],['Yesterday','Safety score +2']].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0],{mono:true,color:'var(--text-2)'}),this.cText(r[1])]}))); }
+    } else if(V==='device'){ const m=this.deviceMeta(d.state||'offline'); parent='devices'; sm=m;
+      title=d.serial; sub=(d.model||'')+' · IMEI '+(d.imei||'');
+      tabs=['Overview','Messages','Connectivity','Configuration','Firmware','OTA','Diagnostics','Activity']; actions=['Configure','Reboot','Unassign'];
+      details=[['Serial',d.serial],['IMEI',d.imei],['Model',d.model],['Vehicle',d.vehicle],['Firmware',d.firmware],['Protocol','Ostoul-TCP v3'],['ICCID','8921 2030 0044 8821'],['APN','iot.maroc']];
+      metrics=[['Signal',d.signal,'%','signal'],['Battery',d.battery,'%','power'],['Last msg',d.lastMsg,'','clock'],['Uptime','14d','','activity']];
+      related=[{title:'Connectivity',rows:[['Network','Maroc Telecom LTE'],['RSSI','-72 dBm'],['IP','10.44.'+(d.signal||0)+'.12']]},{title:'Assignment',rows:[['Vehicle',d.vehicle],['Since','2025-09-20']]}];
+      if(tab==='messages'){ recordTitle='Recent messages'; RT([C('Time'),C('Type'),C('Size','right'),C('Status')],[['09:04:12','position','142 B'],['09:03:12','position','142 B'],['09:02:11','heartbeat','24 B'],['09:01:12','position','142 B'],['09:00:40','event · harsh','168 B']].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0],{mono:true,color:'var(--text-2)'}),this.cText(r[1]),this.cText(r[2],{align:'right',mono:true}),this.bMeta(['Decoded','var(--green)','var(--green-subtle)'])]}))); }
+      else if(tab==='connectivity'){ recordTitle='Connectivity'; RT([C('Parameter'),C('Value','right')],[['Network','Maroc Telecom'],['Technology','LTE Cat-M1'],['RSSI','-72 dBm'],['Latency','86 ms'],['Data · today','2.4 MB']].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0]),this.cText(r[1],{align:'right',mono:true})]}))); }
+      else if(tab==='configuration'){ recordTitle='Configuration'; RT([C('Key'),C('Value','right')],[['report_interval','30 s'],['heartbeat','60 s'],['harsh_threshold','0.5 g'],['idle_timeout','900 s'],['sleep_mode','enabled']].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0],{mono:true}),this.cText(r[1],{align:'right',mono:true,color:'var(--text-2)'})]}))); }
+      else if(tab==='firmware'){ recordTitle='Firmware history'; RT([C('Version'),C('Date'),C('Status')],[[d.firmware||'4.2.1','2026-06-14'],['4.1.6','2026-02-02'],['3.9.2','2025-09-20']].map((r,ix)=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0],{mono:true,weight:600}),this.cText(r[1],{mono:true,color:'var(--text-2)'}),this.bMeta(ix===0?['Current','var(--green)','var(--green-subtle)']:['Superseded','var(--muted)','var(--surface-2)'])]}))); }
+      else if(tab==='ota'){ recordTitle='OTA campaigns'; RT([C('Campaign'),C('Version'),C('Status')],this.otaData.slice(0,4).map(c=>({onSelect:()=>this.openOta(c),trStyle:{cursor:'pointer'},cells:[this.cText(c.id,{weight:600,mono:true}),this.cText(c.firmware,{mono:true}),this.bMeta(this.otaMeta(c.status))]}))); }
+      else if(tab==='diagnostics'){ recordTitle='Diagnostics'; RT([C('Check'),C('Result')],[['GPS module',0],['Modem',0],['Accelerometer',0],['Backup battery',d.battery<20?1:0],['CAN bus',0]].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0]),this.bMeta(r[1]?['Low','var(--amber)','var(--amber-subtle)']:['Pass','var(--green)','var(--green-subtle)'])]}))); }
+      else if(tab==='activity'){ recordTitle='Activity'; RT([C('Time'),C('Event')],[['09:04','Position report'],['08:30','OTA rollout started'],['Yesterday','Reconnected'],['2 days ago','Firmware 4.2.1 installed']].map(r=>({onSelect:()=>{},trStyle:{},cells:[this.cText(r[0],{mono:true,color:'var(--text-2)'}),this.cText(r[1])]}))); }
+    }
+    const tabKeys=tabs.map(t=>t.toLowerCase());
+    const entTabs=tabs.map((t,ix)=>{ const on=tabKeys[ix]===tab; return {label:t,onSelect:()=>this.setState({detailTab:tabKeys[ix]}),
+      style:{display:'inline-flex',alignItems:'center',padding:'9px 2px 11px',marginRight:'18px',borderBottom:'2px solid '+(on?'var(--accent)':'transparent'),color:on?'var(--text)':'var(--text-2)',fontSize:'12.5px',fontWeight:on?600:500,background:'none',cursor:'pointer',marginBottom:'-1px',whiteSpace:'nowrap'}}; });
+    return { isEntity:true, entTitle:title, entSub:sub, entIconEl:this.icon(V==='vehicle'?'truck':V==='device'?'cpu':'users',20),
+      entStatusBadge:{display:'inline-flex',alignItems:'center',gap:'5px',height:'22px',padding:'0 9px',borderRadius:'6px',fontSize:'11.5px',fontWeight:600,color:sm[1],background:sm[2]}, entStatusDot:{width:'6px',height:'6px',borderRadius:'50%',background:sm[1]}, entStatusLabel:sm[0],
+      entBackLabel:parent.charAt(0).toUpperCase()+parent.slice(1), onEntBack:()=>this.navigate(parent), backIcon:this.icon('chevron-left',15), moreIcon:this.icon('ellipsis',16),
+      entActions:actions.map((a,ix)=>({label:a,onSelect:()=>this.pushToast({tone:'info',title:a,msg:a+' · '+title}),style: ix===0?{height:'30px',padding:'0 13px',borderRadius:'8px',background:'var(--accent)',color:'#fff',fontSize:'12.5px',fontWeight:600}:{height:'30px',padding:'0 12px',borderRadius:'8px',background:'var(--surface)',border:'1px solid var(--border)',color:'var(--text)',fontSize:'12.5px',fontWeight:600}})),
+      entTabs, isOverviewTab:tab==='overview', isRecordTab:tab!=='overview',
+      entDetails:details.map(x=>({k:x[0],v:x[1]})), entMetrics:metrics.map(x=>({l:x[0],v:x[1],u:x[2],iconEl:this.icon(x[3],13)})), entRelated:related.map(r=>({title:r.title,rows:r.rows.map(rr=>({k:rr[0],v:rr[1]}))})),
+      entHasMap:hasMap, entAddr:addr, entMapMarker:mapMarker?{position:'absolute',left:mapMarker.x+'%',top:mapMarker.y+'%',transform:'translate(-50%,-50%)',width:'13px',height:'13px',borderRadius:'50%',background:mapMarker.color,boxShadow:'0 0 0 3px var(--surface),0 1px 3px rgba(0,0,0,.3)'}:null,
+      entRecordTitle:recordTitle, entColumns:columns, entRows:rows, entRecordEmpty:rows.length===0 };
+  }
+
+  detailVals(s){
+    if(s.view!=='trip') return {isTrip:false};
+    const d=s.detail||{}, h=React.createElement;
+    const route=[[12,74],[19,68],[26,62],[31,53],[38,47],[46,43],[55,38],[64,31],[74,24],[84,18]], n=route.length;
+    const f=(s.playT||0)/100*(n-1), i=Math.min(n-2,Math.floor(f)), fr=f-i;
+    const mx=route[i][0]+(route[i+1][0]-route[i][0])*fr, my=route[i][1]+(route[i+1][1]-route[i][1])*fr;
+    const full=route.map(p=>p.join(',')).join(' ');
+    const trav=route.slice(0,i+1).map(p=>p.join(',')).concat([mx.toFixed(1)+','+my.toFixed(1)]).join(' ');
+    const routeSvg=h('svg',{viewBox:'0 0 100 100',preserveAspectRatio:'none',style:{position:'absolute',inset:0,width:'100%',height:'100%',pointerEvents:'none'}},[
+      h('polyline',{key:'f',points:full,fill:'none',stroke:'var(--border-strong)',strokeWidth:2,strokeLinejoin:'round',strokeLinecap:'round',vectorEffect:'non-scaling-stroke',strokeDasharray:'1 3'}),
+      h('polyline',{key:'t',points:trav,fill:'none',stroke:'var(--accent)',strokeWidth:2.5,strokeLinejoin:'round',strokeLinecap:'round',vectorEffect:'non-scaling-stroke'})
+    ]);
+    const mm={start:['var(--green)','S'],end:['var(--red)','E'],stop:['var(--blue)','P'],harsh:['var(--amber)','!'],speed:['var(--amber)','▲']};
+    const tripMarkers=[[route[0],'start'],[route[3],'harsh'],[route[5],'stop'],[route[7],'speed'],[route[n-1],'end']].map(([p,ty])=>({label:mm[ty][1],style:{position:'absolute',left:p[0]+'%',top:p[1]+'%',transform:'translate(-50%,-50%)',width:'18px',height:'18px',borderRadius:(ty==='start'||ty==='end')?'50%':'5px',background:mm[ty][0],color:'#fff',display:'grid',placeItems:'center',fontSize:'9px',fontWeight:700,boxShadow:'0 0 0 2px var(--surface),0 1px 3px rgba(0,0,0,.3)',zIndex:2}}));
+    const carStyle={position:'absolute',left:mx+'%',top:my+'%',transform:'translate(-50%,-50%)',width:'15px',height:'15px',borderRadius:'50%',background:'var(--accent)',boxShadow:'0 0 0 3px var(--surface),0 0 0 5px rgba(201,102,69,.35),0 2px 6px rgba(0,0,0,.4)',zIndex:5};
+    const mkline=(arr,color,fill)=>{ const W=300,H=64,mxv=Math.max(...arr),mnv=Math.min(...arr); const pts=arr.map((v,ix)=>[(ix/(arr.length-1))*W,H-((v-mnv)/((mxv-mnv)||1))*(H-8)-4]); const line=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' '); const area='M0,'+H+' '+pts.map(p=>'L'+p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ')+' L'+W+','+H+' Z'; const kids=[h('polyline',{key:'l',points:line,fill:'none',stroke:color,strokeWidth:2,vectorEffect:'non-scaling-stroke',strokeLinejoin:'round'})]; if(fill){ kids.unshift(h('path',{key:'a',d:area,fill:color,opacity:0.14,stroke:'none'})); } return h('svg',{viewBox:'0 0 '+W+' '+H,preserveAspectRatio:'none',style:{width:'100%',height:'72px',display:'block'}},kids); };
+    const tm=this.tripMeta(d.status||'completed');
+    const metrics=[['Distance',d.dist||'38.4','km'],['Duration',d.dur||'52m',''],['Avg speed','44','km/h'],['Max speed',d.maxSpeed||'104','km/h'],['Idle time','6','min'],['Fuel used','8.2','L'],['Harsh events',String(d.harsh!=null?d.harsh:1),''],['Stops','2','']].map(m=>({l:m[0],v:m[1],u:m[2]}));
+    const events=[['08:12','Trip started','play','var(--green)'],['08:19','Harsh braking event','triangle-alert','var(--amber)'],['08:31','Stop · Ain Sebaa · 6 min','parking','var(--blue)'],['08:45','Speeding · 104 km/h','gauge','var(--amber)'],['09:04','Trip ended','circle','var(--red)']].map(e=>({t:e[0],label:e[1],iconEl:this.icon(e[2],13),dotStyle:{position:'absolute',left:'-18px',top:'2px',width:'9px',height:'9px',borderRadius:'50%',background:e[3],boxShadow:'0 0 0 3px var(--surface)'}}));
+    return { isTrip:true, tripId:d.id||'Trip', tripDriver:d.driver||'', tripPlate:d.plate||'', tripRoute:(d.from||'')+' → '+(d.to||''),
+      tripStatusBadge:{display:'inline-flex',alignItems:'center',gap:'5px',height:'22px',padding:'0 9px',borderRadius:'6px',fontSize:'11.5px',fontWeight:600,color:tm[1],background:tm[2]}, tripStatusDot:{width:'6px',height:'6px',borderRadius:'50%',background:tm[1]}, tripStatusLabel:tm[0],
+      routeSvg, tripMarkers, carStyle, tripMetrics:metrics, tripEvents:events, speedChart:mkline([0,40,62,80,58,72,90,104,60,44,70,88,52,0],'var(--accent)',false), fuelChart:mkline([100,98,96,94,92,90,89,86,84,83,82,80,79,78],'var(--green)',true),
+      playT:s.playT||0, playing:s.playing, playIconEl:this.icon(s.playing?'pause':'play',15), playSpeedLabel:(s.playSpeed||1)+'×',
+      onTogglePlay:()=>this.togglePlay(), onSeek:(e)=>this.seek(e.target.value), onCycleSpeed:()=>this.cyclePlaySpeed(),
+      onBackTrips:()=>this.navigate('trips'), onExportTrip:()=>this.pushToast({tone:'success',title:'Export queued',msg:(d.id||'Trip')+' report will download shortly.'}),
+      playStart:d.start||'08:12', playEnd:'09:04', backIcon:this.icon('chevron-left',15), moreIcon:this.icon('ellipsis',16) };
+  }
+
+  alertsVals(s){
+    if(s.view!=='alerts') return {isAlerts:false};
+    const tab=s.alertTab||'active', q=(s.alertQuery||'').toLowerCase().trim(), sel=s.alertSel||[], view=s.alertView||'table';
+    const cnt={active:0,acknowledged:0,resolved:0}; this.alertsFull.forEach(a=>{cnt[a.status]=(cnt[a.status]||0)+1;});
+    const alertTabs=[['active','Active'],['acknowledged','Acknowledged'],['resolved','Resolved'],['rules','Alert rules']].map(([k,l])=>{ const on=tab===k;
+      return {label:l,count:k==='rules'?0:(cnt[k]||0),onSelect:()=>this.setState({alertTab:k,alertSel:[]}),
+        style:{display:'inline-flex',alignItems:'center',gap:'7px',padding:'9px 2px 11px',marginRight:'20px',borderBottom:'2px solid '+(on?'var(--accent)':'transparent'),color:on?'var(--text)':'var(--text-2)',fontSize:'13px',fontWeight:on?600:500,background:'none',cursor:'pointer',marginBottom:'-1px'},
+        badgeStyle:{fontSize:'10.5px',fontWeight:700,padding:'1px 6px',borderRadius:'20px',background:on?'var(--accent-subtle)':'var(--surface-2)',color:on?'var(--accent-hover)':'var(--text-2)',fontVariantNumeric:'tabular-nums'}}; });
+    const isRules=tab==='rules';
+    let visible=this.alertsFull.filter(a=>a.status===tab);
+    if(q){ visible=visible.filter(a=>(a.type+' '+a.plate+' '+a.driver+' '+a.city+' '+a.id).toLowerCase().includes(q)); }
+    const ids=visible.map(a=>a.id);
+    const chk=(on)=>({width:'17px',height:'17px',borderRadius:'5px',border:'1px solid '+(on?'var(--accent)':'var(--border-strong)'),background:on?'var(--accent)':'var(--surface)',display:'grid',placeItems:'center',color:'#fff',flex:'none',cursor:'pointer'});
+    const alertRows=visible.map(a=>{ const m=this.sevMeta(a.sev), on=sel.includes(a.id), st=this.alertStatusMeta(a.status);
+      return {id:a.id, checked:on, checkStyle:chk(on), checkIconEl:on?this.icon('check',12):null, onToggle:(e)=>{ e.stopPropagation(); this.toggleAlertSel(a.id); }, onOpen:()=>this.openAlert(a),
+        sevIconEl:this.icon(m.icon,13), sevWrap:{width:'26px',height:'26px',borderRadius:'7px',display:'grid',placeItems:'center',color:m.color,background:m.bg,flex:'none'},
+        type:a.type, plate:a.plate, driver:a.driver, location:a.city+' · '+a.location, time:a.time,
+        statusBadge:{display:'inline-flex',alignItems:'center',gap:'5px',height:'21px',padding:'0 8px',borderRadius:'6px',fontSize:'11px',fontWeight:600,color:st[1],background:st[2],whiteSpace:'nowrap'}, statusLabel:st[0], statusDot:{width:'6px',height:'6px',borderRadius:'50%',background:st[1],flex:'none'},
+        assigned:a.assigned||'Unassigned',
+        tlDot:{width:'11px',height:'11px',borderRadius:'50%',background:m.color,boxShadow:'0 0 0 3px var(--canvas),0 0 0 4px var(--border)',flex:'none',marginTop:'14px',zIndex:1}}; });
+    const alertRulesRows=this.alertRules.map(r=>{ const m=this.sevMeta(r.sev);
+      return {name:r.name,cond:r.cond,scope:r.scope,sevLabel:m.label,sevBadge:{display:'inline-flex',alignItems:'center',gap:'5px',height:'21px',padding:'0 8px',borderRadius:'6px',fontSize:'11px',fontWeight:600,color:m.color,background:m.bg},sevDot:{width:'6px',height:'6px',borderRadius:'50%',background:m.color},
+        toggleStyle:{width:'34px',height:'20px',borderRadius:'20px',background:r.active?'var(--green)':'var(--border-strong)',position:'relative',flex:'none',cursor:'pointer',transition:'background .15s var(--ease)',border:'none'},
+        knobStyle:{position:'absolute',top:'2px',left:r.active?'16px':'2px',width:'16px',height:'16px',borderRadius:'50%',background:'#fff',transition:'left .15s var(--ease)',boxShadow:'0 1px 2px rgba(0,0,0,.3)'},
+        onToggle:()=>{ r.active=!r.active; this.setState(s2=>({tick:s2.tick+1})); }}; });
+    const ad=s.alertDrawer; let alertD=null;
+    if(ad){ const m=this.sevMeta(ad.sev), st=this.alertStatusMeta(ad.status);
+      alertD={id:ad.id,type:ad.type,plate:ad.plate,driver:ad.driver,time:ad.time,location:ad.city+' · '+ad.location,assigned:ad.assigned||'Unassigned',
+        sevLabel:m.label, sevIconEl:this.icon(m.icon,17), sevWrap:{width:'40px',height:'40px',borderRadius:'11px',display:'grid',placeItems:'center',color:m.color,background:m.bg,flex:'none'},
+        statusLabel:st[0], statusBadge:{display:'inline-flex',alignItems:'center',gap:'5px',height:'22px',padding:'0 9px',borderRadius:'6px',fontSize:'11.5px',fontWeight:600,color:st[1],background:st[2]},
+        timeline:[{label:'Alert triggered',sub:ad.type+' · '+ad.plate,t:ad.time},{label:'Rule matched',sub:'Severity: '+m.label,t:ad.time}].concat(ad.assigned?[{label:'Assigned',sub:ad.assigned,t:'—'}]:[]).concat(ad.status==='acknowledged'?[{label:'Acknowledged',sub:'by dispatcher',t:'—'}]:[]).concat(ad.status==='resolved'?[{label:'Resolved',sub:'by dispatcher',t:'—'}]:[])}; }
+    return { isAlerts:true, alertTabs, isRules, notRules:!isRules, alertRows, alertRulesRows, alertEmpty:!isRules&&alertRows.length===0,
+      showAlertTable:!isRules&&view!=='timeline', showAlertTimeline:!isRules&&view==='timeline',
+      alertQuery:s.alertQuery, onAlertSearch:(e)=>this.setState({alertQuery:e.target.value}),
+      alertSelCount:sel.length, alertBulkShow:sel.length>0, alertBulkHide:sel.length===0,
+      onAckSel:()=>this.ackSel(), onResolveSel:()=>this.resolveSel(), onClearSel:()=>this.setState({alertSel:[]}),
+      allCheckStyle:chk(ids.length>0&&sel.length===ids.length), allCheckIconEl:(ids.length>0&&sel.length===ids.length)?this.icon('check',12):null, onToggleAll:()=>this.setState(s2=>({alertSel:(s2.alertSel.length===ids.length)?[]:ids})),
+      tableViewStyle:this.segStyle(view!=='timeline'), timelineViewStyle:this.segStyle(view==='timeline'), onTableView:()=>this.setState({alertView:'table'}), onTimelineView:()=>this.setState({alertView:'timeline'}),
+      alertDrawerOpen:!!ad, alertD, onCloseAlert:()=>this.setState({alertDrawer:null}),
+      onAckOne:()=>{ if(ad)ad.status='acknowledged'; this.setState({alertDrawer:null}); this.pushToast({tone:'success',title:'Acknowledged',msg:(ad?ad.id:'')+' acknowledged.'}); },
+      onResolveOne:()=>{ if(ad)ad.status='resolved'; this.setState({alertDrawer:null}); this.pushToast({tone:'success',title:'Resolved',msg:(ad?ad.id:'')+' resolved.'}); },
+      onAssignOne:()=>{ if(ad)ad.assigned='Amine Kaabouch'; this.setState(s2=>({tick:s2.tick+1})); this.pushToast({tone:'info',title:'Assigned',msg:'Assigned to you.'}); } };
+  }
+
+  listVals(s){
+    const view=s.view, LV=['trips','vehicles','drivers','devices','users','audit','apikeys','maintenance','ota'];
+    if(!LV.includes(view)) return {isList:false};
+    const q=(s.listQuery||'').toLowerCase().trim();
+    const C=(l,a)=>({label:l,thStyle:{padding:'9px 14px',fontSize:'10px',fontWeight:600,letterSpacing:'.06em',textTransform:'uppercase',color:'var(--muted)',borderBottom:'1px solid var(--border)',position:'sticky',top:'0',background:'var(--surface)',zIndex:2,whiteSpace:'nowrap',textAlign:a||'left'}});
+    let title='',subtitle='',primaryLabel=null,primaryIcon='plus',ph='Search…',filterLabels=[],columns=[],rows=[];
+    const add=(item,searchText,cells,onSelect)=>{ if(q && !searchText.toLowerCase().includes(q)) return; rows.push({onSelect:onSelect||(()=>{}),trStyle:{cursor:'pointer',transition:'background .1s var(--ease)'},cells}); };
+    if(view==='trips'){ title='Trips'; subtitle='Completed and active trips · Africa/Casablanca'; ph='Search trip, plate, driver, city…'; filterLabels=['Date range','Vehicle','Status'];
+      columns=[C('Vehicle'),C('Driver'),C('Route'),C('Start'),C('Distance (km)','right'),C('Duration','right'),C('Max (km/h)','right'),C('Harsh','right'),C('Status')];
+      this.tripsData.forEach(t=>{ add(t,[t.plate,t.driver,t.from,t.to,t.id].join(' '),[this.cText(t.plate,{weight:600,mono:true}),this.cText(t.driver,{color:'var(--text-2)'}),this.cText(t.from+' → '+t.to,{color:'var(--text-2)'}),this.cText(t.start,{color:'var(--text-2)'}),this.cText(t.dist,{align:'right',mono:true}),this.cText(t.dur,{align:'right',mono:true,color:'var(--text-2)'}),this.cText(t.maxSpeed,{align:'right',mono:true}),this.cText(t.harsh,{align:'right',mono:true,color:t.harsh>0?'var(--red)':'var(--muted)',weight:t.harsh>0?700:400}),this.bMeta(this.tripMeta(t.status))],()=>this.openTrip(t)); });
+    } else if(view==='vehicles'){ title='Vehicles'; subtitle=this.vehicles.length+' vehicles across 5 groups'; primaryLabel='Add vehicle'; ph='Search plate, VIN, driver, device…'; filterLabels=['Status','Group','Class'];
+      columns=[C('Vehicle'),C('Class'),C('Group'),C('Driver'),C('Device'),C('Status'),C('Odometer (km)','right'),C('Fuel'),C('Updated')];
+      this.vehicles.forEach((v,i)=>{ const m=this.statusMeta(v.status), vin='VF1R'+(720100+i); add(v,[v.plate,vin,v.driver,v.device,v.group,v.cls].join(' '),[this.cTwo(v.plate,vin),this.cText(v.cls,{color:'var(--text-2)'}),this.cText(v.group,{color:'var(--text-2)'}),this.cText(v.driver,{color:'var(--text-2)'}),this.cText(v.device,{mono:true,color:'var(--text-2)'}),this.bMeta([m.label,m.color,m.bg]),this.cText(v.odo.toLocaleString('en-US'),{align:'right',mono:true}),this.cBar(v.fuel,v.fuel+'%',v.fuel<20?'var(--red)':v.fuel<50?'var(--amber)':'var(--green)'),this.cText(v.updated,{color:'var(--muted)'})],()=>this.openVehicleDetail(v)); });
+    } else if(view==='drivers'){ title='Driver Roster'; subtitle=this.driversData.length+' drivers · safety and compliance'; primaryLabel='Add driver'; ph='Search driver, vehicle, phone…'; filterLabels=['Status','License','Group'];
+      columns=[C('Driver'),C('Status'),C('Vehicle'),C('License'),C('Safety'),C('Last trip')];
+      this.driversData.forEach(d=>{ add(d,[d.name,d.vehicle,d.phone,d.id].join(' '),[this.cTwo(d.name,d.id),this.bMeta(this.driverMeta(d.status)),this.cText(d.vehicle,{mono:true}),this.bMeta(this.licenseMeta(d.license)),this.cBar(d.safety,String(d.safety),d.safety>=85?'var(--green)':d.safety>=70?'var(--amber)':'var(--red)'),this.cText(d.lastTrip,{color:'var(--text-2)'})],()=>this.openDriver(d)); });
+    } else if(view==='devices'){ title='Devices'; subtitle=this.devicesData.length+' telematics devices'; primaryLabel='Provision device'; ph='Search IMEI, serial, vehicle…'; filterLabels=['State','Model','Signal'];
+      columns=[C('Device'),C('Model'),C('Vehicle'),C('State'),C('Signal'),C('Battery'),C('Firmware'),C('Last message')];
+      this.devicesData.forEach(d=>{ add(d,[d.serial,d.imei,d.vehicle,d.model].join(' '),[this.cTwo(d.serial,d.imei),this.cText(d.model,{color:'var(--text-2)'}),this.cText(d.vehicle,{mono:true}),this.bMeta(this.deviceMeta(d.state)),this.cBar(d.signal,String(d.signal),d.signal>=70?'var(--green)':d.signal>=40?'var(--amber)':'var(--red)'),this.cBar(d.battery,d.battery+'%',d.battery>=50?'var(--green)':d.battery>=20?'var(--amber)':'var(--red)'),this.cText(d.firmware,{mono:true,color:'var(--text-2)'}),this.cText(d.lastMsg,{color:'var(--muted)'})],()=>this.openDevice(d)); });
+    } else if(view==='users'){ title='Users & Roles'; subtitle=this.usersData.length+' members · roles and access'; primaryLabel='Invite user'; ph='Search name, email, role…'; filterLabels=['Role','Status'];
+      columns=[C('User'),C('Role'),C('Status'),C('MFA'),C('Last active')];
+      this.usersData.forEach(u=>{ add(u,[u.name,u.email,u.role].join(' '),[this.cTwo(u.name,u.email),this.cText(u.role,{color:'var(--text-2)'}),this.bMeta(this.userMeta(u.status)),(u.mfa?this.cBadge('On','var(--green)','var(--green-subtle)',true):this.cBadge('Off','var(--muted)','var(--surface-2)',false)),this.cText(u.lastActive,{color:'var(--muted)'})],()=>this.pushToast({tone:'info',title:u.name,msg:u.role+' · '+u.email})); });
+    } else if(view==='audit'){ title='Audit Log'; subtitle='System activity · newest first'; ph='Search actor, action, entity…'; filterLabels=['Date range','Actor','Action'];
+      columns=[C('Actor'),C('Action'),C('Entity'),C('Time'),C('IP address')];
+      this.auditData.forEach(a=>{ const sys=a.actor==='system'; add(a,[a.actor,a.action,a.entity,a.ip].join(' '),[this.cText(a.actor,{weight:sys?400:600,color:sys?'var(--muted)':'var(--text)'}),this.cText(a.action,{color:'var(--text-2)'}),this.cText(a.entity,{mono:true,color:'var(--text-2)'}),this.cText(a.time,{mono:true,color:'var(--text-2)'}),this.cText(a.ip,{mono:true,color:'var(--muted)'})],()=>this.pushToast({tone:'info',title:'Audit entry',msg:a.actor+' · '+a.action})); });
+    } else if(view==='apikeys'){ title='API Keys'; subtitle='Programmatic access · rotate regularly'; primaryLabel='Create key'; ph='Search key name…'; filterLabels=['Status'];
+      columns=[C('Name'),C('Key'),C('Scopes'),C('Created'),C('Last used'),C('Status')];
+      this.apiKeysData.forEach(k=>{ add(k,[k.name,k.prefix,k.scopes].join(' '),[this.cText(k.name,{weight:600}),this.cText(k.prefix,{mono:true,color:'var(--text-2)'}),this.cText(k.scopes,{color:'var(--text-2)'}),this.cText(k.created,{mono:true,color:'var(--text-2)'}),this.cText(k.lastUsed,{color:'var(--muted)'}),(k.status==='active'?this.cBadge('Active','var(--green)','var(--green-subtle)',true):this.cBadge('Revoked','var(--muted)','var(--surface-2)',false))],()=>this.pushToast({tone:'info',title:k.name,msg:k.prefix})); });
+    } else if(view==='maintenance'){ title='Maintenance'; subtitle='Work orders and service schedules'; primaryLabel='New work order'; ph='Search work order, vehicle, service…'; filterLabels=['Status','Priority','Vehicle'];
+      columns=[C('Work order'),C('Vehicle'),C('Service'),C('Priority'),C('Due'),C('Assignee'),C('Cost (MAD)','right'),C('Status')];
+      this.mtData.forEach(w=>{ const pc=w.priority==='High'?'var(--red)':w.priority==='Medium'?'var(--amber)':'var(--muted)'; add(w,[w.id,w.vehicle,w.type,w.assignee].join(' '),[this.cText(w.id,{weight:600,mono:true}),this.cText(w.vehicle,{mono:true}),this.cText(w.type,{color:'var(--text-2)'}),this.cText(w.priority,{color:pc,weight:600}),this.cText(w.due,{color:'var(--text-2)'}),this.cText(w.assignee,{color:'var(--text-2)'}),this.cText(w.cost,{align:'right',mono:true}),this.bMeta(this.mtMeta(w.status))],()=>this.pushToast({tone:'info',title:w.id,msg:w.type+' · '+w.vehicle})); });
+    } else if(view==='ota'){ title='OTA Campaigns'; subtitle='Over-the-air firmware rollouts'; primaryLabel='New campaign'; ph='Search campaign, model…'; filterLabels=['Status','Model'];
+      columns=[C('Campaign'),C('Model'),C('Firmware'),C('Progress'),C('Success','right'),C('Failed','right'),C('Status'),C('Created by')];
+      this.otaData.forEach(c=>{ add(c,[c.id,c.name,c.model].join(' '),[this.cTwo(c.name,c.id),this.cText(c.model,{color:'var(--text-2)'}),this.cText(c.firmware,{mono:true}),this.cBar(c.progress,c.progress+'%','var(--accent)'),this.cText(String(c.success),{align:'right',mono:true,color:'var(--green)'}),this.cText(String(c.failed),{align:'right',mono:true,color:c.failed>0?'var(--red)':'var(--muted)'}),this.bMeta(this.otaMeta(c.status)),this.cText(c.by,{color:'var(--text-2)'})],()=>this.openOta(c)); });
+    }
+    const empty=!s.loading && rows.length===0;
+    return { isList:true, listQuery:s.listQuery, onListSearch:(e)=>this.setState({listQuery:e.target.value}),
+      L:{ title,subtitle,primaryLabel,primaryIconEl:this.icon(primaryIcon,15),onPrimary:()=>this.pushToast({tone:'success',title:primaryLabel,msg:'Opening the '+String(primaryLabel).toLowerCase()+' flow.'}),
+        searchPlaceholder:ph, filters:filterLabels.map(l=>({label:l,iconEl:this.icon(l==='Date range'?'calendar':'sliders-horizontal',13),chevEl:this.icon('chevron-down',13),onSelect:()=>this.pushToast({tone:'info',title:l,msg:'Filter menu.'})})),
+        columns, rows, count:rows.length, empty, loading:s.loading, ready:!s.loading, skeleton:[0,1,2,3,4,5,6,7,8,9],
+        onExport:()=>this.pushToast({tone:'success',title:'Export queued',msg:title+' export will download shortly.'}) } };
+  }
+
+  mapVals(s){
+    const fq=(s.mapQuery||'').toLowerCase().trim(), stf=s.mapStatus||'all';
+    const list=this.vehicles.filter(v=> (stf==='all'||v.status===stf) && (!fq || (v.plate+' '+v.driver+' '+v.device+' '+v.city+' '+v.model).toLowerCase().includes(fq)));
+    const counts={all:this.vehicles.length}; ['moving','idling','parked','offline','maintenance','critical'].forEach(k=>counts[k]=this.vehicles.filter(v=>v.status===k).length);
+    const chipDefs=[{key:'all',label:'All',color:'var(--text-2)'},{key:'moving',label:'Moving',color:'var(--green)'},{key:'idling',label:'Idling',color:'var(--amber)'},{key:'parked',label:'Parked',color:'var(--blue)'},{key:'offline',label:'Offline',color:'var(--muted)'},{key:'critical',label:'Critical',color:'var(--red)'}];
+    const mapStatusChips=chipDefs.map(c=>{ const on=stf===c.key; return {label:c.label,count:counts[c.key],onSelect:()=>this.setState({mapStatus:c.key}),
+      style:{display:'inline-flex',alignItems:'center',gap:'6px',height:'26px',padding:'0 10px',borderRadius:'7px',fontSize:'12px',fontWeight:600,border:'none',cursor:'pointer',background:on?'var(--surface)':'transparent',color:on?'var(--text)':'var(--text-2)',boxShadow:on?'0 1px 2px rgba(41,38,32,.1)':'none'},
+      dot:{width:'8px',height:'8px',borderRadius:'50%',background:c.color,flex:'none'}}; });
+    const mapVehicles=list.map(v=>{ const m=this.statusMeta(v.status), sel=s.selected===v.id, pulse=v.status==='moving'||v.status==='critical';
+      return {id:v.id,plate:v.plate,driver:v.driver,updated:v.updated,selected:sel,ring:pulse,speedLabel:v.status==='moving'?Math.round(v.speed)+' km/h':m.label,
+        onSelect:()=>this.setState({selected:v.id,drawer:v}),
+        rowStyle:{width:'100%',display:'flex',alignItems:'center',gap:'10px',padding:'8px 13px',borderBottom:'1px solid var(--border)',textAlign:'left',background:sel?'var(--accent-subtle)':'transparent',transition:'background .12s var(--ease)'},
+        listDot:{width:'9px',height:'9px',borderRadius:'50%',background:m.color,flex:'none',boxShadow:'0 0 0 2px var(--surface)'},
+        speedStyle:{fontSize:'11.5px',fontWeight:600,fontVariantNumeric:'tabular-nums',color:m.color},
+        markerStyle:{position:'absolute',left:v.x+'%',top:v.y+'%',transform:'translate(-50%,-50%)',display:'grid',placeItems:'center',background:'none',border:'none',cursor:'pointer',zIndex:sel?12:(v.status==='critical'?7:3),width:'22px',height:'22px'},
+        markerDot:{width:sel?'15px':'12px',height:sel?'15px':'12px',borderRadius:'50%',background:m.color,boxShadow:sel?'0 0 0 3px var(--surface),0 0 0 5px '+m.color+',0 2px 6px rgba(41,38,32,.4)':'0 0 0 2px var(--surface),0 1px 3px rgba(41,38,32,.35)',position:'relative',zIndex:2},
+        ringStyle:{position:'absolute',width:'12px',height:'12px',borderRadius:'50%',background:m.color,animation:'om-ping 2.4s var(--ease) infinite'},
+        haloStyle:{position:'absolute',width:'30px',height:'30px',borderRadius:'50%',border:'1.5px solid '+m.color,opacity:.5},
+        labelStyle:{position:'absolute',top:'-25px',left:'50%',transform:'translateX(-50%)',background:'var(--text)',color:'var(--surface)',fontSize:'10.5px',fontWeight:600,padding:'2px 7px',borderRadius:'6px',whiteSpace:'nowrap',fontVariantNumeric:'tabular-nums',pointerEvents:'none'}}; });
+    const legend=[['Moving','var(--green)'],['Idling','var(--amber)'],['Parked','var(--blue)'],['Offline','var(--muted)'],['Maintenance','var(--violet)'],['Critical','var(--red)']].map(l=>({label:l[0],dot:{width:'9px',height:'9px',borderRadius:'3px',background:l[1],flex:'none'}}));
+    const heatBlobs=this.cities.map(c=>({style:{position:'absolute',left:c.x+'%',top:c.y+'%',width:'130px',height:'130px',transform:'translate(-50%,-50%)',borderRadius:'50%',background:'radial-gradient(circle,rgba(201,102,69,.34),rgba(201,102,69,0) 70%)',pointerEvents:'none'}}));
+    const tbtn=(a)=>({width:'34px',height:'34px',display:'grid',placeItems:'center',borderRadius:'8px',background:a?'var(--accent)':'var(--surface)',color:a?'#fff':'var(--text-2)',border:'1px solid '+(a?'var(--accent)':'var(--border-strong)'),boxShadow:'var(--shadow)',cursor:'pointer'});
+    return { isMap:s.view==='map', mapQuery:s.mapQuery, onMapSearch:(e)=>this.setState({mapQuery:e.target.value}),
+      mapStatusChips, mapVehicles, mapCount:list.length, mapEmpty:list.length===0,
+      listOpen:s.listOpen, listClosed:!s.listOpen, onToggleList:()=>this.setState(st=>({listOpen:!st.listOpen})),
+      heatmapOn:s.heatmap, heatBlobs, legend,
+      filterIcon:this.icon('sliders-horizontal',14), clockIcon:this.icon('clock',14), panelIcon:this.icon('panel-left',16),
+      fitBtn:tbtn(false), fitIconEl:this.icon('crosshair',17), heatBtn:tbtn(s.heatmap), heatIconEl:this.icon('activity',17),
+      followBtn:tbtn(s.follow), followIconEl:this.icon('pin',17), plusBtn:tbtn(false), plusIconEl:this.icon('plus',17), minusBtn:tbtn(false), minusIconEl:this.icon('minus',17),
+      onFit:()=>this.pushToast({tone:'info',title:'Fit to fleet',msg:'Zoomed to show all '+this.vehicles.length+' vehicles.'}),
+      onToggleHeatmap:()=>this.setState(st=>({heatmap:!st.heatmap})),
+      onToggleFollow:()=>this.setState(st=>({follow:!st.follow}),()=>this.pushToast(this.state.follow?{tone:'success',title:'Follow mode on',msg:'The map will keep the selected vehicle centered.'}:{tone:'info',title:'Follow mode off'})) };
+  }
+
+  renderVals(){
+    const s=this.state, self=this;
+    const parent=this.parentView(), isDetail=!!parent[s.view], baseId=parent[s.view]||s.view;
+    const cur=this.nav.flatMap(g=>g.items.map(it=>({...it,group:g.group}))).find(it=>it.id===baseId)||{label:'Overview',group:'Operations',icon:'layout-dashboard'};
+    const crumbList=[{label:cur.group},{label:cur.label,base:baseId}];
+    if(isDetail){ crumbList.push({label:s.detail&&s.detail.crumb?s.detail.crumb:cur.label}); }
+    const lastC=crumbList.length-1;
+    const crumbs=crumbList.map((c,i)=>({label:c.label,notFirst:i>0,sepIcon:i>0?this.icon('chevron-right',14):null,
+      style:{fontSize:i===lastC?'13px':'12.5px',fontWeight:i===lastC?600:500,color:i===lastC?'var(--text)':'var(--muted)',whiteSpace:'nowrap',background:'none',border:'none',cursor:c.base?'pointer':'default',padding:'0'},
+      onSelect:c.base?(()=>this.navigate(c.base)):(()=>{})}));
+
+    const navGroups=this.nav.map(g=>({ label:g.group, items:g.items.map(it=>{
+      const active=s.view===it.id;
+      const rowStyle={position:'relative',width:'100%',display:'flex',alignItems:'center',gap:'10px',padding:'7px 10px',borderRadius:'8px',fontSize:'13px',fontWeight:active?600:500,transition:'background .12s var(--ease)',background:active?'var(--accent-subtle)':'transparent',color:active?'var(--text)':'var(--text-2)'};
+      const badgeStyle=it.badge?{flex:'none',fontSize:'10.5px',fontWeight:700,padding:'1px 6px',borderRadius:'20px',fontVariantNumeric:'tabular-nums',background:it.badgeTone==='critical'?'var(--red-subtle)':'var(--surface-2)',color:it.badgeTone==='critical'?'var(--red)':'var(--text-2)'}:null;
+      return {...it,active,rowStyle,badgeStyle,iconEl:this.icon(it.icon,17),onSelect:()=>this.navigate(it.id)};
+    }) }));
+
+    const stats=this.statsRaw.map(st=>{ const col=st.tone==='good'?'var(--green)':st.tone==='bad'?'var(--red)':'var(--text-2)';
+      return {...st,iconEl:this.icon(st.icon,15),deltaIconEl:this.icon(st.dir==='up'?'trending-up':'trending-down',13),deltaStyle:{display:'inline-flex',alignItems:'center',gap:'3px',fontSize:'11.5px',fontWeight:700,fontVariantNumeric:'tabular-nums',color:col}}; });
+
+    const quickActions=[
+      {label:'Add vehicle',icon:'plus',t:{tone:'success',title:'New vehicle',msg:'Opening the vehicle creation form.'}},
+      {label:'Create geofence',icon:'hexagon',t:{tone:'info',title:'Geofence editor',msg:'Draw a polygon or circle on the map.'}},
+      {label:'Schedule maintenance',icon:'wrench',t:{tone:'info',title:'Maintenance',msg:'Work order draft created.'}},
+      {label:'Export report',icon:'download',t:{tone:'success',title:'Export queued',msg:'Overview report will download shortly.'}}
+    ].map(q=>({label:q.label,iconEl:this.icon(q.icon,15),onSelect:()=>this.pushToast(q.t)}));
+
+    const activeTrips=this.activeTripsRaw.map(t=>({...t,route:t.from+' → '+t.to,statusStyle:this.pill('var(--green)','var(--green-subtle)'),onSelect:()=>this.pushToast({tone:'info',title:'Trip '+t.plate,msg:'Trip detail with route playback.'})}));
+
+    const distTotal=this.statusRaw.reduce((a,d)=>a+d.count,0);
+    const statusDist=this.statusRaw.map(d=>({label:d.label,count:d.count,pct:Math.round(d.count/distTotal*100)+'%',swatchStyle:{width:'11px',height:'11px',borderRadius:'3px',background:d.color,flex:'none'}}));
+
+    const recentAlerts=this.alerts.map((a,i)=>{ const m=this.sevMeta(a.sev);
+      return {type:a.type,meta:a.plate+' · '+a.city+' · '+a.driver,ago:a.ago,iconEl:this.icon(m.icon,14),
+        iconWrap:{width:'26px',height:'26px',borderRadius:'7px',display:'grid',placeItems:'center',flex:'none',color:m.color,background:m.bg},
+        rowStyle:{width:'100%',display:'flex',alignItems:'center',gap:'11px',padding:'9px 15px',borderTop:i===0?'none':'1px solid var(--border)',textAlign:'left',transition:'background .12s var(--ease)'}}; });
+
+    const miniVehicles=this.vehicles.map(v=>{ const m=this.statusMeta(v.status), pulse=v.status==='moving'||v.status==='critical';
+      return {plate:v.plate,pulse,onSelect:()=>this.openVehicle(v),
+        markerStyle:{position:'absolute',left:v.x+'%',top:v.y+'%',transform:'translate(-50%,-50%)',width:'18px',height:'18px',display:'grid',placeItems:'center',background:'none',border:'none',cursor:'pointer',zIndex:v.status==='critical'?6:2},
+        dotStyle:{width:'11px',height:'11px',borderRadius:'50%',background:m.color,boxShadow:'0 0 0 2px var(--surface),0 1px 3px rgba(41,38,32,.35)',position:'relative',zIndex:2},
+        ringStyle:{position:'absolute',width:'11px',height:'11px',borderRadius:'50%',background:m.color,animation:'om-ping 2.4s var(--ease) infinite'}}; });
+
+    const cityTags=this.cities.map(c=>({name:c.name,style:{position:'absolute',left:c.x+'%',top:c.y+'%',transform:'translate(-50%,-50%)',display:'inline-flex',alignItems:'center',gap:'5px',padding:'2px 8px',borderRadius:'20px',background:'rgba(255,252,247,.82)',border:'1px solid var(--border)',fontSize:'10.5px',fontWeight:600,color:'var(--text-2)',whiteSpace:'nowrap',pointerEvents:'none'}}));
+
+    // command palette
+    const q=(s.cmdkQuery||'').toLowerCase().trim();
+    const navFlat=this.nav.flatMap(g=>g.items.map(it=>({label:it.label,section:g.group,icon:it.icon,run:()=>this.navigate(it.id)})));
+    const actions=[
+      {label:'Toggle density mode',section:'Action',icon:'sliders-horizontal',run:()=>this.toggleDensity()},
+      {label:'Add vehicle',section:'Action',icon:'plus',run:()=>this.pushToast({tone:'success',title:'New vehicle',msg:'Opening the vehicle creation form.'})},
+      {label:'Export overview report',section:'Action',icon:'download',run:()=>this.pushToast({tone:'success',title:'Export queued'})}
+    ];
+    const vehItems=this.vehicles.map(v=>({label:v.plate+' · '+v.driver,section:'Vehicle',icon:'truck',run:()=>this.openVehicle(v)}));
+    let pool=[...navFlat,...vehItems,...actions];
+    if(q){ pool=pool.filter(i=>i.label.toLowerCase().includes(q)||i.section.toLowerCase().includes(q)); }
+    const cmdkResults=pool.slice(0,8).map(i=>({label:i.label,section:i.section,iconEl:this.icon(i.icon,17),onSelect:()=>{ i.run(); self.setState({cmdk:false}); }}));
+
+    // drawer
+    const dv=s.drawer;
+    let drawer=null,drawerMetrics=[],drawerAlerts=[];
+    if(dv){ const m=this.statusMeta(dv.status);
+      drawer={...dv,statusLabel:m.label,statusIconEl:this.icon(m.icon,13),statusStyle:this.pill(m.color,m.bg)};
+      drawerMetrics=[
+        {label:'Speed',value:Math.round(dv.speed),unit:'km/h',iconEl:this.icon('gauge',13)},
+        {label:'Heading',value:dv.status==='moving'?this.compass(dv.heading):'—',unit:'',iconEl:this.icon('navigation',13)},
+        {label:'Ignition',value:(dv.status==='moving'||dv.status==='idling')?'On':'Off',unit:'',iconEl:this.icon('power',13)},
+        {label:'Fuel',value:dv.fuel,unit:'%',iconEl:this.icon('fuel',13)},
+        {label:'Odometer',value:dv.odo.toLocaleString('en-US'),unit:'km',iconEl:this.icon('activity',13)},
+        {label:'Runtime',value:'6.4',unit:'h today',iconEl:this.icon('clock',13)}
+      ];
+      drawerAlerts=this.alerts.filter(a=>a.plate===dv.plate).map(a=>{ const mm=this.sevMeta(a.sev);
+        return {type:a.type,ago:a.ago,iconEl:this.icon(mm.icon,12),iconWrap:{width:'22px',height:'22px',borderRadius:'6px',display:'grid',placeItems:'center',flex:'none',color:mm.color,background:mm.bg}}; });
+    }
+
+    const toasts=s.toasts.map(t=>{ const col=t.tone==='success'?'var(--green)':t.tone==='danger'?'var(--red)':t.tone==='warning'?'var(--amber)':'var(--accent)';
+      const ic=t.tone==='success'?'check':t.tone==='danger'?'octagon-alert':t.tone==='warning'?'triangle-alert':'info';
+      return {title:t.title,msg:t.msg,iconEl:this.icon(ic,17),style:{pointerEvents:'auto',display:'flex',alignItems:'flex-start',gap:'10px',minWidth:'240px',maxWidth:'340px',padding:'11px 13px',background:'var(--elevated)',border:'1px solid var(--border-strong)',borderLeft:'3px solid '+col,borderRadius:'10px',boxShadow:'var(--shadow)',color:col,animation:'om-toast .2s var(--ease)'}}; });
+
+    return {
+      ...this.mapVals(s),
+      ...this.listVals(s),
+      ...this.alertsVals(s),
+      ...this.detailVals(s),
+      ...this.entityVals(s),
+      ...this.otaDetailVals(s),
+      navGroups, chevDown:this.icon('chevron-down',15), chevRight:this.icon('chevron-right',14), settingsIcon:this.icon('settings',16),
+      searchIcon:this.icon('search',15), bellIcon:this.icon('bell',17), helpIcon:this.icon('circle-help',17),
+      densityIcon:this.icon('sliders-horizontal',15), densityLabel:s.density==='calm'?'Calm':'Operational',
+      arrowIcon:this.icon('arrow-right',14), truckIcon:this.icon('truck',22), xIcon:this.icon('x',17), pinIcon:this.icon('pin',15),
+      downloadIcon:this.icon('download',14), starIcon:this.icon('star',13), checkIcon:this.icon('check',14), plusIconSmall:this.icon('plus',14),
+      section:cur.group, title:cur.label, crumbs, notifCount:(this.alertsFull||[]).filter(a=>a.status==='active').length,
+      isOverview:s.view==='overview', showPlaceholder:!this.builtViews().includes(s.view),
+      placeholderIconEl:this.icon(cur.icon||'layout-dashboard',26),
+      stats, quickActions, activeTrips, statusDist, recentAlerts, miniVehicles, cityTags,
+      trendChart:this.buildTrend(), donutChart:this.buildDonut(),
+      onOpenCmdk:()=>this.setState({cmdk:true,cmdkQuery:''}), onCloseCmdk:()=>this.setState({cmdk:false}),
+      onToggleDensity:()=>this.toggleDensity(), onNotifs:()=>this.pushToast({tone:'info',title:'Notification center',msg:'5 unread · 2 critical alerts'}),
+      onToast:()=>this.pushToast({tone:'info',title:'Coming up',msg:'This menu is part of the full product.'}),
+      onOpenMap:()=>this.navigate('map'), onOpenTrips:()=>this.navigate('trips'), onOpenAlerts:()=>this.navigate('alerts'), onOpenOverview:()=>this.navigate('overview'),
+      cmdkOpen:s.cmdk, cmdkQuery:s.cmdkQuery, cmdkResults, cmdkEmpty:cmdkResults.length===0,
+      cmdkRef:(el)=>{ if(el){ setTimeout(()=>el.focus(),20); } }, onCmdkInput:(e)=>this.setState({cmdkQuery:e.target.value}),
+      stop:(e)=>e.stopPropagation(),
+      drawerOpen:!!dv, drawer, drawerMetrics, drawerAlerts, drawerNoAlerts:dv&&drawerAlerts.length===0,
+      onCloseDrawer:()=>this.setState({drawer:null}), onFollow:()=>this.pushToast({tone:'success',title:'Following '+(dv?dv.plate:''),msg:'Map will keep this vehicle centered.'}),
+      onOpenVehicleDetail:()=>this.navigate('vehicles'),
+      toasts
+    };
+  }
+}
+</script>
+</body>
+</html>

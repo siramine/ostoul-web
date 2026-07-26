@@ -1,0 +1,328 @@
+import type { ReactNode } from 'react';
+import type { IconName } from '../lib/icons';
+import { Icon } from '../lib/icons';
+import {
+  DataTable,
+  type DataTableColumn,
+  type DataTableRow,
+} from '../components/ui/DataTable';
+import { Button } from '../components/ui/Button';
+import { IconButton } from '../components/ui/IconButton';
+import { Panel } from '../components/ui/Panel';
+import styles from './views.module.css';
+
+export interface EntityMetric {
+  label: string;
+  value: string | number;
+  unit: string;
+  icon: IconName;
+}
+
+export interface EntityDetailRow {
+  key: string;
+  value: string;
+}
+
+export interface EntityRelatedCard {
+  title: string;
+  rows: EntityDetailRow[];
+}
+
+export interface EntityTab {
+  id: string;
+  label: string;
+}
+
+export interface EntityAction {
+  id: string;
+  label: string;
+  primary?: boolean;
+  onClick: () => void;
+}
+
+export interface EntityMapMarker {
+  x: number;
+  y: number;
+  color: string;
+}
+
+export interface EntityDetailViewProps {
+  entityKind: 'vehicle' | 'driver' | 'device';
+  title: string;
+  subtitle: string;
+  statusLabel: string;
+  statusColor: string;
+  statusBackground: string;
+  backLabel: string;
+  onBack: () => void;
+  tabs: EntityTab[];
+  activeTab: string;
+  onTabChange: (tabId: string) => void;
+  actions: EntityAction[];
+  metrics: EntityMetric[];
+  details: EntityDetailRow[];
+  related: EntityRelatedCard[];
+  showMap?: boolean;
+  address?: string;
+  mapMarker?: EntityMapMarker | null;
+  recordTitle?: string;
+  recordColumns?: DataTableColumn[];
+  recordRows?: DataTableRow[];
+  recordEmpty?: ReactNode;
+  onMore?: () => void;
+}
+
+const KIND_ICON: Record<EntityDetailViewProps['entityKind'], IconName> = {
+  vehicle: 'truck',
+  driver: 'users',
+  device: 'cpu',
+};
+
+export function EntityDetailView({
+  entityKind,
+  title,
+  subtitle,
+  statusLabel,
+  statusColor,
+  statusBackground,
+  backLabel,
+  onBack,
+  tabs,
+  activeTab,
+  onTabChange,
+  actions,
+  metrics,
+  details,
+  related,
+  showMap,
+  address,
+  mapMarker,
+  recordTitle,
+  recordColumns,
+  recordRows,
+  recordEmpty,
+  onMore,
+}: EntityDetailViewProps) {
+  const isOverview = activeTab === 'overview';
+
+  return (
+    <div className={styles.pageFull}>
+      <div className={styles.detailShellHeader}>
+        <div className={styles.detailHeroRow}>
+          <div style={{ display: 'flex', gap: 13, alignItems: 'center', flexWrap: 'wrap' }}>
+            <button type="button" className={styles.backBtn} onClick={onBack}>
+              <Icon name="chevron-left" size={15} />
+              {backLabel}
+            </button>
+            <div className={styles.entityIcon}>
+              <Icon name={KIND_ICON[entityKind]} size={20} />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <h1 className={styles.detailTitle}>{title}</h1>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                    height: 22,
+                    padding: '0 9px',
+                    borderRadius: 6,
+                    fontSize: '11.5px',
+                    fontWeight: 600,
+                    color: statusColor,
+                    background: statusBackground,
+                  }}
+                >
+                  <span
+                    style={{
+                      width: 6,
+                      height: 6,
+                      borderRadius: '50%',
+                      background: statusColor,
+                    }}
+                  />
+                  {statusLabel}
+                </span>
+              </div>
+              <div className={styles.detailSub}>{subtitle}</div>
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+            {actions.map((a) => (
+              <Button key={a.id} variant={a.primary ? 'primary' : 'secondary'} onClick={a.onClick}>
+                {a.label}
+              </Button>
+            ))}
+            <IconButton label="More actions" onClick={onMore}>
+              <Icon name="ellipsis" size={16} />
+            </IconButton>
+          </div>
+        </div>
+        <div className={styles.entityTabs} role="tablist">
+          {tabs.map((t) => {
+            const on = t.id === activeTab;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="tab"
+                aria-selected={on}
+                className={[styles.entityTab, on ? styles.entityTabActive : undefined]
+                  .filter(Boolean)
+                  .join(' ')}
+                onClick={() => onTabChange(t.id)}
+              >
+                {t.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className={styles.detailBody}>
+        {isOverview ? (
+          <div className={styles.detailGrid2}>
+            <div className={styles.colStack}>
+              <Panel title="Details" noBodyPadding>
+                <div className={styles.kvGrid}>
+                  {details.map((d) => (
+                    <div key={d.key} className={styles.kvRow}>
+                      <span className={styles.kvKey}>{d.key}</span>
+                      <span className={styles.kvVal}>{d.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+              {showMap ? (
+                <Panel
+                  noBodyPadding
+                  header={
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        width: '100%',
+                        padding: '12px 15px',
+                        borderBottom: '1px solid var(--border)',
+                      }}
+                    >
+                      <span className={styles.sectionTitle}>Location</span>
+                      {address ? (
+                        <span style={{ fontSize: '11.5px', color: 'var(--text-2)' }}>{address}</span>
+                      ) : null}
+                    </div>
+                  }
+                >
+                  <div className={styles.miniMap}>
+                    <div
+                      className={styles.mapGrid}
+                      style={{ backgroundSize: '34px 34px' }}
+                      aria-hidden
+                    />
+                    {mapMarker ? (
+                      <span
+                        style={{
+                          position: 'absolute',
+                          left: `${mapMarker.x}%`,
+                          top: `${mapMarker.y}%`,
+                          transform: 'translate(-50%, -50%)',
+                          width: 13,
+                          height: 13,
+                          borderRadius: '50%',
+                          background: mapMarker.color,
+                          boxShadow: '0 0 0 3px var(--surface), 0 1px 3px rgba(0,0,0,.3)',
+                        }}
+                      />
+                    ) : null}
+                  </div>
+                </Panel>
+              ) : null}
+            </div>
+            <div className={styles.colStack}>
+              <Panel title="Live telemetry" noBodyPadding>
+                <div className={styles.metricGrid2}>
+                  {metrics.map((m) => (
+                    <div key={m.label} className={styles.metricTile}>
+                      <div
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          gap: 6,
+                          color: 'var(--muted)',
+                        }}
+                      >
+                        <Icon name={m.icon} size={13} />
+                        <span
+                          style={{
+                            fontSize: 10,
+                            fontWeight: 600,
+                            textTransform: 'uppercase',
+                            letterSpacing: '0.03em',
+                          }}
+                        >
+                          {m.label}
+                        </span>
+                      </div>
+                      <div
+                        style={{
+                          marginTop: 5,
+                          display: 'flex',
+                          alignItems: 'baseline',
+                          gap: 4,
+                        }}
+                      >
+                        <span className={styles.serifNum} style={{ fontSize: 19 }}>
+                          {m.value}
+                        </span>
+                        {m.unit ? (
+                          <span style={{ fontSize: 11, color: 'var(--muted)' }}>{m.unit}</span>
+                        ) : null}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </Panel>
+              {related.map((card) => (
+                <Panel key={card.title} title={card.title} noBodyPadding>
+                  <div className={styles.kvGrid} style={{ gap: '9px 18px', padding: '12px 16px' }}>
+                    {card.rows.map((r) => (
+                      <div key={r.key} className={styles.kvRow}>
+                        <span className={styles.kvKey}>{r.key}</span>
+                        <span className={styles.kvVal}>{r.value}</span>
+                      </div>
+                    ))}
+                  </div>
+                </Panel>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+            <Panel title={recordTitle ?? 'Records'} noBodyPadding>
+              <DataTable
+                columns={recordColumns ?? []}
+                rows={recordRows ?? []}
+                emptyState={
+                  recordEmpty ?? (
+                    <div
+                      style={{
+                        padding: '44px 20px',
+                        textAlign: 'center',
+                        fontSize: 13,
+                        color: 'var(--text-2)',
+                      }}
+                    >
+                      Nothing to show here yet.
+                    </div>
+                  )
+                }
+              />
+            </Panel>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

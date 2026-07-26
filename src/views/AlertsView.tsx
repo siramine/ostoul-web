@@ -1,0 +1,595 @@
+import type { AlertRule, AlertSeverity, AlertStatus } from '../data/types';
+import type { AlertTab, AlertViewMode } from '../app/state';
+import { Icon } from '../lib/icons';
+import { alertStatusMeta, sevMeta } from '../lib/meta';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { SearchInput } from '../components/ui/SearchInput';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { ToggleSwitch } from '../components/ui/ToggleSwitch';
+import { MetaBadge } from './shared';
+import styles from './views.module.css';
+
+export type { AlertTab, AlertViewMode };
+
+export interface AlertTabItem {
+  id: AlertTab;
+  label: string;
+  count?: number;
+  active: boolean;
+  onSelect: () => void;
+}
+
+export interface AlertsViewRow {
+  id: string;
+  sev: AlertSeverity;
+  type: string;
+  plate: string;
+  driver: string;
+  location: string;
+  time: string;
+  assigned: string;
+  status: AlertStatus;
+  selected: boolean;
+  onToggle: (e: React.MouseEvent) => void;
+  onOpen: () => void;
+}
+
+/** @deprecated Prefer AlertsViewRow */
+export type AlertRowModel = AlertsViewRow;
+
+export interface AlertRuleRow {
+  rule: AlertRule;
+  onToggle: () => void;
+}
+
+/** @deprecated Prefer AlertRuleRow */
+export type AlertRuleRowModel = AlertRuleRow;
+
+export interface AlertsViewProps {
+  alertView: AlertViewMode;
+  onAlertViewChange: (mode: AlertViewMode) => void;
+  tabs: AlertTabItem[];
+  rows: AlertsViewRow[];
+  rules: AlertRuleRow[];
+  query: string;
+  onQueryChange: (q: string) => void;
+  selectedCount: number;
+  bulkVisible: boolean;
+  onAckSelected?: () => void;
+  onResolveSelected?: () => void;
+  onClearSelection?: () => void;
+  onToggleAll?: () => void;
+  allSelected?: boolean;
+  someSelected?: boolean;
+  onExport?: () => void;
+  onNewRule?: () => void;
+  onFilterSeverity?: () => void;
+  onFilterType?: () => void;
+  empty?: boolean;
+}
+
+function CheckBox({
+  checked,
+  indeterminate,
+  onClick,
+}: {
+  checked: boolean;
+  indeterminate?: boolean;
+  onClick: (e: React.MouseEvent) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      style={{
+        width: 16,
+        height: 16,
+        borderRadius: 4,
+        border: `1px solid ${checked || indeterminate ? 'var(--accent)' : 'var(--border-strong)'}`,
+        background: checked || indeterminate ? 'var(--accent)' : 'var(--surface)',
+        display: 'grid',
+        placeItems: 'center',
+        color: '#fff',
+        flex: 'none',
+        cursor: 'pointer',
+      }}
+    >
+      {checked ? <Icon name="check" size={11} /> : indeterminate ? '−' : null}
+    </button>
+  );
+}
+
+export function AlertsView({
+  alertView,
+  onAlertViewChange,
+  tabs,
+  rows,
+  rules,
+  query,
+  onQueryChange,
+  selectedCount,
+  bulkVisible,
+  onAckSelected,
+  onResolveSelected,
+  onClearSelection,
+  onToggleAll,
+  allSelected = false,
+  someSelected = false,
+  onExport,
+  onNewRule,
+  onFilterSeverity,
+  onFilterType,
+  empty,
+}: AlertsViewProps) {
+  const isRules = tabs.find((t) => t.active)?.id === 'rules';
+  const showTable = !isRules && alertView === 'table';
+  const showTimeline = !isRules && alertView === 'timeline';
+
+  return (
+    <div className={styles.pageFull}>
+      <div className={styles.alertsHeader}>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'flex-start',
+            justifyContent: 'space-between',
+            gap: 16,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <h1 className={styles.pageTitleSm}>Alerts</h1>
+            <p className={styles.subtitleSm}>Live alert feed · acknowledge and resolve</p>
+          </div>
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            <SegmentedControl
+              value={alertView}
+              onChange={onAlertViewChange}
+              options={[
+                { value: 'table', label: 'Table' },
+                { value: 'timeline', label: 'Timeline' },
+              ]}
+            />
+            <Button variant="secondary" onClick={onExport}>
+              <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
+              Export
+            </Button>
+          </div>
+        </div>
+        <div className={styles.alertTabBar}>
+          {tabs.map((tb) => (
+            <button
+              key={tb.id}
+              type="button"
+              className={[styles.alertTab, tb.active ? styles.alertTabActive : '']
+                .filter(Boolean)
+                .join(' ')}
+              onClick={tb.onSelect}
+            >
+              {tb.label}
+              {tb.count != null && tb.count > 0 ? (
+                <span
+                  style={{
+                    fontSize: 10,
+                    fontWeight: 700,
+                    padding: '1px 6px',
+                    borderRadius: 10,
+                    background: tb.active ? 'var(--accent-subtle)' : 'var(--surface-2)',
+                    color: tb.active ? 'var(--accent-hover)' : 'var(--muted)',
+                  }}
+                >
+                  {tb.count}
+                </span>
+              ) : null}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {!isRules ? (
+        <div className={styles.alertsToolbar}>
+          {bulkVisible ? (
+            <>
+              <span style={{ fontSize: '12.5px', fontWeight: 600 }}>{selectedCount} selected</span>
+              <Button variant="primary" onClick={onAckSelected}>
+                <Icon name="check" size={14} style={{ marginRight: 6 }} />
+                Acknowledge
+              </Button>
+              <Button variant="secondary" onClick={onResolveSelected}>
+                Resolve
+              </Button>
+              <Button variant="ghost" onClick={onClearSelection}>
+                Clear
+              </Button>
+            </>
+          ) : (
+            <>
+              <SearchInput
+                value={query}
+                onChange={(e) => onQueryChange(e.target.value)}
+                placeholder="Search alert, plate, driver…"
+                wrapperClassName={styles.alertSearch}
+              />
+              <Button variant="secondary" onClick={onFilterSeverity}>
+                Severity
+              </Button>
+              <Button variant="secondary" onClick={onFilterType}>
+                Type
+              </Button>
+              <div style={{ flex: 1 }} />
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  fontSize: '11.5px',
+                  fontWeight: 600,
+                  color: 'var(--text-2)',
+                }}
+              >
+                <span style={{ position: 'relative', display: 'flex', width: 8, height: 8 }}>
+                  <span
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: '50%',
+                      background: 'var(--green)',
+                    }}
+                  />
+                  <span
+                    style={{
+                      position: 'absolute',
+                      inset: 0,
+                      borderRadius: '50%',
+                      background: 'var(--green)',
+                      animation: 'om-ping 2.4s var(--ease) infinite',
+                    }}
+                  />
+                </span>
+                Auto-refresh
+              </span>
+            </>
+          )}
+        </div>
+      ) : null}
+
+      {showTable ? (
+        <div style={{ flex: 1, overflow: 'auto' }}>
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+            <thead>
+              <tr>
+                <th
+                  style={{
+                    width: 26,
+                    padding: '9px 8px 9px 22px',
+                    borderBottom: '1px solid var(--border)',
+                    position: 'sticky',
+                    top: 0,
+                    background: 'var(--surface)',
+                    zIndex: 2,
+                  }}
+                >
+                  <CheckBox
+                    checked={allSelected}
+                    indeterminate={someSelected && !allSelected}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      onToggleAll?.();
+                    }}
+                  />
+                </th>
+                {[
+                  'Sev',
+                  'Alert',
+                  'Vehicle',
+                  'Driver',
+                  'Location',
+                  'Triggered',
+                  'Assigned',
+                  'Status',
+                ].map((h) => (
+                  <th
+                    key={h}
+                    style={{
+                      padding: '9px 14px',
+                      fontSize: 10,
+                      fontWeight: 600,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      color: 'var(--muted)',
+                      borderBottom: '1px solid var(--border)',
+                      position: 'sticky',
+                      top: 0,
+                      background: 'var(--surface)',
+                      zIndex: 2,
+                      textAlign: 'left',
+                    }}
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => {
+                const sm = sevMeta(r.sev);
+                const st = alertStatusMeta(r.status);
+                return (
+                  <tr
+                    key={r.id}
+                    onClick={r.onOpen}
+                    style={{
+                      cursor: 'pointer',
+                      background: r.selected ? 'var(--accent-subtle)' : undefined,
+                    }}
+                    onMouseEnter={(e) => {
+                      if (!r.selected) e.currentTarget.style.background = 'var(--surface-2)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.background = r.selected
+                        ? 'var(--accent-subtle)'
+                        : '';
+                    }}
+                  >
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 8px var(--pad-y) 22px',
+                        borderBottom: '1px solid var(--border)',
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <CheckBox checked={r.selected} onClick={r.onToggle} />
+                    </td>
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 14px',
+                        borderBottom: '1px solid var(--border)',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 28,
+                          height: 28,
+                          borderRadius: 8,
+                          display: 'inline-grid',
+                          placeItems: 'center',
+                          color: sm.color,
+                          background: sm.bg,
+                        }}
+                      >
+                        <Icon name={sm.icon} size={14} />
+                      </span>
+                    </td>
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 14px',
+                        borderBottom: '1px solid var(--border)',
+                        fontWeight: 600,
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {r.type}
+                    </td>
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 14px',
+                        borderBottom: '1px solid var(--border)',
+                        fontVariantNumeric: 'tabular-nums',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {r.plate}
+                    </td>
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 14px',
+                        borderBottom: '1px solid var(--border)',
+                        color: 'var(--text-2)',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {r.driver}
+                    </td>
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 14px',
+                        borderBottom: '1px solid var(--border)',
+                        color: 'var(--text-2)',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {r.location}
+                    </td>
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 14px',
+                        borderBottom: '1px solid var(--border)',
+                        color: 'var(--text-2)',
+                        fontVariantNumeric: 'tabular-nums',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {r.time}
+                    </td>
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 14px',
+                        borderBottom: '1px solid var(--border)',
+                        color: 'var(--text-2)',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {r.assigned || '—'}
+                    </td>
+                    <td
+                      style={{
+                        padding: 'var(--pad-y) 14px',
+                        borderBottom: '1px solid var(--border)',
+                      }}
+                    >
+                      <MetaBadge triple={st} />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+          {empty ? (
+            <div
+              style={{
+                padding: '56px 20px',
+                textAlign: 'center',
+                fontSize: '13.5px',
+                color: 'var(--text-2)',
+              }}
+            >
+              No alerts in this tab.
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+
+      {showTimeline ? (
+        <div style={{ flex: 1, overflow: 'auto', padding: '16px 22px 28px' }}>
+          <div className={styles.timelineWrap}>
+            <div className={styles.timelineRail} aria-hidden />
+            {rows.map((r) => {
+              const sm = sevMeta(r.sev);
+              const st = alertStatusMeta(r.status);
+              return (
+                <button
+                  key={r.id}
+                  type="button"
+                  onClick={r.onOpen}
+                  style={{
+                    position: 'relative',
+                    width: '100%',
+                    display: 'flex',
+                    gap: 16,
+                    padding: '5px 0',
+                    textAlign: 'left',
+                    background: 'none',
+                    border: 'none',
+                    cursor: 'pointer',
+                  }}
+                >
+                  <span
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      top: 14,
+                      width: 11,
+                      height: 11,
+                      borderRadius: '50%',
+                      background: sm.color,
+                      boxShadow: '0 0 0 3px var(--canvas)',
+                      flex: 'none',
+                      zIndex: 1,
+                    }}
+                  />
+                  <div className={styles.timelineCard} style={{ marginLeft: 18 }}>
+                    <span
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 10,
+                        display: 'grid',
+                        placeItems: 'center',
+                        color: sm.color,
+                        background: sm.bg,
+                        flex: 'none',
+                      }}
+                    >
+                      <Icon name={sm.icon} size={15} />
+                    </span>
+                    <div style={{ flex: 1, minWidth: 0 }}>
+                      <div style={{ fontSize: 13, fontWeight: 600 }}>{r.type}</div>
+                      <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                        {r.plate} · {r.driver} · {r.location}
+                      </div>
+                    </div>
+                    <Badge color={st[1]} background={st[2]} dot>
+                      {st[0]}
+                    </Badge>
+                    <span
+                      style={{
+                        fontSize: '11.5px',
+                        color: 'var(--muted)',
+                        fontVariantNumeric: 'tabular-nums',
+                        flex: 'none',
+                      }}
+                    >
+                      {r.time}
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+
+      {isRules ? (
+        <div style={{ flex: 1, overflow: 'auto', padding: '18px 22px' }}>
+          <div
+            style={{
+              maxWidth: 900,
+              margin: '0 auto',
+              background: 'var(--surface)',
+              border: '1px solid var(--border)',
+              borderRadius: 12,
+              overflow: 'hidden',
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: '13px 16px',
+                borderBottom: '1px solid var(--border)',
+              }}
+            >
+              <span className={styles.sectionTitle}>Alert rules</span>
+              <Button variant="primary" onClick={onNewRule}>
+                <Icon name="plus" size={14} style={{ marginRight: 6 }} />
+                New rule
+              </Button>
+            </div>
+            {rules.map(({ rule, onToggle }) => {
+              const sm = sevMeta(rule.sev);
+              return (
+                <div
+                  key={rule.name}
+                  style={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 14,
+                    padding: '13px 16px',
+                    borderBottom: '1px solid var(--border)',
+                  }}
+                >
+                  <div style={{ flex: 1, minWidth: 0 }}>
+                    <div style={{ fontSize: 13, fontWeight: 600 }}>{rule.name}</div>
+                    <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+                      {rule.cond} · {rule.scope}
+                    </div>
+                  </div>
+                  <Badge color={sm.color} background={sm.bg} dot>
+                    {sm.label}
+                  </Badge>
+                  <ToggleSwitch
+                    checked={rule.active}
+                    onChange={() => onToggle()}
+                    aria-label={rule.name}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

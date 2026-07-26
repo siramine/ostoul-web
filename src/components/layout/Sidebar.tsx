@@ -1,0 +1,101 @@
+import { NAV_GROUPS } from '../../data/nav';
+import type { AppView } from '../../data/types';
+import { Icon } from '../../lib/icons';
+import styles from './layout.module.css';
+
+export interface SidebarProps {
+  activeView: AppView | string;
+  onNavigate: (view: string) => void;
+  onOrgClick?: () => void;
+  onSettingsClick?: () => void;
+  orgName?: string;
+  orgMeta?: string;
+  orgInitials?: string;
+  userName?: string;
+  userRole?: string;
+  userInitials?: string;
+}
+
+function navBadgeClass(tone?: 'critical' | 'warn'): string {
+  if (tone === 'critical') return styles.navBadgeCritical;
+  if (tone === 'warn') return styles.navBadgeWarn;
+  return '';
+}
+
+export function Sidebar({
+  activeView,
+  onNavigate,
+  onOrgClick,
+  onSettingsClick,
+  orgName = 'Atlas Transport',
+  orgMeta = 'Casablanca HQ · Enterprise',
+  orgInitials = 'AT',
+  userName = 'Amine Kaabouch',
+  userRole = 'Dispatcher',
+  userInitials = 'IR',
+}: SidebarProps) {
+  return (
+    <aside className={styles.sidebar}>
+      <div className={styles.sidebarBrand}>
+        <div className={styles.brandRow}>
+          <div className={styles.brandMark} aria-hidden>
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--brand-on-accent)" strokeWidth="1.9">
+              <circle cx="12" cy="12" r="7" />
+              <circle cx="12" cy="12" r="2.4" fill="var(--brand-on-accent)" stroke="none" />
+              <path d="M12 5V2.4" />
+            </svg>
+          </div>
+          <div>
+            <div className={styles.brandTitle}>Ostoul</div>
+            <div className={styles.brandSub}>Fleet Control</div>
+          </div>
+        </div>
+        <button type="button" className={styles.orgBtn} onClick={onOrgClick}>
+          <div className={styles.orgAvatar}>{orgInitials}</div>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className={styles.orgName}>{orgName}</div>
+            <div className={styles.orgMeta}>{orgMeta}</div>
+          </div>
+          <Icon name="chevron-down" size={15} style={{ color: 'var(--muted)', flex: 'none' }} />
+        </button>
+      </div>
+      <nav className={styles.sidebarNav} aria-label="Main">
+        {NAV_GROUPS.map((group) => (
+          <div key={group.group} className={styles.navGroup}>
+            <div className={styles.navGroupLabel}>{group.group}</div>
+            {group.items.map((item) => {
+              const active = item.id === activeView;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={[styles.navItem, active ? styles.navItemActive : undefined]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={() => onNavigate(item.id)}
+                >
+                  {active ? <span className={styles.navItemActiveBar} aria-hidden /> : null}
+                  <Icon name={item.icon} size={17} />
+                  <span className={styles.navItemLabel}>{item.label}</span>
+                  {item.badge ? (
+                    <span className={navBadgeClass(item.badgeTone)}>{item.badge}</span>
+                  ) : null}
+                </button>
+              );
+            })}
+          </div>
+        ))}
+      </nav>
+      <div className={styles.sidebarFooter}>
+        <button type="button" className={styles.userBtn} onClick={onSettingsClick}>
+          <div className={styles.userAvatar}>{userInitials}</div>
+          <div style={{ flex: 1, minWidth: 0, textAlign: 'left' }}>
+            <div className={styles.userName}>{userName}</div>
+            <div className={styles.userRole}>{userRole}</div>
+          </div>
+          <Icon name="settings" size={16} style={{ color: 'var(--muted)', flex: 'none' }} />
+        </button>
+      </div>
+    </aside>
+  );
+}
