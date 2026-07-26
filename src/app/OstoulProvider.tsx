@@ -22,17 +22,22 @@ import type {
 } from '../data/types';
 import type { Geofence } from '../data/domains';
 import { api, clearSession, loginWithCredentials, restoreSession } from '../lib/api/client';
-import type { AuthUser } from '../lib/api/client';
+import type { ApiPosition, AuthUser } from '../lib/api/client';
 import { FormModal } from '../components/overlays/FormModal';
 import type { FormSpec, FormValues } from '../lib/forms/types';
 import { editFormSpecs } from '../lib/forms/specs';
+import { subscribePositions } from '../lib/api/positionsStream';
 import {
+  applyPositionToVehicle,
   bootstrapCoreFromApi,
+  fleetLabel,
   loadAlertsFromApi,
   loadAlertRulesFromApi,
   loadDevicesFromApi,
+  loadFleetNames,
   loadGeofencesFromApi,
   loadTripsFromApi,
+  mapVehiclesWithFleets,
   platesFromVehicles,
   refreshPositionsOnto,
 } from './bootstrapApi';
@@ -42,11 +47,24 @@ import {
   fetchCatalogKey,
   type CatalogKey,
 } from './catalogLoaders';
-import { emptyHydrated, initialOstoulState, type OstoulState } from './state';
+import {
+  parseLocation,
+  pushRoute,
+  replaceRoute,
+  routeFromState,
+  type RouteState,
+} from './routing';
+import {
+  emptyHydrated,
+  initialOstoulState,
+  type MapTimeWindow,
+  type OstoulState,
+} from './state';
 import { overviewToStatCards } from '../lib/api/overview';
-import { mapDevice, mapTrip, mapVehicle } from '../lib/api/mappers';
+import { mapAlert, mapDevice, mapTrip, mapVehicle } from '../lib/api/mappers';
 
 const THEME_KEY = 'ostoul-theme';
+const SSE_RETRY_MS = 15_000;
 
 function readStoredTheme(): ThemeMode {
   try {
@@ -91,8 +109,13 @@ export interface OstoulActions {
   toggleTheme: () => void;
   pushToast: PushToast;
   setListQuery: (q: string) => void;
+  setListPage: (page: number) => void;
+  setListPageSize: (size: number) => void;
   setMapQuery: (q: string) => void;
   setMapStatus: (s: string) => void;
+  setMapGroup: (group: string) => void;
+  setMapTimeWindow: (w: MapTimeWindow) => void;
+  cycleMapTimeWindow: () => void;
   toggleListOpen: () => void;
   toggleHeatmap: () => void;
   toggleFollow: () => void;
@@ -141,11 +164,20 @@ function applyDensity(density: OstoulState['density']) {
   r.setProperty('--font', v.f);
 }
 
+function syncUrl(s: Pick<OstoulState, 'view' | 'detail' | 'drawer' | 'selected' | 'alertDrawer' | 'alertTab'>, mode: 'push' | 'replace') {
+  const route = routeFromState(s);
+  if (mode === 'push') pushRoute(route);
+  else replaceRoute(route);
+}
+
 export function OstoulProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(() => {
-    // Start empty — do not flash mock fleet data before API bootstrap finishes.
     const base = initialOstoulState([], [], []);
-    return { ...base, theme: readStoredTheme(), loading: true };
+    return {
+      ...base,
+      theme: readStoredTheme(),
+      loading: true,
+    };
   });
   const playRef = useRef<number | null>(null);
   const loadRef = useRef<number | null>(null);
@@ -160,6 +192,20 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   platesRef.current = state.plateByVehicle;
   const hydratedRef = useRef(state.hydrated);
   hydratedRef.current = state.hydrated;
+  const listPageRef = useRef(state.listPage);
+  listPageRef.current = state.listPage;
+  const listPageSizeRef = useRef(state.listPageSize);
+  listPageSizeRef.current = state.listPageSize;
+  const sseActiveRef = useRef(false);
+  const fleetNamesRef = useRef<Record<string, string>>({});
+  const skipUrlSyncRef = useRef(false);
+  const pendingRouteRef = useRef<RouteState | null>(
+    typeof window !== 'undefined'
+      ? parseLocation(window.location.pathname, window.location.search)
+      : null,
+  );
+  const stateRouteRef = useRef(state);
+  stateRouteRef.current = state;
 
   const formResolveRef = useRef<((values: FormValues | null) => void) | null>(
     null,
@@ -200,22 +246,222 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     toastTimers.current.set(id, timer);
   }, []);
 
+  const resolvePendingRoute = useCallback(
+    (route: RouteState | null, opts?: { vehicles?: Vehicle[]; trips?: Trip[]; alerts?: Alert[] }) => {
+      if (!route) return;
+      const vehicles = opts?.vehicles ?? vehiclesRef.current;
+      const trips = opts?.trips;
+      const alerts = opts?.alerts;
+
+      skipUrlSyncRef.current = true;
+      setState((s) => {
+        let next: OstoulState = {
+          ...s,
+          view: route.view,
+          listPage: 1,
+          loading: false,
+        };
+        if (route.alertTab) next = { ...next, alertTab: route.alertTab };
+
+        if (route.view === 'map' && route.vehicleId) {
+          const v = vehicles.find((x) => x.id === route.vehicleId);
+          if (v) {
+            next = { ...next, selected: v.id, drawer: v };
+            pendingRouteRef.current = {
+              ...route,
+              vehicleId: undefined,
+            };
+          }
+        }
+
+        if (route.view === 'vehicle' && route.detailId) {
+          const v = vehicles.find((x) => x.id === route.detailId);
+          if (v) {
+            next = {
+              ...next,
+              view: 'vehicle',
+              detail: { ...v, crumb: v.plate },
+              drawer: null,
+            };
+            pendingRouteRef.current = null;
+          }
+        }
+
+        if (route.view === 'trip' && route.detailId) {
+          const t = (trips ?? s.trips).find((x) => x.id === route.detailId);
+          if (t) {
+            next = {
+              ...next,
+              view: 'trip',
+              detail: { ...t, crumb: t.id },
+              drawer: null,
+            };
+            pendingRouteRef.current = null;
+          }
+        }
+
+        if (route.view === 'alerts' && route.alertId) {
+          const a = (alerts ?? s.alertsFull).find((x) => x.id === route.alertId);
+          if (a) {
+            next = { ...next, alertDrawer: a };
+            pendingRouteRef.current = {
+              ...route,
+              alertId: undefined,
+            };
+          }
+        }
+
+        if (
+          route.view !== 'vehicle' &&
+          route.view !== 'trip' &&
+          !(route.view === 'map' && route.vehicleId) &&
+          !(route.view === 'alerts' && route.alertId)
+        ) {
+          pendingRouteRef.current = null;
+        }
+
+        return next;
+      });
+      queueMicrotask(() => {
+        skipUrlSyncRef.current = false;
+      });
+      // Fetch missing detail entities
+      if (route.view === 'vehicle' && route.detailId) {
+        const found = vehicles.find((x) => x.id === route.detailId);
+        if (!found && apiConnectedRef.current) {
+          void api
+            .getVehicle(route.detailId)
+            .then((raw) => {
+              const mapped = mapVehicle(raw, {
+                fleetName: fleetLabel(raw.fleetId, fleetNamesRef.current),
+                deviceSerial: raw.deviceId || undefined,
+              });
+              skipUrlSyncRef.current = true;
+              setState((s) => ({
+                ...s,
+                view: 'vehicle',
+                detail: { ...mapped, crumb: mapped.plate },
+                drawer: null,
+                loading: false,
+              }));
+              pendingRouteRef.current = null;
+              queueMicrotask(() => {
+                skipUrlSyncRef.current = false;
+              });
+            })
+            .catch(() => {});
+        }
+      }
+
+      if (route.view === 'trip' && route.detailId) {
+        const found = (trips ?? stateRouteRef.current.trips).find(
+          (x) => x.id === route.detailId,
+        );
+        if (!found && apiConnectedRef.current) {
+          void api
+            .getTrip(route.detailId)
+            .then((raw) => {
+              const mapped = mapTrip(raw, platesRef.current);
+              skipUrlSyncRef.current = true;
+              setState((s) => ({
+                ...s,
+                view: 'trip',
+                detail: { ...mapped, crumb: mapped.id },
+                drawer: null,
+                loading: false,
+              }));
+              pendingRouteRef.current = null;
+              queueMicrotask(() => {
+                skipUrlSyncRef.current = false;
+              });
+            })
+            .catch(() => {});
+        }
+      }
+
+      if (route.view === 'alerts' && route.alertId) {
+        const found = (alerts ?? stateRouteRef.current.alertsFull).find(
+          (x) => x.id === route.alertId,
+        );
+        if (!found && apiConnectedRef.current) {
+          void api
+            .getAlert(route.alertId)
+            .then((raw) => {
+              const mapped = mapAlert(raw, platesRef.current);
+              skipUrlSyncRef.current = true;
+              setState((s) => ({
+                ...s,
+                view: 'alerts',
+                alertDrawer: mapped,
+                loading: false,
+              }));
+              pendingRouteRef.current = {
+                ...(pendingRouteRef.current || route),
+                alertId: undefined,
+              };
+              queueMicrotask(() => {
+                skipUrlSyncRef.current = false;
+              });
+            })
+            .catch(() => {});
+        }
+      }
+
+      if (route.view === 'map' && route.vehicleId) {
+        const found = vehicles.find((x) => x.id === route.vehicleId);
+        if (!found && apiConnectedRef.current) {
+          void api
+            .getVehicle(route.vehicleId)
+            .then((raw) => {
+              const mapped = mapVehicle(raw, {
+                fleetName: fleetLabel(raw.fleetId, fleetNamesRef.current),
+                deviceSerial: raw.deviceId || undefined,
+              });
+              skipUrlSyncRef.current = true;
+              setState((s) => ({
+                ...s,
+                view: 'map',
+                selected: mapped.id,
+                drawer: mapped,
+                loading: false,
+              }));
+              pendingRouteRef.current = null;
+              queueMicrotask(() => {
+                skipUrlSyncRef.current = false;
+              });
+            })
+            .catch(() => {});
+        }
+      }
+    },
+    [],
+  );
+
   const navigate = useCallback((view: AppView) => {
     if (playRef.current) {
       clearInterval(playRef.current);
       playRef.current = null;
     }
     if (loadRef.current) clearTimeout(loadRef.current);
-    setState((s) => ({
-      ...s,
-      view,
-      drawer: null,
-      cmdk: false,
-      listQuery: '',
-      loading: true,
-      playing: false,
-      detail: view === s.view ? s.detail : null,
-    }));
+    setState((s) => {
+      const next = {
+        ...s,
+        view,
+        drawer: null,
+        alertDrawer: null,
+        cmdk: false,
+        listQuery: '',
+        listPage: 1,
+        loading: true,
+        playing: false,
+        detail: view === s.view ? s.detail : null,
+        selected: view === 'map' ? s.selected : null,
+      };
+      queueMicrotask(() => {
+        if (!skipUrlSyncRef.current) syncUrl(next, 'push');
+      });
+      return next;
+    });
     loadRef.current = window.setTimeout(() => {
       setState((s) => ({ ...s, loading: false }));
     }, 600);
@@ -229,17 +475,24 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       playRef.current = null;
     }
     if (loadRef.current) clearTimeout(loadRef.current);
-    setState((s) => ({
-      ...s,
-      view,
-      detail,
-      drawer: null,
-      cmdk: false,
-      loading: true,
-      playT: 0,
-      playing: false,
-      detailTab: 'overview',
-    }));
+    setState((s) => {
+      const next = {
+        ...s,
+        view,
+        detail,
+        drawer: null,
+        cmdk: false,
+        loading: true,
+        playT: 0,
+        playing: false,
+        detailTab: 'overview',
+        listPage: 1,
+      };
+      queueMicrotask(() => {
+        if (!skipUrlSyncRef.current) syncUrl(next, 'push');
+      });
+      return next;
+    });
     loadRef.current = window.setTimeout(() => {
       setState((s) => ({ ...s, loading: false }));
     }, 600);
@@ -257,6 +510,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
 
   const applyBootstrapped = useCallback(
     (data: Awaited<ReturnType<typeof bootstrapCoreFromApi>>, user: AuthUser) => {
+      fleetNamesRef.current = data.fleetNames;
       setState((s) => ({
         ...s,
         authStatus: 'authenticated',
@@ -276,8 +530,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         hydrated: emptyHydrated(),
         loading: false,
       }));
+      const pending = pendingRouteRef.current;
+      if (pending) {
+        queueMicrotask(() =>
+          resolvePendingRoute(pending, {
+            vehicles: data.vehicles,
+            alerts: data.alerts,
+          }),
+        );
+      }
     },
-    [],
+    [resolvePendingRoute],
   );
 
   const loadFleetForUser = useCallback(
@@ -308,6 +571,11 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             apiUserEmail: null,
             loading: false,
           }));
+          // Keep URL for post-login deep link; still parse for stay.
+          pendingRouteRef.current = parseLocation(
+            window.location.pathname,
+            window.location.search,
+          );
           return;
         }
         setState((s) => ({
@@ -343,6 +611,10 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             apiUserEmail: null,
             loading: false,
           }));
+          pendingRouteRef.current = parseLocation(
+            window.location.pathname,
+            window.location.search,
+          );
           return;
         }
         const msg = err instanceof Error ? err.message : 'API unavailable';
@@ -368,12 +640,27 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           hydrated: emptyHydrated(),
           loading: false,
         }));
+        const pending = pendingRouteRef.current;
+        if (pending) {
+          queueMicrotask(() => resolvePendingRoute(pending, { vehicles: [], alerts: [] }));
+        }
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [applyBootstrapped, pushToast]);
+  }, [applyBootstrapped, pushToast, resolvePendingRoute]);
+
+  // Browser back/forward
+  useEffect(() => {
+    const onPop = () => {
+      const route = parseLocation(window.location.pathname, window.location.search);
+      pendingRouteRef.current = route;
+      resolvePendingRoute(route);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [resolvePendingRoute]);
 
   // Fetch secondary / catalog resources only when that view is opened (once).
   useEffect(() => {
@@ -402,6 +689,12 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             trips,
             hydrated: { ...s.hydrated, trips: true },
           }));
+          const pending = pendingRouteRef.current;
+          if (pending?.view === 'trip' && pending.detailId) {
+            queueMicrotask(() =>
+              resolvePendingRoute(pending, { trips }),
+            );
+          }
         } catch (err) {
           if (!cancelled) fail('Failed to load trips', err);
         }
@@ -440,19 +733,57 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
 
       if (state.view === 'alerts' && !h.alerts) {
         try {
-          const [alerts, alertRules] = await Promise.all([
-            loadAlertsFromApi(plates, 50),
+          const [alertsPage, alertRules] = await Promise.all([
+            loadAlertsFromApi(plates, {
+              page: listPageRef.current,
+              pageSize: listPageSizeRef.current,
+            }),
             loadAlertRulesFromApi(),
           ]);
           if (cancelled) return;
           setState((s) => ({
             ...s,
-            alertsFull: alerts,
+            alertsFull: alertsPage.items,
+            listTotal: alertsPage.total,
             alertRules,
             hydrated: { ...s.hydrated, alerts: true },
           }));
+          const pending = pendingRouteRef.current;
+          if (pending?.view === 'alerts' && pending.alertId) {
+            queueMicrotask(() =>
+              resolvePendingRoute(pending, { alerts: alertsPage.items }),
+            );
+          }
         } catch (err) {
           if (!cancelled) fail('Failed to load alerts', err);
+        }
+      }
+
+      if (
+        (state.view === 'map' || state.view === 'overview') &&
+        !h.mapCities
+      ) {
+        try {
+          const res = await api.listMapCities();
+          if (cancelled) return;
+          const items = (res.items || []).map((c) => ({
+            name: c.name,
+            lat: c.lat,
+            lng: c.lng,
+          }));
+          setState((s) => ({
+            ...s,
+            mapCities: items,
+            hydrated: { ...s.hydrated, mapCities: true },
+          }));
+        } catch {
+          if (!cancelled) {
+            setState((s) => ({
+              ...s,
+              mapCities: [],
+              hydrated: { ...s.hydrated, mapCities: true },
+            }));
+          }
         }
       }
 
@@ -476,9 +807,158 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
     };
-  }, [state.apiConnected, state.authStatus, state.view, pushToast]);
+  }, [state.apiConnected, state.authStatus, state.view, pushToast, resolvePendingRoute]);
 
-  // Poll only what the current screen needs.
+  // Paginated vehicles list fetch
+  useEffect(() => {
+    if (!state.apiConnected || state.authStatus !== 'authenticated') return;
+    if (state.view !== 'vehicles') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const page = await api.listVehicles({
+          page: state.listPage,
+          pageSize: state.listPageSize,
+        });
+        if (cancelled) return;
+        if (!Object.keys(fleetNamesRef.current).length) {
+          fleetNamesRef.current = await loadFleetNames();
+        }
+        if (cancelled) return;
+        const plateByVehicle = platesFromVehicles(page.items || []);
+        let vehicles = mapVehiclesWithFleets(
+          page.items || [],
+          fleetNamesRef.current,
+        );
+        vehicles = await refreshPositionsOnto(vehicles);
+        if (cancelled) return;
+        setState((s) => ({
+          ...s,
+          vehicles,
+          plateByVehicle: { ...s.plateByVehicle, ...plateByVehicle },
+          listTotal: page.total ?? vehicles.length,
+        }));
+      } catch (err) {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : 'Request failed';
+        pushToast({ tone: 'danger', title: 'Failed to load vehicles', msg });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    state.apiConnected,
+    state.authStatus,
+    state.view,
+    state.listPage,
+    state.listPageSize,
+    pushToast,
+  ]);
+
+  // Paginated alerts refetch when page changes (after initial hydrate)
+  useEffect(() => {
+    if (!state.apiConnected || state.authStatus !== 'authenticated') return;
+    if (state.view !== 'alerts' || !state.hydrated.alerts) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const alertsPage = await loadAlertsFromApi(platesRef.current, {
+          page: state.listPage,
+          pageSize: state.listPageSize,
+        });
+        if (cancelled) return;
+        setState((s) => ({
+          ...s,
+          alertsFull: alertsPage.items,
+          listTotal: alertsPage.total,
+        }));
+      } catch {
+        /* poll / toast elsewhere */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    state.apiConnected,
+    state.authStatus,
+    state.view,
+    state.listPage,
+    state.listPageSize,
+    state.hydrated.alerts,
+  ]);
+
+  // Reset list page on listQuery change
+  useEffect(() => {
+    setState((s) => (s.listPage === 1 ? s : { ...s, listPage: 1 }));
+  }, [state.listQuery]);
+
+  // SSE positions with poll fallback
+  useEffect(() => {
+    if (!state.apiConnected) return;
+    const needsPositions =
+      state.view === 'overview' ||
+      state.view === 'map' ||
+      state.view === 'vehicles';
+    if (!needsPositions) {
+      sseActiveRef.current = false;
+      return;
+    }
+
+    let closed = false;
+    let retryTimer: number | null = null;
+    let sub: { close(): void } | null = null;
+
+    const startSse = () => {
+      if (closed) return;
+      sub = subscribePositions(
+        (pos: ApiPosition) => {
+          sseActiveRef.current = true;
+          setState((s) => {
+            const vid = pos.vehicleId;
+            if (!vid) return { ...s, tick: s.tick + 1 };
+            const idx = s.vehicles.findIndex(
+              (v) => v.id === vid || v.device === pos.deviceId,
+            );
+            if (idx < 0) return { ...s, tick: s.tick + 1 };
+            const next = s.vehicles.slice();
+            next[idx] = applyPositionToVehicle(next[idx]!, pos);
+            const plateByVehicle = { ...s.plateByVehicle };
+            plateByVehicle[next[idx]!.id] = next[idx]!.plate;
+            const drawer =
+              s.drawer?.id === next[idx]!.id ? next[idx]! : s.drawer;
+            return {
+              ...s,
+              vehicles: next,
+              plateByVehicle,
+              drawer,
+              tick: s.tick + 1,
+            };
+          });
+        },
+        () => {
+          sseActiveRef.current = false;
+          sub?.close();
+          sub = null;
+          if (closed) return;
+          if (retryTimer) clearTimeout(retryTimer);
+          retryTimer = window.setTimeout(startSse, SSE_RETRY_MS);
+        },
+      );
+    };
+
+    startSse();
+
+    return () => {
+      closed = true;
+      sseActiveRef.current = false;
+      sub?.close();
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [state.apiConnected, state.view]);
+
+  // Poll stats/alerts; positions only when SSE is down
   useEffect(() => {
     if (!state.apiConnected) return;
     let pollFailNotified = false;
@@ -494,7 +974,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           if (!needsPositions && !needsStats && !needsAlerts) return;
 
           let updated = vehiclesRef.current;
-          if (needsPositions) {
+          const doPositions = needsPositions && !sseActiveRef.current;
+          if (doPositions) {
             updated = await refreshPositionsOnto(vehiclesRef.current);
             if (!apiConnectedRef.current) return;
           }
@@ -506,16 +987,24 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           }
 
           let alertsFull: Alert[] | null = null;
+          let alertsTotal: number | null = null;
           if (needsAlerts) {
-            const pageSize = view === 'alerts' ? 50 : 12;
-            alertsFull = await loadAlertsFromApi(platesRef.current, pageSize);
+            const pageSize =
+              view === 'alerts' ? listPageSizeRef.current : 12;
+            const page = view === 'alerts' ? listPageRef.current : 1;
+            const res = await loadAlertsFromApi(platesRef.current, {
+              page,
+              pageSize,
+            });
             if (!apiConnectedRef.current) return;
+            alertsFull = res.items;
+            alertsTotal = res.total;
           }
 
           pollFailNotified = false;
           setState((s) => {
             const next: typeof s = { ...s, tick: s.tick + 1 };
-            if (needsPositions) {
+            if (doPositions) {
               next.vehicles = updated;
               const plateByVehicle: Record<string, string> = {};
               for (const v of updated) plateByVehicle[v.id] = v.plate;
@@ -536,7 +1025,12 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                     }))
                   : overviewToStatCards(stats);
             }
-            if (alertsFull) next.alertsFull = alertsFull;
+            if (alertsFull) {
+              next.alertsFull = alertsFull;
+              if (view === 'alerts' && alertsTotal != null) {
+                next.listTotal = alertsTotal;
+              }
+            }
             return next;
           });
         } catch (err) {
@@ -561,12 +1055,18 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         e.preventDefault();
         setState((s) => ({ ...s, cmdk: !s.cmdk, cmdkQuery: '' }));
       } else if (k === 'escape') {
-        setState((s) => ({
-          ...s,
-          cmdk: false,
-          drawer: null,
-          alertDrawer: null,
-        }));
+        setState((s) => {
+          const next = {
+            ...s,
+            cmdk: false,
+            drawer: null,
+            alertDrawer: null,
+          };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
+        });
       }
     };
     window.addEventListener('keydown', onKey);
@@ -623,14 +1123,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshVehicles = useCallback(async () => {
-    const page = await api.listVehicles();
+    const [page, fleetNames] = await Promise.all([
+      api.listVehicles({ pageSize: 200 }),
+      Object.keys(fleetNamesRef.current).length
+        ? Promise.resolve(fleetNamesRef.current)
+        : loadFleetNames(),
+    ]);
+    fleetNamesRef.current = fleetNames;
     const plateByVehicle = platesFromVehicles(page.items || []);
-    let vehicles = (page.items || []).map((v) =>
-      mapVehicle(v, {
-        fleetName: v.fleetId || undefined,
-        deviceSerial: v.deviceId || undefined,
-      }),
-    );
+    let vehicles = mapVehiclesWithFleets(page.items || [], fleetNames);
     vehicles = await refreshPositionsOnto(vehicles);
     setState((s) => ({
       ...s,
@@ -638,6 +1139,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       plateByVehicle,
     }));
   }, []);
+
+  // Restore full fleet whenever leaving the paginated vehicles list.
+  const prevViewRef = useRef(state.view);
+  useEffect(() => {
+    const prev = prevViewRef.current;
+    prevViewRef.current = state.view;
+    if (!state.apiConnected) return;
+    if (prev === 'vehicles' && state.view !== 'vehicles') {
+      void refreshVehicles().catch(() => {});
+    }
+  }, [state.view, state.apiConnected, refreshVehicles]);
 
   const refreshDevices = useCallback(async () => {
     const devices = await loadDevicesFromApi(platesRef.current);
@@ -658,13 +1170,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshAlerts = useCallback(async () => {
-    const [alerts, alertRules] = await Promise.all([
-      loadAlertsFromApi(platesRef.current, 50),
+    const [alertsPage, alertRules] = await Promise.all([
+      loadAlertsFromApi(platesRef.current, {
+        page: listPageRef.current,
+        pageSize: listPageSizeRef.current,
+      }),
       loadAlertRulesFromApi(),
     ]);
     setState((s) => ({
       ...s,
-      alertsFull: alerts,
+      alertsFull: alertsPage.items,
+      listTotal: alertsPage.total,
       alertRules,
       hydrated: { ...s.hydrated, alerts: true },
     }));
@@ -673,6 +1189,10 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const user = await loginWithCredentials(email, password);
+      pendingRouteRef.current = parseLocation(
+        window.location.pathname,
+        window.location.search,
+      );
       setState((s) => ({
         ...s,
         authStatus: 'authenticated',
@@ -762,7 +1282,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           .getVehicle(v.id)
           .then((raw) => {
             const mapped = mapVehicle(raw, {
-              fleetName: raw.fleetId || v.group,
+              fleetName:
+                fleetLabel(raw.fleetId, fleetNamesRef.current) || v.group,
               deviceSerial: raw.deviceId || v.device,
               driverName: v.driver,
             });
@@ -828,10 +1349,38 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           .catch(() => {});
       },
       openOta: (c) => goDetail('otaDetail', { ...c, crumb: c.id }),
-      openVehicle: (v) => setState((s) => ({ ...s, drawer: v, cmdk: false })),
-      openAlert: (a) => setState((s) => ({ ...s, alertDrawer: a })),
-      closeDrawer: () => setState((s) => ({ ...s, drawer: null })),
-      closeAlertDrawer: () => setState((s) => ({ ...s, alertDrawer: null })),
+      openVehicle: (v) =>
+        setState((s) => {
+          const next = { ...s, drawer: v, selected: v.id, cmdk: false };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
+        }),
+      openAlert: (a) =>
+        setState((s) => {
+          const next = { ...s, alertDrawer: a };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
+        }),
+      closeDrawer: () =>
+        setState((s) => {
+          const next = { ...s, drawer: null };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
+        }),
+      closeAlertDrawer: () =>
+        setState((s) => {
+          const next = { ...s, alertDrawer: null };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
+        }),
       closeCmdk: () => setState((s) => ({ ...s, cmdk: false })),
       openCmdk: () => setState((s) => ({ ...s, cmdk: true, cmdkQuery: '' })),
       setCmdkQuery: (q) => setState((s) => ({ ...s, cmdkQuery: q })),
@@ -846,9 +1395,21 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           theme: s.theme === 'dark' ? 'light' : 'dark',
         })),
       pushToast,
-      setListQuery: (q) => setState((s) => ({ ...s, listQuery: q })),
+      setListQuery: (q) =>
+        setState((s) => ({ ...s, listQuery: q, listPage: 1 })),
+      setListPage: (listPage) => setState((s) => ({ ...s, listPage })),
+      setListPageSize: (listPageSize) =>
+        setState((s) => ({ ...s, listPageSize, listPage: 1 })),
       setMapQuery: (q) => setState((s) => ({ ...s, mapQuery: q })),
       setMapStatus: (mapStatus) => setState((s) => ({ ...s, mapStatus })),
+      setMapGroup: (mapGroup) => setState((s) => ({ ...s, mapGroup })),
+      setMapTimeWindow: (mapTimeWindow) =>
+        setState((s) => ({ ...s, mapTimeWindow })),
+      cycleMapTimeWindow: () =>
+        setState((s) => ({
+          ...s,
+          mapTimeWindow: s.mapTimeWindow === 'all' ? '15m' : 'all',
+        })),
       toggleListOpen: () =>
         setState((s) => ({ ...s, listOpen: !s.listOpen })),
       toggleHeatmap: () => setState((s) => ({ ...s, heatmap: !s.heatmap })),
@@ -868,9 +1429,22 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           );
           return { ...s, follow };
         }),
-      setSelected: (id) => setState((s) => ({ ...s, selected: id })),
+      setSelected: (id) =>
+        setState((s) => {
+          const next = { ...s, selected: id };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
+        }),
       setAlertTab: (alertTab) =>
-        setState((s) => ({ ...s, alertTab, alertSel: [] })),
+        setState((s) => {
+          const next = { ...s, alertTab, alertSel: [], listPage: 1 };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
+        }),
       setAlertQuery: (alertQuery) => setState((s) => ({ ...s, alertQuery })),
       setAlertView: (alertView) => setState((s) => ({ ...s, alertView })),
       toggleAlertSel: (id) =>
@@ -990,13 +1564,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                 alertDrawer: ad,
               }));
             });
-          return {
+          const next = {
             ...s,
             alertsFull: s.alertsFull.map((a) =>
               a.id === ad.id ? { ...a, status: 'acknowledged' as const } : a,
             ),
             alertDrawer: null,
           };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
         });
       },
       resolveOne: () => {
@@ -1032,13 +1610,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                 alertDrawer: ad,
               }));
             });
-          return {
+          const next = {
             ...s,
             alertsFull: s.alertsFull.map((a) =>
               a.id === ad.id ? { ...a, status: 'resolved' as const } : a,
             ),
             alertDrawer: null,
           };
+          queueMicrotask(() => {
+            if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+          });
+          return next;
         });
       },
       assignOne: () => {
@@ -1057,13 +1639,19 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           if (!values) return;
           const assignee = values.assignee.trim();
           const prev = state.alertsFull;
-          setState((s) => ({
-            ...s,
-            alertsFull: s.alertsFull.map((a) =>
-              a.id === ad.id ? { ...a, assigned: assignee } : a,
-            ),
-            alertDrawer: null,
-          }));
+          setState((s) => {
+            const next = {
+              ...s,
+              alertsFull: s.alertsFull.map((a) =>
+                a.id === ad.id ? { ...a, assigned: assignee } : a,
+              ),
+              alertDrawer: null,
+            };
+            queueMicrotask(() => {
+              if (!skipUrlSyncRef.current) syncUrl(next, 'replace');
+            });
+            return next;
+          });
           try {
             await api.assignAlert(ad.id, assignee);
             pushToast({

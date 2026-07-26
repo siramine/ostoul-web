@@ -7,13 +7,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
       { id: 'map', label: 'Live Map', icon: 'map' },
       { id: 'trips', label: 'Trips', icon: 'route' },
-      {
-        id: 'alerts',
-        label: 'Alerts',
-        icon: 'triangle-alert',
-        badge: '4',
-        badgeTone: 'critical',
-      },
+      { id: 'alerts', label: 'Alerts', icon: 'triangle-alert' },
     ],
   },
   {
@@ -23,13 +17,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'assets', label: 'Assets', icon: 'container' },
       { id: 'classes', label: 'Vehicle Classes', icon: 'layers' },
       { id: 'groups', label: 'Vehicle Groups', icon: 'folders' },
-      {
-        id: 'maintenance',
-        label: 'Maintenance',
-        icon: 'wrench',
-        badge: '3',
-        badgeTone: 'warn',
-      },
+      { id: 'maintenance', label: 'Maintenance', icon: 'wrench' },
     ],
   },
   {

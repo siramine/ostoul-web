@@ -4,6 +4,7 @@ import type {
   ApiKey,
   AppView,
   AuditEntry,
+  CityTag,
   Density,
   Device,
   Driver,
@@ -38,6 +39,7 @@ import { emptyCatalog, type CatalogSlice } from './catalogLoaders';
 export type AuthStatus = 'checking' | 'unauthenticated' | 'authenticated';
 export type AlertTab = 'active' | 'acknowledged' | 'resolved' | 'rules';
 export type AlertViewMode = 'table' | 'timeline';
+export type MapTimeWindow = 'all' | '15m';
 
 export interface OstoulState {
   view: AppView;
@@ -51,11 +53,17 @@ export interface OstoulState {
   selected: string | null;
   mapQuery: string;
   mapStatus: string;
+  mapGroup: string;
+  mapTimeWindow: MapTimeWindow;
+  mapCities: CityTag[];
   heatmap: boolean;
   follow: boolean;
   listOpen: boolean;
   detail: Record<string, unknown> | null;
   listQuery: string;
+  listPage: number;
+  listPageSize: number;
+  listTotal: number;
   loading: boolean;
   alertTab: AlertTab;
   alertQuery: string;
@@ -85,6 +93,7 @@ export interface OstoulState {
     devices: boolean;
     geofences: boolean;
     alerts: boolean;
+    mapCities: boolean;
   } & Record<keyof CatalogSlice, boolean>;
 }
 
@@ -95,6 +104,7 @@ export function emptyHydrated(): OstoulState['hydrated'] {
     devices: false,
     geofences: false,
     alerts: false,
+    mapCities: false,
   } as OstoulState['hydrated'];
   for (const k of Object.keys(c) as (keyof CatalogSlice)[]) h[k] = false;
   return h;
@@ -116,11 +126,17 @@ export const initialOstoulState = (
   selected: null,
   mapQuery: '',
   mapStatus: 'all',
+  mapGroup: 'all',
+  mapTimeWindow: 'all',
+  mapCities: [],
   heatmap: false,
   follow: false,
   listOpen: true,
   detail: null,
   listQuery: '',
+  listPage: 1,
+  listPageSize: 25,
+  listTotal: 0,
   loading: false,
   alertTab: 'active',
   alertQuery: '',

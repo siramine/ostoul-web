@@ -69,6 +69,34 @@ const VEHICLE_STATUSES: VehicleStatus[] = [
   'critical',
 ];
 
+function attrNumber(
+  attrs: Record<string, unknown> | undefined,
+  ...keys: string[]
+): number | undefined {
+  if (!attrs) return undefined;
+  for (const key of keys) {
+    const raw = attrs[key];
+    if (typeof raw === 'number' && Number.isFinite(raw)) return raw;
+    if (typeof raw === 'string' && raw.trim() !== '') {
+      const n = Number(raw);
+      if (Number.isFinite(n)) return n;
+    }
+  }
+  return undefined;
+}
+
+function attrString(
+  attrs: Record<string, unknown> | undefined,
+  ...keys: string[]
+): string | undefined {
+  if (!attrs) return undefined;
+  for (const key of keys) {
+    const raw = attrs[key];
+    if (typeof raw === 'string' && raw.trim()) return raw;
+  }
+  return undefined;
+}
+
 export function mapVehicle(
   v: ApiVehicle,
   opts?: {
@@ -82,6 +110,7 @@ export function mapVehicle(
     ? v.status
     : 'offline') as VehicleStatus;
   const pos = opts?.position;
+  const attrs = pos?.attributes;
   const lat = pos ? pos.lat : null;
   const lng = pos ? pos.lng : null;
   // Keep prototype x/y for entity-detail mock panes until those use MapLibre too.
@@ -92,6 +121,22 @@ export function mapVehicle(
           x: 8 + hashUnit(v.id) * 12,
           y: 88 + hashUnit(v.id + 'y') * 6,
         };
+  const city =
+    v.city ||
+    pos?.city ||
+    attrString(attrs, 'city') ||
+    '—';
+  const odo =
+    v.odo ??
+    pos?.odo ??
+    attrNumber(attrs, 'odometer', 'odo') ??
+    0;
+  const fuel =
+    v.fuel ??
+    pos?.fuel ??
+    attrNumber(attrs, 'fuel') ??
+    0;
+  const recordedAt = pos?.recordedAt;
   return {
     id: v.id,
     plate: v.plate,
@@ -102,12 +147,13 @@ export function mapVehicle(
     status,
     speed: pos?.speedKmh ?? 0,
     heading: pos?.heading ?? 0,
-    city: '—',
-    odo: 0,
-    fuel: 0,
+    city,
+    odo,
+    fuel,
     device: opts?.deviceSerial || v.deviceId || '—',
     addr: pos ? `${pos.lat.toFixed(4)}, ${pos.lng.toFixed(4)}` : '—',
-    updated: relativeTime(pos?.recordedAt || v.updatedAt),
+    updated: relativeTime(recordedAt || v.updatedAt),
+    recordedAt,
     lat,
     lng,
     x,

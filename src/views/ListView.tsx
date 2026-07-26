@@ -31,6 +31,10 @@ export interface ListViewProps {
   onToast?: (msg?: string) => void;
   onSavedViews?: () => void;
   onColumns?: () => void;
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
 }
 
 function filterLabel(f: string | ListFilterAction): string {
@@ -55,8 +59,19 @@ export function ListView({
   onToast,
   onSavedViews,
   onColumns,
+  page,
+  pageSize,
+  total,
+  onPageChange,
 }: ListViewProps) {
   const empty = !loading && rows.length === 0;
+  const showPager =
+    typeof page === 'number' &&
+    typeof pageSize === 'number' &&
+    typeof total === 'number' &&
+    typeof onPageChange === 'function' &&
+    total > 0;
+  const pageCount = showPager ? Math.max(1, Math.ceil(total / pageSize)) : 1;
 
   const handleSavedViews = () => {
     if (onSavedViews) onSavedViews();
@@ -138,6 +153,37 @@ export function ListView({
           >
             {count} results
           </span>
+          {showPager ? (
+            <span
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 8,
+                marginLeft: 12,
+                fontSize: '11.5px',
+                color: 'var(--muted)',
+                fontVariantNumeric: 'tabular-nums',
+              }}
+            >
+              <Button
+                variant="secondary"
+                disabled={page <= 1}
+                onClick={() => onPageChange(page - 1)}
+              >
+                Prev
+              </Button>
+              <span>
+                Page {page} of {pageCount}
+              </span>
+              <Button
+                variant="secondary"
+                disabled={page >= pageCount}
+                onClick={() => onPageChange(page + 1)}
+              >
+                Next
+              </Button>
+            </span>
+          ) : null}
         </div>
       </div>
       <div style={{ flex: 1, overflow: 'auto' }}>

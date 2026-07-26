@@ -129,6 +129,9 @@ export interface ApiVehicle {
   deviceId?: string;
   driverId?: string;
   updatedAt: string;
+  city?: string;
+  odo?: number;
+  fuel?: number;
 }
 
 export interface ApiPosition {
@@ -142,6 +145,10 @@ export interface ApiPosition {
   heading: number;
   recordedAt: string;
   receivedAt: string;
+  attributes?: Record<string, unknown>;
+  city?: string;
+  fuel?: number;
+  odo?: number;
 }
 
 export interface ApiAlert {
@@ -247,8 +254,14 @@ export const api = {
     });
   },
 
-  listVehicles(pageSize = 100) {
-    return request<Page<ApiVehicle>>(`/vehicles?page=1&pageSize=${pageSize}`);
+  listVehicles(opts: { page?: number; pageSize?: number } = {}) {
+    const page = opts.page ?? 1;
+    const pageSize = opts.pageSize ?? 100;
+    const q = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
+    return request<Page<ApiVehicle>>(`/vehicles?${q}`);
   },
   getVehicle(id: string) {
     return request<ApiVehicle>(`/vehicles/${id}`);
@@ -284,8 +297,19 @@ export const api = {
     return request<{ items: ApiPosition[] }>('/vehicles/positions');
   },
 
-  listAlerts(pageSize = 50) {
-    return request<Page<ApiAlert>>(`/alerts?page=1&pageSize=${pageSize}`);
+  listAlerts(opts: { page?: number; pageSize?: number } = {}) {
+    const page = opts.page ?? 1;
+    const pageSize = opts.pageSize ?? 50;
+    const q = new URLSearchParams({
+      page: String(page),
+      pageSize: String(pageSize),
+    });
+    return request<Page<ApiAlert>>(`/alerts?${q}`);
+  },
+  listMapCities() {
+    return request<{ items: { name: string; lat: number; lng: number }[] }>(
+      '/map/cities',
+    );
   },
   getAlert(id: string) {
     return request<ApiAlert>(`/alerts/${id}`);

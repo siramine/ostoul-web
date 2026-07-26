@@ -99,6 +99,8 @@ export interface Vehicle {
   device: string;
   addr: string;
   updated: string;
+  /** ISO timestamp from the latest position when known. */
+  recordedAt?: string;
   /** WGS84 latitude when a live position exists. */
   lat: number | null;
   /** WGS84 longitude when a live position exists. */

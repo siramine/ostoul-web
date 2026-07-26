@@ -18,10 +18,7 @@ import {
   ToastStack,
   VehicleDrawer,
 } from './components/overlays';
-import {
-  cities,
-  statusRaw,
-} from './data/fleet';
+import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
 import type { AppView, Vehicle } from './data/types';
 import { api } from './lib/api/client';
@@ -129,20 +126,95 @@ function AuthenticatedApp() {
     [app],
   );
 
-  const notifCount = app.alertsFull.filter((a) => a.status === 'active').length;
+  const notifCount =
+    app.overviewStats?.openAlerts ??
+    app.alertsFull.filter((a) => a.status === 'active').length;
+
+  const navBadges = useMemo(() => {
+    const badges: Partial<
+      Record<string, { label: string; tone?: 'critical' | 'warn' }>
+    > = {};
+    if (notifCount > 0) {
+      badges.alerts = { label: String(notifCount), tone: 'critical' };
+    }
+    if (app.hydrated.maintenance) {
+      const openWo = app.catalog.maintenance.filter(
+        (w) => w.status !== 'completed' && w.status !== 'cancelled',
+      ).length;
+      if (openWo > 0) {
+        badges.maintenance = { label: String(openWo), tone: 'warn' };
+      }
+    }
+    return badges;
+  }, [
+    notifCount,
+    app.hydrated.maintenance,
+    app.catalog.maintenance,
+  ]);
+
+  const mapGroupOptions = useMemo(() => {
+    const groups = Array.from(
+      new Set(app.vehicles.map((v) => v.group).filter((g) => g && g !== '—')),
+    ).sort();
+    return ['all', ...groups];
+  }, [app.vehicles]);
 
   const mapList = useMemo(() => {
     const fq = (app.mapQuery || '').toLowerCase().trim();
     const stf = app.mapStatus || 'all';
-    return app.vehicles.filter(
-      (v) =>
-        (stf === 'all' || v.status === stf) &&
-        (!fq ||
-          `${v.plate} ${v.driver} ${v.device} ${v.city} ${v.model}`
-            .toLowerCase()
-            .includes(fq)),
-    );
-  }, [app.vehicles, app.mapQuery, app.mapStatus, app.tick]);
+    const group = app.mapGroup || 'all';
+    const time = app.mapTimeWindow || 'all';
+    const now = Date.now();
+    return app.vehicles.filter((v) => {
+      if (stf !== 'all' && v.status !== stf) return false;
+      if (group !== 'all' && v.group !== group) return false;
+      if (time === '15m') {
+        if (!v.recordedAt) return false;
+        const t = Date.parse(v.recordedAt);
+        if (Number.isNaN(t) || now - t > 15 * 60 * 1000) return false;
+      }
+      if (
+        fq &&
+        !`${v.plate} ${v.driver} ${v.device} ${v.city} ${v.model}`
+          .toLowerCase()
+          .includes(fq)
+      ) {
+        return false;
+      }
+      return true;
+    });
+  }, [
+    app.vehicles,
+    app.mapQuery,
+    app.mapStatus,
+    app.mapGroup,
+    app.mapTimeWindow,
+    app.tick,
+  ]);
+
+  const pagedListModel = useMemo(() => {
+    if (!listModel) return null;
+    if (app.view === 'vehicles') {
+      return {
+        ...listModel,
+        rows: listModel.rows,
+        count: app.listTotal || listModel.count,
+      };
+    }
+    const total = listModel.rows.length;
+    const start = (app.listPage - 1) * app.listPageSize;
+    const rows = listModel.rows.slice(start, start + app.listPageSize);
+    return {
+      ...listModel,
+      rows,
+      count: total,
+    };
+  }, [listModel, app.view, app.listPage, app.listPageSize, app.listTotal]);
+
+  const listPagerTotal =
+    app.view === 'vehicles'
+      ? app.listTotal || pagedListModel?.count || 0
+      : pagedListModel?.count || 0;
 
   const mapChips = useMemo(() => {
     const counts: Record<string, number> = { all: app.vehicles.length };
@@ -473,7 +545,7 @@ function AuthenticatedApp() {
         stats={stats}
         trend={app.vehicles.map((v) => Math.round(v.speed || 0))}
         statusSegments={statusSegments}
-        cities={cities}
+        cities={app.mapCities}
         vehicles={app.vehicles}
         activeTrips={activeFromApi}
         recentAlerts={recent}
@@ -562,7 +634,7 @@ function AuthenticatedApp() {
             app.openVehicle(v);
           },
         }))}
-        cities={cities}
+        cities={app.mapCities}
         mapCount={mapList.length}
         listOpen={app.listOpen}
         onToggleList={app.toggleListOpen}
@@ -572,8 +644,19 @@ function AuthenticatedApp() {
         onFit={undefined}
         onToggleHeatmap={app.toggleHeatmap}
         onToggleFollow={app.toggleFollow}
-        onGroupFilter={toastComing}
-        onTimeFilter={toastComing}
+        groupLabel={
+          app.mapGroup === 'all' ? 'All groups' : app.mapGroup
+        }
+        timeLabel={
+          app.mapTimeWindow === '15m' ? 'Last 15 min' : 'Any time'
+        }
+        onGroupFilter={() => {
+          const opts = mapGroupOptions;
+          const i = opts.indexOf(app.mapGroup);
+          const next = opts[(i + 1) % opts.length] ?? 'all';
+          app.setMapGroup(next);
+        }}
+        onTimeFilter={() => app.cycleMapTimeWindow()}
         legend={legend}
       />
     );
@@ -611,19 +694,23 @@ function AuthenticatedApp() {
         onFilterSeverity={toastComing}
         onFilterType={toastComing}
         empty={app.alertTab !== 'rules' && alertRows.length === 0}
+        page={app.listPage}
+        pageSize={app.listPageSize}
+        total={app.listTotal || alertRows.length}
+        onPageChange={app.setListPage}
       />
     );
-  } else if (isListView(app.view) && listModel) {
+  } else if (isListView(app.view) && pagedListModel) {
     content = (
       <ListView
-        title={listModel.title}
-        subtitle={listModel.subtitle}
-        primaryLabel={listModel.primaryLabel}
-        searchPlaceholder={listModel.searchPlaceholder}
-        filters={listModel.filters}
-        columns={listModel.columns}
-        rows={listModel.rows}
-        count={listModel.count}
+        title={pagedListModel.title}
+        subtitle={pagedListModel.subtitle}
+        primaryLabel={pagedListModel.primaryLabel}
+        searchPlaceholder={pagedListModel.searchPlaceholder}
+        filters={pagedListModel.filters}
+        columns={pagedListModel.columns}
+        rows={pagedListModel.rows}
+        count={pagedListModel.count}
         loading={app.loading}
         listQuery={app.listQuery}
         onListSearch={app.setListQuery}
@@ -633,6 +720,10 @@ function AuthenticatedApp() {
           app.pushToast({ tone: 'info', title: label, msg: 'Filter menu.' })
         }
         onToast={toastComing}
+        page={app.listPage}
+        pageSize={app.listPageSize}
+        total={listPagerTotal}
+        onPageChange={app.setListPage}
       />
     );
   } else if (entity) {
@@ -927,6 +1018,7 @@ function AuthenticatedApp() {
           onNavigate={(view) => app.navigate(view as AppView)}
           onOrgClick={toastComing}
           onSettingsClick={toastComing}
+          badges={navBadges}
           userName={
             app.apiUser?.name ||
             app.apiUserEmail?.split('@')[0] ||

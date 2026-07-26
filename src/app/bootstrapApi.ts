@@ -1,4 +1,10 @@
-import { api, type ApiOverviewStats, type ApiPosition, type AuthUser } from '../lib/api/client';
+import {
+  api,
+  type ApiOverviewStats,
+  type ApiPosition,
+  type ApiVehicle,
+  type AuthUser,
+} from '../lib/api/client';
 import {
   mapAlert,
   mapDevice,
@@ -18,6 +24,50 @@ export interface BootstrappedCore {
   overviewStatCards: StatCard[];
   user: AuthUser;
   plateByVehicle: Record<string, string>;
+  fleetNames: Record<string, string>;
+}
+
+/** fleetId → display name for map group filters and vehicle rows. */
+export async function loadFleetNames(): Promise<Record<string, string>> {
+  try {
+    const res = await api.listFleets();
+    const out: Record<string, string> = {};
+    for (const f of res.items || []) {
+      if (f.id && f.name) out[f.id] = f.name;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function fleetLabel(
+  fleetId: string | undefined,
+  fleetNames: Record<string, string>,
+): string | undefined {
+  if (!fleetId) return undefined;
+  return fleetNames[fleetId] || fleetId;
+}
+
+export function mapVehiclesWithFleets(
+  items: ApiVehicle[],
+  fleetNames: Record<string, string>,
+  positions?: {
+    byVehicle: Record<string, ApiPosition>;
+    byDevice: Record<string, ApiPosition>;
+  },
+): Vehicle[] {
+  return items.map((v) => {
+    const pos = positions
+      ? positions.byVehicle[v.id] ||
+        (v.deviceId ? positions.byDevice[v.deviceId] : undefined)
+      : undefined;
+    return mapVehicle(v, {
+      position: pos,
+      fleetName: fleetLabel(v.fleetId, fleetNames),
+      deviceSerial: v.deviceId || undefined,
+    });
+  });
 }
 
 function indexPositions(items: ApiPosition[]) {
@@ -38,28 +88,61 @@ function platesFromVehicles(
   return plateByVehicle;
 }
 
+/** Merge a single position onto an existing vehicle row. */
+export function applyPositionToVehicle(
+  v: Vehicle,
+  pos: ApiPosition,
+): Vehicle {
+  const mapped = mapVehicle(
+    {
+      id: v.id,
+      tenantId: '',
+      plate: v.plate,
+      model: v.model,
+      status: v.status,
+      deviceId: v.device,
+      updatedAt: pos.recordedAt,
+      city: v.city !== '—' ? v.city : undefined,
+      odo: v.odo || undefined,
+      fuel: v.fuel || undefined,
+    },
+    {
+      position: pos,
+      fleetName: v.group,
+      deviceSerial: v.device,
+      driverName: v.driver,
+    },
+  );
+  return {
+    ...v,
+    ...mapped,
+    driver: v.driver,
+    group: v.group,
+    cls: v.cls,
+  };
+}
+
 /** Overview shell only: vehicles → positions → stats → recent alerts. Caller must already be authenticated. */
 export async function bootstrapCoreFromApi(
   user: AuthUser,
 ): Promise<BootstrappedCore> {
-  const vehiclesPage = await api.listVehicles();
-  const positions = await api.listPositions();
-  const { byVehicle, byDevice } = indexPositions(positions.items || []);
+  const [vehiclesPage, positions, fleetNames] = await Promise.all([
+    api.listVehicles({ pageSize: 200 }),
+    api.listPositions(),
+    loadFleetNames(),
+  ]);
+  const indexed = indexPositions(positions.items || []);
 
   const plateByVehicle = platesFromVehicles(vehiclesPage.items || []);
-  const vehicles = (vehiclesPage.items || []).map((v) => {
-    const pos =
-      byVehicle[v.id] || (v.deviceId ? byDevice[v.deviceId] : undefined);
-    return mapVehicle(v, {
-      position: pos,
-      fleetName: v.fleetId || undefined,
-      deviceSerial: v.deviceId || undefined,
-    });
-  });
+  const vehicles = mapVehiclesWithFleets(
+    vehiclesPage.items || [],
+    fleetNames,
+    indexed,
+  );
 
   const stats = await api.overviewStats();
   // Overview only shows a short recent list — don't pull the whole alerts table.
-  const alertsPage = await api.listAlerts(12);
+  const alertsPage = await api.listAlerts({ pageSize: 12 });
   const alerts = (alertsPage.items || []).map((a) =>
     mapAlert(a, plateByVehicle),
   );
@@ -71,6 +154,7 @@ export async function bootstrapCoreFromApi(
     overviewStatCards: overviewToStatCards(stats),
     user,
     plateByVehicle,
+    fleetNames,
   };
 }
 
@@ -95,10 +179,13 @@ export async function loadGeofencesFromApi(): Promise<Geofence[]> {
 
 export async function loadAlertsFromApi(
   plateByVehicle: Record<string, string>,
-  pageSize = 50,
-): Promise<Alert[]> {
-  const res = await api.listAlerts(pageSize);
-  return (res.items || []).map((a) => mapAlert(a, plateByVehicle));
+  opts: { page?: number; pageSize?: number } = {},
+): Promise<{ items: Alert[]; total: number }> {
+  const res = await api.listAlerts(opts);
+  return {
+    items: (res.items || []).map((a) => mapAlert(a, plateByVehicle)),
+    total: res.total ?? (res.items || []).length,
+  };
 }
 
 export async function loadAlertRulesFromApi(): Promise<AlertRule[]> {
@@ -123,32 +210,7 @@ export async function refreshPositionsOnto(
   return vehicles.map((v) => {
     const pos = byVehicle[v.id] || byDevice[v.device] || byDevice[v.id];
     if (!pos) return v;
-    const mapped = mapVehicle(
-      {
-        id: v.id,
-        tenantId: '',
-        plate: v.plate,
-        model: v.model,
-        status: v.status,
-        deviceId: v.device,
-        updatedAt: pos.recordedAt,
-      },
-      {
-        position: pos,
-        fleetName: v.group,
-        deviceSerial: v.device,
-        driverName: v.driver,
-      },
-    );
-    return {
-      ...v,
-      ...mapped,
-      driver: v.driver,
-      group: v.group,
-      cls: v.cls,
-      odo: v.odo,
-      fuel: v.fuel,
-    };
+    return applyPositionToVehicle(v, pos);
   });
 }
 

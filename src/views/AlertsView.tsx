@@ -67,6 +67,10 @@ export interface AlertsViewProps {
   onFilterSeverity?: () => void;
   onFilterType?: () => void;
   empty?: boolean;
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
 }
 
 function CheckBox({
@@ -121,10 +125,17 @@ export function AlertsView({
   onFilterSeverity,
   onFilterType,
   empty,
+  page = 1,
+  pageSize = 25,
+  total = 0,
+  onPageChange,
 }: AlertsViewProps) {
   const isRules = tabs.find((t) => t.active)?.id === 'rules';
   const showTable = !isRules && alertView === 'table';
   const showTimeline = !isRules && alertView === 'timeline';
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
+  const showPager =
+    !isRules && onPageChange != null && total > pageSize;
 
   return (
     <div className={styles.pageFull}>
@@ -251,6 +262,41 @@ export function AlertsView({
               </span>
             </>
           )}
+        </div>
+      ) : null}
+
+      {showPager ? (
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 8,
+            padding: '8px 16px',
+            fontSize: '11.5px',
+            color: 'var(--muted)',
+            fontVariantNumeric: 'tabular-nums',
+            borderBottom: '1px solid var(--border)',
+          }}
+        >
+          <span>{total} results</span>
+          <div style={{ flex: 1 }} />
+          <Button
+            variant="secondary"
+            disabled={page <= 1}
+            onClick={() => onPageChange?.(page - 1)}
+          >
+            Prev
+          </Button>
+          <span>
+            Page {page} of {pageCount}
+          </span>
+          <Button
+            variant="secondary"
+            disabled={page >= pageCount}
+            onClick={() => onPageChange?.(page + 1)}
+          >
+            Next
+          </Button>
         </div>
       ) : null}
 

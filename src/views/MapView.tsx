@@ -50,6 +50,8 @@ export interface MapViewProps {
   onToggleFollow?: () => void;
   onGroupFilter?: () => void;
   onTimeFilter?: () => void;
+  groupLabel?: string;
+  timeLabel?: string;
   legend: MapLegendItem[];
 }
 
@@ -70,6 +72,8 @@ export function MapView({
   onToggleFollow,
   onGroupFilter,
   onTimeFilter,
+  groupLabel = 'Group',
+  timeLabel = 'Any time',
   legend,
 }: MapViewProps) {
   const mapRef = useRef<FleetMapHandle>(null);
@@ -112,11 +116,11 @@ export function MapView({
         />
         <Button variant="secondary" onClick={onGroupFilter}>
           <Icon name="sliders-horizontal" size={14} style={{ marginRight: 6 }} />
-          Group
+          {groupLabel}
         </Button>
         <Button variant="secondary" onClick={onTimeFilter}>
           <Icon name="clock" size={14} style={{ marginRight: 6 }} />
-          Last 15 min
+          {timeLabel}
         </Button>
         <div style={{ flex: 1 }} />
         <LivePulse label={`Live · ${mapCount} shown`} />
