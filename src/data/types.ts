@@ -79,7 +79,8 @@ export type OtaCampaignStatus =
   | 'running'
   | 'paused'
   | 'completed'
-  | 'failed';
+  | 'failed'
+  | 'cancelled';
 
 export type ToastTone = 'success' | 'danger' | 'warning' | 'info';
 
@@ -233,6 +234,7 @@ export interface AuditEntry {
 }
 
 export interface ApiKey {
+  id: string;
   name: string;
   prefix: string;
   scopes: string;

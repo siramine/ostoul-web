@@ -469,9 +469,50 @@ function AuthenticatedApp() {
     () => (app.view === 'trip' ? buildTripModel(app) : null),
     [app],
   );
+  const [otaDevices, setOtaDevices] = useState<
+    Array<{
+      deviceId: string;
+      serial: string;
+      state: string;
+      message?: string;
+      updatedAt?: string;
+    }>
+  >([]);
+  useEffect(() => {
+    if (app.view !== 'otaDetail' || !app.apiConnected) {
+      setOtaDevices([]);
+      return;
+    }
+    const id = String((app.detail as { id?: string } | null)?.id || '');
+    if (!id) {
+      setOtaDevices([]);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await api.listCampaignDevices(id);
+        if (cancelled) return;
+        setOtaDevices(
+          (res.items || []).map((d) => ({
+            deviceId: String(d.deviceId || ''),
+            serial: String(d.serial || ''),
+            state: String(d.state || 'pending'),
+            message: d.message != null ? String(d.message) : undefined,
+            updatedAt: d.updatedAt != null ? String(d.updatedAt) : undefined,
+          })),
+        );
+      } catch {
+        if (!cancelled) setOtaDevices([]);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [app.view, app.apiConnected, app.detail, app.catalog.ota]);
   const ota = useMemo(
-    () => (app.view === 'otaDetail' ? buildOtaModel(app) : null),
-    [app],
+    () => (app.view === 'otaDetail' ? buildOtaModel(app, otaDevices) : null),
+    [app, otaDevices],
   );
 
   const toastComing = () =>
@@ -574,11 +615,16 @@ function AuthenticatedApp() {
   const handleExport = async (type: string) => {
     if (!requireApi()) return;
     try {
-      await api.createExport({ type, format: 'csv' });
+      app.pushToast({
+        tone: 'info',
+        title: 'Export queued',
+        msg: `Building ${type} file…`,
+      });
+      await api.exportAndDownload(type, 'csv');
       app.pushToast({
         tone: 'success',
-        title: 'Export queued (stub)',
-        msg: `${type} export accepted, but download is not wired yet.`,
+        title: 'Export ready',
+        msg: `${type} download started.`,
       });
     } catch (e) {
       app.pushToast({

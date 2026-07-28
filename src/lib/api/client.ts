@@ -697,6 +697,9 @@ export const api = {
   getWebhook(id: string) {
     return request<Record<string, unknown>>(`/webhooks/${id}`);
   },
+  listWebhookDeliveries(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(`/webhooks/${id}/deliveries`);
+  },
   createWebhook(body: Json) {
     return request<Record<string, unknown>>('/webhooks', {
       method: 'POST',
@@ -753,6 +756,11 @@ export const api = {
   },
   getCampaign(id: string) {
     return request<Record<string, unknown>>(`/ota/campaigns/${id}`);
+  },
+  listCampaignDevices(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/ota/campaigns/${id}/devices`,
+    );
   },
   startCampaign(id: string) {
     return request<Record<string, unknown>>(`/ota/campaigns/${id}/start`, {
@@ -884,11 +892,60 @@ export const api = {
     });
   },
 
-  createExport(body: { type: string; format?: string }) {
+  createExport(body: { type?: string; resource?: string; format?: string }) {
     return request<Record<string, unknown>>('/exports', {
       method: 'POST',
-      body: JSON.stringify(body),
+      body: JSON.stringify({
+        resource: body.resource || body.type || 'overview',
+        type: body.type || body.resource || 'overview',
+        format: body.format || 'csv',
+      }),
     });
+  },
+  getExport(id: string) {
+    return request<Record<string, unknown>>(`/exports/${id}`);
+  },
+  async downloadExport(id: string, fileName?: string) {
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    headers.set('X-Org-Id', getTenantId());
+    const res = await fetch(`${apiBase()}/exports/${id}/download`, { headers });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new ApiError(res.status, text || 'Download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || 'ostoul-export.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  /** Queue an export, poll until ready, then download the file. */
+  async exportAndDownload(resource: string, format = 'csv') {
+    const job = await this.createExport({ resource, type: resource, format });
+    const id = String(job.id || '');
+    if (!id) throw new Error('Export job missing id');
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 400));
+      const status = await this.getExport(id);
+      const st = String(status.status || '');
+      if (st === 'ready') {
+        await this.downloadExport(
+          id,
+          String(status.fileName || `${resource}.${format}`),
+        );
+        return status;
+      }
+      if (st === 'failed') {
+        throw new Error(String(status.error || 'Export failed'));
+      }
+    }
+    throw new Error('Export timed out');
   },
 };
 

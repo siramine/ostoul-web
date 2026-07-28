@@ -206,6 +206,7 @@ export function otaMeta(x: OtaCampaignStatus | string): MetaTriple {
     paused: ['Paused', 'var(--amber)', 'var(--amber-subtle)'],
     completed: ['Completed', 'var(--green)', 'var(--green-subtle)'],
     failed: ['Failed', 'var(--red)', 'var(--red-subtle)'],
+    cancelled: ['Cancelled', 'var(--muted)', 'var(--surface-2)'],
   };
   return m[x as OtaCampaignStatus] ?? m.scheduled;
 }

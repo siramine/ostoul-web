@@ -235,7 +235,7 @@ export function OtaDetailView({
                 emptyState={
                   <EmptyState
                     title="No device rows yet"
-                    hint="Device rollout list is stub until API provides campaign devices"
+                    hint="No devices matched this campaign model yet — create/start seeds from the devices table. Firmware push remains stub."
                   />
                 }
               />

@@ -33,6 +33,7 @@ async function otaAction(
   id: string | undefined,
   label: string,
   fn: (campaignId: string) => Promise<unknown>,
+  opts?: { pushStub?: boolean },
 ) {
   if (!app.apiConnected || !id) {
     app.pushToast({
@@ -45,7 +46,13 @@ async function otaAction(
   try {
     await fn(id);
     await app.refreshCatalog(['ota']);
-    app.pushToast({ tone: 'success', title: label, msg: id });
+    app.pushToast({
+      tone: 'success',
+      title: opts?.pushStub ? `${label} (stub)` : label,
+      msg: opts?.pushStub
+        ? 'Status updated; device firmware push is not wired yet.'
+        : id,
+    });
   } catch (e) {
     app.pushToast({
       tone: 'danger',
@@ -209,11 +216,11 @@ export function buildCmdkResults(app: OstoulContextValue) {
             return;
           }
           try {
-            await api.createExport({ type: 'overview', format: 'csv' });
+            await api.exportAndDownload('overview', 'csv');
             app.pushToast({
               tone: 'success',
-              title: 'Export queued (stub)',
-              msg: 'Download is not wired yet.',
+              title: 'Export ready',
+              msg: 'Overview download started.',
             });
           } catch (e) {
             app.pushToast({
@@ -443,21 +450,48 @@ export function buildTripModel(app: OstoulContextValue) {
   };
 }
 
-export function buildOtaModel(app: OstoulContextValue) {
+export function buildOtaModel(
+  app: OstoulContextValue,
+  devices: Array<{
+    deviceId: string;
+    serial: string;
+    state: string;
+    message?: string;
+    updatedAt?: string;
+  }> = [],
+) {
   const c = (app.detail || {}) as Partial<OtaCampaign>;
   const m = otaMeta(c.status || 'running');
-  const targets = c.targets || 100;
+  const targets = c.targets || devices.length || 0;
   const success = c.success || 0;
   const failed = c.failed || 0;
   const pending = Math.max(0, targets - success - failed);
   const pct = c.progress || 0;
-  const columns = [col('Device'), col('Vehicle'), col('Version'), col('State'), col('Updated')];
-  // Honest empty list until the API provides per-campaign device rows.
+  const columns = [col('Device'), col('Serial'), col('State'), col('Message'), col('Updated')];
   const rawRows: Array<{
     id: string;
     cells: DataTableCell[];
     onClick?: () => void;
-  }> = [];
+  }> = devices.map((d) => {
+    const sm =
+      d.state === 'success'
+        ? (['Success', 'var(--green)', 'var(--green-subtle)'] as [string, string, string])
+        : d.state === 'failed'
+          ? (['Failed', 'var(--red)', 'var(--red-subtle)'] as [string, string, string])
+          : d.state === 'updating'
+            ? (['Updating', 'var(--accent)', 'var(--blue-subtle)'] as [string, string, string])
+            : (['Pending', 'var(--amber)', 'var(--amber-subtle)'] as [string, string, string]);
+    return {
+      id: d.deviceId,
+      cells: [
+        text(d.deviceId, { mono: true }),
+        text(d.serial || '—', { mono: true, color: 'var(--muted)' }),
+        badge(sm),
+        text(d.message || '—', { color: 'var(--text-2)' }),
+        text(d.updatedAt || '—', { color: 'var(--muted)' }),
+      ],
+    };
+  });
 
   const controls: Array<{
     id: string;
@@ -466,19 +500,21 @@ export function buildOtaModel(app: OstoulContextValue) {
     onClick: () => void;
   }> = [];
 
+  const pushStub = { pushStub: true as const };
+
   if (c.status === 'running') {
     controls.push(
       {
         id: 'pause',
         label: 'Pause',
         variant: 'secondary',
-        onClick: () => void otaAction(app, c.id, 'Campaign paused', api.pauseCampaign),
+        onClick: () => void otaAction(app, c.id, 'Campaign paused', api.pauseCampaign, pushStub),
       },
       {
         id: 'cancel',
         label: 'Cancel',
         variant: 'danger',
-        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign, pushStub),
       },
     );
   } else if (c.status === 'paused') {
@@ -487,13 +523,13 @@ export function buildOtaModel(app: OstoulContextValue) {
         id: 'resume',
         label: 'Resume',
         variant: 'primary',
-        onClick: () => void otaAction(app, c.id, 'Resumed', api.resumeCampaign),
+        onClick: () => void otaAction(app, c.id, 'Resumed', api.resumeCampaign, pushStub),
       },
       {
         id: 'cancel',
         label: 'Cancel',
         variant: 'danger',
-        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign, pushStub),
       },
     );
   } else if (c.status === 'scheduled') {
@@ -502,13 +538,13 @@ export function buildOtaModel(app: OstoulContextValue) {
         id: 'start',
         label: 'Start now',
         variant: 'primary',
-        onClick: () => void otaAction(app, c.id, 'Started', api.startCampaign),
+        onClick: () => void otaAction(app, c.id, 'Started', api.startCampaign, pushStub),
       },
       {
         id: 'cancel',
         label: 'Cancel',
         variant: 'danger',
-        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign, pushStub),
       },
     );
   } else {
@@ -534,11 +570,11 @@ export function buildOtaModel(app: OstoulContextValue) {
               return;
             }
             try {
-              await api.createExport({ type: 'ota', format: 'csv' });
+              await api.exportAndDownload('ota', 'csv');
               app.pushToast({
                 tone: 'success',
-                title: 'Export queued (stub)',
-                msg: 'Download is not wired yet.',
+                title: 'Export ready',
+                msg: 'OTA download started.',
               });
             } catch (e) {
               app.pushToast({
@@ -552,6 +588,39 @@ export function buildOtaModel(app: OstoulContextValue) {
     );
   }
 
+  const timeline: Array<{ label: string; sub: string; time: string }> = [
+    {
+      label: 'Created',
+      sub: `${c.by || 'System'} created campaign`,
+      time: '—',
+    },
+  ];
+  if (c.status === 'scheduled') {
+    timeline.push({
+      label: 'Scheduled',
+      sub: 'Waiting for start (push protocol stub)',
+      time: '—',
+    });
+  } else if (c.status === 'running' || c.status === 'paused') {
+    timeline.push({
+      label: c.status === 'paused' ? 'Paused' : 'Running',
+      sub: 'Status flip only — firmware push is stub',
+      time: '—',
+    });
+  } else if (c.status === 'cancelled') {
+    timeline.push({
+      label: 'Cancelled',
+      sub: 'Campaign cancelled (no device push)',
+      time: '—',
+    });
+  } else {
+    timeline.push({
+      label: 'Completed',
+      sub: `${success} of ${targets} devices marked success`,
+      time: '—',
+    });
+  }
+
   return {
     campaignId: c.id || 'Campaign',
     name: c.name || '',
@@ -559,7 +628,7 @@ export function buildOtaModel(app: OstoulContextValue) {
     statusColor: m[1],
     statusBackground: m[2],
     progressPct: pct,
-    metaLine: `${c.model || ''} · Firmware ${c.firmware || ''} · Created by ${c.by || 'System'}`,
+    metaLine: `${c.model || ''} · Firmware ${c.firmware || ''} · Created by ${c.by || 'System'} · Push stub`,
     stats: [
       { label: 'Targets', value: targets, color: 'var(--text)' },
       { label: 'Succeeded', value: success, color: 'var(--green)' },
@@ -568,12 +637,7 @@ export function buildOtaModel(app: OstoulContextValue) {
     ],
     columns,
     rows: toRows(rawRows, columns),
-    timeline: [
-      { label: 'Created', sub: `${c.by || 'System'} created campaign`, time: '—' },
-      { label: 'Scheduled', sub: 'Rollout window opened', time: '08:00' },
-      { label: 'Started', sub: 'First batch dispatched', time: '08:30' },
-      { label: 'In progress', sub: `${success} of ${targets} devices updated`, time: '09:04' },
-    ],
+    timeline,
     controls,
     failedCount: failed,
   };

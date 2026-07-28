@@ -361,6 +361,7 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
       const res = await api.listApiKeys();
       return {
         apiKeys: (res.items || []).map((k) => ({
+          id: str(k.id),
           name: str(k.name),
           prefix: str(k.prefix),
           scopes: str(k.scopes),

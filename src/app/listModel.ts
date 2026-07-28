@@ -21,6 +21,7 @@ import {
   userMeta,
 } from '../lib/meta';
 import type { OstoulContextValue } from './OstoulProvider';
+import { api } from '../lib/api/client';
 
 const LIST_VIEWS: AppView[] = [
   'trips',
@@ -541,6 +542,39 @@ export function buildListModel(
               : ['Paused', 'var(--amber)', 'var(--amber-subtle)'],
           ),
         ],
+        () =>
+          void (async () => {
+            if (!app.apiConnected) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Deliveries unavailable',
+                msg: 'Not connected to the API.',
+              });
+              return;
+            }
+            try {
+              const res = await api.listWebhookDeliveries(w.id);
+              const items = res.items || [];
+              const lines = items.slice(0, 8).map((d) => {
+                const ev = String(d.event || '');
+                const st = String(d.status || '');
+                const http =
+                  d.httpStatus != null ? ` HTTP ${String(d.httpStatus)}` : '';
+                return `${ev}: ${st}${http}`;
+              });
+              app.pushToast({
+                tone: 'info',
+                title: `${w.name}: ${items.length} deliveries`,
+                msg: lines.join(' · ') || 'No delivery attempts yet',
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Deliveries failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })(),
       );
     });
   } else if (view === 'models') {

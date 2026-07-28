@@ -135,7 +135,7 @@ export function ComplianceView({
       onExport();
       return;
     }
-    onToast?.('Export queued (stub) — download is not wired yet');
+    onToast?.('Export started — check your downloads');
   };
 
   const handlePrimary = () => {
