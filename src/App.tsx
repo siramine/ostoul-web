@@ -15,9 +15,11 @@ import { Topbar } from './components/layout/Topbar';
 import {
   AlertDrawer,
   CommandPalette,
+  NotificationPanel,
   ToastStack,
   VehicleDrawer,
 } from './components/overlays';
+import type { NotificationItem } from './components/overlays';
 import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
@@ -224,6 +226,48 @@ function AuthenticatedApp() {
   const notifCount =
     app.overviewStats?.openAlerts ??
     app.alertsFull.filter((a) => a.status === 'active').length;
+
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [notifItems, setNotifItems] = useState<NotificationItem[]>([]);
+  const [notifLoading, setNotifLoading] = useState(false);
+  const [unreadNotifs, setUnreadNotifs] = useState(0);
+
+  const refreshNotifications = async () => {
+    if (!app.apiConnected) return;
+    setNotifLoading(true);
+    try {
+      const [list, count] = await Promise.all([
+        api.listNotifications({ limit: 40 }),
+        api.unreadNotificationCount(),
+      ]);
+      setNotifItems(
+        (list.items ?? []).map((n) => ({
+          id: n.id,
+          title: n.title,
+          body: n.body,
+          sourceType: n.sourceType,
+          createdAt: n.createdAt,
+          readAt: n.readAt,
+        })),
+      );
+      setUnreadNotifs(count.count ?? 0);
+    } catch {
+      /* keep prior */
+    } finally {
+      setNotifLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!app.apiConnected) {
+      setUnreadNotifs(0);
+      setNotifItems([]);
+      return;
+    }
+    void refreshNotifications();
+    const id = window.setInterval(() => void refreshNotifications(), 30000);
+    return () => window.clearInterval(id);
+  }, [app.apiConnected]);
 
   const navBadges = useMemo(() => {
     const badges: Partial<
@@ -1390,16 +1434,41 @@ function AuthenticatedApp() {
           onOpenCommandPalette={app.openCmdk}
           onToggleDensity={app.toggleDensity}
           onToggleTheme={app.toggleTheme}
-          onNotifications={() =>
-            app.pushToast({
-              tone: 'info',
-              title: 'Notification center',
-              msg: `${notifCount} active alerts`,
-            })
-          }
+          onNotifications={() => {
+            setNotifOpen((o) => !o);
+            if (!notifOpen) void refreshNotifications();
+          }}
           onHelp={toastComing}
           onAvatarClick={() => void app.logout()}
-          notificationCount={notifCount}
+          notificationCount={unreadNotifs}
+          notificationPanel={
+            <NotificationPanel
+              open={notifOpen}
+              items={notifItems}
+              loading={notifLoading}
+              onClose={() => setNotifOpen(false)}
+              onMarkRead={(id) => {
+                void (async () => {
+                  try {
+                    await api.markNotificationRead(id);
+                    await refreshNotifications();
+                  } catch {
+                    /* ignore */
+                  }
+                })();
+              }}
+              onMarkAllRead={() => {
+                void (async () => {
+                  try {
+                    await api.markAllNotificationsRead();
+                    await refreshNotifications();
+                  } catch {
+                    /* ignore */
+                  }
+                })();
+              }}
+            />
+          }
           connected={app.apiConnected}
           avatarInitials={userInitials(app.apiUser)}
         />

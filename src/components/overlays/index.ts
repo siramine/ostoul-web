@@ -8,3 +8,5 @@ export { FormModal } from './FormModal';
 export type { FormModalProps } from './FormModal';
 export { ToastStack } from './ToastStack';
 export type { ToastStackProps } from './ToastStack';
+export { NotificationPanel } from './NotificationPanel';
+export type { NotificationPanelProps, NotificationItem } from './NotificationPanel';

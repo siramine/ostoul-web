@@ -396,6 +396,11 @@
   position: relative;
 }
 
+.notifAnchor {
+  position: relative;
+  flex: none;
+}
+
 .notifBadge {
   position: absolute;
   top: -5px;

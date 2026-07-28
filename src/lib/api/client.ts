@@ -180,6 +180,19 @@ export interface ApiAlertRule {
   active: boolean;
 }
 
+export interface ApiNotification {
+  id: string;
+  tenantId: string;
+  userId: string;
+  channel: string;
+  title: string;
+  body: string;
+  sourceType: string;
+  sourceId: string;
+  readAt?: string | null;
+  createdAt: string;
+}
+
 export interface ApiTrip {
   id: string;
   tenantId: string;
@@ -832,6 +845,29 @@ export const api = {
 
   listAudit() {
     return request<{ items: Record<string, unknown>[] }>('/audit');
+  },
+
+  listNotifications(opts: { unread?: boolean; limit?: number } = {}) {
+    const q = new URLSearchParams();
+    if (opts.unread) q.set('unread', 'true');
+    if (opts.limit) q.set('limit', String(opts.limit));
+    const qs = q.toString();
+    return request<{ items: ApiNotification[] }>(
+      `/notifications${qs ? `?${qs}` : ''}`,
+    );
+  },
+  unreadNotificationCount() {
+    return request<{ count: number }>('/notifications/unread-count');
+  },
+  markNotificationRead(id: string) {
+    return request<ApiNotification>(`/notifications/${id}/read`, {
+      method: 'POST',
+    });
+  },
+  markAllNotificationsRead() {
+    return request<{ updated: number }>('/notifications/read-all', {
+      method: 'POST',
+    });
   },
 
   listFeatureFlags() {

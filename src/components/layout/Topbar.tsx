@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { Density, ThemeMode } from '../../data/types';
 import { Icon } from '../../lib/icons';
 import { IconButton } from '../ui/IconButton';
@@ -21,6 +22,7 @@ export interface TopbarProps {
   onHelp?: () => void;
   onAvatarClick?: () => void;
   notificationCount?: number;
+  notificationPanel?: ReactNode;
   avatarInitials?: string;
   connected?: boolean;
   searchPlaceholder?: string;
@@ -41,7 +43,8 @@ export function Topbar({
   onNotifications,
   onHelp,
   onAvatarClick,
-  notificationCount = 5,
+  notificationCount = 0,
+  notificationPanel,
   avatarInitials = 'IR',
   connected = true,
   searchPlaceholder = 'Search fleet, drivers, devices…',
@@ -96,12 +99,15 @@ export function Topbar({
           <span className={[styles.connectedLabel, styles.hideMd].join(' ')}>Connected</span>
         </div>
       ) : null}
-      <IconButton label="Notifications" className={styles.notifBtn} onClick={onNotifications}>
-        <Icon name="bell" size={17} />
-        {notificationCount > 0 ? (
-          <span className={styles.notifBadge}>{notificationCount}</span>
-        ) : null}
-      </IconButton>
+      <div className={styles.notifAnchor}>
+        <IconButton label="Notifications" className={styles.notifBtn} onClick={onNotifications}>
+          <Icon name="bell" size={17} />
+          {notificationCount > 0 ? (
+            <span className={styles.notifBadge}>{notificationCount}</span>
+          ) : null}
+        </IconButton>
+        {notificationPanel}
+      </div>
       <IconButton label="Help" onClick={onHelp}>
         <Icon name="circle-help" size={17} />
       </IconButton>
