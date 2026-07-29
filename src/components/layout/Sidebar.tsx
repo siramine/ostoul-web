@@ -1,6 +1,7 @@
 import { NAV_GROUPS } from '../../data/nav';
 import type { AppView } from '../../data/types';
 import { Icon } from '../../lib/icons';
+import { canAccessNavGroup } from '../../lib/rbac';
 import styles from './layout.module.css';
 
 export interface SidebarProps {
@@ -13,6 +14,7 @@ export interface SidebarProps {
   orgInitials?: string;
   userName?: string;
   userRole?: string;
+  userRoles?: string[];
   userInitials?: string;
   badges?: Partial<Record<string, { label: string; tone?: 'critical' | 'warn' }>>;
 }
@@ -33,9 +35,11 @@ export function Sidebar({
   orgInitials = 'AT',
   userName = 'Amine Kaabouch',
   userRole = 'Dispatcher',
+  userRoles,
   userInitials = 'IR',
   badges,
 }: SidebarProps) {
+  const roles = userRoles?.length ? userRoles : userRole ? [userRole] : [];
   return (
     <aside className={styles.sidebar}>
       <div className={styles.sidebarBrand}>
@@ -62,7 +66,7 @@ export function Sidebar({
         </button>
       </div>
       <nav className={styles.sidebarNav} aria-label="Main">
-        {NAV_GROUPS.map((group) => (
+        {NAV_GROUPS.filter((group) => canAccessNavGroup(roles, group.group)).map((group) => (
           <div key={group.group} className={styles.navGroup}>
             <div className={styles.navGroupLabel}>{group.group}</div>
             {group.items.map((item) => {

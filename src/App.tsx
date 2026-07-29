@@ -27,6 +27,7 @@ import { api } from './lib/api/client';
 import { mapAlert } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs } from './lib/forms/specs';
+import { canAdmin, canWrite } from './lib/rbac';
 import type { CatalogKey } from './app/catalogLoaders';
 import { BUILT_VIEWS, compass } from './lib/meta';
 import {
@@ -350,6 +351,16 @@ function AuthenticatedApp() {
     };
   }, [listModel, app.view, app.listPage, app.listPageSize, app.listTotal]);
 
+  const userRoles = app.apiUser?.roles;
+  const allowWrite = canWrite(userRoles);
+  const allowAdmin = canAdmin(userRoles);
+  const adminListViews = new Set(['users', 'apikeys', 'flags', 'gdpr', 'sso', 'audit']);
+  const listPrimaryLabel = (() => {
+    if (!pagedListModel?.primaryLabel) return null;
+    if (adminListViews.has(app.view)) return allowAdmin ? pagedListModel.primaryLabel : null;
+    return allowWrite ? pagedListModel.primaryLabel : null;
+  })();
+
   const listPagerTotal =
     app.view === 'vehicles'
       ? app.listTotal || pagedListModel?.count || 0
@@ -633,6 +644,14 @@ function AuthenticatedApp() {
 
   const handleListPrimary = async () => {
     if (!requireApi()) return;
+    if (adminListViews.has(app.view) ? !allowAdmin : !allowWrite) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Not allowed',
+        msg: 'Your role cannot create or modify this resource.',
+      });
+      return;
+    }
     try {
       const created = await runCreateFlow(app.view, app.apiConnected, app.openForm);
       if (created === null) return;
@@ -776,57 +795,67 @@ function AuthenticatedApp() {
         trendValue={trendSum > 0 ? trendSum.toFixed(0) : dist24.toFixed(0)}
         trendDelta="km"
         trendAxis={overviewCharts.trendAxis}
-        quickActions={[
-          {
-            label: 'Add vehicle',
-            icon: 'plus',
-            onSelect: () =>
-              void runMutation(
-                'Vehicle created',
-                () => runCreateFlow('vehicles', app.apiConnected, app.openForm),
-                () => app.refreshVehicles(),
-              ),
-          },
-          {
-            label: 'Create geofence',
-            icon: 'hexagon',
-            onSelect: () => app.navigate('geofences'),
-          },
-          {
-            label: 'Schedule maintenance',
-            icon: 'wrench',
-            onSelect: () =>
-              void (async () => {
-                if (!requireApi()) return;
-                try {
-                  const created = await runCreateFlow(
-                    'maintenance',
-                    app.apiConnected,
-                    app.openForm,
-                  );
-                  if (created === null) return;
-                  await app.refreshCatalog(['maintenance']);
-                  app.pushToast({
-                    tone: 'success',
-                    title: 'Work order created',
-                    msg: 'Scheduled successfully.',
-                  });
-                  app.navigate('maintenance');
-                } catch (e) {
-                  app.pushToast({
-                    tone: 'danger',
-                    title: 'Schedule failed',
-                    msg: e instanceof Error ? e.message : 'Request failed',
-                  });
-                }
-              })(),
-          },
-          {
-            label: 'Export report',
-            icon: 'download',
-            onSelect: () => void handleExport('overview'),
-          },
-        ]}
+        quickActions={
+          allowWrite
+            ? [
+                {
+                  label: 'Add vehicle',
+                  icon: 'plus',
+                  onSelect: () =>
+                    void runMutation(
+                      'Vehicle created',
+                      () => runCreateFlow('vehicles', app.apiConnected, app.openForm),
+                      () => app.refreshVehicles(),
+                    ),
+                },
+                {
+                  label: 'Create geofence',
+                  icon: 'hexagon',
+                  onSelect: () => app.navigate('geofences'),
+                },
+                {
+                  label: 'Schedule maintenance',
+                  icon: 'wrench',
+                  onSelect: () =>
+                    void (async () => {
+                      if (!requireApi()) return;
+                      try {
+                        const created = await runCreateFlow(
+                          'maintenance',
+                          app.apiConnected,
+                          app.openForm,
+                        );
+                        if (created === null) return;
+                        await app.refreshCatalog(['maintenance']);
+                        app.pushToast({
+                          tone: 'success',
+                          title: 'Work order created',
+                          msg: 'Scheduled successfully.',
+                        });
+                        app.navigate('maintenance');
+                      } catch (e) {
+                        app.pushToast({
+                          tone: 'danger',
+                          title: 'Schedule failed',
+                          msg: e instanceof Error ? e.message : 'Request failed',
+                        });
+                      }
+                    })(),
+                },
+                {
+                  label: 'Export report',
+                  icon: 'download',
+                  onSelect: () => void handleExport('overview'),
+                },
+              ]
+            : [
+                {
+                  label: 'Export report',
+                  icon: 'download',
+                  onSelect: () => void handleExport('overview'),
+                },
+              ]
+        }
         onOpenMap={() => app.navigate('map')}
         onOpenTrips={() => app.navigate('trips')}
         onOpenAlerts={() => app.navigate('alerts')}
@@ -896,12 +925,15 @@ function AuthenticatedApp() {
         allSelected={allSelected}
         someSelected={app.alertSel.length > 0 && !allSelected}
         onExport={() => void handleExport('alerts')}
-        onNewRule={() =>
-          void runMutation(
-            'Alert rule created',
-            () => runCreateFlow('alert-rule', app.apiConnected, app.openForm),
-            () => app.refreshAlerts(),
-          )
+        onNewRule={
+          allowWrite
+            ? () =>
+                void runMutation(
+                  'Alert rule created',
+                  () => runCreateFlow('alert-rule', app.apiConnected, app.openForm),
+                  () => app.refreshAlerts(),
+                )
+            : undefined
         }
         onFilterSeverity={toastComing}
         onFilterType={toastComing}
@@ -917,7 +949,7 @@ function AuthenticatedApp() {
       <ListView
         title={pagedListModel.title}
         subtitle={pagedListModel.subtitle}
-        primaryLabel={pagedListModel.primaryLabel}
+        primaryLabel={listPrimaryLabel}
         searchPlaceholder={pagedListModel.searchPlaceholder}
         filters={pagedListModel.filters}
         columns={pagedListModel.columns}
@@ -1035,12 +1067,15 @@ function AuthenticatedApp() {
             msg: msg || 'Action is not available yet.',
           });
         }}
-        onPrimary={() =>
-          void runMutation(
-            'Document uploaded',
-            () => runCreateFlow('compliance', app.apiConnected, app.openForm),
-            () => app.refreshCatalog(['complianceDocs']),
-          )
+        onPrimary={
+          allowWrite
+            ? () =>
+                void runMutation(
+                  'Document uploaded',
+                  () => runCreateFlow('compliance', app.apiConnected, app.openForm),
+                  () => app.refreshCatalog(['complianceDocs']),
+                )
+            : undefined
         }
       />
     );
@@ -1052,12 +1087,15 @@ function AuthenticatedApp() {
         onSelect={setSiteSel}
         query={app.listQuery}
         onQueryChange={app.setListQuery}
-        onCreate={() =>
-          void runMutation(
-            'Site created',
-            () => runCreateFlow('sites', app.apiConnected, app.openForm),
-            () => app.refreshCatalog(['sites']),
-          )
+        onCreate={
+          allowWrite
+            ? () =>
+                void runMutation(
+                  'Site created',
+                  () => runCreateFlow('sites', app.apiConnected, app.openForm),
+                  () => app.refreshCatalog(['sites']),
+                )
+            : undefined
         }
       />
     );
@@ -1122,18 +1160,24 @@ function AuthenticatedApp() {
           setGeoDraft(null);
           setGeoCreating(false);
         }}
-        onPrimary={() => {
-          setGeoCreating(true);
-          setGeoDirty(false);
-          setGeoTool('circle');
-          setGeoDraft({ shape: 'circle', points: [] });
-          app.pushToast({
-            tone: 'info',
-            title: 'Place on map',
-            msg: 'Click to set the center, click again for radius (or switch to Polygon). Then Save & name.',
-          });
-        }}
-        onDelete={(id) => {
+        onPrimary={
+          allowWrite
+            ? () => {
+                setGeoCreating(true);
+                setGeoDirty(false);
+                setGeoTool('circle');
+                setGeoDraft({ shape: 'circle', points: [] });
+                app.pushToast({
+                  tone: 'info',
+                  title: 'Place on map',
+                  msg: 'Click to set the center, click again for radius (or switch to Polygon). Then Save & name.',
+                });
+              }
+            : undefined
+        }
+        onDelete={
+          allowWrite
+            ? (id) => {
           const g = geofenceItems.find((x) => x.id === id);
           if (!g) return;
           if (!window.confirm(`Delete geofence “${g.name}”? This cannot be undone.`)) {
@@ -1158,7 +1202,9 @@ function AuthenticatedApp() {
               });
             }
           })();
-        }}
+        }
+            : undefined
+        }
         onSave={() => {
           void (async () => {
             if (!requireApi()) return;
@@ -1423,6 +1469,7 @@ function AuthenticatedApp() {
             'Signed in'
           }
           userRole={app.apiUser?.roles?.[0] || '—'}
+          userRoles={app.apiUser?.roles}
           userInitials={userInitials(app.apiUser)}
         />
       }

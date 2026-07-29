@@ -192,10 +192,12 @@ export function GeofencesView({
               {geofences.length} zones · draw on the map to place a zone
             </p>
           </div>
-          <Button variant="primary" onClick={onPrimary} disabled={creating}>
-            <Icon name="plus" size={14} style={{ marginRight: 7 }} />
-            {creating ? 'Placing on map…' : 'New geofence'}
-          </Button>
+          {onPrimary ? (
+            <Button variant="primary" onClick={onPrimary} disabled={creating}>
+              <Icon name="plus" size={14} style={{ marginRight: 7 }} />
+              {creating ? 'Placing on map…' : 'New geofence'}
+            </Button>
+          ) : null}
         </div>
         <div className={[styles.geoToolbar, styles.listToolbar].join(' ')}>
           <SearchInput
@@ -320,14 +322,16 @@ export function GeofencesView({
             <div className={styles.geoDetail}>
               <div className={styles.geoDetailHeader}>
                 <div className={styles.geoDetailTitle}>{selected.name}</div>
-                <Button
-                  variant="danger"
-                  onClick={() => onDelete?.(selected.id)}
-                  aria-label={`Delete ${selected.name}`}
-                >
-                  <Icon name="trash" size={14} style={{ marginRight: 6 }} />
-                  Delete
-                </Button>
+                {onDelete ? (
+                  <Button
+                    variant="danger"
+                    onClick={() => onDelete(selected.id)}
+                    aria-label={`Delete ${selected.name}`}
+                  >
+                    <Icon name="trash" size={14} style={{ marginRight: 6 }} />
+                    Delete
+                  </Button>
+                ) : null}
               </div>
               <div className={styles.geoDetailGrid}>
                 <span className={styles.geoDetailKey}>Entry</span>

@@ -201,12 +201,12 @@ export function ComplianceView({
           <Button variant="secondary" onClick={() => onToast?.('IFTA quarter filing')}>
             File quarter
           </Button>
-        ) : (
+        ) : onPrimary ? (
           <Button variant="secondary" onClick={handlePrimary}>
             <Icon name="plus" size={14} style={{ marginRight: 6 }} />
             Add document
           </Button>
-        )}
+        ) : null}
       </div>
 
       <div style={{ flex: 1, overflow: 'auto' }}>

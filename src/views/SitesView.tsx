@@ -88,10 +88,12 @@ export function SitesView({
               {sites.length} locations · depots, hubs, and ports
             </p>
           </div>
-          <Button variant="primary" onClick={handleCreate}>
-            <Icon name="plus" size={14} style={{ marginRight: 7 }} />
-            Add site
-          </Button>
+          {onCreate || onPrimary ? (
+            <Button variant="primary" onClick={handleCreate}>
+              <Icon name="plus" size={14} style={{ marginRight: 7 }} />
+              Add site
+            </Button>
+          ) : null}
         </div>
         <div className={styles.listToolbar}>
           <SearchInput

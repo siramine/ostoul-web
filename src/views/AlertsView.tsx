@@ -598,10 +598,12 @@ export function AlertsView({
               }}
             >
               <span className={styles.sectionTitle}>Alert rules</span>
-              <Button variant="primary" onClick={onNewRule}>
-                <Icon name="plus" size={14} style={{ marginRight: 6 }} />
-                New rule
-              </Button>
+              {onNewRule ? (
+                <Button variant="primary" onClick={onNewRule}>
+                  <Icon name="plus" size={14} style={{ marginRight: 6 }} />
+                  New rule
+                </Button>
+              ) : null}
             </div>
             {rules.map(({ rule, onToggle }) => {
               const sm = sevMeta(rule.sev);
