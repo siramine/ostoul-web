@@ -162,7 +162,7 @@ export async function bootstrapCoreFromApi(
   user: AuthUser,
 ): Promise<BootstrappedCore> {
   const [vehiclesPage, positions, fleetNames] = await Promise.all([
-    api.listVehicles({ pageSize: 200 }),
+    api.listAllVehicles(500),
     api.listPositions(),
     loadFleetNames(),
   ]);

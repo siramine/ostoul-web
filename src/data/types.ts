@@ -203,7 +203,9 @@ export interface Device {
   serial: string;
   model: string;
   vehicle: string;
+  vehicleId?: string;
   state: DeviceState;
+  mapped?: boolean;
   lastMsg: string;
   firmware: string;
   signal: number;

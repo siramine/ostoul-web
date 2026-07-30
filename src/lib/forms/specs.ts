@@ -655,6 +655,20 @@ export const editFormSpecs = {
       },
     ],
   }),
+  assignDevice: (): FormSpec => ({
+    id: 'assign-device',
+    title: 'Assign to vehicle',
+    submitLabel: 'Assign',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+      },
+    ],
+  }),
   assignAlert: (): FormSpec => ({
     id: 'assign-alert',
     title: 'Assign alert',

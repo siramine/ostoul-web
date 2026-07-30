@@ -373,25 +373,27 @@ export function buildListModel(
     ];
     columns = cols(
       'Device',
+      'Ostoul ID',
       'Model',
       'Vehicle',
+      'Mapping',
       'State',
-      'Signal',
-      'Battery',
       'Firmware',
       'Last message',
     );
     app.devices.forEach((d) => {
       add(
         d.serial,
-        [d.serial, d.imei, d.vehicle, d.model].join(' '),
+        [d.serial, d.imei, d.id, d.vehicle, d.model].join(' '),
         [
           two(d.serial, d.imei),
+          text(d.id || '—', { mono: true, color: 'var(--text-2)' }),
           text(d.model, { color: 'var(--text-2)' }),
           text(d.vehicle, { mono: true }),
+          text(d.mapped ? 'Mapped' : 'Unmapped', {
+            color: d.mapped ? 'var(--green)' : 'var(--muted)',
+          }),
           badge(deviceMeta(d.state)),
-          text('—', { color: 'var(--muted)' }),
-          text('—', { color: 'var(--muted)' }),
           text(d.firmware, { mono: true, color: 'var(--text-2)' }),
           text(d.lastMsg, { color: 'var(--muted)' }),
         ],

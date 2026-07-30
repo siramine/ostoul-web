@@ -1221,7 +1221,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
 
   const refreshVehicles = useCallback(async () => {
     const [page, fleetNames] = await Promise.all([
-      api.listVehicles({ pageSize: 200 }),
+      api.listAllVehicles(500),
       Object.keys(fleetNamesRef.current).length
         ? Promise.resolve(fleetNamesRef.current)
         : loadFleetNames(),
@@ -1501,15 +1501,22 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         goDetail('device', { ...d, crumb: d.serial });
         const deviceId = d.id || d.serial;
         if (!apiConnectedRef.current || !deviceId) return;
-        void api
-          .getDevice(deviceId)
-          .then((raw) => {
+        void Promise.all([
+          api.getDevice(deviceId),
+          api.listDeviceAssignments(deviceId).catch(() => ({ items: [] })),
+        ])
+          .then(([raw, asg]) => {
             const mapped = mapDevice(raw, platesRef.current);
             setState((s) => {
               if (s.view !== 'device') return s;
               return {
                 ...s,
-                detail: { ...s.detail, ...mapped, crumb: mapped.serial },
+                detail: {
+                  ...s.detail,
+                  ...mapped,
+                  crumb: mapped.serial,
+                  assignments: asg.items || [],
+                },
               };
             });
           })

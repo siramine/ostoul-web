@@ -852,25 +852,36 @@ export function buildEntityModel(app: OstoulContextValue) {
     title = str('serial');
     sub = `${model} · IMEI ${str('imei')}`;
     tabs = ['Overview', 'Messages', 'Connectivity', 'Configuration', 'Firmware', 'OTA', 'Diagnostics', 'Activity'];
-    actions = ['Configure', 'Reboot', 'Unassign'];
+    const assigned = Boolean(str('vehicleId') || (str('vehicle') && str('vehicle') !== '—'));
+    actions = assigned
+      ? ['Assign', 'Configure', 'Reboot', 'Unassign']
+      : ['Assign', 'Configure', 'Reboot'];
     details = [
+      ['Ostoul ID', str('id') || '—'],
       ['Serial', str('serial')],
       ['IMEI', str('imei')],
       ['Model', model],
       ['Vehicle', str('vehicle')],
+      ['Mapping', d.mapped ? 'Mapped' : 'Unmapped'],
       ['Firmware', str('firmware')],
       ['State', str('state')],
-      ['Signal', num('signal') ? `${num('signal')}%` : '—'],
-      ['Battery', num('battery') ? `${num('battery')}%` : '—'],
     ];
     metrics = [
       ['State', str('state') || '—', '', 'signal'],
-      ['Signal', num('signal') ? num('signal') : '—', num('signal') ? '%' : '', 'signal'],
-      ['Battery', num('battery') ? num('battery') : '—', num('battery') ? '%' : '', 'fuel'],
+      ['Mapping', d.mapped ? 'Mapped' : 'Unmapped', '', 'signal'],
       ['Last msg', str('lastMsg') || '—', '', 'clock'],
       ['Firmware', str('firmware') || '—', '', 'activity'],
     ];
-    related = [{ title: 'Assignment', rows: [['Vehicle', str('vehicle') || '—']] }];
+    related = [
+      {
+        title: 'Assignment',
+        rows: [
+          ['Vehicle', str('vehicle') || '—'],
+          ['Ostoul ID', str('id') || '—'],
+          ['Traccar mapping', d.mapped ? 'Present' : 'Missing'],
+        ],
+      },
+    ];
     if (tab === 'ota') {
       recordTitle = 'OTA campaigns';
       columns = [col('Campaign'), col('Version'), col('Status')];
@@ -922,7 +933,7 @@ export function buildEntityModel(app: OstoulContextValue) {
         })),
         columns,
       );
-    } else if (tab === 'messages' || tab === 'diagnostics' || tab === 'activity') {
+    } else if (tab === 'messages' || tab === 'diagnostics') {
       recordTitle = tab.charAt(0).toUpperCase() + tab.slice(1);
       columns = [col('Note')];
       rows = toRows(
@@ -937,6 +948,48 @@ export function buildEntityModel(app: OstoulContextValue) {
             ],
           },
         ],
+        columns,
+      );
+    } else if (tab === 'activity') {
+      recordTitle = 'Assignment history';
+      columns = [col('Vehicle'), col('Assigned'), col('Unassigned'), col('Actor')];
+      const assignments = Array.isArray(d.assignments)
+        ? (d.assignments as Array<Record<string, unknown>>)
+        : [];
+      const plateById = Object.fromEntries(
+        app.vehicles.map((v) => [v.id, v.plate]),
+      );
+      rows = toRows(
+        assignments.length
+          ? assignments.map((a, i) => {
+              const vehicleId = String(a.vehicleId || '');
+              const assignedAt = a.assignedAt
+                ? new Date(String(a.assignedAt)).toLocaleString()
+                : '—';
+              const unassignedAt = a.unassignedAt
+                ? new Date(String(a.unassignedAt)).toLocaleString()
+                : 'open';
+              return {
+                id: String(a.id || `asg-${i}`),
+                cells: [
+                  text(plateById[vehicleId] || vehicleId || '—', { mono: true }),
+                  text(assignedAt, { color: 'var(--text-2)' }),
+                  text(unassignedAt, { color: 'var(--muted)' }),
+                  text(String(a.actorId || '—'), { color: 'var(--text-2)' }),
+                ],
+              };
+            })
+          : [
+              {
+                id: 'empty',
+                cells: [
+                  text('No assignment history yet.', { color: 'var(--muted)' }),
+                  text(''),
+                  text(''),
+                  text(''),
+                ],
+              },
+            ],
         columns,
       );
     }
@@ -1055,6 +1108,21 @@ export function buildEntityModel(app: OstoulContextValue) {
             return;
           }
         } else if (kind === 'device') {
+          if (a === 'Assign') {
+            const body = await app.openForm(editFormSpecs.assignDevice());
+            if (!body) return;
+            await api.assignDevice(id, {
+              vehicleId: String(body.vehicleId || ''),
+            });
+            await app.refreshDevices();
+            await app.refreshVehicles();
+            app.pushToast({
+              tone: 'success',
+              title: 'Device assigned',
+              msg: String(body.vehicleId || id),
+            });
+            return;
+          }
           if (a === 'Configure') {
             await api.configureDevice(id, {});
             app.pushToast({
@@ -1076,6 +1144,7 @@ export function buildEntityModel(app: OstoulContextValue) {
           if (a === 'Unassign') {
             await api.unassignDevice(id);
             await app.refreshDevices();
+            await app.refreshVehicles();
             app.pushToast({ tone: 'success', title: 'Device unassigned', msg: id });
             return;
           }

@@ -257,8 +257,20 @@ export interface ApiDevice {
   model: string;
   vehicleId?: string;
   state: string;
+  mapped?: boolean;
   firmware?: string;
   lastMessageAt?: string;
+}
+
+export interface ApiDeviceAssignment {
+  id: string;
+  tenantId: string;
+  deviceId: string;
+  vehicleId: string;
+  assignedAt: string;
+  unassignedAt?: string | null;
+  actorId?: string;
+  reason?: string;
 }
 
 export interface ApiGeofence {
@@ -349,6 +361,23 @@ export const api = {
       pageSize: String(pageSize),
     });
     return request<Page<ApiVehicle>>(`/vehicles?${q}`);
+  },
+  /** Fetch every vehicle page until total is covered (pilot fleets ~500). */
+  async listAllVehicles(pageSize = 500) {
+    const size = Math.min(Math.max(pageSize, 1), 1000);
+    const first = await this.listVehicles({ page: 1, pageSize: size });
+    const items = [...(first.items || [])];
+    const total = first.total ?? items.length;
+    let page = 2;
+    while (items.length < total) {
+      const next = await this.listVehicles({ page, pageSize: size });
+      const batch = next.items || [];
+      if (batch.length === 0) break;
+      items.push(...batch);
+      page += 1;
+      if (page > 100) break;
+    }
+    return { items, total: first.total ?? items.length };
   },
   getVehicle(id: string) {
     return request<ApiVehicle>(`/vehicles/${id}`);
@@ -481,6 +510,12 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  assignDevice(id: string, body: { vehicleId: string; reason?: string }) {
+    return request<ApiDevice>(`/devices/${id}/assign`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
   configureDevice(id: string, config: Record<string, unknown> = {}) {
     return request<Record<string, unknown>>(`/devices/${id}/configure`, {
       method: 'POST',
@@ -492,8 +527,16 @@ export const api = {
       method: 'POST',
     });
   },
-  unassignDevice(id: string) {
-    return request<ApiDevice>(`/devices/${id}/unassign`, { method: 'POST' });
+  unassignDevice(id: string, body: { reason?: string } = {}) {
+    return request<ApiDevice>(`/devices/${id}/unassign`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  listDeviceAssignments(id: string) {
+    return request<{ items: ApiDeviceAssignment[] }>(
+      `/devices/${id}/assignments`,
+    );
   },
 
   listGeofences() {
