@@ -113,7 +113,7 @@ export function mapVehicle(
   const attrs = pos?.attributes;
   const lat = pos ? pos.lat : null;
   const lng = pos ? pos.lng : null;
-  // Keep prototype x/y for entity-detail mock panes until those use MapLibre too.
+  // Keep prototype x/y for any remaining %-based panes.
   const { x, y } =
     lat != null && lng != null
       ? latLngToMap(lat, lng)

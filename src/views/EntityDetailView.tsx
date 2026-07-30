@@ -10,6 +10,7 @@ import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
 import { ActionMenu, type ActionMenuItem } from '../components/ui/ActionMenu';
 import { Panel } from '../components/ui/Panel';
+import { LocationMap } from './LocationMap';
 import styles from './views.module.css';
 
 export interface EntityMetric {
@@ -42,8 +43,8 @@ export interface EntityAction {
 }
 
 export interface EntityMapMarker {
-  x: number;
-  y: number;
+  lat: number;
+  lng: number;
   color: string;
 }
 
@@ -215,6 +216,7 @@ export function EntityDetailView({
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: 12,
                         width: '100%',
                         padding: '12px 15px',
                         borderBottom: '1px solid var(--border)',
@@ -222,33 +224,48 @@ export function EntityDetailView({
                     >
                       <span className={styles.sectionTitle}>Location</span>
                       {address ? (
-                        <span style={{ fontSize: '11.5px', color: 'var(--text-2)' }}>{address}</span>
+                        <span
+                          style={{
+                            fontSize: '11.5px',
+                            color: 'var(--text-2)',
+                            textAlign: 'right',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            minWidth: 0,
+                          }}
+                        >
+                          {address}
+                        </span>
                       ) : null}
                     </div>
                   }
                 >
-                  <div className={styles.miniMap}>
-                    <div
-                      className={styles.mapGrid}
-                      style={{ backgroundSize: '34px 34px' }}
-                      aria-hidden
+                  {mapMarker &&
+                  Number.isFinite(mapMarker.lat) &&
+                  Number.isFinite(mapMarker.lng) ? (
+                    <LocationMap
+                      height={220}
+                      className={styles.entityLocationMap}
+                      points={[
+                        {
+                          id: 'vehicle',
+                          lat: mapMarker.lat,
+                          lng: mapMarker.lng,
+                        },
+                      ]}
+                      selectedId="vehicle"
+                      renderPoint={() => (
+                        <span
+                          className={styles.entityLocationDot}
+                          style={{ background: mapMarker.color }}
+                          aria-hidden
+                        />
+                      )}
                     />
-                    {mapMarker ? (
-                      <span
-                        style={{
-                          position: 'absolute',
-                          left: `${mapMarker.x}%`,
-                          top: `${mapMarker.y}%`,
-                          transform: 'translate(-50%, -50%)',
-                          width: 13,
-                          height: 13,
-                          borderRadius: '50%',
-                          background: mapMarker.color,
-                          boxShadow: '0 0 0 3px var(--surface), 0 1px 3px rgba(0,0,0,.3)',
-                        }}
-                      />
-                    ) : null}
-                  </div>
+                  ) : (
+                    <div className={styles.entityLocationEmpty}>No recent position</div>
+                  )}
                 </Panel>
               ) : null}
             </div>

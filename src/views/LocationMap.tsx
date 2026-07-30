@@ -248,6 +248,15 @@ export function LocationMap({
     return { type: 'FeatureCollection', features };
   }, [zones, selectedId, draft]);
 
+  const fitKey = useMemo(
+    () =>
+      [
+        ...points.map((p) => `${p.id}:${p.lat},${p.lng}`),
+        ...zones.map((z) => `${z.id}:${z.lat},${z.lng}`),
+      ].join('|'),
+    [points, zones],
+  );
+
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !selectedId || drawMode) return;
@@ -261,7 +270,7 @@ export function LocationMap({
       zoom: Math.max(instance.getZoom(), 12),
       duration: 450,
     });
-  }, [selectedId, points, zones, drawMode]);
+  }, [selectedId, drawMode, fitKey, points, zones]);
 
   const onMapClick = (e: MapLayerMouseEvent) => {
     if (drawMode && onDrawClick) {

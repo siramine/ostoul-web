@@ -566,7 +566,7 @@ export function buildEntityModel(app: OstoulContextValue) {
   let metrics: Array<[string, string | number, string, IconName]> = [];
   let related: Array<{ title: string; rows: Array<[string, string]> }> = [];
   let hasMap = false;
-  let mapMarker: { x: number; y: number; color: string } | null = null;
+  let mapMarker: { lat: number; lng: number; color: string } | null = null;
   let recordTitle = '';
   let columns: DataTableColumn[] = [];
   let rows: DataTableRow[] = [];
@@ -609,7 +609,19 @@ export function buildEntityModel(app: OstoulContextValue) {
       { title: 'Device', rows: [['Serial', str('device') || '—']] },
     ];
     hasMap = true;
-    mapMarker = { x: num('x') || 30, y: num('y') || 40, color: m.color };
+    {
+      const lat = d.lat == null || d.lat === '' ? NaN : Number(d.lat);
+      const lng = d.lng == null || d.lng === '' ? NaN : Number(d.lng);
+      if (Number.isFinite(lat) && Number.isFinite(lng)) {
+        mapMarker = { lat, lng, color: m.color };
+      }
+      const city = str('city').trim();
+      if (city && city !== '—' && addr && addr !== '—') {
+        addr = `${city} · ${addr}`;
+      } else if (city && city !== '—') {
+        addr = city;
+      }
+    }
 
     if (tab === 'telemetry') {
       recordTitle = 'Live telemetry';

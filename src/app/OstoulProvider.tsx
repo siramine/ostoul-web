@@ -930,7 +930,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     const needsPositions =
       state.view === 'overview' ||
       state.view === 'map' ||
-      state.view === 'vehicles';
+      state.view === 'vehicles' ||
+      state.view === 'vehicle';
     if (!needsPositions) {
       sseActiveRef.current = false;
       return;
@@ -958,11 +959,20 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             plateByVehicle[next[idx]!.id] = next[idx]!.plate;
             const drawer =
               s.drawer?.id === next[idx]!.id ? next[idx]! : s.drawer;
+            let detail = s.detail;
+            if (
+              s.view === 'vehicle' &&
+              detail &&
+              (detail.id === next[idx]!.id || detail.plate === next[idx]!.plate)
+            ) {
+              detail = { ...detail, ...next[idx]!, crumb: next[idx]!.plate };
+            }
             return {
               ...s,
               vehicles: next,
               plateByVehicle,
               drawer,
+              detail,
               tick: s.tick + 1,
             };
           });
@@ -1459,6 +1469,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   ...mapped,
                   driver: mapped.driver || v.driver,
                   group: mapped.group || v.group,
+                  // getVehicle has no position payload — keep live coords from the list row.
+                  lat: mapped.lat ?? v.lat,
+                  lng: mapped.lng ?? v.lng,
+                  addr: mapped.addr !== '—' ? mapped.addr : v.addr,
+                  city: mapped.city !== '—' ? mapped.city : v.city,
+                  speed: mapped.speed || v.speed,
+                  heading: mapped.heading || v.heading,
+                  x: mapped.lat != null ? mapped.x : v.x,
+                  y: mapped.lat != null ? mapped.y : v.y,
                   crumb: mapped.plate,
                 },
               };
