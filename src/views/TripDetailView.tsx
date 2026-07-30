@@ -4,6 +4,7 @@ import { Icon } from '../lib/icons';
 import { Sparkline } from '../lib/charts';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
+import { ActionMenu, type ActionMenuItem } from '../components/ui/ActionMenu';
 import { Panel } from '../components/ui/Panel';
 import styles from './views.module.css';
 
@@ -53,6 +54,7 @@ export interface TripDetailViewProps {
   onTogglePlay: () => void;
   onSeek: (value: number) => void;
   onCycleSpeed: () => void;
+  moreActions?: ActionMenuItem[];
   onMore?: () => void;
 }
 
@@ -81,6 +83,7 @@ export function TripDetailView({
   onTogglePlay,
   onSeek,
   onCycleSpeed,
+  moreActions,
   onMore,
 }: TripDetailViewProps) {
   return (
@@ -122,9 +125,18 @@ export function TripDetailView({
             <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
             Export
           </Button>
-          <IconButton label="More" onClick={onMore}>
-            <Icon name="ellipsis" size={16} />
-          </IconButton>
+          {moreActions && moreActions.length > 0 ? (
+            <ActionMenu
+              label="More"
+              trigger="icon"
+              align="right"
+              items={moreActions}
+            />
+          ) : onMore ? (
+            <IconButton label="More" onClick={onMore}>
+              <Icon name="ellipsis" size={16} />
+            </IconButton>
+          ) : null}
         </div>
       </div>
 

@@ -1,24 +1,25 @@
+import { useMemo } from 'react';
 import type {
   DataTableColumn,
   DataTableRow,
 } from '../components/ui/DataTable';
+import type { ListFilterDef } from '../app/listModel';
+import type { SavedListView } from '../app/listPrefs';
 import { Icon } from '../lib/icons';
+import { ActionMenu } from '../components/ui/ActionMenu';
 import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
+import { FilterMenu } from '../components/ui/FilterMenu';
 import { SearchInput } from '../components/ui/SearchInput';
 import styles from './views.module.css';
-
-export interface ListFilterAction {
-  label: string;
-  onSelect?: () => void;
-}
 
 export interface ListViewProps {
   title: string;
   subtitle: string;
   primaryLabel?: string | null;
   searchPlaceholder: string;
-  filters: string[] | ListFilterAction[];
+  filters: ListFilterDef[];
+  filterValues?: Record<string, string>;
   columns: DataTableColumn[];
   rows: DataTableRow[];
   count: number;
@@ -27,18 +28,18 @@ export interface ListViewProps {
   onListSearch: (q: string) => void;
   onPrimary?: () => void;
   onExport?: () => void;
-  onFilter?: (label: string) => void;
+  onFilterChange?: (id: string, value: string | null) => void;
   onToast?: (msg?: string) => void;
-  onSavedViews?: () => void;
-  onColumns?: () => void;
+  hiddenColumns?: string[];
+  onToggleColumn?: (columnId: string) => void;
+  savedViews?: SavedListView[];
+  onApplySavedView?: (view: SavedListView) => void;
+  onSaveSavedView?: () => void;
+  onDeleteSavedView?: (id: string) => void;
   page?: number;
   pageSize?: number;
   total?: number;
   onPageChange?: (page: number) => void;
-}
-
-function filterLabel(f: string | ListFilterAction): string {
-  return typeof f === 'string' ? f : f.label;
 }
 
 export function ListView({
@@ -47,6 +48,7 @@ export function ListView({
   primaryLabel,
   searchPlaceholder,
   filters,
+  filterValues = {},
   columns,
   rows,
   count,
@@ -55,16 +57,34 @@ export function ListView({
   onListSearch,
   onPrimary,
   onExport,
-  onFilter,
-  onToast,
-  onSavedViews,
-  onColumns,
+  onFilterChange,
+  hiddenColumns = [],
+  onToggleColumn,
+  savedViews = [],
+  onApplySavedView,
+  onSaveSavedView,
+  onDeleteSavedView,
   page,
   pageSize,
   total,
   onPageChange,
 }: ListViewProps) {
-  const empty = !loading && rows.length === 0;
+  const visibleColumns = useMemo(
+    () => columns.filter((c) => !hiddenColumns.includes(c.id)),
+    [columns, hiddenColumns],
+  );
+
+  const visibleRows = useMemo(() => {
+    if (hiddenColumns.length === 0) return rows;
+    const hide = new Set(hiddenColumns);
+    return rows.map((r) => {
+      const cells = { ...r.cells };
+      for (const id of hide) delete cells[id];
+      return { ...r, cells };
+    });
+  }, [rows, hiddenColumns]);
+
+  const empty = !loading && visibleRows.length === 0;
   const showPager =
     typeof page === 'number' &&
     typeof pageSize === 'number' &&
@@ -73,15 +93,31 @@ export function ListView({
     total > 0;
   const pageCount = showPager ? Math.max(1, Math.ceil(total / pageSize)) : 1;
 
-  const handleSavedViews = () => {
-    if (onSavedViews) onSavedViews();
-    else onToast?.('Saved views');
-  };
+  const columnItems = columns.map((c) => ({
+    id: c.id,
+    label: c.label,
+    checked: !hiddenColumns.includes(c.id),
+    onSelect: () => onToggleColumn?.(c.id),
+  }));
 
-  const handleColumns = () => {
-    if (onColumns) onColumns();
-    else onToast?.('Columns');
-  };
+  const savedItems = [
+    {
+      id: '__save',
+      label: 'Save current view…',
+      onSelect: () => onSaveSavedView?.(),
+    },
+    ...savedViews.map((v) => ({
+      id: v.id,
+      label: v.name,
+      onSelect: () => onApplySavedView?.(v),
+    })),
+    ...savedViews.map((v) => ({
+      id: `del-${v.id}`,
+      label: `Delete “${v.name}”`,
+      danger: true,
+      onSelect: () => onDeleteSavedView?.(v.id),
+    })),
+  ];
 
   return (
     <div className={styles.pageFull}>
@@ -119,29 +155,28 @@ export function ListView({
             placeholder={searchPlaceholder}
             wrapperClassName={styles.listSearch}
           />
-          {filters.map((f) => {
-            const label = filterLabel(f);
-            const select =
-              typeof f === 'string'
-                ? () => onFilter?.(label)
-                : () => (f.onSelect ? f.onSelect() : onFilter?.(label));
-            return (
-              <Button key={label} variant="secondary" onClick={select}>
-                <Icon name="sliders-horizontal" size={13} style={{ marginRight: 6 }} />
-                {label}
-                <Icon name="chevron-down" size={12} style={{ marginLeft: 4, opacity: 0.6 }} />
-              </Button>
-            );
-          })}
+          {filters.map((f) => (
+            <FilterMenu
+              key={f.id}
+              label={f.label}
+              value={filterValues[f.id] ?? null}
+              options={f.options}
+              onChange={(value) => onFilterChange?.(f.id, value)}
+            />
+          ))}
           <div style={{ flex: 1 }} />
-          <Button variant="secondary" onClick={handleSavedViews}>
-            <Icon name="star" size={13} style={{ marginRight: 6 }} />
-            Saved views
-          </Button>
-          <Button variant="secondary" onClick={handleColumns}>
-            <Icon name="sliders-horizontal" size={13} style={{ marginRight: 6 }} />
-            Columns
-          </Button>
+          <ActionMenu
+            label="Saved views"
+            icon="star"
+            align="right"
+            items={savedItems}
+          />
+          <ActionMenu
+            label="Columns"
+            icon="sliders-horizontal"
+            align="right"
+            items={columnItems}
+          />
         </div>
         <div className={styles.listMeta}>
           <span
@@ -188,8 +223,8 @@ export function ListView({
       </div>
       <div style={{ flex: 1, overflow: 'auto' }}>
         <DataTable
-          columns={columns}
-          rows={rows}
+          columns={visibleColumns}
+          rows={visibleRows}
           loading={loading}
           skeletonRows={8}
           stickyHeader

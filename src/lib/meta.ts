@@ -46,6 +46,7 @@ export const BUILT_VIEWS: AppView[] = [
   'sso',
   'flags',
   'gdpr',
+  'dlq',
 ];
 
 export const PARENT_VIEW: Partial<Record<AppView, AppView>> = {

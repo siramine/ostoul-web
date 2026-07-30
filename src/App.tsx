@@ -2,6 +2,15 @@ import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'r
 import { OstoulProvider, useOstoul } from './app/OstoulProvider';
 import { buildListModel, isListView } from './app/listModel';
 import {
+  loadAlertNote,
+  loadHiddenColumns,
+  loadSavedViews,
+  saveAlertNote,
+  saveHiddenColumns,
+  saveSavedViews,
+  type SavedListView,
+} from './app/listPrefs';
+import {
   buildAlertTimeline,
   buildBreadcrumbs,
   buildCmdkResults,
@@ -20,6 +29,7 @@ import {
   VehicleDrawer,
 } from './components/overlays';
 import type { NotificationItem } from './components/overlays';
+import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
@@ -33,6 +43,7 @@ import { BUILT_VIEWS, compass } from './lib/meta';
 import {
   AlertsView,
   ComplianceView,
+  DlqView,
   EntityDetailView,
   GeofencesView,
   ListView,
@@ -45,6 +56,8 @@ import {
   SsoView,
   TripDetailView,
   type ComplianceTab,
+  type DlqEntry,
+  type DlqStatus,
   type GeofenceDrawTool,
 } from './views';
 import type { LocationMapDraft } from './views/LocationMap';
@@ -103,6 +116,18 @@ function AuthenticatedApp() {
   const [geoDraft, setGeoDraft] = useState<LocationMapDraft | null>(null);
   const [geoCreating, setGeoCreating] = useState(false);
   const [siteSel, setSiteSel] = useState<string | null>(null);
+  const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
+  const [savedViews, setSavedViews] = useState<SavedListView[]>([]);
+  const [alertNote, setAlertNote] = useState('');
+  const [dlqStatus, setDlqStatus] = useState<DlqStatus>('pending');
+  const [dlqEntries, setDlqEntries] = useState<DlqEntry[]>([]);
+  const [dlqLoading, setDlqLoading] = useState(false);
+  const [showMapCities, setShowMapCities] = useState(true);
+  const [currentOrg, setCurrentOrg] = useState<{
+    id: string;
+    name: string;
+    plan?: string;
+  } | null>(null);
   const [overviewCharts, setOverviewCharts] = useState<{
     loaded: boolean;
     statusSegments: StatusSegment[];
@@ -121,6 +146,91 @@ function AuthenticatedApp() {
 
   const geofenceItems = app.geofences;
   const siteItems = app.catalog.sites;
+
+  useEffect(() => {
+    if (!isListView(app.view)) return;
+    setHiddenColumns(loadHiddenColumns(app.view));
+    setSavedViews(loadSavedViews(app.view));
+  }, [app.view]);
+
+  useEffect(() => {
+    const id = app.alertDrawer?.id;
+    if (!id) {
+      setAlertNote('');
+      return;
+    }
+    setAlertNote(loadAlertNote(id));
+  }, [app.alertDrawer?.id]);
+
+  useEffect(() => {
+    if (!app.apiConnected || app.authStatus !== 'authenticated') {
+      setCurrentOrg(null);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await api.listOrgs();
+        if (cancelled) return;
+        const tid = app.apiUser?.tenantId;
+        const match =
+          res.items?.find((o) => o.id === tid) || res.items?.[0] || null;
+        setCurrentOrg(
+          match
+            ? { id: match.id, name: match.name, plan: match.plan }
+            : tid
+              ? { id: tid, name: tid }
+              : null,
+        );
+      } catch {
+        if (!cancelled && app.apiUser?.tenantId) {
+          setCurrentOrg({
+            id: app.apiUser.tenantId,
+            name: app.apiUser.tenantId,
+          });
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [app.apiConnected, app.authStatus, app.apiUser?.tenantId]);
+
+  const refreshDlq = async () => {
+    if (!app.apiConnected) return;
+    setDlqLoading(true);
+    try {
+      const res = await api.listDlq({
+        status: dlqStatus === 'all' ? 'all' : dlqStatus,
+        limit: 100,
+      });
+      setDlqEntries(
+        (res.items || []).map((e) => ({
+          id: String(e.id || ''),
+          reason: String(e.reason || ''),
+          attempts: Number(e.attempts || 0),
+          status: String(e.status || ''),
+          consumerName: String(e.consumerName || ''),
+          createdAt: String(e.createdAt || ''),
+          resolvedAt: e.resolvedAt != null ? String(e.resolvedAt) : undefined,
+        })),
+      );
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'DLQ load failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    } finally {
+      setDlqLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (app.view !== 'dlq' || !app.apiConnected) return;
+    void refreshDlq();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh when view/status changes
+  }, [app.view, app.apiConnected, dlqStatus]);
 
   useEffect(() => {
     if (app.view !== 'overview' || !app.apiConnected) {
@@ -177,6 +287,7 @@ function AuthenticatedApp() {
           recentAlerts: (recentRes.items || []).map((a) => {
             const mapped = mapAlert(a, app.plateByVehicle);
             return {
+              id: mapped.id,
               sev: mapped.sev,
               type: mapped.type,
               plate: mapped.plate,
@@ -425,6 +536,12 @@ function AuthenticatedApp() {
     if (tab === 'rules') return [];
     const q = (app.alertQuery || '').toLowerCase().trim();
     let visible = app.alertsFull.filter((a) => a.status === tab);
+    if (app.alertSeverity !== 'all') {
+      visible = visible.filter((a) => a.sev === app.alertSeverity);
+    }
+    if (app.alertType && app.alertType !== 'all') {
+      visible = visible.filter((a) => a.type === app.alertType);
+    }
     if (q) {
       visible = visible.filter((a) =>
         `${a.type} ${a.plate} ${a.driver} ${a.city} ${a.id}`
@@ -450,6 +567,25 @@ function AuthenticatedApp() {
       onOpen: () => app.openAlert(a),
     }));
   }, [app]);
+
+  const alertSeverityOptions = useMemo(
+    () =>
+      (['critical', 'warning', 'info'] as const).map((value) => ({
+        value,
+        label: value.charAt(0).toUpperCase() + value.slice(1),
+      })),
+    [],
+  );
+
+  const alertTypeOptions = useMemo(() => {
+    const types = [
+      ...new Set(app.alertsFull.map((a) => a.type).filter(Boolean)),
+    ].sort((a, b) => a.localeCompare(b));
+    return types.map((value) => ({
+      value,
+      label: value.replace(/[_-]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+    }));
+  }, [app.alertsFull]);
 
   const alertIds = alertRows.map((r) => r.id);
   const allSelected =
@@ -569,13 +705,6 @@ function AuthenticatedApp() {
     () => (app.view === 'otaDetail' ? buildOtaModel(app, otaDevices) : null),
     [app, otaDevices],
   );
-
-  const toastComing = () =>
-    app.pushToast({
-      tone: 'info',
-      title: 'Coming up',
-      msg: 'This menu is part of the full product.',
-    });
 
   const requireApi = () => {
     if (app.apiConnected) return true;
@@ -698,6 +827,110 @@ function AuthenticatedApp() {
     }
   };
 
+  const handleFileIftaQuarter = async () => {
+    if (!requireApi()) return;
+    const values = await app.openForm(editFormSpecs.fileIftaQuarter());
+    if (!values) return;
+    const year = Number(values.year);
+    const quarter = Number(values.quarter);
+    if (!Number.isFinite(year) || quarter < 1 || quarter > 4) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Invalid quarter',
+        msg: 'Choose a valid year and quarter.',
+      });
+      return;
+    }
+    const startMonth = (quarter - 1) * 3;
+    const endMonth = startMonth + 2;
+    const inQuarter = app.catalog.iftaCrossings.filter((c) => {
+      const d = new Date(c.date);
+      if (Number.isNaN(d.getTime())) return false;
+      return (
+        d.getFullYear() === year &&
+        d.getMonth() >= startMonth &&
+        d.getMonth() <= endMonth
+      );
+    });
+    app.pushToast({
+      tone: 'info',
+      title: `Q${quarter} ${year}`,
+      msg: `${inQuarter.length} crossing(s) in range — exporting compliance package.`,
+    });
+    await handleExport('compliance');
+  };
+
+  const openSettings = async () => {
+    const values = await app.openForm(
+      editFormSpecs.appSettings({
+        theme: app.theme,
+        density: app.density,
+        account: app.apiUserEmail || app.apiUser?.name || undefined,
+      }),
+    );
+    if (!values) return;
+    if (values.theme === 'light' || values.theme === 'dark') {
+      app.setTheme(values.theme);
+    }
+    if (values.density === 'calm' || values.density === 'operational') {
+      app.setDensity(values.density);
+    }
+    if (values.action === 'logout') {
+      await app.logout();
+      return;
+    }
+    app.pushToast({
+      tone: 'success',
+      title: 'Settings saved',
+      msg: 'Theme and density updated.',
+    });
+  };
+
+  const openOrgSwitcher = async () => {
+    if (!requireApi()) return;
+    try {
+      const res = await api.listOrgs();
+      const items = res.items || [];
+      if (items.length === 0) {
+        app.pushToast({
+          tone: 'info',
+          title: 'No organizations',
+          msg: 'Your user has no tenant memberships.',
+        });
+        return;
+      }
+      const current =
+        app.apiUser?.tenantId ||
+        items.find((o) => o.id === app.apiUser?.tenantId)?.id ||
+        items[0]!.id;
+      const values = await app.openForm(
+        editFormSpecs.switchOrg({
+          orgId: current,
+          options: items.map((o) => ({
+            value: o.id,
+            label: `${o.name}${o.plan ? ` · ${o.plan}` : ''}${o.role ? ` (${o.role})` : ''}`,
+          })),
+        }),
+      );
+      if (!values?.orgId || values.orgId === current) return;
+      await app.switchOrg(values.orgId);
+      const picked = items.find((o) => o.id === values.orgId);
+      if (picked) {
+        setCurrentOrg({
+          id: picked.id,
+          name: picked.name,
+          plan: picked.plan,
+        });
+      }
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Org list failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+  };
+
   let content: ReactNode = null;
 
   if (app.view === 'overview') {
@@ -706,6 +939,7 @@ function AuthenticatedApp() {
     const recent = useLiveCharts
       ? overviewCharts.recentAlerts
       : app.alertsFull.slice(0, 8).map((a) => ({
+          id: a.id,
           sev: a.sev,
           type: a.type,
           plate: a.plate,
@@ -859,6 +1093,21 @@ function AuthenticatedApp() {
         onOpenMap={() => app.navigate('map')}
         onOpenTrips={() => app.navigate('trips')}
         onOpenAlerts={() => app.navigate('alerts')}
+        onOpenAlert={(a) => {
+          const byId = a.id
+            ? app.alertsFull.find((x) => x.id === a.id)
+            : undefined;
+          const match =
+            byId ||
+            app.alertsFull.find(
+              (x) => x.type === a.type && x.plate === a.plate,
+            );
+          if (match) {
+            app.openAlert(match);
+            return;
+          }
+          app.navigate('alerts');
+        }}
         onVehicleSelect={(v) => app.openVehicle(v)}
       />
     );
@@ -899,6 +1148,9 @@ function AuthenticatedApp() {
         }}
         onTimeFilter={() => app.cycleMapTimeWindow()}
         legend={legend}
+        cities={app.mapCities}
+        showCities={showMapCities}
+        onToggleCities={() => setShowMapCities((v) => !v)}
       />
     );
   } else if (app.view === 'alerts') {
@@ -935,8 +1187,14 @@ function AuthenticatedApp() {
                 )
             : undefined
         }
-        onFilterSeverity={toastComing}
-        onFilterType={toastComing}
+        severityFilter={app.alertSeverity}
+        typeFilter={app.alertType}
+        severityOptions={alertSeverityOptions}
+        typeOptions={alertTypeOptions}
+        onSeverityChange={app.setAlertSeverity}
+        onTypeChange={app.setAlertType}
+        autoRefresh={app.alertAutoRefresh}
+        onAutoRefreshChange={app.setAlertAutoRefresh}
         empty={app.alertTab !== 'rules' && alertRows.length === 0}
         page={app.listPage}
         pageSize={app.listPageSize}
@@ -952,6 +1210,7 @@ function AuthenticatedApp() {
         primaryLabel={listPrimaryLabel}
         searchPlaceholder={pagedListModel.searchPlaceholder}
         filters={pagedListModel.filters}
+        filterValues={app.listFilters}
         columns={pagedListModel.columns}
         rows={pagedListModel.rows}
         count={pagedListModel.count}
@@ -960,10 +1219,58 @@ function AuthenticatedApp() {
         onListSearch={app.setListQuery}
         onPrimary={() => void handleListPrimary()}
         onExport={() => void handleExport(app.view)}
-        onFilter={(label) =>
-          app.pushToast({ tone: 'info', title: label, msg: 'Filter menu.' })
-        }
-        onToast={toastComing}
+        onFilterChange={app.setListFilter}
+        hiddenColumns={hiddenColumns}
+        onToggleColumn={(columnId) => {
+          setHiddenColumns((prev) => {
+            const visibleCount = pagedListModel.columns.filter(
+              (c) => !prev.includes(c.id),
+            ).length;
+            const next = prev.includes(columnId)
+              ? prev.filter((id) => id !== columnId)
+              : visibleCount <= 1
+                ? prev
+                : [...prev, columnId];
+            saveHiddenColumns(app.view, next);
+            return next;
+          });
+        }}
+        savedViews={savedViews}
+        onApplySavedView={(view) => {
+          app.setListQuery(view.query);
+          app.clearListFilters();
+          Object.entries(view.filters).forEach(([id, value]) =>
+            app.setListFilter(id, value),
+          );
+          setHiddenColumns(view.hiddenColumns);
+          saveHiddenColumns(app.view, view.hiddenColumns);
+        }}
+        onSaveSavedView={() => {
+          const name = window.prompt('Name this saved view');
+          if (!name?.trim()) return;
+          const next: SavedListView[] = [
+            ...savedViews,
+            {
+              id: `sv_${Date.now()}`,
+              name: name.trim(),
+              query: app.listQuery,
+              filters: { ...app.listFilters },
+              hiddenColumns: [...hiddenColumns],
+            },
+          ];
+          setSavedViews(next);
+          saveSavedViews(app.view, next);
+          app.pushToast({
+            tone: 'success',
+            title: 'View saved',
+            msg: name.trim(),
+          });
+        }}
+        onDeleteSavedView={(id) => {
+          const next = savedViews.filter((v) => v.id !== id);
+          setSavedViews(next);
+          saveSavedViews(app.view, next);
+        }}
         page={app.listPage}
         pageSize={app.listPageSize}
         total={listPagerTotal}
@@ -1001,7 +1308,51 @@ function AuthenticatedApp() {
             </div>
           ) : undefined
         }
-        onMore={toastComing}
+        moreActions={(() => {
+          const items: ActionMenuItem[] = [
+            {
+              id: 'copy-title',
+              label: 'Copy title',
+              onSelect: () => {
+                void navigator.clipboard?.writeText(entity.title);
+                app.pushToast({
+                  tone: 'success',
+                  title: 'Copied',
+                  msg: entity.title,
+                });
+              },
+            },
+            {
+              id: 'export',
+              label: 'Export related',
+              onSelect: () =>
+                void handleExport(
+                  entity.entityKind === 'vehicle'
+                    ? 'vehicles'
+                    : entity.entityKind === 'driver'
+                      ? 'drivers'
+                      : 'devices',
+                ),
+            },
+          ];
+          if (entity.entityKind === 'vehicle') {
+            items.push({
+              id: 'open-map',
+              label: 'Show on map',
+              onSelect: () => {
+                const v = app.vehicles.find((x) => x.plate === entity.title);
+                if (v) {
+                  app.setFollow(true);
+                  app.navigate('map');
+                  app.openVehicle(v);
+                } else {
+                  app.navigate('map');
+                }
+              },
+            });
+          }
+          return items;
+        })()}
       />
     );
   } else if (trip) {
@@ -1013,7 +1364,34 @@ function AuthenticatedApp() {
         onTogglePlay={app.togglePlay}
         onSeek={app.seek}
         onCycleSpeed={app.cyclePlaySpeed}
-        onMore={toastComing}
+        moreActions={[
+          {
+            id: 'copy-id',
+            label: 'Copy trip ID',
+            onSelect: () => {
+              void navigator.clipboard?.writeText(trip.tripId);
+              app.pushToast({
+                tone: 'success',
+                title: 'Copied',
+                msg: trip.tripId,
+              });
+            },
+          },
+          {
+            id: 'open-vehicle',
+            label: `Open vehicle ${trip.plate || ''}`.trim(),
+            onSelect: () => {
+              const v = app.vehicles.find((x) => x.plate === trip.plate);
+              if (v) app.openVehicleDetail(v);
+              else app.navigate('vehicles');
+            },
+          },
+          {
+            id: 'export',
+            label: 'Export trip',
+            onSelect: () => void handleExport('trips'),
+          },
+        ]}
       />
     );
   } else if (ota) {
@@ -1077,6 +1455,8 @@ function AuthenticatedApp() {
                 )
             : undefined
         }
+        onExport={() => void handleExport('compliance')}
+        onFileQuarter={() => void handleFileIftaQuarter()}
       />
     );
   } else if (app.view === 'sites') {
@@ -1095,6 +1475,73 @@ function AuthenticatedApp() {
                   () => runCreateFlow('sites', app.apiConnected, app.openForm),
                   () => app.refreshCatalog(['sites']),
                 )
+            : undefined
+        }
+        onEdit={
+          allowWrite
+            ? (site) =>
+                void (async () => {
+                  if (!requireApi()) return;
+                  const values = await app.openForm(
+                    editFormSpecs.editSite({
+                      name: site.name,
+                      type: site.type,
+                      address: site.address,
+                      city: site.city,
+                      contact: site.contact,
+                      hours: site.hours,
+                    }),
+                  );
+                  if (!values) return;
+                  try {
+                    await api.updateSite(site.id, {
+                      name: values.name,
+                      type: values.type,
+                      address: values.address,
+                      city: values.city,
+                      contact: values.contact,
+                      hours: values.hours,
+                    });
+                    await app.refreshCatalog(['sites']);
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'Site updated',
+                      msg: String(values.name || site.name),
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Update failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onDelete={
+          allowWrite
+            ? (site) => {
+                if (!window.confirm(`Delete site “${site.name}”?`)) return;
+                void (async () => {
+                  if (!requireApi()) return;
+                  try {
+                    await api.deleteSite(site.id);
+                    if (siteSel === site.id) setSiteSel(null);
+                    await app.refreshCatalog(['sites']);
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'Site deleted',
+                      msg: site.name,
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Delete failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })();
+              }
             : undefined
         }
       />
@@ -1394,11 +1841,14 @@ function AuthenticatedApp() {
           void (async () => {
             if (!requireApi()) return;
             try {
-              await api.testSsoConnection(id);
+              const res = await api.testSsoConnection(id);
+              const ok = res.success !== false;
               app.pushToast({
-                tone: 'success',
-                title: 'Test OK (stub)',
-                msg: `${id} — no IdP call was made.`,
+                tone: ok ? 'success' : 'danger',
+                title: ok ? 'IdP reachable' : 'Test failed',
+                msg: ok
+                  ? String(res.issuer || res.metadataUrl || id)
+                  : String(res.error || 'IdP metadata probe failed'),
               });
             } catch (e) {
               app.pushToast({
@@ -1413,12 +1863,15 @@ function AuthenticatedApp() {
           void (async () => {
             if (!requireApi()) return;
             try {
-              await api.syncSsoConnection(id);
-              await app.refreshCatalog(['sso']);
+              const res = await api.syncSsoConnection(id);
+              await app.refreshCatalog(['sso', 'users']);
               app.pushToast({
                 tone: 'success',
-                title: 'Sync recorded (stub)',
-                msg: `${id} — directory was not synced.`,
+                title: 'Directory sync',
+                msg: String(
+                  res.message ||
+                    `Imported ${String(res.imported ?? 0)} user(s)`,
+                ),
               });
             } catch (e) {
               app.pushToast({
@@ -1429,6 +1882,66 @@ function AuthenticatedApp() {
             }
           })()
         }
+        onSelect={
+          allowAdmin
+            ? (c) =>
+                void (async () => {
+                  if (!requireApi()) return;
+                  const values = await app.openForm(
+                    editFormSpecs.editSso({
+                      name: c.name,
+                      protocol: c.protocol,
+                      domain: c.domain,
+                    }),
+                  );
+                  if (!values) return;
+                  try {
+                    await api.updateSsoConnection(c.id, {
+                      name: values.name,
+                      protocol: String(values.protocol || c.protocol).toLowerCase(),
+                      domain: values.domain,
+                    });
+                    await app.refreshCatalog(['sso']);
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'SSO connection updated',
+                      msg: String(values.name || c.name),
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Update failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onDelete={
+          allowAdmin
+            ? (c) => {
+                if (!window.confirm(`Delete SSO connection “${c.name}”?`)) return;
+                void (async () => {
+                  if (!requireApi()) return;
+                  try {
+                    await api.deleteSsoConnection(c.id);
+                    await app.refreshCatalog(['sso']);
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'SSO connection deleted',
+                      msg: c.name,
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Delete failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })();
+              }
+            : undefined
+        }
         onToast={(msg) => {
           if (msg === 'New SSO connection wizard') return;
           app.pushToast({
@@ -1437,6 +1950,66 @@ function AuthenticatedApp() {
             msg: msg || 'Action is not available yet.',
           });
         }}
+      />
+    );
+  } else if (app.view === 'dlq') {
+    content = allowAdmin ? (
+      <DlqView
+        entries={dlqEntries}
+        loading={dlqLoading}
+        statusFilter={dlqStatus}
+        onStatusFilterChange={setDlqStatus}
+        onRefresh={() => void refreshDlq()}
+        onReplay={(id) => {
+          if (!window.confirm(`Replay DLQ entry ${id}?`)) return;
+          void (async () => {
+            if (!requireApi()) return;
+            try {
+              await api.replayDlq(id);
+              app.pushToast({
+                tone: 'success',
+                title: 'Replay queued',
+                msg: id,
+              });
+              await refreshDlq();
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Replay failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+        onDiscard={(id) => {
+          if (!window.confirm(`Discard DLQ entry ${id}?`)) return;
+          void (async () => {
+            if (!requireApi()) return;
+            try {
+              await api.discardDlq(id);
+              app.pushToast({
+                tone: 'success',
+                title: 'Entry discarded',
+                msg: id,
+              });
+              await refreshDlq();
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Discard failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+      />
+    ) : (
+      <PlaceholderView
+        title="Dead Letter Queue"
+        description="Admin role required to view and manage failed outbox events."
+        icon="octagon-alert"
+        onBackToOverview={() => app.navigate('overview')}
+        onOpenMap={() => app.navigate('map')}
       />
     );
   } else if (!BUILT_VIEWS.includes(app.view)) {
@@ -1460,8 +2033,20 @@ function AuthenticatedApp() {
         <Sidebar
           activeView={PARENT_VIEW_LOOKUP[app.view] || app.view}
           onNavigate={(view) => app.navigate(view as AppView)}
-          onOrgClick={toastComing}
-          onSettingsClick={toastComing}
+          onOrgClick={() => void openOrgSwitcher()}
+          onSettingsClick={() => void openSettings()}
+          orgName={currentOrg?.name}
+          orgMeta={
+            currentOrg
+              ? [currentOrg.plan, currentOrg.id].filter(Boolean).join(' · ')
+              : undefined
+          }
+          orgInitials={(currentOrg?.name || 'OR')
+            .split(/\s+/)
+            .map((w) => w[0])
+            .join('')
+            .slice(0, 2)
+            .toUpperCase()}
           badges={navBadges}
           userName={
             app.apiUser?.name ||
@@ -1485,7 +2070,13 @@ function AuthenticatedApp() {
             setNotifOpen((o) => !o);
             if (!notifOpen) void refreshNotifications();
           }}
-          onHelp={toastComing}
+          onHelp={() => {
+            window.open(
+              'https://github.com/siramine/ostoul-api/blob/main/docs/roadmap.md',
+              '_blank',
+              'noopener,noreferrer',
+            );
+          }}
           onAvatarClick={() => void app.logout()}
           notificationCount={unreadNotifs}
           notificationPanel={
@@ -1534,13 +2125,13 @@ function AuthenticatedApp() {
             metrics={drawerMetrics}
             alerts={drawerAlerts}
             onClose={app.closeDrawer}
-            onFollow={() =>
-              app.pushToast({
-                tone: 'success',
-                title: `Following ${app.drawer?.plate ?? ''}`,
-                msg: 'Map will keep this vehicle centered.',
-              })
-            }
+            onFollow={() => {
+              if (!app.drawer) return;
+              const v = app.drawer;
+              app.setFollow(true);
+              if (app.view !== 'map') app.navigate('map');
+              app.openVehicle(v);
+            }}
             onOpenDetail={() => {
               if (app.drawer) app.openVehicleDetail(app.drawer);
             }}
@@ -1548,6 +2139,11 @@ function AuthenticatedApp() {
           <AlertDrawer
             alert={app.alertDrawer}
             timeline={alertTimeline}
+            note={alertNote}
+            onNoteChange={(value) => {
+              setAlertNote(value);
+              if (app.alertDrawer?.id) saveAlertNote(app.alertDrawer.id, value);
+            }}
             onClose={app.closeAlertDrawer}
             onAcknowledge={app.ackOne}
             onResolve={app.resolveOne}

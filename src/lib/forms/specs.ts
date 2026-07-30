@@ -690,6 +690,539 @@ export const editFormSpecs = {
       },
     ],
   }),
+  editSite: (defaults: {
+    name?: string;
+    type?: string;
+    address?: string;
+    city?: string;
+    contact?: string;
+    hours?: string;
+  }): FormSpec => ({
+    id: 'edit-site',
+    title: 'Edit site',
+    submitLabel: 'Save changes',
+    fields: [
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'type',
+        label: 'Type',
+        type: 'select',
+        options: siteTypeOpts,
+        defaultValue: defaults.type ?? 'depot',
+      },
+      {
+        key: 'address',
+        label: 'Address',
+        required: true,
+        wide: true,
+        defaultValue: defaults.address ?? '',
+      },
+      {
+        key: 'city',
+        label: 'City',
+        required: true,
+        defaultValue: defaults.city ?? '',
+      },
+      {
+        key: 'contact',
+        label: 'Contact',
+        defaultValue: defaults.contact ?? '',
+      },
+      {
+        key: 'hours',
+        label: 'Hours',
+        defaultValue: defaults.hours ?? '',
+      },
+    ],
+  }),
+  editSso: (defaults: {
+    name?: string;
+    protocol?: string;
+    domain?: string;
+  }): FormSpec => ({
+    id: 'edit-sso',
+    title: 'Edit SSO connection',
+    submitLabel: 'Save changes',
+    fields: [
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'protocol',
+        label: 'Protocol',
+        type: 'select',
+        options: protocolOpts,
+        defaultValue: defaults.protocol ?? 'OIDC',
+      },
+      {
+        key: 'domain',
+        label: 'Domain',
+        placeholder: 'example.com',
+        defaultValue: defaults.domain ?? '',
+      },
+    ],
+  }),
+  manageApiKey: (defaults: { name?: string }): FormSpec => ({
+    id: 'manage-api-key',
+    title: defaults.name ? `API key · ${defaults.name}` : 'Manage API key',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'rotate', label: 'Rotate (issue new secret)' },
+          { value: 'revoke', label: 'Revoke permanently' },
+        ],
+        defaultValue: 'rotate',
+        required: true,
+      },
+    ],
+  }),
+  editAsset: (defaults: {
+    name?: string;
+    type?: string;
+    site?: string;
+    status?: string;
+  }): FormSpec => ({
+    id: 'edit-asset',
+    title: 'Edit asset',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      {
+        key: 'type',
+        label: 'Type',
+        type: 'select',
+        options: assetTypeOpts,
+        defaultValue: defaults.type ?? 'trailer',
+      },
+      { key: 'site', label: 'Site', defaultValue: defaults.site ?? '', required: true },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'idle', label: 'Idle' },
+          { value: 'maintenance', label: 'Maintenance' },
+          { value: 'retired', label: 'Retired' },
+        ],
+        defaultValue: defaults.status ?? 'active',
+      },
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete asset' },
+        ],
+        defaultValue: 'save',
+      },
+    ],
+  }),
+  editClass: (defaults: {
+    name?: string;
+    capacity?: string;
+    fuelType?: string;
+    markerColor?: string;
+  }): FormSpec => ({
+    id: 'edit-class',
+    title: 'Edit vehicle class',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      { key: 'capacity', label: 'Capacity', defaultValue: defaults.capacity ?? '' },
+      {
+        key: 'fuelType',
+        label: 'Fuel type',
+        type: 'select',
+        options: fuelOpts,
+        defaultValue: defaults.fuelType ?? 'diesel',
+      },
+      {
+        key: 'markerColor',
+        label: 'Marker color',
+        type: 'color',
+        defaultValue: defaults.markerColor ?? '#3d7ea6',
+      },
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete class' },
+        ],
+        defaultValue: 'save',
+      },
+    ],
+  }),
+  editGroup: (defaults: {
+    name?: string;
+    manager?: string;
+    region?: string;
+  }): FormSpec => ({
+    id: 'edit-group',
+    title: 'Edit group',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      { key: 'manager', label: 'Manager', defaultValue: defaults.manager ?? '' },
+      { key: 'region', label: 'Region', defaultValue: defaults.region ?? '' },
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete group' },
+        ],
+        defaultValue: 'save',
+      },
+    ],
+  }),
+  editCoPair: (defaults: { status?: string }): FormSpec => ({
+    id: 'edit-copair',
+    title: 'Update pairing',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'scheduled', label: 'Scheduled' },
+          { value: 'ended', label: 'Ended' },
+        ],
+        defaultValue: defaults.status ?? 'active',
+      },
+    ],
+  }),
+  editWebhook: (defaults: {
+    name?: string;
+    endpoint?: string;
+    events?: string;
+    active?: boolean;
+  }): FormSpec => ({
+    id: 'edit-webhook',
+    title: 'Edit webhook',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      {
+        key: 'endpoint',
+        label: 'Endpoint URL',
+        required: true,
+        wide: true,
+        defaultValue: defaults.endpoint ?? '',
+      },
+      {
+        key: 'events',
+        label: 'Events',
+        required: true,
+        wide: true,
+        defaultValue: defaults.events ?? '',
+      },
+      {
+        key: 'active',
+        label: 'State',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Active' },
+          { value: 'false', label: 'Paused' },
+        ],
+        defaultValue: defaults.active ? 'true' : 'false',
+      },
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete webhook' },
+        ],
+        defaultValue: 'save',
+      },
+    ],
+  }),
+  editModel: (defaults: {
+    name?: string;
+    manufacturer?: string;
+    protocol?: string;
+  }): FormSpec => ({
+    id: 'edit-model',
+    title: 'Edit device model',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      {
+        key: 'manufacturer',
+        label: 'Manufacturer',
+        required: true,
+        defaultValue: defaults.manufacturer ?? '',
+      },
+      {
+        key: 'protocol',
+        label: 'Protocol',
+        defaultValue: defaults.protocol ?? 'teltonika',
+      },
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete model' },
+        ],
+        defaultValue: 'save',
+      },
+    ],
+  }),
+  editFlag: (defaults: {
+    name?: string;
+    env?: string;
+    enabled?: boolean;
+    rolloutPct?: number;
+  }): FormSpec => ({
+    id: 'edit-flag',
+    title: 'Edit feature flag',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      {
+        key: 'env',
+        label: 'Environment',
+        type: 'select',
+        options: envOpts,
+        defaultValue: defaults.env ?? 'prod',
+      },
+      {
+        key: 'enabled',
+        label: 'State',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'On' },
+          { value: 'false', label: 'Off' },
+        ],
+        defaultValue: defaults.enabled ? 'true' : 'false',
+      },
+      {
+        key: 'rolloutPct',
+        label: 'Rollout %',
+        defaultValue: String(defaults.rolloutPct ?? 0),
+      },
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete flag' },
+        ],
+        defaultValue: 'save',
+      },
+    ],
+  }),
+  editUser: (defaults: {
+    name?: string;
+    role?: string;
+    status?: string;
+  }): FormSpec => ({
+    id: 'edit-user',
+    title: 'Edit user',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      {
+        key: 'role',
+        label: 'Role',
+        type: 'select',
+        options: roleOpts,
+        defaultValue: defaults.role ?? 'Dispatcher',
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'invited', label: 'Invited' },
+          { value: 'suspended', label: 'Suspended' },
+        ],
+        defaultValue: defaults.status ?? 'active',
+      },
+    ],
+  }),
+  editWorkOrder: (defaults: {
+    status?: string;
+    priority?: string;
+    assignee?: string;
+  }): FormSpec => ({
+    id: 'edit-work-order',
+    title: 'Update work order',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'scheduled', label: 'Scheduled' },
+          { value: 'due-soon', label: 'Due soon' },
+          { value: 'overdue', label: 'Overdue' },
+          { value: 'in-progress', label: 'In progress' },
+          { value: 'completed', label: 'Completed' },
+          { value: 'cancelled', label: 'Cancelled' },
+        ],
+        defaultValue: defaults.status ?? 'scheduled',
+      },
+      {
+        key: 'priority',
+        label: 'Priority',
+        type: 'select',
+        options: priorityOpts,
+        defaultValue: defaults.priority ?? 'Medium',
+      },
+      {
+        key: 'assignee',
+        label: 'Assignee',
+        defaultValue: defaults.assignee ?? '',
+      },
+    ],
+  }),
+  fileIftaQuarter: (): FormSpec => ({
+    id: 'file-ifta-quarter',
+    title: 'IFTA quarter package',
+    description:
+      'Pick a filing quarter to filter crossings and download a compliance export package. Filing submission is not automated yet.',
+    submitLabel: 'Export package',
+    fields: [
+      {
+        key: 'year',
+        label: 'Year',
+        required: true,
+        defaultValue: String(new Date().getFullYear()),
+      },
+      {
+        key: 'quarter',
+        label: 'Quarter',
+        type: 'select',
+        options: [
+          { value: '1', label: 'Q1 (Jan–Mar)' },
+          { value: '2', label: 'Q2 (Apr–Jun)' },
+          { value: '3', label: 'Q3 (Jul–Sep)' },
+          { value: '4', label: 'Q4 (Oct–Dec)' },
+        ],
+        defaultValue: String(Math.floor(new Date().getMonth() / 3) + 1),
+        required: true,
+      },
+    ],
+  }),
+  appSettings: (defaults: {
+    theme?: string;
+    density?: string;
+    account?: string;
+  }): FormSpec => ({
+    id: 'app-settings',
+    title: 'Settings',
+    description: defaults.account
+      ? `Signed in as ${defaults.account}`
+      : 'Appearance and session preferences.',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'theme',
+        label: 'Theme',
+        type: 'select',
+        options: [
+          { value: 'light', label: 'Light' },
+          { value: 'dark', label: 'Dark' },
+        ],
+        defaultValue: defaults.theme ?? 'light',
+        required: true,
+      },
+      {
+        key: 'density',
+        label: 'Density',
+        type: 'select',
+        options: [
+          { value: 'operational', label: 'Operational' },
+          { value: 'calm', label: 'Calm' },
+        ],
+        defaultValue: defaults.density ?? 'operational',
+        required: true,
+      },
+      {
+        key: 'action',
+        label: 'After apply',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Keep session' },
+          { value: 'logout', label: 'Sign out' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+    ],
+  }),
+  switchOrg: (defaults: {
+    orgId?: string;
+    options: { value: string; label: string }[];
+  }): FormSpec => ({
+    id: 'switch-org',
+    title: 'Switch organization',
+    description: 'Changes the active tenant for this session (X-Org-Id).',
+    submitLabel: 'Switch',
+    fields: [
+      {
+        key: 'orgId',
+        label: 'Organization',
+        type: 'select',
+        options: defaults.options,
+        defaultValue: defaults.orgId ?? defaults.options[0]?.value ?? '',
+        required: true,
+      },
+    ],
+  }),
+  messageDriver: (defaults: { name?: string }): FormSpec => ({
+    id: 'message-driver',
+    title: defaults.name ? `Message ${defaults.name}` : 'Message driver',
+    description:
+      'Records a dispatcher note. SMS delivery requires a provider (stored as log when unavailable).',
+    submitLabel: 'Send',
+    fields: [
+      {
+        key: 'body',
+        label: 'Message',
+        type: 'textarea',
+        required: true,
+        wide: true,
+      },
+      {
+        key: 'channel',
+        label: 'Channel',
+        type: 'select',
+        options: [
+          { value: 'log', label: 'In-app log' },
+          { value: 'sms', label: 'SMS (recorded until provider wired)' },
+        ],
+        defaultValue: 'log',
+        required: true,
+      },
+    ],
+  }),
 };
 
 export function getCreateFormSpec(view: string): FormSpec | null {

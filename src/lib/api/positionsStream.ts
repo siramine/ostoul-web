@@ -1,4 +1,4 @@
-import { apiBase, getToken } from './client';
+import { apiBase, getTenantId, getToken } from './client';
 import type { ApiPosition } from './client';
 
 export type PositionHandler = (position: ApiPosition) => void;
@@ -19,7 +19,11 @@ export function subscribePositions(
     return { close() {} };
   }
 
-  const url = `${apiBase()}/stream/positions?access_token=${encodeURIComponent(token)}`;
+  const qs = new URLSearchParams({
+    access_token: token,
+    org: getTenantId(),
+  });
+  const url = `${apiBase()}/stream/positions?${qs.toString()}`;
   const es = new EventSource(url);
   let closed = false;
 

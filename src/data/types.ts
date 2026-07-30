@@ -34,7 +34,8 @@ export type AppView =
   | 'firmware'
   | 'sso'
   | 'flags'
-  | 'gdpr';
+  | 'gdpr'
+  | 'dlq';
 
 export type VehicleStatus =
   | 'moving'
@@ -119,6 +120,7 @@ export interface CityTag {
 }
 
 export interface OverviewAlert {
+  id?: string;
   sev: AlertSeverity;
   type: string;
   plate: string;

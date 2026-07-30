@@ -21,12 +21,14 @@ import type {
   Vehicle,
 } from '../data/types';
 import type { Geofence } from '../data/domains';
-import { api, clearSession, loginWithCredentials, restoreSession } from '../lib/api/client';
+import { api, clearSession, getStoredEmail, getToken, loginWithCredentials, restoreSession, setSession } from '../lib/api/client';
 import type { ApiPosition, AuthUser } from '../lib/api/client';
 import { FormModal } from '../components/overlays/FormModal';
 import type { FormSpec, FormValues } from '../lib/forms/types';
 import { editFormSpecs } from '../lib/forms/specs';
 import { subscribePositions } from '../lib/api/positionsStream';
+import { subscribeAlerts } from '../lib/api/alertsStream';
+import { subscribeFleetSocket } from '../lib/api/fleetSocket';
 import {
   applyPositionToVehicle,
   bootstrapCoreFromApi,
@@ -144,10 +146,14 @@ export interface OstoulActions {
   setCmdkQuery: (q: string) => void;
   toggleDensity: () => void;
   toggleTheme: () => void;
+  setDensity: (density: OstoulState['density']) => void;
+  setTheme: (theme: ThemeMode) => void;
   pushToast: PushToast;
   setListQuery: (q: string) => void;
   setListPage: (page: number) => void;
   setListPageSize: (size: number) => void;
+  setListFilter: (id: string, value: string | null) => void;
+  clearListFilters: () => void;
   setMapQuery: (q: string) => void;
   setMapStatus: (s: string) => void;
   setMapGroup: (group: string) => void;
@@ -156,9 +162,13 @@ export interface OstoulActions {
   toggleListOpen: () => void;
   toggleHeatmap: () => void;
   toggleFollow: () => void;
+  setFollow: (follow: boolean) => void;
   setSelected: (id: string | null) => void;
   setAlertTab: (tab: OstoulState['alertTab']) => void;
   setAlertQuery: (q: string) => void;
+  setAlertSeverity: (sev: OstoulState['alertSeverity']) => void;
+  setAlertType: (type: string) => void;
+  setAlertAutoRefresh: (on: boolean) => void;
   setAlertView: (v: OstoulState['alertView']) => void;
   toggleAlertSel: (id: string) => void;
   setAlertSel: (ids: string[]) => void;
@@ -182,6 +192,7 @@ export interface OstoulActions {
   refreshAlerts: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  switchOrg: (orgId: string) => Promise<void>;
   openForm: (spec: FormSpec) => Promise<FormValues | null>;
 }
 
@@ -233,6 +244,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   listPageRef.current = state.listPage;
   const listPageSizeRef = useRef(state.listPageSize);
   listPageSizeRef.current = state.listPageSize;
+  const alertAutoRefreshRef = useRef(state.alertAutoRefresh);
+  alertAutoRefreshRef.current = state.alertAutoRefresh;
   const sseActiveRef = useRef(false);
   const fleetNamesRef = useRef<Record<string, string>>({});
   const skipUrlSyncRef = useRef(false);
@@ -497,6 +510,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         cmdk: false,
         listQuery: '',
         listPage: 1,
+        listFilters: {},
         loading: true,
         playing: false,
         detail: view === s.view ? s.detail : null,
@@ -808,12 +822,27 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         (state.view === 'map' || state.view === 'overview') &&
         !h.mapCities
       ) {
-        // City name tags were removed from maps; mark hydrated without fetching.
-        setState((s) => ({
-          ...s,
-          mapCities: [],
-          hydrated: { ...s.hydrated, mapCities: true },
-        }));
+        try {
+          const res = await api.listMapCities();
+          if (cancelled) return;
+          setState((s) => ({
+            ...s,
+            mapCities: (res.items || []).map((c) => ({
+              name: c.name,
+              lat: c.lat,
+              lng: c.lng,
+            })),
+            hydrated: { ...s.hydrated, mapCities: true },
+          }));
+        } catch {
+          if (!cancelled) {
+            setState((s) => ({
+              ...s,
+              mapCities: [],
+              hydrated: { ...s.hydrated, mapCities: true },
+            }));
+          }
+        }
       }
 
       const keys = catalogKeysForView(state.view).filter((k) => !h[k]);
@@ -987,6 +1016,71 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     };
   }, [state.apiConnected, state.view]);
 
+  // SSE alerts (complements poll when auto-refresh is on)
+  useEffect(() => {
+    if (!state.apiConnected) return;
+    if (!state.alertAutoRefresh) return;
+    const needsAlerts =
+      state.view === 'alerts' || state.view === 'overview' || state.view === 'map';
+    if (!needsAlerts) return;
+
+    let closed = false;
+    let retryTimer: number | null = null;
+    let sub: { close(): void } | null = null;
+
+    const mergeAlert = (raw: Parameters<typeof mapAlert>[0]) => {
+      const mapped = mapAlert(raw, platesRef.current);
+      setState((s) => {
+        const idx = s.alertsFull.findIndex((a) => a.id === mapped.id);
+        const alertsFull =
+          idx >= 0
+            ? s.alertsFull.map((a, i) => (i === idx ? mapped : a))
+            : [mapped, ...s.alertsFull].slice(0, 200);
+        return { ...s, alertsFull, tick: s.tick + 1 };
+      });
+    };
+
+    const start = () => {
+      if (closed) return;
+      sub = subscribeAlerts(mergeAlert, () => {
+        sub?.close();
+        sub = null;
+        if (closed) return;
+        if (retryTimer) clearTimeout(retryTimer);
+        retryTimer = window.setTimeout(start, SSE_RETRY_MS);
+      });
+    };
+    start();
+
+    // Optional multiplex WS on live map (positions + alerts)
+    let fleet: { close(): void } | null = null;
+    if (state.view === 'map' || state.view === 'overview') {
+      fleet = subscribeFleetSocket({
+        onPosition: (pos: ApiPosition) => {
+          setState((s) => {
+            const vid = pos.vehicleId;
+            if (!vid) return { ...s, tick: s.tick + 1 };
+            const idx = s.vehicles.findIndex(
+              (v) => v.id === vid || v.device === pos.deviceId,
+            );
+            if (idx < 0) return { ...s, tick: s.tick + 1 };
+            const next = s.vehicles.slice();
+            next[idx] = applyPositionToVehicle(next[idx]!, pos);
+            return { ...s, vehicles: next, tick: s.tick + 1 };
+          });
+        },
+        onAlert: mergeAlert,
+      });
+    }
+
+    return () => {
+      closed = true;
+      sub?.close();
+      fleet?.close();
+      if (retryTimer) clearTimeout(retryTimer);
+    };
+  }, [state.apiConnected, state.view, state.alertAutoRefresh]);
+
   // Poll stats/alerts; positions only when SSE is down
   useEffect(() => {
     if (!state.apiConnected) return;
@@ -998,7 +1092,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           const needsPositions =
             view === 'overview' || view === 'map' || view === 'vehicles';
           const needsStats = view === 'overview';
-          const needsAlerts = view === 'overview' || view === 'alerts';
+          const needsAlerts =
+            view === 'overview' ||
+            (view === 'alerts' && alertAutoRefreshRef.current);
 
           if (!needsPositions && !needsStats && !needsAlerts) return;
 
@@ -1283,6 +1379,53 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     });
   }, [pushToast]);
 
+  const switchOrg = useCallback(
+    async (orgId: string) => {
+      const token = getToken();
+      if (!token) {
+        pushToast({
+          tone: 'danger',
+          title: 'Switch failed',
+          msg: 'Not signed in.',
+        });
+        return;
+      }
+      setSession(token, orgId, getStoredEmail() || undefined);
+      setState((s) => ({
+        ...s,
+        loading: true,
+        catalog: emptyCatalog(),
+        hydrated: emptyHydrated(),
+        vehicles: [],
+        alertsFull: [],
+        trips: [],
+        devices: [],
+        geofences: [],
+        drawer: null,
+        alertDrawer: null,
+        detail: null,
+      }));
+      try {
+        const user = await restoreSession();
+        if (!user) throw new Error('Session restore failed');
+        await loadFleetForUser(user);
+        pushToast({
+          tone: 'success',
+          title: 'Organization switched',
+          msg: orgId,
+        });
+      } catch (e) {
+        pushToast({
+          tone: 'danger',
+          title: 'Switch failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+        setState((s) => ({ ...s, loading: false }));
+      }
+    },
+    [loadFleetForUser, pushToast],
+  );
+
   const value = useMemo<OstoulContextValue>(() => {
     const actions: OstoulActions = {
       navigate,
@@ -1344,9 +1487,13 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   phone: String(raw.phone ?? d.phone),
                   license: String(raw.license ?? d.license),
                   status: String(raw.status ?? d.status),
-                  vehicle: String(raw.vehiclePlate ?? d.vehicle),
-                  safety: Number(raw.safety ?? d.safety),
+                  vehicle: String(raw.vehiclePlate ?? raw.vehicle ?? d.vehicle),
+                  safety: Number(raw.safetyScore ?? raw.safety ?? d.safety),
                   lastTrip: String(raw.lastTrip ?? d.lastTrip),
+                  licenseClass: String(raw.licenseClass ?? ''),
+                  licenseExpiry: String(raw.licenseExpiry ?? ''),
+                  hireDate: String(raw.hireDate ?? ''),
+                  group: String(raw.groupName ?? raw.group ?? ''),
                   crumb: String(raw.name ?? d.name),
                 },
               };
@@ -1418,12 +1565,23 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           ...s,
           theme: s.theme === 'dark' ? 'light' : 'dark',
         })),
+      setDensity: (density) => setState((s) => ({ ...s, density })),
+      setTheme: (theme) => setState((s) => ({ ...s, theme })),
       pushToast,
       setListQuery: (q) =>
         setState((s) => ({ ...s, listQuery: q, listPage: 1 })),
       setListPage: (listPage) => setState((s) => ({ ...s, listPage })),
       setListPageSize: (listPageSize) =>
         setState((s) => ({ ...s, listPageSize, listPage: 1 })),
+      setListFilter: (id, value) =>
+        setState((s) => {
+          const listFilters = { ...s.listFilters };
+          if (!value || value === 'all') delete listFilters[id];
+          else listFilters[id] = value;
+          return { ...s, listFilters, listPage: 1 };
+        }),
+      clearListFilters: () =>
+        setState((s) => ({ ...s, listFilters: {}, listPage: 1 })),
       setMapQuery: (q) => setState((s) => ({ ...s, mapQuery: q })),
       setMapStatus: (mapStatus) => setState((s) => ({ ...s, mapStatus })),
       setMapGroup: (mapGroup) => setState((s) => ({ ...s, mapGroup })),
@@ -1440,6 +1598,22 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       toggleFollow: () =>
         setState((s) => {
           const follow = !s.follow;
+          queueMicrotask(() =>
+            pushToast(
+              follow
+                ? {
+                    tone: 'success',
+                    title: 'Follow mode on',
+                    msg: 'The map will keep the selected vehicle centered.',
+                  }
+                : { tone: 'info', title: 'Follow mode off' },
+            ),
+          );
+          return { ...s, follow };
+        }),
+      setFollow: (follow) =>
+        setState((s) => {
+          if (s.follow === follow) return s;
           queueMicrotask(() =>
             pushToast(
               follow
@@ -1470,6 +1644,12 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           return next;
         }),
       setAlertQuery: (alertQuery) => setState((s) => ({ ...s, alertQuery })),
+      setAlertSeverity: (alertSeverity) =>
+        setState((s) => ({ ...s, alertSeverity, alertSel: [], listPage: 1 })),
+      setAlertType: (alertType) =>
+        setState((s) => ({ ...s, alertType, alertSel: [], listPage: 1 })),
+      setAlertAutoRefresh: (alertAutoRefresh) =>
+        setState((s) => ({ ...s, alertAutoRefresh })),
       setAlertView: (alertView) => setState((s) => ({ ...s, alertView })),
       toggleAlertSel: (id) =>
         setState((s) => ({
@@ -1769,6 +1949,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       refreshAlerts,
       login,
       logout,
+      switchOrg,
       openForm,
     };
 
@@ -1787,6 +1968,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     refreshAlerts,
     login,
     logout,
+    switchOrg,
     openForm,
   ]);
 

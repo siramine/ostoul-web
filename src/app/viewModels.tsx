@@ -20,12 +20,14 @@ import {
   deviceMeta,
   driverMeta,
   licenseMeta,
+  mtMeta,
   otaMeta,
   PARENT_VIEW,
   sevMeta,
   statusMeta,
   tripMeta,
 } from '../lib/meta';
+import { docMeta } from '../data/domains';
 import type { OstoulContextValue } from './OstoulProvider';
 
 async function otaAction(
@@ -500,21 +502,19 @@ export function buildOtaModel(
     onClick: () => void;
   }> = [];
 
-  const pushStub = { pushStub: true as const };
-
   if (c.status === 'running') {
     controls.push(
       {
         id: 'pause',
         label: 'Pause',
         variant: 'secondary',
-        onClick: () => void otaAction(app, c.id, 'Campaign paused', api.pauseCampaign, pushStub),
+        onClick: () => void otaAction(app, c.id, 'Campaign paused', api.pauseCampaign),
       },
       {
         id: 'cancel',
         label: 'Cancel',
         variant: 'danger',
-        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign, pushStub),
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
       },
     );
   } else if (c.status === 'paused') {
@@ -523,13 +523,13 @@ export function buildOtaModel(
         id: 'resume',
         label: 'Resume',
         variant: 'primary',
-        onClick: () => void otaAction(app, c.id, 'Resumed', api.resumeCampaign, pushStub),
+        onClick: () => void otaAction(app, c.id, 'Resumed', api.resumeCampaign),
       },
       {
         id: 'cancel',
         label: 'Cancel',
         variant: 'danger',
-        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign, pushStub),
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
       },
     );
   } else if (c.status === 'scheduled') {
@@ -538,13 +538,13 @@ export function buildOtaModel(
         id: 'start',
         label: 'Start now',
         variant: 'primary',
-        onClick: () => void otaAction(app, c.id, 'Started', api.startCampaign, pushStub),
+        onClick: () => void otaAction(app, c.id, 'Started', api.startCampaign),
       },
       {
         id: 'cancel',
         label: 'Cancel',
         variant: 'danger',
-        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign, pushStub),
+        onClick: () => void otaAction(app, c.id, 'Campaign cancelled', api.cancelCampaign),
       },
     );
   } else {
@@ -598,19 +598,19 @@ export function buildOtaModel(
   if (c.status === 'scheduled') {
     timeline.push({
       label: 'Scheduled',
-      sub: 'Waiting for start (push protocol stub)',
+      sub: 'Waiting for start — Start queues Traccar firmware commands',
       time: '—',
     });
   } else if (c.status === 'running' || c.status === 'paused') {
     timeline.push({
       label: c.status === 'paused' ? 'Paused' : 'Running',
-      sub: 'Status flip only — firmware push is stub',
+      sub: 'Device rows update as Traccar commands are accepted',
       time: '—',
     });
   } else if (c.status === 'cancelled') {
     timeline.push({
       label: 'Cancelled',
-      sub: 'Campaign cancelled (no device push)',
+      sub: 'Campaign cancelled',
       time: '—',
     });
   } else {
@@ -628,7 +628,7 @@ export function buildOtaModel(
     statusColor: m[1],
     statusBackground: m[2],
     progressPct: pct,
-    metaLine: `${c.model || ''} · Firmware ${c.firmware || ''} · Created by ${c.by || 'System'} · Push stub`,
+    metaLine: `${c.model || ''} · Firmware ${c.firmware || ''} · Created by ${c.by || 'System'}`,
     stats: [
       { label: 'Targets', value: targets, color: 'var(--text)' },
       { label: 'Succeeded', value: success, color: 'var(--green)' },
@@ -745,11 +745,45 @@ export function buildEntityModel(app: OstoulContextValue) {
     } else if (tab === 'maintenance') {
       recordTitle = 'Work orders';
       columns = [col('Work order'), col('Service'), col('Due'), col('Cost (MAD)', 'right'), col('Status')];
-      rows = [];
+      rows = toRows(
+        app.catalog.maintenance
+          .filter((w) => w.vehicle === plate)
+          .map((w) => ({
+            id: w.id,
+            cells: [
+              text(w.id, { weight: 600, mono: true }),
+              text(w.type, { color: 'var(--text-2)' }),
+              text(w.due, { color: 'var(--text-2)' }),
+              text(w.cost || '—', { mono: true }),
+              badge(mtMeta(w.status)),
+            ],
+          })),
+        columns,
+      );
     } else if (tab === 'documents') {
       recordTitle = 'Documents';
-      columns = [col('Document'), col('Number'), col('Expiry'), col('Status')];
-      rows = [];
+      columns = [col('Document'), col('Entity'), col('Expiry'), col('Status')];
+      rows = toRows(
+        app.catalog.complianceDocs
+          .filter(
+            (doc) =>
+              doc.entityType === 'vehicle' &&
+              (doc.entity === plate || doc.entity.includes(plate)),
+          )
+          .map((doc) => {
+            const st = docMeta(doc.status);
+            return {
+              id: doc.id,
+              cells: [
+                text(doc.doc, { weight: 600 }),
+                text(doc.entity, { color: 'var(--text-2)' }),
+                text(doc.expiry, { mono: true, color: 'var(--text-2)' }),
+                badge(st),
+              ],
+            };
+          }),
+        columns,
+      );
     } else if (tab === 'alerts') {
       recordTitle = 'Alerts';
       columns = [col('Alert'), col('Severity'), col('Time'), col('Status')];
@@ -774,9 +808,22 @@ export function buildEntityModel(app: OstoulContextValue) {
     kind = 'driver';
     const m = driverMeta(str('status') || 'off-duty');
     const lm = licenseMeta(str('license') || 'valid');
+    const name = str('name');
+    const plate = str('vehicle');
+    const linkedVehicle = app.vehicles.find((v) => v.plate === plate);
+    const groupLabel = linkedVehicle?.group || str('group') || '—';
+    const driverTrips = app.trips.filter(
+      (t) => t.driver === name || (plate && t.plate === plate),
+    );
+    const tripCount = driverTrips.length;
+    const harshTotal = driverTrips.reduce((n, t) => n + (t.harsh || 0), 0);
+    const distTotal = driverTrips.reduce((n, t) => {
+      const parsed = parseFloat(String(t.dist).replace(/[^0-9.]/g, ''));
+      return n + (Number.isFinite(parsed) ? parsed : 0);
+    }, 0);
     parent = 'drivers';
     sm = m;
-    title = str('name');
+    title = name;
     sub = `${str('id')} · ${str('phone')}`;
     tabs = ['Overview', 'Trips', 'Safety', 'Compliance', 'Documents', 'Activity'];
     actions = ['Edit', 'Assign vehicle', 'Message'];
@@ -784,49 +831,207 @@ export function buildEntityModel(app: OstoulContextValue) {
       ['Driver ID', str('id')],
       ['Phone', str('phone')],
       ['License', lm[0]],
-      ['License expiry', '2027-05'],
-      ['Assigned vehicle', str('vehicle')],
-      ['Group', 'Casablanca Metro'],
-      ['Hire date', '2022-04-11'],
+      ['License class', str('licenseClass') || '—'],
+      ['License expiry', str('licenseExpiry') || '—'],
+      ['Assigned vehicle', plate || '—'],
+      ['Group', groupLabel],
+      ['Hire date', str('hireDate') || '—'],
     ];
     metrics = [
-      ['Safety score', num('safety'), '/100', 'shield-check'],
-      ['Trips · 30d', '128', '', 'route'],
-      ['Distance · 30d', '4,210', 'km', 'activity'],
-      ['Harsh · 30d', '7', '', 'triangle-alert'],
+      ['Safety score', num('safety') || '—', num('safety') ? '/100' : '', 'shield-check'],
+      ['Trips', String(tripCount), '', 'route'],
+      [
+        'Distance',
+        distTotal ? distTotal.toLocaleString('en-US', { maximumFractionDigits: 0 }) : '—',
+        distTotal ? 'km' : '',
+        'activity',
+      ],
+      ['Harsh events', String(harshTotal), '', 'triangle-alert'],
     ];
     related = [
-      { title: 'License', rows: [['Class', 'C — Heavy goods'], ['Status', lm[0]], ['Expiry', '2027-05-18']] },
-      { title: 'Assigned vehicle', rows: [['Plate', str('vehicle')], ['Group', 'Casablanca Metro']] },
+      {
+        title: 'License',
+        rows: [
+          ['Class', str('licenseClass') || '—'],
+          ['Status', lm[0]],
+          ['Expiry', str('licenseExpiry') || '—'],
+        ],
+      },
+      {
+        title: 'Assigned vehicle',
+        rows: [
+          ['Plate', plate || '—'],
+          ['Group', groupLabel],
+        ],
+      },
     ];
+
+    if (tab === 'trips' || tab === 'activity') {
+      recordTitle = tab === 'activity' ? 'Recent activity' : 'Trips';
+      columns = [col('Trip'), col('Route'), col('Distance', 'right'), col('Harsh', 'right'), col('Status')];
+      rows = toRows(
+        driverTrips.map((t) => ({
+          id: t.id,
+          onClick: () => app.openTrip(t),
+          cells: [
+            text(t.id, { weight: 600, mono: true }),
+            text(`${t.from} → ${t.to}`, { color: 'var(--text-2)' }),
+            text(t.dist, { mono: true }),
+            text(String(t.harsh), { mono: true }),
+            badge(tripMeta(t.status)),
+          ],
+        })),
+        columns,
+      );
+    } else if (tab === 'safety') {
+      recordTitle = 'Safety summary';
+      columns = [col('Metric'), col('Value', 'right')];
+      rows = toRows(
+        [
+          {
+            id: 'score',
+            cells: [
+              text('Safety score'),
+              text(num('safety') ? `${num('safety')} / 100` : '—', { mono: true }),
+            ],
+          },
+          {
+            id: 'harsh',
+            cells: [
+              text('Harsh events (loaded trips)'),
+              text(String(harshTotal), { mono: true }),
+            ],
+          },
+          {
+            id: 'trips',
+            cells: [
+              text('Trips (loaded)'),
+              text(String(tripCount), { mono: true }),
+            ],
+          },
+        ],
+        columns,
+      );
+    } else if (tab === 'compliance' || tab === 'documents') {
+      recordTitle = tab === 'compliance' ? 'Compliance documents' : 'Documents';
+      columns = [col('Document'), col('Expiry'), col('Status')];
+      rows = toRows(
+        app.catalog.complianceDocs
+          .filter(
+            (doc) =>
+              doc.entityType === 'driver' &&
+              (doc.entity === name || doc.entity === str('id')),
+          )
+          .map((doc) => {
+            const st = docMeta(doc.status);
+            return {
+              id: doc.id,
+              cells: [
+                text(doc.doc, { weight: 600 }),
+                text(doc.expiry, { mono: true, color: 'var(--text-2)' }),
+                badge(st),
+              ],
+            };
+          }),
+        columns,
+      );
+    }
   } else {
     kind = 'device';
     const m = deviceMeta(str('state') || 'offline');
+    const model = str('model');
     parent = 'devices';
     sm = m;
     title = str('serial');
-    sub = `${str('model')} · IMEI ${str('imei')}`;
+    sub = `${model} · IMEI ${str('imei')}`;
     tabs = ['Overview', 'Messages', 'Connectivity', 'Configuration', 'Firmware', 'OTA', 'Diagnostics', 'Activity'];
     actions = ['Configure', 'Reboot', 'Unassign'];
     details = [
       ['Serial', str('serial')],
       ['IMEI', str('imei')],
-      ['Model', str('model')],
+      ['Model', model],
       ['Vehicle', str('vehicle')],
       ['Firmware', str('firmware')],
       ['State', str('state')],
+      ['Signal', num('signal') ? `${num('signal')}%` : '—'],
+      ['Battery', num('battery') ? `${num('battery')}%` : '—'],
     ];
     metrics = [
       ['State', str('state') || '—', '', 'signal'],
+      ['Signal', num('signal') ? num('signal') : '—', num('signal') ? '%' : '', 'signal'],
+      ['Battery', num('battery') ? num('battery') : '—', num('battery') ? '%' : '', 'fuel'],
       ['Last msg', str('lastMsg') || '—', '', 'clock'],
-      ['Vehicle', str('vehicle') || '—', '', 'truck'],
       ['Firmware', str('firmware') || '—', '', 'activity'],
     ];
     related = [{ title: 'Assignment', rows: [['Vehicle', str('vehicle') || '—']] }];
     if (tab === 'ota') {
       recordTitle = 'OTA campaigns';
       columns = [col('Campaign'), col('Version'), col('Status')];
-      rows = [];
+      rows = toRows(
+        app.catalog.ota
+          .filter((c) => !model || c.model === model)
+          .map((c) => ({
+            id: c.id,
+            onClick: () => app.openOta(c),
+            cells: [
+              text(c.name, { weight: 600 }),
+              text(c.firmware, { mono: true }),
+              badge(otaMeta(c.status)),
+            ],
+          })),
+        columns,
+      );
+    } else if (tab === 'connectivity' || tab === 'firmware' || tab === 'configuration') {
+      recordTitle =
+        tab === 'connectivity'
+          ? 'Connectivity'
+          : tab === 'firmware'
+            ? 'Firmware'
+            : 'Configuration';
+      columns = [col('Parameter'), col('Value', 'right')];
+      const pairs: Array<[string, string]> =
+        tab === 'connectivity'
+          ? [
+              ['State', str('state') || '—'],
+              ['Signal', num('signal') ? `${num('signal')}%` : '—'],
+              ['Battery', num('battery') ? `${num('battery')}%` : '—'],
+              ['Last message', str('lastMsg') || '—'],
+            ]
+          : tab === 'firmware'
+            ? [
+                ['Installed', str('firmware') || '—'],
+                ['Model', model || '—'],
+              ]
+            : [
+                ['Serial', str('serial') || '—'],
+                ['IMEI', str('imei') || '—'],
+                ['Model', model || '—'],
+                ['Vehicle', str('vehicle') || '—'],
+              ];
+      rows = toRows(
+        pairs.map((p, i) => ({
+          id: `d-${i}`,
+          cells: [text(p[0]), text(p[1], { mono: true })],
+        })),
+        columns,
+      );
+    } else if (tab === 'messages' || tab === 'diagnostics' || tab === 'activity') {
+      recordTitle = tab.charAt(0).toUpperCase() + tab.slice(1);
+      columns = [col('Note')];
+      rows = toRows(
+        [
+          {
+            id: 'empty',
+            cells: [
+              text(
+                'No device message/diagnostics feed is available yet.',
+                { color: 'var(--muted)' },
+              ),
+            ],
+          },
+        ],
+        columns,
+      );
     }
   }
 
@@ -918,6 +1123,27 @@ export function buildEntityModel(app: OstoulContextValue) {
               tone: 'success',
               title: 'Vehicle assigned',
               msg: vehicleId,
+            });
+            return;
+          }
+          if (a === 'Message') {
+            const body = await app.openForm(
+              editFormSpecs.messageDriver({ name: str('name') }),
+            );
+            if (!body) return;
+            const channel =
+              body.channel === 'sms' ? ('sms' as const) : ('log' as const);
+            await api.sendDriverMessage(id, {
+              body: String(body.body || ''),
+              channel,
+            });
+            app.pushToast({
+              tone: 'success',
+              title: channel === 'sms' ? 'Message recorded' : 'Message sent',
+              msg:
+                channel === 'sms'
+                  ? 'Stored for SMS when a provider is configured.'
+                  : str('name'),
             });
             return;
           }

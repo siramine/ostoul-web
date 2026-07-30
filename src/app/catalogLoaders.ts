@@ -99,8 +99,13 @@ export const emptyCatalog = (): CatalogSlice => ({
 export function catalogKeysForView(view: AppView): CatalogKey[] {
   switch (view) {
     case 'drivers':
-    case 'driver':
       return ['drivers'];
+    case 'driver':
+      return ['drivers', 'complianceDocs'];
+    case 'vehicle':
+      return ['maintenance', 'complianceDocs'];
+    case 'device':
+      return ['ota'];
     case 'assets':
       return ['assets'];
     case 'classes':
@@ -426,7 +431,8 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
                 ? 'draft'
                 : 'connected') as SsoConnectionStatus,
             lastSync: str(s.lastSync),
-            usersProvisioned: 0,
+            usersProvisioned: num(s.usersProvisioned),
+            domain: str(s.domain) || undefined,
           };
         }),
       };

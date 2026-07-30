@@ -1,5 +1,5 @@
 import { useRef } from 'react';
-import type { Vehicle, VehicleStatus } from '../data/types';
+import type { Vehicle, VehicleStatus, CityTag } from '../data/types';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
 import { statusMeta } from '../lib/meta';
@@ -52,6 +52,9 @@ export interface MapViewProps {
   groupLabel?: string;
   timeLabel?: string;
   legend: MapLegendItem[];
+  cities?: CityTag[];
+  showCities?: boolean;
+  onToggleCities?: () => void;
 }
 
 export function MapView({
@@ -73,6 +76,9 @@ export function MapView({
   groupLabel = 'Group',
   timeLabel = 'Any time',
   legend,
+  cities = [],
+  showCities = true,
+  onToggleCities,
 }: MapViewProps) {
   const mapRef = useRef<FleetMapHandle>(null);
   const mapVehicles = vehicles.map((r) => r.vehicle);
@@ -226,6 +232,7 @@ export function MapView({
             showLabelOnSelected
             heatmap={heatmap}
             follow={follow}
+            cities={showCities ? cities : []}
             onVehicleSelect={(v) => vehicles.find((r) => r.vehicle.id === v.id)?.onSelect()}
           />
 
@@ -296,6 +303,14 @@ export function MapView({
                 icon="pin"
                 active={follow}
               />
+              {onToggleCities ? (
+                <MapToolBtn
+                  title={showCities ? 'Hide cities' : 'Show cities'}
+                  onClick={onToggleCities}
+                  icon="map-pin"
+                  active={showCities}
+                />
+              ) : null}
               <div style={{ height: 1, background: 'var(--border)', margin: '1px 5px' }} />
               <MapToolBtn
                 title="Zoom in"

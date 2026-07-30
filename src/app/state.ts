@@ -1,6 +1,7 @@
 import type {
   Alert,
   AlertRule,
+  AlertSeverity,
   ApiKey,
   AppView,
   AuditEntry,
@@ -64,9 +65,13 @@ export interface OstoulState {
   listPage: number;
   listPageSize: number;
   listTotal: number;
+  listFilters: Record<string, string>;
   loading: boolean;
   alertTab: AlertTab;
   alertQuery: string;
+  alertSeverity: AlertSeverity | 'all';
+  alertType: string;
+  alertAutoRefresh: boolean;
   alertSel: string[];
   alertView: AlertViewMode;
   alertDrawer: Alert | null;
@@ -137,9 +142,13 @@ export const initialOstoulState = (
   listPage: 1,
   listPageSize: 25,
   listTotal: 0,
+  listFilters: {},
   loading: false,
   alertTab: 'active',
   alertQuery: '',
+  alertSeverity: 'all',
+  alertType: 'all',
+  alertAutoRefresh: true,
   alertSel: [],
   alertView: 'table',
   alertDrawer: null,

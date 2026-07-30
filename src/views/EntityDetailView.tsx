@@ -8,6 +8,7 @@ import {
 } from '../components/ui/DataTable';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
+import { ActionMenu, type ActionMenuItem } from '../components/ui/ActionMenu';
 import { Panel } from '../components/ui/Panel';
 import styles from './views.module.css';
 
@@ -69,6 +70,7 @@ export interface EntityDetailViewProps {
   recordColumns?: DataTableColumn[];
   recordRows?: DataTableRow[];
   recordEmpty?: ReactNode;
+  moreActions?: ActionMenuItem[];
   onMore?: () => void;
 }
 
@@ -101,6 +103,7 @@ export function EntityDetailView({
   recordColumns,
   recordRows,
   recordEmpty,
+  moreActions,
   onMore,
 }: EntityDetailViewProps) {
   const isOverview = activeTab === 'overview';
@@ -154,9 +157,18 @@ export function EntityDetailView({
                 {a.label}
               </Button>
             ))}
-            <IconButton label="More actions" onClick={onMore}>
-              <Icon name="ellipsis" size={16} />
-            </IconButton>
+            {moreActions && moreActions.length > 0 ? (
+              <ActionMenu
+                label="More actions"
+                trigger="icon"
+                align="right"
+                items={moreActions}
+              />
+            ) : onMore ? (
+              <IconButton label="More actions" onClick={onMore}>
+                <Icon name="ellipsis" size={16} />
+              </IconButton>
+            ) : null}
           </div>
         </div>
         <div className={styles.entityTabs} role="tablist">

@@ -4,6 +4,7 @@ import type {
   DataTableColumn,
   DataTableRow,
 } from '../components/ui/DataTable';
+import type { FilterMenuOption } from '../components/ui/FilterMenu';
 import {
   assetMeta,
   firmwareMeta,
@@ -22,6 +23,19 @@ import {
 } from '../lib/meta';
 import type { OstoulContextValue } from './OstoulProvider';
 import { api } from '../lib/api/client';
+import { editFormSpecs } from '../lib/forms/specs';
+import type { ApiKey } from '../data/types';
+import {
+  manageAsset,
+  manageClass,
+  manageCoPair,
+  manageFlag,
+  manageGroup,
+  manageModel,
+  manageUser,
+  manageWebhook,
+  manageWorkOrder,
+} from './catalogActions';
 
 const LIST_VIEWS: AppView[] = [
   'trips',
@@ -46,6 +60,50 @@ const LIST_VIEWS: AppView[] = [
 
 export function isListView(view: AppView): boolean {
   return LIST_VIEWS.includes(view);
+}
+
+async function manageApiKey(app: OstoulContextValue, k: ApiKey) {
+  if (!app.apiConnected) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'API unavailable',
+      msg: 'Connect to the API to manage keys.',
+    });
+    return;
+  }
+  const values = await app.openForm(editFormSpecs.manageApiKey({ name: k.name }));
+  if (!values) return;
+  try {
+    if (String(values.action) === 'revoke') {
+      if (!window.confirm(`Revoke API key “${k.name}”? This cannot be undone.`)) {
+        return;
+      }
+      await api.revokeApiKey(k.id);
+      await app.refreshCatalog(['apiKeys']);
+      app.pushToast({
+        tone: 'success',
+        title: 'API key revoked',
+        msg: k.name,
+      });
+      return;
+    }
+    const res = await api.rotateApiKey(k.id);
+    await app.refreshCatalog(['apiKeys']);
+    const secret = String(res.secret || res.key || res.token || res.rawKey || '');
+    app.pushToast({
+      tone: 'success',
+      title: 'API key rotated',
+      msg: secret
+        ? `New secret (copy now): ${secret}`
+        : 'New secret issued — copy it from the API response if shown once.',
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'API key action failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
 }
 
 function text(
@@ -84,12 +142,73 @@ function apiSubtitle(connected: boolean, count: number, noun: string): string {
   return `${count} ${noun} from API`;
 }
 
+export interface ListFilterDef {
+  id: string;
+  label: string;
+  options: FilterMenuOption[];
+}
+
+function humanize(value: string): string {
+  return value
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+function optsFrom(values: Iterable<string>): FilterMenuOption[] {
+  return [
+    ...new Set(
+      [...values].map((v) => String(v || '').trim()).filter(Boolean),
+    ),
+  ]
+    .sort((a, b) => a.localeCompare(b))
+    .map((value) => ({ value, label: humanize(value) }));
+}
+
+const DATE_RANGE_OPTS: FilterMenuOption[] = [
+  { value: '7d', label: 'Last 7 days' },
+  { value: '30d', label: 'Last 30 days' },
+  { value: '90d', label: 'Last 90 days' },
+];
+
+const SIGNAL_OPTS: FilterMenuOption[] = [
+  { value: 'strong', label: 'Strong' },
+  { value: 'fair', label: 'Fair' },
+  { value: 'weak', label: 'Weak' },
+];
+
+function signalBucket(n: number): string {
+  if (!Number.isFinite(n) || n <= 0) return 'weak';
+  if (n >= 70) return 'strong';
+  if (n >= 30) return 'fair';
+  return 'weak';
+}
+
+function inDateRange(filterVal: string | undefined, dateStr: string): boolean {
+  if (!filterVal || filterVal === 'all') return true;
+  const t = Date.parse(dateStr);
+  if (!Number.isFinite(t)) return true;
+  const days =
+    filterVal === '7d' ? 7 : filterVal === '30d' ? 30 : filterVal === '90d' ? 90 : null;
+  if (days == null) return true;
+  return Date.now() - t <= days * 86_400_000;
+}
+
+function passFilter(
+  active: Record<string, string>,
+  id: string,
+  value: string,
+): boolean {
+  const sel = active[id];
+  if (!sel || sel === 'all') return true;
+  return sel === value;
+}
+
 export interface ListModel {
   title: string;
   subtitle: string;
   primaryLabel: string | null;
   searchPlaceholder: string;
-  filters: string[];
+  filters: ListFilterDef[];
   columns: DataTableColumn[];
   rows: DataTableRow[];
   count: number;
@@ -102,6 +221,7 @@ export function buildListModel(
   const view = app.view;
   if (!isListView(view)) return null;
   const q = (app.listQuery || '').toLowerCase().trim();
+  const activeFilters = app.listFilters || {};
   const cols = (...labels: Array<string | [string, 'right']>): DataTableColumn[] =>
     labels.map((l, i) =>
       typeof l === 'string'
@@ -113,7 +233,7 @@ export function buildListModel(
   let subtitle = '';
   let primaryLabel: string | null = null;
   let ph = 'Search…';
-  let filterLabels: string[] = [];
+  let filterDefs: ListFilterDef[] = [];
   let columns: DataTableColumn[] = [];
   const rows: DataTableRow[] = [];
   const cat = app.catalog;
@@ -123,8 +243,21 @@ export function buildListModel(
     searchText: string,
     cells: DataTableCell[],
     onClick?: () => void,
+    filterVals?: Record<string, string>,
   ) => {
     if (q && !searchText.toLowerCase().includes(q)) return;
+    if (filterVals) {
+      for (const [fid, fval] of Object.entries(filterVals)) {
+        if (fid === 'dateRange') {
+          if (!inDateRange(activeFilters[fid], fval)) return;
+        } else if (fid === 'event') {
+          const sel = activeFilters[fid];
+          if (sel && sel !== 'all' && !fval.split(/[,\s]+/).includes(sel)) return;
+        } else if (!passFilter(activeFilters, fid, fval)) {
+          return;
+        }
+      }
+    }
     const cellMap: Record<string, DataTableCell> = {};
     cells.forEach((c, i) => {
       cellMap[`c${i}`] = c;
@@ -136,7 +269,11 @@ export function buildListModel(
     title = 'Trips';
     subtitle = apiSubtitle(app.apiConnected, app.trips.length, 'trips');
     ph = 'Search trip, plate, driver, city…';
-    filterLabels = ['Date range', 'Vehicle', 'Status'];
+    filterDefs = [
+      { id: 'dateRange', label: 'Date range', options: DATE_RANGE_OPTS },
+      { id: 'vehicle', label: 'Vehicle', options: optsFrom(app.trips.map((t) => t.plate)) },
+      { id: 'status', label: 'Status', options: optsFrom(app.trips.map((t) => t.status)) },
+    ];
     columns = cols(
       'Vehicle',
       'Driver',
@@ -169,6 +306,11 @@ export function buildListModel(
           badge(tm),
         ],
         () => app.openTrip(t),
+        {
+          dateRange: t.startedAt || t.start,
+          vehicle: t.plate,
+          status: t.status,
+        },
       );
     });
   } else if (view === 'vehicles') {
@@ -176,7 +318,11 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, vehicles.length, 'vehicles');
     primaryLabel = 'Add vehicle';
     ph = 'Search plate, VIN, driver, device…';
-    filterLabels = ['Status', 'Group', 'Class'];
+    filterDefs = [
+      { id: 'status', label: 'Status', options: optsFrom(vehicles.map((v) => v.status)) },
+      { id: 'group', label: 'Group', options: optsFrom(vehicles.map((v) => v.group)) },
+      { id: 'class', label: 'Class', options: optsFrom(vehicles.map((v) => v.cls)) },
+    ];
     columns = cols(
       'Vehicle',
       'Class',
@@ -212,6 +358,7 @@ export function buildListModel(
           text(v.updated, { color: 'var(--muted)' }),
         ],
         () => app.openVehicleDetail(v),
+        { status: v.status, group: v.group, class: v.cls },
       );
     });
   } else if (view === 'devices') {
@@ -219,7 +366,11 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, app.devices.length, 'devices');
     primaryLabel = 'Provision device';
     ph = 'Search IMEI, serial, vehicle…';
-    filterLabels = ['State', 'Model', 'Signal'];
+    filterDefs = [
+      { id: 'state', label: 'State', options: optsFrom(app.devices.map((d) => d.state)) },
+      { id: 'model', label: 'Model', options: optsFrom(app.devices.map((d) => d.model)) },
+      { id: 'signal', label: 'Signal', options: SIGNAL_OPTS },
+    ];
     columns = cols(
       'Device',
       'Model',
@@ -245,6 +396,7 @@ export function buildListModel(
           text(d.lastMsg, { color: 'var(--muted)' }),
         ],
         () => app.openDevice(d),
+        { state: d.state, model: d.model, signal: signalBucket(d.signal) },
       );
     });
   } else if (view === 'drivers') {
@@ -252,7 +404,10 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.drivers.length, 'drivers');
     primaryLabel = 'Add driver';
     ph = 'Search driver, vehicle, phone…';
-    filterLabels = ['Status', 'License', 'Group'];
+    filterDefs = [
+      { id: 'status', label: 'Status', options: optsFrom(cat.drivers.map((d) => d.status)) },
+      { id: 'license', label: 'License', options: optsFrom(cat.drivers.map((d) => d.license)) },
+    ];
     columns = cols('Driver', 'Status', 'Vehicle', 'License', 'Safety', 'Last trip');
     cat.drivers.forEach((d) => {
       add(
@@ -273,6 +428,7 @@ export function buildListModel(
           text(d.lastTrip || '—', { color: 'var(--text-2)' }),
         ],
         () => app.openDriver(d),
+        { status: d.status, license: d.license },
       );
     });
   } else if (view === 'users') {
@@ -280,7 +436,10 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.users.length, 'users');
     primaryLabel = 'Invite user';
     ph = 'Search name, email, role…';
-    filterLabels = ['Role', 'Status'];
+    filterDefs = [
+      { id: 'role', label: 'Role', options: optsFrom(cat.users.map((u) => u.role)) },
+      { id: 'status', label: 'Status', options: optsFrom(cat.users.map((u) => u.status)) },
+    ];
     columns = cols('User', 'Role', 'Status', 'MFA', 'Last active');
     cat.users.forEach((u) => {
       add(
@@ -295,13 +454,19 @@ export function buildListModel(
             : badge(['Off', 'var(--muted)', 'var(--surface-2)'], false),
           text(u.lastActive || '—', { color: 'var(--muted)' }),
         ],
+        () => void manageUser(app, u),
+        { role: u.role, status: u.status },
       );
     });
   } else if (view === 'audit') {
     title = 'Audit Log';
     subtitle = apiSubtitle(app.apiConnected, cat.audit.length, 'audit entries');
     ph = 'Search actor, action, entity…';
-    filterLabels = ['Date range', 'Actor', 'Action'];
+    filterDefs = [
+      { id: 'dateRange', label: 'Date range', options: DATE_RANGE_OPTS },
+      { id: 'actor', label: 'Actor', options: optsFrom(cat.audit.map((a) => a.actor)) },
+      { id: 'action', label: 'Action', options: optsFrom(cat.audit.map((a) => a.action)) },
+    ];
     columns = cols('Actor', 'Action', 'Entity', 'Time', 'IP address');
     cat.audit.forEach((a, i) => {
       const sys = a.actor === 'system';
@@ -318,6 +483,8 @@ export function buildListModel(
           text(a.time, { mono: true, color: 'var(--text-2)' }),
           text(a.ip, { mono: true, color: 'var(--muted)' }),
         ],
+        undefined,
+        { dateRange: a.time, actor: a.actor, action: a.action },
       );
     });
   } else if (view === 'apikeys') {
@@ -325,11 +492,13 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.apiKeys.length, 'API keys');
     primaryLabel = 'Create key';
     ph = 'Search key name…';
-    filterLabels = ['Status'];
+    filterDefs = [
+      { id: 'status', label: 'Status', options: optsFrom(cat.apiKeys.map((k) => k.status)) },
+    ];
     columns = cols('Name', 'Key', 'Scopes', 'Created', 'Last used', 'Status');
     cat.apiKeys.forEach((k) => {
       add(
-        k.prefix,
+        k.id || k.prefix,
         [k.name, k.prefix, k.scopes].join(' '),
         [
           text(k.name, { weight: 600 }),
@@ -341,6 +510,10 @@ export function buildListModel(
             ? badge(['Active', 'var(--green)', 'var(--green-subtle)'])
             : badge(['Revoked', 'var(--muted)', 'var(--surface-2)'], false),
         ],
+        k.status === 'active' && k.id
+          ? () => void manageApiKey(app, k)
+          : undefined,
+        { status: k.status },
       );
     });
   } else if (view === 'maintenance') {
@@ -348,7 +521,11 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.maintenance.length, 'work orders');
     primaryLabel = 'New work order';
     ph = 'Search work order, vehicle, service…';
-    filterLabels = ['Status', 'Priority', 'Vehicle'];
+    filterDefs = [
+      { id: 'status', label: 'Status', options: optsFrom(cat.maintenance.map((w) => w.status)) },
+      { id: 'priority', label: 'Priority', options: optsFrom(cat.maintenance.map((w) => w.priority)) },
+      { id: 'vehicle', label: 'Vehicle', options: optsFrom(cat.maintenance.map((w) => w.vehicle)) },
+    ];
     columns = cols(
       'Work order',
       'Vehicle',
@@ -379,6 +556,8 @@ export function buildListModel(
           text(w.cost || '—', { mono: true }),
           badge(mtMeta(w.status)),
         ],
+        () => void manageWorkOrder(app, w),
+        { status: w.status, priority: w.priority, vehicle: w.vehicle },
       );
     });
   } else if (view === 'ota') {
@@ -386,7 +565,10 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.ota.length, 'campaigns');
     primaryLabel = 'New campaign';
     ph = 'Search campaign, model…';
-    filterLabels = ['Status', 'Model'];
+    filterDefs = [
+      { id: 'status', label: 'Status', options: optsFrom(cat.ota.map((c) => c.status)) },
+      { id: 'model', label: 'Model', options: optsFrom(cat.ota.map((c) => c.model)) },
+    ];
     columns = cols(
       'Campaign',
       'Model',
@@ -415,6 +597,7 @@ export function buildListModel(
           text(c.by || '—', { color: 'var(--text-2)' }),
         ],
         () => app.openOta(c),
+        { status: c.status, model: c.model },
       );
     });
   } else if (view === 'assets') {
@@ -422,7 +605,11 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.assets.length, 'assets');
     primaryLabel = 'Add asset';
     ph = 'Search asset, type, site…';
-    filterLabels = ['Type', 'Status', 'Site'];
+    filterDefs = [
+      { id: 'type', label: 'Type', options: optsFrom(cat.assets.map((a) => a.type)) },
+      { id: 'status', label: 'Status', options: optsFrom(cat.assets.map((a) => a.status)) },
+      { id: 'site', label: 'Site', options: optsFrom(cat.assets.map((a) => a.site)) },
+    ];
     columns = cols('Asset', 'Type', 'Linked vehicle', 'Site', 'Plate', 'Status');
     cat.assets.forEach((a) => {
       add(
@@ -439,6 +626,8 @@ export function buildListModel(
           text(a.plate ?? '—', { mono: true, color: 'var(--muted)' }),
           badge(assetMeta(a.status)),
         ],
+        () => void manageAsset(app, a),
+        { type: a.type, status: a.status, site: a.site },
       );
     });
   } else if (view === 'classes') {
@@ -446,7 +635,9 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.classes.length, 'classes');
     primaryLabel = 'Add class';
     ph = 'Search class, fuel, capacity…';
-    filterLabels = ['Fuel'];
+    filterDefs = [
+      { id: 'fuel', label: 'Fuel', options: optsFrom(cat.classes.map((c) => c.fuelType)) },
+    ];
     columns = cols('Class', 'Capacity', 'Fuel', ['Vehicles', 'right'], 'Marker');
     cat.classes.forEach((c) => {
       add(
@@ -459,6 +650,8 @@ export function buildListModel(
           text(String(c.vehicleCount), { mono: true }),
           text(c.markerColor, { mono: true, color: c.markerColor }),
         ],
+        () => void manageClass(app, c),
+        { fuel: c.fuelType },
       );
     });
   } else if (view === 'groups') {
@@ -466,7 +659,9 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.groups.length, 'groups');
     primaryLabel = 'Create group';
     ph = 'Search group, region…';
-    filterLabels = ['Region'];
+    filterDefs = [
+      { id: 'region', label: 'Region', options: optsFrom(cat.groups.map((g) => g.region)) },
+    ];
     columns = cols('Group', 'Region', 'Parent', ['Vehicles', 'right'], 'Manager');
     cat.groups.forEach((g) => {
       add(
@@ -481,6 +676,8 @@ export function buildListModel(
           text(String(g.vehicleCount), { mono: true }),
           text(g.manager, { color: 'var(--text-2)' }),
         ],
+        () => void manageGroup(app, g),
+        { region: g.region },
       );
     });
   } else if (view === 'copairs') {
@@ -488,7 +685,9 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.coPairs.length, 'pairings');
     primaryLabel = 'New pairing';
     ph = 'Search drivers, vehicle…';
-    filterLabels = ['Status'];
+    filterDefs = [
+      { id: 'status', label: 'Status', options: optsFrom(cat.coPairs.map((p) => p.status)) },
+    ];
     columns = cols('Pair', 'Primary', 'Co-driver', 'Vehicle', 'Effective', 'Status');
     cat.coPairs.forEach((p) => {
       add(
@@ -507,6 +706,8 @@ export function buildListModel(
           ),
           badge(pairMeta(p.status)),
         ],
+        () => void manageCoPair(app, p),
+        { status: p.status },
       );
     });
   } else if (view === 'webhooks') {
@@ -514,7 +715,17 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.webhooks.length, 'webhooks');
     primaryLabel = 'Add webhook';
     ph = 'Search endpoint, event…';
-    filterLabels = ['Status', 'Event'];
+    filterDefs = [
+      {
+        id: 'status',
+        label: 'Status',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'paused', label: 'Paused' },
+        ],
+      },
+      { id: 'event', label: 'Event', options: optsFrom(cat.webhooks.flatMap((w) => w.events.split(/[,\s]+/).filter(Boolean))) },
+    ];
     columns = cols(
       'Endpoint',
       'Events',
@@ -542,39 +753,8 @@ export function buildListModel(
               : ['Paused', 'var(--amber)', 'var(--amber-subtle)'],
           ),
         ],
-        () =>
-          void (async () => {
-            if (!app.apiConnected) {
-              app.pushToast({
-                tone: 'danger',
-                title: 'Deliveries unavailable',
-                msg: 'Not connected to the API.',
-              });
-              return;
-            }
-            try {
-              const res = await api.listWebhookDeliveries(w.id);
-              const items = res.items || [];
-              const lines = items.slice(0, 8).map((d) => {
-                const ev = String(d.event || '');
-                const st = String(d.status || '');
-                const http =
-                  d.httpStatus != null ? ` HTTP ${String(d.httpStatus)}` : '';
-                return `${ev}: ${st}${http}`;
-              });
-              app.pushToast({
-                tone: 'info',
-                title: `${w.name}: ${items.length} deliveries`,
-                msg: lines.join(' · ') || 'No delivery attempts yet',
-              });
-            } catch (e) {
-              app.pushToast({
-                tone: 'danger',
-                title: 'Deliveries failed',
-                msg: e instanceof Error ? e.message : 'Request failed',
-              });
-            }
-          })(),
+        () => void manageWebhook(app, w),
+        { status: w.active ? 'active' : 'paused', event: w.events },
       );
     });
   } else if (view === 'models') {
@@ -582,7 +762,10 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.deviceModels.length, 'models');
     primaryLabel = 'Add model';
     ph = 'Search model, manufacturer…';
-    filterLabels = ['Manufacturer', 'Protocol'];
+    filterDefs = [
+      { id: 'manufacturer', label: 'Manufacturer', options: optsFrom(cat.deviceModels.map((m) => m.manufacturer)) },
+      { id: 'protocol', label: 'Protocol', options: optsFrom(cat.deviceModels.map((m) => m.protocol)) },
+    ];
     columns = cols(
       'Model',
       'Manufacturer',
@@ -603,6 +786,8 @@ export function buildListModel(
           text(m.capabilities, { color: 'var(--muted)' }),
           text(m.firmwareCompat, { mono: true, color: 'var(--text-2)' }),
         ],
+        () => void manageModel(app, m),
+        { manufacturer: m.manufacturer, protocol: m.protocol },
       );
     });
   } else if (view === 'firmware') {
@@ -610,7 +795,10 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.firmware.length, 'releases');
     primaryLabel = 'Upload package';
     ph = 'Search version, model…';
-    filterLabels = ['Rollout', 'Model'];
+    filterDefs = [
+      { id: 'rollout', label: 'Rollout', options: optsFrom(cat.firmware.map((f) => f.rollout)) },
+      { id: 'model', label: 'Model', options: optsFrom(cat.firmware.map((f) => f.model)) },
+    ];
     columns = cols('Version', 'Model', 'Size', 'Released', 'Notes', 'Rollout');
     cat.firmware.forEach((f) => {
       add(
@@ -624,6 +812,8 @@ export function buildListModel(
           text(f.notes, { color: 'var(--muted)' }),
           badge(firmwareMeta(f.rollout)),
         ],
+        undefined,
+        { rollout: f.rollout, model: f.model },
       );
     });
   } else if (view === 'flags') {
@@ -631,7 +821,17 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.flags.length, 'flags');
     primaryLabel = 'Create flag';
     ph = 'Search flag, owner…';
-    filterLabels = ['Env', 'State'];
+    filterDefs = [
+      { id: 'env', label: 'Env', options: optsFrom(cat.flags.map((f) => f.env)) },
+      {
+        id: 'state',
+        label: 'State',
+        options: [
+          { value: 'on', label: 'On' },
+          { value: 'off', label: 'Off' },
+        ],
+      },
+    ];
     columns = cols(
       'Flag',
       'Environment',
@@ -656,6 +856,8 @@ export function buildListModel(
               : ['Off', 'var(--muted)', 'var(--surface-2)'],
           ),
         ],
+        () => void manageFlag(app, f),
+        { env: f.env, state: f.enabled ? 'on' : 'off' },
       );
     });
   } else if (view === 'gdpr') {
@@ -663,7 +865,10 @@ export function buildListModel(
     subtitle = apiSubtitle(app.apiConnected, cat.gdpr.length, 'requests');
     primaryLabel = 'New request';
     ph = 'Search subject, type…';
-    filterLabels = ['Type', 'Status'];
+    filterDefs = [
+      { id: 'type', label: 'Type', options: optsFrom(cat.gdpr.map((r) => r.type)) },
+      { id: 'status', label: 'Status', options: optsFrom(cat.gdpr.map((r) => r.status)) },
+    ];
     columns = cols('Request', 'Subject', 'Type', 'Requested', 'Due', 'Status');
     cat.gdpr.forEach((r) => {
       add(
@@ -679,6 +884,8 @@ export function buildListModel(
           text(r.due, { color: 'var(--muted)' }),
           badge(gdprMeta(r.status)),
         ],
+        undefined,
+        { type: r.type, status: r.status },
       );
     });
   }
@@ -688,7 +895,7 @@ export function buildListModel(
     subtitle,
     primaryLabel,
     searchPlaceholder: ph,
-    filters: filterLabels,
+    filters: filterDefs,
     columns,
     rows,
     count: rows.length,

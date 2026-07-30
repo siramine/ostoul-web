@@ -54,6 +54,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'audit', label: 'Audit Log', icon: 'scroll-text' },
       { id: 'flags', label: 'Feature Flags', icon: 'flag' },
       { id: 'gdpr', label: 'GDPR', icon: 'lock' },
+      { id: 'dlq', label: 'Dead Letter Queue', icon: 'octagon-alert' },
     ],
   },
 ];

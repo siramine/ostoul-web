@@ -4,6 +4,7 @@ import { Icon } from '../lib/icons';
 import { alertStatusMeta, sevMeta } from '../lib/meta';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { FilterMenu } from '../components/ui/FilterMenu';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
@@ -64,8 +65,14 @@ export interface AlertsViewProps {
   someSelected?: boolean;
   onExport?: () => void;
   onNewRule?: () => void;
-  onFilterSeverity?: () => void;
-  onFilterType?: () => void;
+  severityFilter?: AlertSeverity | 'all';
+  typeFilter?: string;
+  severityOptions?: { value: string; label: string }[];
+  typeOptions?: { value: string; label: string }[];
+  onSeverityChange?: (value: AlertSeverity | 'all') => void;
+  onTypeChange?: (value: string) => void;
+  autoRefresh?: boolean;
+  onAutoRefreshChange?: (on: boolean) => void;
   empty?: boolean;
   page?: number;
   pageSize?: number;
@@ -122,8 +129,14 @@ export function AlertsView({
   someSelected = false,
   onExport,
   onNewRule,
-  onFilterSeverity,
-  onFilterType,
+  severityFilter = 'all',
+  typeFilter = 'all',
+  severityOptions = [],
+  typeOptions = [],
+  onSeverityChange,
+  onTypeChange,
+  autoRefresh = true,
+  onAutoRefreshChange,
   empty,
   page = 1,
   pageSize = 25,
@@ -222,43 +235,58 @@ export function AlertsView({
                 placeholder="Search alert, plate, driver…"
                 wrapperClassName={styles.alertSearch}
               />
-              <Button variant="secondary" onClick={onFilterSeverity}>
-                Severity
-              </Button>
-              <Button variant="secondary" onClick={onFilterType}>
-                Type
-              </Button>
+              <FilterMenu
+                label="Severity"
+                value={severityFilter === 'all' ? null : severityFilter}
+                options={severityOptions}
+                onChange={(v) =>
+                  onSeverityChange?.((v as AlertSeverity | null) ?? 'all')
+                }
+              />
+              <FilterMenu
+                label="Type"
+                value={typeFilter === 'all' ? null : typeFilter}
+                options={typeOptions}
+                onChange={(v) => onTypeChange?.(v ?? 'all')}
+              />
               <div style={{ flex: 1 }} />
               <span
                 style={{
                   display: 'inline-flex',
                   alignItems: 'center',
-                  gap: 6,
+                  gap: 8,
                   fontSize: '11.5px',
                   fontWeight: 600,
                   color: 'var(--text-2)',
                 }}
               >
-                <span style={{ position: 'relative', display: 'flex', width: 8, height: 8 }}>
-                  <span
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      borderRadius: '50%',
-                      background: 'var(--green)',
-                    }}
-                  />
-                  <span
-                    style={{
-                      position: 'absolute',
-                      inset: 0,
-                      borderRadius: '50%',
-                      background: 'var(--green)',
-                      animation: 'om-ping 2.4s var(--ease) infinite',
-                    }}
-                  />
-                </span>
+                {autoRefresh ? (
+                  <span style={{ position: 'relative', display: 'flex', width: 8, height: 8 }}>
+                    <span
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        borderRadius: '50%',
+                        background: 'var(--green)',
+                      }}
+                    />
+                    <span
+                      style={{
+                        position: 'absolute',
+                        inset: 0,
+                        borderRadius: '50%',
+                        background: 'var(--green)',
+                        animation: 'om-ping 2.4s var(--ease) infinite',
+                      }}
+                    />
+                  </span>
+                ) : null}
                 Auto-refresh
+                <ToggleSwitch
+                  checked={autoRefresh}
+                  onChange={(on) => onAutoRefreshChange?.(on)}
+                  aria-label="Auto-refresh alerts"
+                />
               </span>
             </>
           )}

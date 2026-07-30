@@ -1,0 +1,347 @@
+import type { OstoulContextValue } from './OstoulProvider';
+import { api } from '../lib/api/client';
+import { editFormSpecs } from '../lib/forms/specs';
+import type {
+  Asset,
+  CoPair,
+  DeviceModel,
+  FeatureFlag,
+  VehicleClass,
+  VehicleGroup,
+  Webhook,
+} from '../data/domains';
+import type { User, WorkOrder } from '../data/types';
+
+async function requireConnected(app: OstoulContextValue): Promise<boolean> {
+  if (app.apiConnected) return true;
+  app.pushToast({
+    tone: 'danger',
+    title: 'API unavailable',
+    msg: 'Connect to the API to continue.',
+  });
+  return false;
+}
+
+export async function manageAsset(app: OstoulContextValue, a: Asset) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editAsset({
+      name: a.name,
+      type: a.type,
+      site: a.site,
+      status: a.status,
+    }),
+  );
+  if (!values) return;
+  const action = String(values.action || 'save');
+  try {
+    if (action === 'delete') {
+      if (!window.confirm(`Delete asset “${a.name}”?`)) return;
+      await api.deleteAsset(a.id);
+      await app.refreshCatalog(['assets']);
+      app.pushToast({ tone: 'success', title: 'Asset deleted', msg: a.name });
+      return;
+    }
+    await api.updateAsset(a.id, {
+      name: values.name,
+      type: values.type,
+      site: values.site,
+      status: values.status,
+    });
+    await app.refreshCatalog(['assets']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Asset updated',
+      msg: String(values.name || a.name),
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Asset action failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageClass(app: OstoulContextValue, c: VehicleClass) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editClass({
+      name: c.name,
+      capacity: c.capacity,
+      fuelType: c.fuelType,
+      markerColor: c.markerColor,
+    }),
+  );
+  if (!values) return;
+  try {
+    if (String(values.action) === 'delete') {
+      if (!window.confirm(`Delete class “${c.name}”?`)) return;
+      await api.deleteVehicleClass(c.id);
+      await app.refreshCatalog(['classes']);
+      app.pushToast({ tone: 'success', title: 'Class deleted', msg: c.name });
+      return;
+    }
+    await api.updateVehicleClass(c.id, {
+      name: values.name,
+      capacity: values.capacity,
+      fuelType: values.fuelType,
+      markerColor: values.markerColor,
+    });
+    await app.refreshCatalog(['classes']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Class updated',
+      msg: String(values.name || c.name),
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Class action failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageGroup(app: OstoulContextValue, g: VehicleGroup) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editGroup({
+      name: g.name,
+      manager: g.manager,
+      region: g.region,
+    }),
+  );
+  if (!values) return;
+  try {
+    if (String(values.action) === 'delete') {
+      if (!window.confirm(`Delete group “${g.name}”?`)) return;
+      await api.deleteVehicleGroup(g.id);
+      await app.refreshCatalog(['groups']);
+      app.pushToast({ tone: 'success', title: 'Group deleted', msg: g.name });
+      return;
+    }
+    await api.updateVehicleGroup(g.id, {
+      name: values.name,
+      manager: values.manager,
+      region: values.region,
+    });
+    await app.refreshCatalog(['groups']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Group updated',
+      msg: String(values.name || g.name),
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Group action failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageCoPair(app: OstoulContextValue, p: CoPair) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editCoPair({ status: p.status }),
+  );
+  if (!values) return;
+  try {
+    await api.updateCoPair(p.id, { status: values.status });
+    await app.refreshCatalog(['coPairs']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Pairing updated',
+      msg: p.id,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Pairing update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageWebhook(app: OstoulContextValue, w: Webhook) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editWebhook({
+      name: w.name,
+      endpoint: w.endpoint,
+      events: w.events,
+      active: w.active,
+    }),
+  );
+  if (!values) return;
+  try {
+    if (String(values.action) === 'delete') {
+      if (!window.confirm(`Delete webhook “${w.name}”?`)) return;
+      await api.deleteWebhook(w.id);
+      await app.refreshCatalog(['webhooks']);
+      app.pushToast({ tone: 'success', title: 'Webhook deleted', msg: w.name });
+      return;
+    }
+    await api.updateWebhook(w.id, {
+      name: values.name,
+      endpoint: values.endpoint,
+      events: values.events,
+      active: values.active === 'true',
+    });
+    await app.refreshCatalog(['webhooks']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Webhook updated',
+      msg: String(values.name || w.name),
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Webhook action failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editModel({
+      name: m.name,
+      manufacturer: m.manufacturer,
+      protocol: m.protocol,
+    }),
+  );
+  if (!values) return;
+  try {
+    if (String(values.action) === 'delete') {
+      if (!window.confirm(`Delete model “${m.name}”?`)) return;
+      await api.deleteDeviceModel(m.id);
+      await app.refreshCatalog(['deviceModels']);
+      app.pushToast({ tone: 'success', title: 'Model deleted', msg: m.name });
+      return;
+    }
+    await api.updateDeviceModel(m.id, {
+      name: values.name,
+      manufacturer: values.manufacturer,
+      protocol: values.protocol,
+    });
+    await app.refreshCatalog(['deviceModels']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Model updated',
+      msg: String(values.name || m.name),
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Model action failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageFlag(app: OstoulContextValue, f: FeatureFlag) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editFlag({
+      name: f.name,
+      env: f.env,
+      enabled: f.enabled,
+      rolloutPct: f.rolloutPct,
+    }),
+  );
+  if (!values) return;
+  try {
+    if (String(values.action) === 'delete') {
+      if (!window.confirm(`Delete flag “${f.name}”?`)) return;
+      await api.deleteFeatureFlag(f.id);
+      await app.refreshCatalog(['flags']);
+      app.pushToast({ tone: 'success', title: 'Flag deleted', msg: f.name });
+      return;
+    }
+    await api.updateFeatureFlag(f.id, {
+      name: values.name,
+      env: values.env,
+      enabled: values.enabled === 'true',
+      rolloutPct: Number(values.rolloutPct ?? f.rolloutPct),
+    });
+    await app.refreshCatalog(['flags']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Flag updated',
+      msg: String(values.name || f.name),
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Flag action failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageUser(app: OstoulContextValue, u: User) {
+  if (!(await requireConnected(app))) return;
+  const id = u.userId || u.id || u.email;
+  if (!id) return;
+  const values = await app.openForm(
+    editFormSpecs.editUser({
+      name: u.name,
+      role: u.role,
+      status: u.status,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateUser(id, {
+      name: values.name,
+      role: values.role,
+      status: values.status,
+    });
+    await app.refreshCatalog(['users']);
+    app.pushToast({
+      tone: 'success',
+      title: 'User updated',
+      msg: String(values.name || u.name),
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'User update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageWorkOrder(app: OstoulContextValue, w: WorkOrder) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editWorkOrder({
+      status: w.status,
+      priority: w.priority,
+      assignee: w.assignee,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateWorkOrder(w.id, {
+      status: values.status,
+      priority: values.priority,
+      assignee: values.assignee,
+    });
+    await app.refreshCatalog(['maintenance']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Work order updated',
+      msg: w.id,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Work order update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}

@@ -15,6 +15,7 @@ export interface SsoViewProps {
   onAddConnection?: () => void;
   onPrimary?: () => void;
   onSelect?: (connection: SsoConnection) => void;
+  onDelete?: (connection: SsoConnection) => void;
   onToast?: (msg?: string) => void;
 }
 
@@ -25,6 +26,7 @@ export function SsoView({
   onAddConnection,
   onPrimary,
   onSelect,
+  onDelete,
   onToast,
 }: SsoViewProps) {
   const columns: DataTableColumn[] = [
@@ -158,6 +160,18 @@ export function SsoView({
                     <Icon name="rotate-cw" size={14} style={{ marginRight: 6 }} />
                     Sync now
                   </Button>
+                  {onDelete ? (
+                    <Button
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onDelete(c);
+                      }}
+                      style={{ color: 'var(--red)' }}
+                    >
+                      Delete
+                    </Button>
+                  ) : null}
                 </div>
               </article>
             );

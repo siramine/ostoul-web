@@ -28,7 +28,8 @@ export type {
 } from './AlertsView';
 
 export { ListView } from './ListView';
-export type { ListViewProps, ListFilterAction } from './ListView';
+export type { ListViewProps } from './ListView';
+export type { ListFilterDef as ListFilterAction } from '../app/listModel';
 
 export { EntityDetailView } from './EntityDetailView';
 export type {
@@ -81,6 +82,9 @@ export type { LoginViewProps } from './LoginView';
 
 export { SsoView } from './SsoView';
 export type { SsoViewProps } from './SsoView';
+
+export { DlqView } from './DlqView';
+export type { DlqViewProps, DlqEntry, DlqStatus } from './DlqView';
 
 export {
   FleetMapCanvas,

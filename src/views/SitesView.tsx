@@ -30,6 +30,8 @@ export interface SitesViewProps {
   onSelect?: (id: string) => void;
   onCreate?: () => void;
   onPrimary?: () => void;
+  onEdit?: (site: Site) => void;
+  onDelete?: (site: Site) => void;
   query?: string;
   onQueryChange?: (q: string) => void;
 }
@@ -40,6 +42,8 @@ export function SitesView({
   onSelect,
   onCreate,
   onPrimary,
+  onEdit,
+  onDelete,
   query: queryProp,
   onQueryChange,
 }: SitesViewProps) {
@@ -178,13 +182,25 @@ export function SitesView({
             <Panel
               title={selected.name}
               action={
-                <Badge
-                  color={SITE_TYPE_COLOR[selected.type][0]}
-                  background={SITE_TYPE_COLOR[selected.type][1]}
-                  dot={false}
-                >
-                  {SITE_TYPE_LABEL[selected.type]}
-                </Badge>
+                <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                  <Badge
+                    color={SITE_TYPE_COLOR[selected.type][0]}
+                    background={SITE_TYPE_COLOR[selected.type][1]}
+                    dot={false}
+                  >
+                    {SITE_TYPE_LABEL[selected.type]}
+                  </Badge>
+                  {onEdit ? (
+                    <Button variant="secondary" onClick={() => onEdit(selected)}>
+                      Edit
+                    </Button>
+                  ) : null}
+                  {onDelete ? (
+                    <Button variant="danger" onClick={() => onDelete(selected)}>
+                      Delete
+                    </Button>
+                  ) : null}
+                </div>
               }
               className={styles.sitesDetailPanel}
             >

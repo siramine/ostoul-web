@@ -172,6 +172,7 @@ export interface SsoConnection {
   status: SsoConnectionStatus;
   lastSync: string;
   usersProvisioned: number;
+  domain?: string;
 }
 
 export function assetMeta(s: AssetStatus | string): MetaTriple {

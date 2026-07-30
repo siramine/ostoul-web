@@ -569,6 +569,32 @@ export const api = {
       body: JSON.stringify({ vehicleId }),
     });
   },
+  listDriverMessages(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/drivers/${id}/messages`,
+    );
+  },
+  sendDriverMessage(
+    id: string,
+    body: { body: string; channel?: 'log' | 'sms' },
+  ) {
+    return request<Record<string, unknown>>(`/drivers/${id}/messages`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listOrgs() {
+    return request<{
+      items: Array<{
+        id: string;
+        name: string;
+        plan?: string;
+        role?: string;
+        hq?: string;
+      }>;
+    }>('/orgs');
+  },
 
   listAssets() {
     return request<{ items: Record<string, unknown>[] }>('/assets');
@@ -982,6 +1008,26 @@ export const api = {
       }
     }
     throw new Error('Export timed out');
+  },
+
+  listDlq(opts: { status?: string; limit?: number } = {}) {
+    const q = new URLSearchParams();
+    if (opts.status) q.set('status', opts.status);
+    if (opts.limit) q.set('limit', String(opts.limit));
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[]; count?: number }>(
+      `/admin/dlq${qs ? `?${qs}` : ''}`,
+    );
+  },
+  replayDlq(id: string) {
+    return request<Record<string, unknown>>(`/admin/dlq/${id}/replay`, {
+      method: 'POST',
+    });
+  },
+  discardDlq(id: string) {
+    return request<Record<string, unknown>>(`/admin/dlq/${id}/discard`, {
+      method: 'POST',
+    });
   },
 };
 

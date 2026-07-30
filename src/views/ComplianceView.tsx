@@ -27,6 +27,7 @@ export interface ComplianceViewProps {
   onToast?: (msg?: string) => void;
   onPrimary?: () => void;
   onExport?: () => void;
+  onFileQuarter?: () => void;
   onSelectDoc?: (doc: ComplianceDoc) => void;
   onSelectCrossing?: (row: IftaCrossing) => void;
 }
@@ -41,6 +42,7 @@ export function ComplianceView({
   onToast,
   onPrimary,
   onExport,
+  onFileQuarter,
   onSelectDoc,
   onSelectCrossing,
 }: ComplianceViewProps) {
@@ -198,7 +200,16 @@ export function ComplianceView({
         />
         <div style={{ flex: 1 }} />
         {tab === 'ifta' ? (
-          <Button variant="secondary" onClick={() => onToast?.('IFTA quarter filing')}>
+          <Button
+            variant="secondary"
+            onClick={() => {
+              if (onFileQuarter) {
+                onFileQuarter();
+                return;
+              }
+              onToast?.('IFTA quarter filing');
+            }}
+          >
             File quarter
           </Button>
         ) : onPrimary ? (

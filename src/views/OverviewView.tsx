@@ -47,6 +47,7 @@ export interface OverviewViewProps {
   onOpenMap?: () => void;
   onOpenTrips?: () => void;
   onOpenAlerts?: () => void;
+  onOpenAlert?: (a: OverviewAlert) => void;
   onVehicleSelect?: (v: Vehicle) => void;
 }
 
@@ -74,6 +75,7 @@ export function OverviewView({
   onOpenMap,
   onOpenTrips,
   onOpenAlerts,
+  onOpenAlert,
   onVehicleSelect,
 }: OverviewViewProps) {
   const distTotal = statusSegments.reduce((a, s) => a + s.count, 0);
@@ -402,10 +404,10 @@ export function OverviewView({
               const sm = sevMeta(a.sev);
               return (
                 <button
-                  key={`${a.type}-${i}`}
+                  key={a.id ?? `${a.type}-${a.plate}-${i}`}
                   type="button"
                   className={styles.alertRowBtn}
-                  onClick={onOpenAlerts}
+                  onClick={() => (onOpenAlert ? onOpenAlert(a) : onOpenAlerts?.())}
                 >
                   <span
                     style={{
