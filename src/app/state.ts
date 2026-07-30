@@ -5,7 +5,6 @@ import type {
   ApiKey,
   AppView,
   AuditEntry,
-  CityTag,
   Density,
   Device,
   Driver,
@@ -56,7 +55,6 @@ export interface OstoulState {
   mapStatus: string;
   mapGroup: string;
   mapTimeWindow: MapTimeWindow;
-  mapCities: CityTag[];
   heatmap: boolean;
   follow: boolean;
   listOpen: boolean;
@@ -98,7 +96,6 @@ export interface OstoulState {
     devices: boolean;
     geofences: boolean;
     alerts: boolean;
-    mapCities: boolean;
   } & Record<keyof CatalogSlice, boolean>;
 }
 
@@ -109,7 +106,6 @@ export function emptyHydrated(): OstoulState['hydrated'] {
     devices: false,
     geofences: false,
     alerts: false,
-    mapCities: false,
   } as OstoulState['hydrated'];
   for (const k of Object.keys(c) as (keyof CatalogSlice)[]) h[k] = false;
   return h;
@@ -133,7 +129,6 @@ export const initialOstoulState = (
   mapStatus: 'all',
   mapGroup: 'all',
   mapTimeWindow: 'all',
-  mapCities: [],
   heatmap: false,
   follow: false,
   listOpen: true,

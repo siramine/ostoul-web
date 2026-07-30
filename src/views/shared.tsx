@@ -15,7 +15,7 @@ import Map, {
 import { LngLatBounds } from 'maplibre-gl';
 import type { FeatureCollection, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import type { CityTag, Vehicle, VehicleStatus } from '../data/types';
+import type { Vehicle, VehicleStatus } from '../data/types';
 import { Icon } from '../lib/icons';
 import {
   MAP_DEFAULT_VIEW,
@@ -41,8 +41,6 @@ export interface FleetMapCanvasProps {
   children?: ReactNode;
   heatmap?: boolean;
   follow?: boolean;
-  /** Optional city name markers from GET /map/cities. */
-  cities?: CityTag[];
 }
 
 export interface FleetMapHandle {
@@ -132,7 +130,6 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
       children,
       heatmap = false,
       follow = false,
-      cities = [],
     },
     ref,
   ) {
@@ -321,59 +318,6 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
               </Marker>
             );
           })}
-
-          {cities
-            .filter(
-              (c) =>
-                Number.isFinite(c.lat) &&
-                Number.isFinite(c.lng) &&
-                Boolean(c.name),
-            )
-            .map((c) => (
-              <Marker
-                key={`city-${c.name}-${c.lat}-${c.lng}`}
-                longitude={c.lng}
-                latitude={c.lat}
-                anchor="bottom"
-                style={{ zIndex: 1 }}
-              >
-                <div
-                  title={c.name}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 2,
-                    pointerEvents: 'none',
-                  }}
-                >
-                  <span
-                    style={{
-                      fontSize: 10,
-                      fontWeight: 600,
-                      padding: '2px 6px',
-                      borderRadius: 5,
-                      background: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      color: 'var(--text-2)',
-                      whiteSpace: 'nowrap',
-                      boxShadow: 'var(--shadow)',
-                    }}
-                  >
-                    {c.name}
-                  </span>
-                  <span
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
-                      background: 'var(--muted)',
-                      boxShadow: '0 0 0 2px var(--surface)',
-                    }}
-                  />
-                </div>
-              </Marker>
-            ))}
         </Map>
 
         {children ? <div className={styles.mapUiOverlay}>{children}</div> : null}

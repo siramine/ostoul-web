@@ -113,12 +113,6 @@ export interface Vehicle {
   y: number;
 }
 
-export interface CityTag {
-  name: string;
-  lat: number;
-  lng: number;
-}
-
 export interface OverviewAlert {
   id?: string;
   sev: AlertSeverity;

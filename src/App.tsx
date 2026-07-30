@@ -122,7 +122,6 @@ function AuthenticatedApp() {
   const [dlqStatus, setDlqStatus] = useState<DlqStatus>('pending');
   const [dlqEntries, setDlqEntries] = useState<DlqEntry[]>([]);
   const [dlqLoading, setDlqLoading] = useState(false);
-  const [showMapCities, setShowMapCities] = useState(true);
   const [currentOrg, setCurrentOrg] = useState<{
     id: string;
     name: string;
@@ -1148,9 +1147,6 @@ function AuthenticatedApp() {
         }}
         onTimeFilter={() => app.cycleMapTimeWindow()}
         legend={legend}
-        cities={app.mapCities}
-        showCities={showMapCities}
-        onToggleCities={() => setShowMapCities((v) => !v)}
       />
     );
   } else if (app.view === 'alerts') {

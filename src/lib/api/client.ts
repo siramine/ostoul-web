@@ -392,11 +392,6 @@ export const api = {
     });
     return request<Page<ApiAlert>>(`/alerts?${q}`);
   },
-  listMapCities() {
-    return request<{ items: { name: string; lat: number; lng: number }[] }>(
-      '/map/cities',
-    );
-  },
   getAlert(id: string) {
     return request<ApiAlert>(`/alerts/${id}`);
   },

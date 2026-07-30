@@ -818,33 +818,6 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         }
       }
 
-      if (
-        (state.view === 'map' || state.view === 'overview') &&
-        !h.mapCities
-      ) {
-        try {
-          const res = await api.listMapCities();
-          if (cancelled) return;
-          setState((s) => ({
-            ...s,
-            mapCities: (res.items || []).map((c) => ({
-              name: c.name,
-              lat: c.lat,
-              lng: c.lng,
-            })),
-            hydrated: { ...s.hydrated, mapCities: true },
-          }));
-        } catch {
-          if (!cancelled) {
-            setState((s) => ({
-              ...s,
-              mapCities: [],
-              hydrated: { ...s.hydrated, mapCities: true },
-            }));
-          }
-        }
-      }
-
       const keys = catalogKeysForView(state.view).filter((k) => !h[k]);
       for (const key of keys) {
         if (cancelled) return;
