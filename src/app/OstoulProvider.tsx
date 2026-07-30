@@ -63,7 +63,7 @@ import {
   type OstoulState,
 } from './state';
 import { overviewToStatCards } from '../lib/api/overview';
-import { latLngToMap, mapAlert, mapDevice, mapTrip, mapVehicle } from '../lib/api/mappers';
+import { mapAlert, mapDevice, mapTrip, mapVehicle } from '../lib/api/mappers';
 
 const THEME_KEY = 'ostoul-theme';
 const SSE_RETRY_MS = 15_000;
@@ -86,10 +86,9 @@ async function fetchTripPlayback(tripId: string, plates: Record<string, string>)
     api.listTripEvents(tripId).catch(() => ({ items: [] as Array<{ type: string; at: string; label?: string }> })),
   ]);
   const mapped = mapTrip(raw, plates);
-  const routePoints = (route.points || []).map((p) => {
-    const { x, y } = latLngToMap(p.lat, p.lng);
-    return [x, y] as [number, number];
-  });
+  const routePoints = (route.points || [])
+    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
+    .map((p) => ({ lat: p.lat, lng: p.lng }));
   const tripEvents = (events.items || []).map((e) => ({
     time: relativeFromIso(e.at),
     label: e.label || e.type,

@@ -13,7 +13,7 @@ import {
   mapVehicle,
 } from '../lib/api/mappers';
 import { overviewToStatCards } from '../lib/api/overview';
-import type { Alert, AlertRule, Device, Trip, Vehicle } from '../data/types';
+import type { Alert, AlertRule, Device, Trip, Vehicle, VehicleStatus } from '../data/types';
 import type { Geofence } from '../data/domains';
 import type { StatCard } from '../data/types';
 
@@ -93,13 +93,22 @@ export function applyPositionToVehicle(
   v: Vehicle,
   pos: ApiPosition,
 ): Vehicle {
+  // Live SSE has no status field — derive motion from speed unless ops override
+  // or the fix itself is stale (last update aged out).
+  const ign = ignitionFromPosition(pos);
+  const liveStatus =
+    v.status === 'maintenance' || v.status === 'critical'
+      ? v.status
+      : isPositionStale(pos.recordedAt)
+        ? 'offline'
+        : deriveStatusFromSpeed(pos.speedKmh ?? 0, ign);
   const mapped = mapVehicle(
     {
       id: v.id,
       tenantId: '',
       plate: v.plate,
       model: v.model,
-      status: v.status,
+      status: liveStatus,
       deviceId: v.device,
       updatedAt: pos.recordedAt,
       city: v.city !== '—' ? v.city : undefined,
@@ -120,6 +129,32 @@ export function applyPositionToVehicle(
     group: v.group,
     cls: v.cls,
   };
+}
+
+function ignitionFromPosition(pos: ApiPosition): boolean | null {
+  const raw = pos.attributes?.ignition;
+  if (typeof raw === 'boolean') return raw;
+  return null;
+}
+
+/** Matches API DefaultStaleAfter (3 minutes). */
+export const POSITION_STALE_MS = 3 * 60 * 1000;
+
+export function isPositionStale(recordedAt?: string, nowMs = Date.now()): boolean {
+  if (!recordedAt) return true;
+  const t = Date.parse(recordedAt);
+  if (Number.isNaN(t)) return true;
+  return nowMs - t > POSITION_STALE_MS;
+}
+
+/** Mirror API motion thresholds (speed > 5 → moving). */
+export function deriveStatusFromSpeed(
+  speedKmh: number,
+  ignition?: boolean | null,
+): VehicleStatus {
+  if (speedKmh > 5) return 'moving';
+  if (ignition === true || (ignition == null && speedKmh > 0)) return 'idling';
+  return 'parked';
 }
 
 /** Overview shell only: vehicles → positions → stats → recent alerts. Caller must already be authenticated. */

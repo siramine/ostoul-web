@@ -1,4 +1,3 @@
-import type { CSSProperties, ReactNode } from 'react';
 import { NAV_GROUPS } from '../data/nav';
 import type {
   Alert,
@@ -291,80 +290,7 @@ export function buildBreadcrumbs(app: OstoulContextValue) {
 
 export function buildTripModel(app: OstoulContextValue) {
   const d = (app.detail || {}) as Partial<Trip>;
-  const hasRoute = !!(d.routePoints && d.routePoints.length >= 2);
-  const route: Array<[number, number]> = hasRoute ? d.routePoints! : [];
-  const n = route.length;
-  const f = n >= 2 ? ((app.playT || 0) / 100) * (n - 1) : 0;
-  const i = n >= 2 ? Math.min(n - 2, Math.floor(f)) : 0;
-  const fr = f - i;
-  const mx = n >= 2 ? route[i]![0] + (route[i + 1]![0] - route[i]![0]) * fr : 50;
-  const my = n >= 2 ? route[i]![1] + (route[i + 1]![1] - route[i]![1]) * fr : 50;
-  const full = route.map((p) => p.join(',')).join(' ');
-  const trav =
-    n >= 2
-      ? [
-          ...route.slice(0, i + 1).map((p) => p.join(',')),
-          `${mx.toFixed(1)},${my.toFixed(1)}`,
-        ].join(' ')
-      : '';
-
-  const routeOverlay: ReactNode = hasRoute ? (
-    <svg
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', pointerEvents: 'none' }}
-    >
-      <polyline
-        points={full}
-        fill="none"
-        stroke="var(--border-strong)"
-        strokeWidth={2}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-        strokeDasharray="1 3"
-      />
-      <polyline
-        points={trav}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth={2.5}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
-  ) : (
-    <div
-      style={{
-        position: 'absolute',
-        inset: 0,
-        display: 'grid',
-        placeItems: 'center',
-        color: 'var(--muted)',
-        fontSize: 12,
-        pointerEvents: 'none',
-      }}
-    >
-      No GPS breadcrumbs for this trip
-    </div>
-  );
-
-  const carStyle: CSSProperties | undefined = hasRoute
-    ? {
-        position: 'absolute',
-        left: `${mx}%`,
-        top: `${my}%`,
-        transform: 'translate(-50%,-50%)',
-        width: 15,
-        height: 15,
-        borderRadius: '50%',
-        background: 'var(--accent)',
-        boxShadow:
-          '0 0 0 3px var(--surface),0 0 0 5px rgba(201,102,69,.35),0 2px 6px rgba(0,0,0,.4)',
-        zIndex: 5,
-      }
-    : undefined;
+  const routePoints = d.routePoints || [];
 
   const tm = tripMeta(d.status || 'completed');
   const apiEvents = (d.tripEvents || []).map((e) => ({
@@ -413,26 +339,7 @@ export function buildTripModel(app: OstoulContextValue) {
     statusLabel: tm[0],
     statusColor: tm[1],
     statusBackground: tm[2],
-    routeOverlay,
-    markers: hasRoute
-      ? [
-          {
-            left: `${route[0]![0]}%`,
-            top: `${route[0]![1]}%`,
-            label: 'S',
-            shape: 'circle' as const,
-            color: 'var(--green)',
-          },
-          {
-            left: `${route[n - 1]![0]}%`,
-            top: `${route[n - 1]![1]}%`,
-            label: 'E',
-            shape: 'circle' as const,
-            color: 'var(--red)',
-          },
-        ]
-      : [],
-    carStyle,
+    routePoints,
     metrics: [
       { label: 'Distance', value: d.dist || '—', unit: '' },
       { label: 'Duration', value: d.dur || '—', unit: '' },

@@ -138,8 +138,8 @@ export interface Trip {
   /** Absolute timestamps for playback / timeline. */
   startedAt?: string;
   endedAt?: string;
-  /** Map-plane route points from API breadcrumbs (0–100). */
-  routePoints?: Array<[number, number]>;
+  /** WGS84 route breadcrumbs from GET /trips/:id/route. */
+  routePoints?: Array<{ lat: number; lng: number }>;
   speedSeries?: number[];
   fuelSeries?: number[];
   tripEvents?: Array<{ time: string; label: string; type: string }>;

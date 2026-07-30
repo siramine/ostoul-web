@@ -1,4 +1,3 @@
-import type { CSSProperties, ReactNode } from 'react';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
 import { Sparkline } from '../lib/charts';
@@ -6,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
 import { ActionMenu, type ActionMenuItem } from '../components/ui/ActionMenu';
 import { Panel } from '../components/ui/Panel';
+import { TripRouteMap, type TripRoutePoint } from './TripRouteMap';
 import styles from './views.module.css';
 
 export interface TripMetric {
@@ -21,14 +21,6 @@ export interface TripEvent {
   dotColor: string;
 }
 
-export interface TripMarker {
-  left: string;
-  top: string;
-  label: string;
-  shape: 'circle' | 'square';
-  color: string;
-}
-
 export interface TripDetailViewProps {
   tripId: string;
   driver: string;
@@ -37,9 +29,7 @@ export interface TripDetailViewProps {
   statusLabel: string;
   statusColor: string;
   statusBackground: string;
-  routeOverlay?: ReactNode;
-  markers: TripMarker[];
-  carStyle?: CSSProperties;
+  routePoints?: TripRoutePoint[];
   metrics: TripMetric[];
   events: TripEvent[];
   speedSeries: number[];
@@ -66,9 +56,7 @@ export function TripDetailView({
   statusLabel,
   statusColor,
   statusBackground,
-  routeOverlay,
-  markers,
-  carStyle,
+  routePoints = [],
   metrics,
   events,
   speedSeries,
@@ -145,37 +133,7 @@ export function TripDetailView({
           <div className={styles.colStack}>
             <Panel title="Route playback" noBodyPadding>
               <div className={styles.playback}>
-                <div
-                  className={styles.mapGrid}
-                  style={{ backgroundSize: '34px 34px' }}
-                  aria-hidden
-                />
-                {routeOverlay}
-                {markers.map((m) => (
-                  <span
-                    key={m.label + m.left}
-                    style={{
-                      position: 'absolute',
-                      left: m.left,
-                      top: m.top,
-                      transform: 'translate(-50%, -50%)',
-                      width: 18,
-                      height: 18,
-                      borderRadius: m.shape === 'circle' ? '50%' : 5,
-                      background: m.color,
-                      color: '#fff',
-                      display: 'grid',
-                      placeItems: 'center',
-                      fontSize: 9,
-                      fontWeight: 700,
-                      boxShadow: '0 0 0 2px var(--surface), 0 1px 3px rgba(0,0,0,.3)',
-                      zIndex: 2,
-                    }}
-                  >
-                    {m.label}
-                  </span>
-                ))}
-                {carStyle ? <span style={carStyle} aria-hidden /> : null}
+                <TripRouteMap points={routePoints} playProgress={playProgress} />
               </div>
               <div className={styles.playbackBar} style={{ flexWrap: 'wrap' }}>
                 <button
