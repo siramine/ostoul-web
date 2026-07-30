@@ -21,7 +21,7 @@ import type {
   Vehicle,
 } from '../data/types';
 import type { Geofence } from '../data/domains';
-import { api, clearSession, getStoredEmail, getToken, loginWithCredentials, restoreSession, setSession } from '../lib/api/client';
+import { api, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, restoreSession, setSession } from '../lib/api/client';
 import type { ApiPosition, AuthUser } from '../lib/api/client';
 import { FormModal } from '../components/overlays/FormModal';
 import type { FormSpec, FormValues } from '../lib/forms/types';
@@ -1363,6 +1363,21 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         });
         return;
       }
+      const previousTenant = getTenantId();
+      try {
+        const orgs = await api.listOrgs();
+        const allowed = (orgs.items ?? []).some((o) => o.id === orgId);
+        if (!allowed) {
+          throw new Error('Not a member of that organization');
+        }
+      } catch (e) {
+        pushToast({
+          tone: 'danger',
+          title: 'Switch failed',
+          msg: e instanceof Error ? e.message : 'Membership check failed',
+        });
+        return;
+      }
       setSession(token, orgId, getStoredEmail() || undefined);
       setState((s) => ({
         ...s,
@@ -1388,12 +1403,21 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           msg: orgId,
         });
       } catch (e) {
+        if (previousTenant) {
+          setSession(token, previousTenant, getStoredEmail() || undefined);
+        }
         pushToast({
           tone: 'danger',
           title: 'Switch failed',
           msg: e instanceof Error ? e.message : 'Request failed',
         });
         setState((s) => ({ ...s, loading: false }));
+        try {
+          const user = await restoreSession();
+          if (user) await loadFleetForUser(user);
+        } catch {
+          /* ignore rollback load errors */
+        }
       }
     },
     [loadFleetForUser, pushToast],

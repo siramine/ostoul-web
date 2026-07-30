@@ -18,10 +18,16 @@ export function subscribeAlerts(
     onError?.(err);
     return { close() {} };
   }
+  const org = getTenantId();
+  if (!org) {
+    const err = new Error('No organization selected for alerts stream');
+    onError?.(err);
+    return { close() {} };
+  }
 
   const qs = new URLSearchParams({
     access_token: token,
-    org: getTenantId(),
+    org,
   });
   const url = `${apiBase()}/stream/alerts?${qs.toString()}`;
   const es = new EventSource(url);

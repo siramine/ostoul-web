@@ -23,6 +23,7 @@ describe('session storage', () => {
     expect(getStoredEmail()).toBe('dispatcher@atlas-transport.ma');
     clearSession();
     expect(getToken()).toBeNull();
+    expect(getTenantId()).toBeNull();
     expect(getStoredEmail()).toBeNull();
   });
 });
@@ -108,6 +109,32 @@ describe('loginWithCredentials', () => {
     );
     expect(user.roles[0]).toBe('Dispatcher');
     expect(getToken()).toBe('jwt-new');
+    expect(getTenantId()).toBe('org_atlas');
     expect(getStoredEmail()).toBe('dispatcher@atlas-transport.ma');
+  });
+
+  it('rejects login responses without tenantId', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        status: 200,
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            accessToken: 'jwt-new',
+            tokenType: 'Bearer',
+            expiresIn: 3600,
+            user: {
+              userId: 'user_orphan',
+              email: 'orphan@example.com',
+              roles: ['Dispatcher'],
+            },
+          }),
+      }),
+    );
+    await expect(
+      loginWithCredentials('orphan@example.com', 'password'),
+    ).rejects.toMatchObject({ status: 403 });
+    expect(getToken()).toBeNull();
   });
 });

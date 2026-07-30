@@ -29,11 +29,11 @@ export function clearSession() {
   localStorage.removeItem(EMAIL_KEY);
 }
 
-export function getTenantId(): string {
+export function getTenantId(): string | null {
   try {
-    return localStorage.getItem(TENANT_KEY) || 'org_atlas';
+    return localStorage.getItem(TENANT_KEY);
   } catch {
-    return 'org_atlas';
+    return null;
   }
 }
 
@@ -67,7 +67,8 @@ async function request<T>(
   if (auth) {
     const token = getToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    headers.set('X-Org-Id', getTenantId());
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
   }
   const res = await fetch(`${apiBase()}${path}`, { ...init, headers });
   if (res.status === 204) return undefined as T;
@@ -966,7 +967,8 @@ export const api = {
     const headers = new Headers();
     const token = getToken();
     if (token) headers.set('Authorization', `Bearer ${token}`);
-    headers.set('X-Org-Id', getTenantId());
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
     const res = await fetch(`${apiBase()}/exports/${id}/download`, { headers });
     if (!res.ok) {
       const text = await res.text();
@@ -1033,11 +1035,13 @@ export async function restoreSession(): Promise<AuthUser | null> {
   try {
     const me = await api.me();
     const user = me.user;
-    setSession(
-      existing,
-      user.tenantId || getTenantId(),
-      user.email || getStoredEmail() || undefined,
-    );
+    if (!user.tenantId) {
+      clearSession();
+      return null;
+    }
+    // Keep an explicit org switch in localStorage when it still matches membership
+    // (server returns the effective tenant after X-Org-Id validation).
+    setSession(existing, user.tenantId, user.email || getStoredEmail() || undefined);
     return user;
   } catch {
     clearSession();
@@ -1051,10 +1055,9 @@ export async function loginWithCredentials(
   password: string,
 ): Promise<AuthUser> {
   const login = await api.login(email, password);
-  setSession(
-    login.accessToken,
-    login.user.tenantId || 'org_atlas',
-    login.user.email,
-  );
+  if (!login.user.tenantId) {
+    throw new ApiError(403, 'No organization membership', 'forbidden');
+  }
+  setSession(login.accessToken, login.user.tenantId, login.user.email);
   return login.user;
 }

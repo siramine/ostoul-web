@@ -18,14 +18,17 @@ export function subscribeFleetSocket(handlers: FleetSocketHandlers): {
     handlers.onError?.(new Error('WebSocket unavailable'));
     return { close() {} };
   }
+  const org = getTenantId();
+  if (!org) {
+    handlers.onError?.(new Error('No organization selected for fleet socket'));
+    return { close() {} };
+  }
 
   const base = apiBase().replace(/^http/, 'ws');
   const qs = new URLSearchParams({
     access_token: token,
+    org,
   });
-  // X-Org-Id cannot be set on WS; server uses JWT tenant unless we pass org hint.
-  const org = getTenantId();
-  if (org) qs.set('org', org);
 
   const ws = new WebSocket(`${base}/ws/fleet?${qs.toString()}`);
   let closed = false;
