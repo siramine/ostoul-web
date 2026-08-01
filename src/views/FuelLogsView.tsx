@@ -1,0 +1,133 @@
+import { Button } from '../components/ui/Button';
+import styles from './views.module.css';
+
+export interface FuelLogRow {
+  id: string;
+  vehicleId: string;
+  vehiclePlate?: string;
+  jobId?: string;
+  liters: number;
+  costMad: number;
+  odometer: number;
+  notes?: string;
+  loggedBy?: string;
+  loggedAt: string;
+}
+
+export interface FuelLogsViewProps {
+  rows: FuelLogRow[];
+  loading?: boolean;
+  query: string;
+  onQueryChange: (v: string) => void;
+  onCreate?: () => void;
+  allowWrite?: boolean;
+  onOpenJob?: (jobId: string) => void;
+  onOpenVehicle?: (vehicleId: string) => void;
+}
+
+export function FuelLogsView({
+  rows,
+  loading,
+  query,
+  onQueryChange,
+  onCreate,
+  allowWrite,
+  onOpenJob,
+  onOpenVehicle,
+}: FuelLogsViewProps) {
+  return (
+    <div className={styles.page}>
+      <div className={styles.pageHead}>
+        <div>
+          <h1 className={styles.pageTitle}>Fuel logs</h1>
+          <p className={styles.pageSub}>Refills, cost, and odometer capture across the fleet</p>
+        </div>
+        <div className={styles.pageActions}>
+          {allowWrite && onCreate ? (
+            <Button variant="primary" onClick={onCreate}>
+              Log fuel
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      <div className={styles.toolbar}>
+        <input
+          className={styles.search}
+          placeholder="Search plate, job, notes…"
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+        />
+      </div>
+
+      {loading ? (
+        <p className={styles.muted}>Loading fuel logs…</p>
+      ) : rows.length === 0 ? (
+        <p className={styles.muted}>No fuel logs yet.</p>
+      ) : (
+        <div className={styles.tableWrap}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th>When</th>
+                <th>Vehicle</th>
+                <th>Liters</th>
+                <th>Cost</th>
+                <th>Odometer</th>
+                <th>Job</th>
+                <th>Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.id}>
+                  <td>
+                    {r.loggedAt ? new Date(r.loggedAt).toLocaleString() : '—'}
+                  </td>
+                  <td>
+                    {onOpenVehicle ? (
+                      <button
+                        type="button"
+                        className={styles.linkBtn}
+                        onClick={() => onOpenVehicle(r.vehicleId)}
+                      >
+                        {r.vehiclePlate || r.vehicleId || '—'}
+                      </button>
+                    ) : (
+                      r.vehiclePlate || r.vehicleId || '—'
+                    )}
+                  </td>
+                  <td>{Number.isFinite(r.liters) ? r.liters.toFixed(1) : '—'}</td>
+                  <td>
+                    {Number.isFinite(r.costMad) && r.costMad > 0
+                      ? `${r.costMad.toFixed(0)} MAD`
+                      : '—'}
+                  </td>
+                  <td>
+                    {Number.isFinite(r.odometer) && r.odometer > 0
+                      ? r.odometer.toLocaleString()
+                      : '—'}
+                  </td>
+                  <td>
+                    {r.jobId && onOpenJob ? (
+                      <button
+                        type="button"
+                        className={styles.linkBtn}
+                        onClick={() => onOpenJob(r.jobId!)}
+                      >
+                        {r.jobId}
+                      </button>
+                    ) : (
+                      r.jobId || '—'
+                    )}
+                  </td>
+                  <td>{r.notes || '—'}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

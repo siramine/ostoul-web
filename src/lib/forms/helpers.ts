@@ -1,11 +1,17 @@
 import type { FormSpec, FormValues } from './types';
 import { formFile, formString } from './types';
+import {
+  mapStopsComplete,
+  parseMapStopsValue,
+} from '../../components/overlays/MapStopsField';
 
 export function defaultsFromSpec(spec: FormSpec): FormValues {
   const values: FormValues = {};
   for (const f of spec.fields) {
     if (f.type === 'image' || f.type === 'file') {
       values[f.key] = null;
+    } else if (f.type === 'mapStops') {
+      values[f.key] = f.defaultValue ?? '{}';
     } else {
       values[f.key] = f.defaultValue ?? '';
     }
@@ -21,6 +27,13 @@ export function validateForm(
     if (f.required === false) continue;
     if (f.type === 'image' || f.type === 'file') {
       if (!formFile(values, f.key)) return `${f.label} is required.`;
+      continue;
+    }
+    if (f.type === 'mapStops') {
+      const parsed = parseMapStopsValue(formString(values, f.key));
+      if (!mapStopsComplete(parsed)) {
+        return 'Place both pickup and delivery pins on the map.';
+      }
       continue;
     }
     const v = formString(values, f.key).trim();

@@ -1,0 +1,402 @@
+import { useMemo } from 'react';
+import { Button } from '../components/ui/Button';
+import { LocationMap, type LocationMapPoint } from './LocationMap';
+import styles from './views.module.css';
+
+export interface JobStopRow {
+  id: string;
+  seq: number;
+  kind: string;
+  address: string;
+  status: string;
+  etaAt?: string;
+  windowEnd?: string;
+  lat?: number;
+  lng?: number;
+  hasPod?: boolean;
+}
+
+export interface JobTimelineEntry {
+  id: string;
+  type: string;
+  at: string;
+  actorId?: string;
+}
+
+export interface JobAssigneeLocation {
+  plate?: string;
+  lat: number;
+  lng: number;
+  color?: string;
+  updated?: string;
+}
+
+export interface JobDetailViewProps {
+  job: {
+    id: string;
+    reference: string;
+    customerName: string;
+    priority: string;
+    status: string;
+    vehicleId?: string;
+    driverId?: string;
+    vehiclePlate?: string;
+    driverName?: string;
+    notes?: string;
+    assetId?: string;
+  };
+  stops: JobStopRow[];
+  timeline: JobTimelineEntry[];
+  messages: Array<{ id: string; body: string; createdAt?: string; direction?: string }>;
+  assigneeLocation?: JobAssigneeLocation | null;
+  allowWrite?: boolean;
+  isDriver?: boolean;
+  onBack: () => void;
+  onAssign?: () => void;
+  onStatus?: (status: string) => void;
+  onArriveStop?: (stopId: string) => void;
+  onCompleteStop?: (stopId: string) => void;
+  onSubmitPod?: (stopId: string) => void;
+  onSendMessage?: (body: string) => void;
+  onAddFuel?: () => void;
+  onEdit?: () => void;
+  blockers?: Array<{ code: string; message: string; severity: string }>;
+}
+
+function stopPinClass(kind: string): string {
+  const k = kind.toLowerCase();
+  if (k === 'pickup') return styles.jobMapPinPickup;
+  if (k === 'delivery') return styles.jobMapPinDelivery;
+  return styles.jobMapPinOther;
+}
+
+function stopPinLabel(kind: string, seq: number): string {
+  const k = kind.toLowerCase();
+  if (k === 'pickup') return 'P';
+  if (k === 'delivery') return 'D';
+  return String(seq + 1);
+}
+
+export function JobDetailView({
+  job,
+  stops,
+  timeline,
+  messages,
+  assigneeLocation,
+  allowWrite,
+  isDriver,
+  onBack,
+  onAssign,
+  onStatus,
+  onArriveStop,
+  onCompleteStop,
+  onSubmitPod,
+  onSendMessage,
+  onAddFuel,
+  onEdit,
+  blockers,
+}: JobDetailViewProps) {
+  const mapPoints = useMemo(() => {
+    const points: Array<LocationMapPoint & { kind: string; seq: number; label: string }> =
+      [];
+    for (const s of stops) {
+      if (
+        typeof s.lat === 'number' &&
+        typeof s.lng === 'number' &&
+        Number.isFinite(s.lat) &&
+        Number.isFinite(s.lng) &&
+        !(s.lat === 0 && s.lng === 0)
+      ) {
+        points.push({
+          id: `stop:${s.id}`,
+          lat: s.lat,
+          lng: s.lng,
+          kind: s.kind,
+          seq: s.seq,
+          label: stopPinLabel(s.kind, s.seq),
+        });
+      }
+    }
+    if (
+      assigneeLocation &&
+      Number.isFinite(assigneeLocation.lat) &&
+      Number.isFinite(assigneeLocation.lng)
+    ) {
+      points.push({
+        id: 'assignee',
+        lat: assigneeLocation.lat,
+        lng: assigneeLocation.lng,
+        kind: 'assignee',
+        seq: -1,
+        label: assigneeLocation.plate || 'V',
+      });
+    }
+    return points;
+  }, [stops, assigneeLocation]);
+
+  const mapKey = mapPoints.map((p) => p.id).join('|');
+  const hasAssigneeOnMap = mapPoints.some((p) => p.id === 'assignee');
+  const stopCountOnMap = mapPoints.filter((p) => p.id.startsWith('stop:')).length;
+
+  return (
+    <div className={styles.page}>
+      <div className={styles.pageHead}>
+        <div>
+          <button type="button" className={styles.linkBack} onClick={onBack}>
+            ← Jobs
+          </button>
+          <h1 className={styles.pageTitle}>{job.reference}</h1>
+          <p className={styles.pageSub}>
+            {job.customerName || 'No customer'} · {job.status.replace('_', ' ')} ·{' '}
+            {job.priority}
+          </p>
+        </div>
+        <div className={styles.pageActions}>
+          {allowWrite && !isDriver && onEdit ? (
+            <Button variant="secondary" onClick={onEdit}>
+              Edit
+            </Button>
+          ) : null}
+          {allowWrite && !isDriver && onAssign && job.status !== 'completed' ? (
+            <Button variant="secondary" onClick={onAssign}>
+              Assign
+            </Button>
+          ) : null}
+          {allowWrite && onStatus && job.status === 'assigned' ? (
+            <Button variant="primary" onClick={() => onStatus('in_progress')}>
+              Start
+            </Button>
+          ) : null}
+          {allowWrite && onStatus && job.status === 'in_progress' ? (
+            <Button variant="secondary" onClick={() => onStatus('completed')}>
+              Complete job
+            </Button>
+          ) : null}
+          {allowWrite && onAddFuel ? (
+            <Button variant="ghost" onClick={onAddFuel}>
+              Log fuel
+            </Button>
+          ) : null}
+        </div>
+      </div>
+
+      {(blockers?.length ?? 0) > 0 ? (
+        <div className={styles.bannerWarn}>
+          <strong>Assignment notes</strong>
+          <ul>
+            {blockers!.map((b) => (
+              <li key={b.code}>
+                [{b.severity}] {b.message}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <section className={`${styles.panel} ${styles.jobMapPanel}`}>
+        <div className={styles.jobMapHead}>
+          <h2 className={styles.panelTitle}>Route map</h2>
+          <div className={styles.jobMapLegend}>
+            <span className={styles.jobMapLegendItem}>
+              <span className={`${styles.jobMapPinPickup} ${styles.jobMapLegendPin}`}>
+                <span>P</span>
+              </span>
+              Pickup
+            </span>
+            <span className={styles.jobMapLegendItem}>
+              <span className={`${styles.jobMapPinDelivery} ${styles.jobMapLegendPin}`}>
+                <span>D</span>
+              </span>
+              Delivery
+            </span>
+            <span className={styles.jobMapLegendItem}>
+              <span
+                className={styles.jobMapAssigneeDot}
+                style={{ background: assigneeLocation?.color || 'var(--green)' }}
+              />
+              Assignee
+              {assigneeLocation?.plate ? ` · ${assigneeLocation.plate}` : ''}
+            </span>
+          </div>
+        </div>
+        {mapPoints.length > 0 ? (
+          <div className={styles.jobMapCanvas}>
+            <LocationMap
+              key={mapKey}
+              height="100%"
+              className={styles.jobMap}
+              points={mapPoints}
+              fitPadding={64}
+              renderPoint={(point) => {
+                if (point.id === 'assignee') {
+                  return (
+                    <span
+                      className={styles.jobMapAssigneeDot}
+                      style={{
+                        background: assigneeLocation?.color || 'var(--green)',
+                      }}
+                      title={
+                        assigneeLocation?.plate
+                          ? `Assignee · ${assigneeLocation.plate}`
+                          : 'Assignee'
+                      }
+                      aria-hidden
+                    />
+                  );
+                }
+                const stop = mapPoints.find((p) => p.id === point.id);
+                const kind = stop?.kind || 'stop';
+                const label = stop?.label || '?';
+                return (
+                  <div
+                    className={stopPinClass(kind)}
+                    title={`${kind}${stop?.seq != null && stop.seq >= 0 ? ` #${stop.seq + 1}` : ''}`}
+                  >
+                    <span>{label}</span>
+                  </div>
+                );
+              }}
+            />
+          </div>
+        ) : (
+          <div className={styles.jobMapEmpty}>
+            No map positions yet. Add pickup/delivery coordinates on the job, or assign a
+            vehicle with a live fix.
+          </div>
+        )}
+        {mapPoints.length > 0 ? (
+          <p className={styles.jobMapFoot}>
+            {stopCountOnMap} stop{stopCountOnMap === 1 ? '' : 's'}
+            {hasAssigneeOnMap
+              ? ` · assignee ${assigneeLocation?.updated ? `updated ${assigneeLocation.updated}` : 'live'}`
+              : job.vehicleId
+                ? ' · assignee has no recent position'
+                : ' · no vehicle assigned'}
+          </p>
+        ) : null}
+      </section>
+
+      <div className={styles.detailGrid}>
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>Assignment</h2>
+          <dl className={styles.dl}>
+            <div>
+              <dt>Vehicle</dt>
+              <dd>{job.vehiclePlate || job.vehicleId || '—'}</dd>
+            </div>
+            <div>
+              <dt>Driver</dt>
+              <dd>{job.driverName || job.driverId || '—'}</dd>
+            </div>
+            <div>
+              <dt>Trailer / asset</dt>
+              <dd>{job.assetId || '—'}</dd>
+            </div>
+            <div>
+              <dt>Notes</dt>
+              <dd>{job.notes || '—'}</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>Stops</h2>
+          {stops.length === 0 ? (
+            <p className={styles.muted}>No stops yet.</p>
+          ) : (
+            <ol className={styles.stopList}>
+              {stops.map((s) => (
+                <li key={s.id} className={styles.stopItem}>
+                  <div>
+                    <strong>
+                      #{s.seq + 1} {s.kind}
+                    </strong>
+                    <div className={styles.muted}>{s.address || 'No address'}</div>
+                    <div className={styles.muted}>
+                      {s.status}
+                      {s.etaAt ? ` · ETA ${new Date(s.etaAt).toLocaleString()}` : ''}
+                      {s.windowEnd
+                        ? ` · window ${new Date(s.windowEnd).toLocaleString()}`
+                        : ''}
+                      {s.hasPod ? ' · POD on file' : ''}
+                    </div>
+                  </div>
+                  <div className={styles.stopActions}>
+                    {allowWrite && onArriveStop && s.status === 'pending' ? (
+                      <Button variant="ghost" onClick={() => onArriveStop(s.id)}>
+                        Arrive
+                      </Button>
+                    ) : null}
+                    {allowWrite &&
+                    onSubmitPod &&
+                    s.kind === 'delivery' &&
+                    s.status !== 'completed' ? (
+                      <Button variant="primary" onClick={() => onSubmitPod(s.id)}>
+                        POD
+                      </Button>
+                    ) : null}
+                    {allowWrite &&
+                    onCompleteStop &&
+                    s.kind !== 'delivery' &&
+                    s.status !== 'completed' &&
+                    s.status !== 'skipped' ? (
+                      <Button variant="secondary" onClick={() => onCompleteStop(s.id)}>
+                        Complete
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+        </section>
+
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>Timeline</h2>
+          <ul className={styles.timeline}>
+            {timeline.map((e) => (
+              <li key={e.id}>
+                <span className={styles.muted}>
+                  {e.at ? new Date(e.at).toLocaleString() : ''}
+                </span>{' '}
+                {e.type}
+              </li>
+            ))}
+            {timeline.length === 0 ? <li className={styles.muted}>No events</li> : null}
+          </ul>
+        </section>
+
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>Messages</h2>
+          <ul className={styles.timeline}>
+            {messages.map((m) => (
+              <li key={m.id}>
+                <span className={styles.muted}>{m.direction || 'to_driver'}</span> {m.body}
+              </li>
+            ))}
+            {messages.length === 0 ? <li className={styles.muted}>No messages</li> : null}
+          </ul>
+          {allowWrite && onSendMessage ? (
+            <form
+              className={styles.inlineForm}
+              onSubmit={(e) => {
+                e.preventDefault();
+                const fd = new FormData(e.currentTarget);
+                const body = String(fd.get('body') || '').trim();
+                if (body) {
+                  onSendMessage(body);
+                  e.currentTarget.reset();
+                }
+              }}
+            >
+              <input name="body" className={styles.search} placeholder="Message driver…" />
+              <Button type="submit" variant="secondary">
+                Send
+              </Button>
+            </form>
+          ) : null}
+        </section>
+      </div>
+    </div>
+  );
+}

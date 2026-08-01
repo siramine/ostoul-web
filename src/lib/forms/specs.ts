@@ -1,5 +1,6 @@
 import { dateOffset } from './entities';
 import type { FormSpec } from './types';
+import { serializeMapStopsValue } from '../../components/overlays/MapStopsField';
 
 const licenseOpts = [
   { value: 'valid', label: 'Valid' },
@@ -273,6 +274,103 @@ export const createFormSpecs: Record<string, FormSpec> = {
         entity: 'user',
         required: false,
       },
+      {
+        key: 'blocksDispatch',
+        label: 'Blocks dispatch',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+    ],
+  },
+  jobs: {
+    id: 'jobs',
+    title: 'New job',
+    description: 'Pin pickup and delivery on the map, then add addresses.',
+    submitLabel: 'Create job',
+    fields: [
+      { key: 'reference', label: 'Reference', required: false, hint: 'Auto-generated if empty' },
+      { key: 'customerName', label: 'Customer', required: true },
+      {
+        key: 'priority',
+        label: 'Priority',
+        type: 'select',
+        options: priorityOpts,
+        defaultValue: 'Medium',
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+      {
+        key: 'stop1Address',
+        label: 'Pickup address',
+        required: true,
+        wide: true,
+      },
+      {
+        key: 'stop2Address',
+        label: 'Delivery address',
+        required: true,
+        wide: true,
+      },
+      {
+        key: 'stopsMap',
+        label: 'Route on map',
+        type: 'mapStops',
+        required: true,
+        wide: true,
+        hint: 'Place both pickup (P) and delivery (D) pins.',
+      },
+    ],
+  },
+  'job-assign': {
+    id: 'job-assign',
+    title: 'Assign job',
+    submitLabel: 'Assign',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+      },
+      {
+        key: 'driverId',
+        label: 'Driver',
+        type: 'entity',
+        entity: 'driverId',
+        required: true,
+      },
+    ],
+  },
+  'job-pod': {
+    id: 'job-pod',
+    title: 'Proof of delivery',
+    submitLabel: 'Submit POD',
+    fields: [
+      { key: 'signedBy', label: 'Signed by', required: true },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
+      { key: 'photo', label: 'Photo', type: 'file' },
+    ],
+  },
+  'fuel-log': {
+    id: 'fuel-log',
+    title: 'Log fuel',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+      },
+      { key: 'liters', label: 'Liters', required: true },
+      { key: 'costMad', label: 'Cost (MAD)' },
+      { key: 'odometer', label: 'Odometer' },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
     ],
   },
   ota: {
@@ -701,6 +799,74 @@ export const editFormSpecs = {
         required: false,
         accept: 'image/jpeg,image/png,image/webp',
         wide: true,
+      },
+    ],
+  }),
+  editJob: (defaults: {
+    reference?: string;
+    customerName?: string;
+    priority?: string;
+    notes?: string;
+    pickupAddress?: string;
+    deliveryAddress?: string;
+    pickup?: { lat: number; lng: number };
+    delivery?: { lat: number; lng: number };
+  }): FormSpec => ({
+    id: 'edit-job',
+    title: 'Edit job',
+    description: 'Update details and move pickup / delivery on the map.',
+    submitLabel: 'Save changes',
+    fields: [
+      {
+        key: 'reference',
+        label: 'Reference',
+        required: false,
+        defaultValue: defaults.reference ?? '',
+      },
+      {
+        key: 'customerName',
+        label: 'Customer',
+        required: true,
+        defaultValue: defaults.customerName ?? '',
+      },
+      {
+        key: 'priority',
+        label: 'Priority',
+        type: 'select',
+        options: priorityOpts,
+        defaultValue: defaults.priority || 'Medium',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        defaultValue: defaults.notes ?? '',
+      },
+      {
+        key: 'stop1Address',
+        label: 'Pickup address',
+        required: true,
+        wide: true,
+        defaultValue: defaults.pickupAddress ?? '',
+      },
+      {
+        key: 'stop2Address',
+        label: 'Delivery address',
+        required: true,
+        wide: true,
+        defaultValue: defaults.deliveryAddress ?? '',
+      },
+      {
+        key: 'stopsMap',
+        label: 'Route on map',
+        type: 'mapStops',
+        required: true,
+        wide: true,
+        hint: 'Re-place pickup (P) and delivery (D) pins to move locations.',
+        defaultValue: serializeMapStopsValue({
+          pickup: defaults.pickup,
+          delivery: defaults.delivery,
+        }),
       },
     ],
   }),

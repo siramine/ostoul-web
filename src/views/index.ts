@@ -60,6 +60,22 @@ export type {
   OtaControlAction,
 } from './OtaDetailView';
 
+export { FuelLogsView } from './FuelLogsView';
+export type { FuelLogsViewProps, FuelLogRow } from './FuelLogsView';
+
+export { JobsView } from './JobsView';
+export type { JobsViewProps, JobRow } from './JobsView';
+
+export { JobDetailView } from './JobDetailView';
+export type {
+  JobDetailViewProps,
+  JobAssigneeLocation,
+  JobStopRow,
+} from './JobDetailView';
+
+export { ExceptionsView } from './ExceptionsView';
+export type { ExceptionsViewProps, ExceptionRow } from './ExceptionsView';
+
 export { PlaceholderView } from './PlaceholderView';
 export type { PlaceholderViewProps } from './PlaceholderView';
 

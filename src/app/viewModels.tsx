@@ -294,22 +294,31 @@ export function buildTripModel(app: OstoulContextValue) {
   const routePoints = d.routePoints || [];
 
   const tm = tripMeta(d.status || 'completed');
-  const apiEvents = (d.tripEvents || []).map((e) => ({
-    time: e.time,
-    label: e.label,
-    icon: (e.type.includes('end')
-      ? 'circle'
-      : e.type.includes('start')
-        ? 'play'
-        : e.type.includes('geofence')
-          ? 'hexagon'
-          : 'triangle-alert') as IconName,
-    dotColor: e.type.includes('end')
-      ? 'var(--red)'
-      : e.type.includes('start')
-        ? 'var(--green)'
-        : 'var(--amber)',
-  }));
+  const apiEvents = (d.tripEvents || []).map((e) => {
+    const typ = e.type || '';
+    let icon: IconName = 'triangle-alert';
+    let dotColor = 'var(--amber)';
+    if (typ.includes('end') || typ === 'trip_ended') {
+      icon = 'circle';
+      dotColor = 'var(--red)';
+    } else if (typ.includes('start') || typ === 'trip_started') {
+      icon = 'play';
+      dotColor = 'var(--green)';
+    } else if (typ === 'fuel.logged' || typ.includes('fuel')) {
+      icon = 'fuel';
+      dotColor = 'var(--blue)';
+    } else if (typ.startsWith('stop.') || typ === 'pod.submitted') {
+      icon = 'map-pin';
+      dotColor = 'var(--accent)';
+    } else if (typ.startsWith('job.')) {
+      icon = 'box';
+      dotColor = 'var(--violet)';
+    } else if (typ.includes('geofence')) {
+      icon = 'hexagon';
+      dotColor = 'var(--amber)';
+    }
+    return { time: e.time, label: e.label, icon, dotColor };
+  });
   const events =
     apiEvents.length > 0
       ? apiEvents

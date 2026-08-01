@@ -8,7 +8,9 @@ export type FormFieldType =
   | 'color'
   | 'entity'
   | 'image'
-  | 'file';
+  | 'file'
+  /** Click map to set pickup + delivery lat/lng (JSON string value). */
+  | 'mapStops';
 
 /** Live entity pickers — options resolved from API/app state. */
 export type FormEntity =

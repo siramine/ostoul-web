@@ -4,13 +4,15 @@ import { getCreateFormSpec } from '../forms/specs';
 import { numOr } from '../forms/helpers';
 import type { FormSpec, FormValues } from '../forms/types';
 import { formFile, formString } from '../forms/types';
+import { parseMapStopsValue } from '../../components/overlays/MapStopsField';
 
 export type CreateFlowView =
   | AppView
   | 'alert-rule'
   | 'geofences'
   | 'compliance'
-  | 'sso';
+  | 'sso'
+  | 'fuel-log';
 
 export type OpenFormFn = (spec: FormSpec) => Promise<FormValues | null>;
 
@@ -123,6 +125,40 @@ export async function submitCreateFlow(
         priority: s('priority') || 'Medium',
         due: s('due'),
         assignee: s('assignee'),
+        blocksDispatch: s('blocksDispatch') === 'true',
+      });
+    case 'jobs': {
+      const map = parseMapStopsValue(s('stopsMap'));
+      const stops = [
+        {
+          kind: 'pickup',
+          address: s('stop1Address'),
+          lat: map.pickup?.lat ?? 0,
+          lng: map.pickup?.lng ?? 0,
+        },
+        {
+          kind: 'delivery',
+          address: s('stop2Address'),
+          lat: map.delivery?.lat ?? 0,
+          lng: map.delivery?.lng ?? 0,
+        },
+      ];
+      return api.createJob({
+        reference: s('reference') || undefined,
+        customerName: s('customerName'),
+        priority: s('priority') || 'Medium',
+        notes: s('notes') || undefined,
+        stops,
+      });
+    }
+    case 'fuel-log':
+      return api.createFuelLog({
+        vehicleId: s('vehicleId'),
+        jobId: s('jobId') || undefined,
+        liters: Number(s('liters') || 0),
+        costMad: Number(s('costMad') || 0),
+        odometer: Number(s('odometer') || 0),
+        notes: s('notes') || undefined,
       });
     case 'ota':
       return api.createCampaign({

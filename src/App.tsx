@@ -38,15 +38,23 @@ import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
 import { formString } from './lib/forms/types';
-import { canAdmin, canWrite } from './lib/rbac';
+import {
+  mapStopsComplete,
+  parseMapStopsValue,
+} from './components/overlays/MapStopsField';
+import { canAdmin, canWrite, isDriverRole } from './lib/rbac';
 import type { CatalogKey } from './app/catalogLoaders';
-import { BUILT_VIEWS, compass } from './lib/meta';
+import { BUILT_VIEWS, compass, statusMeta } from './lib/meta';
 import {
   AlertsView,
   ComplianceView,
   DlqView,
   EntityDetailView,
+  ExceptionsView,
+  FuelLogsView,
   GeofencesView,
+  JobDetailView,
+  JobsView,
   ListView,
   LoginView,
   MapView,
@@ -59,7 +67,10 @@ import {
   type ComplianceTab,
   type DlqEntry,
   type DlqStatus,
+  type ExceptionRow,
+  type FuelLogRow,
   type GeofenceDrawTool,
+  type JobRow,
 } from './views';
 import type { LocationMapDraft } from './views/LocationMap';
 
@@ -129,6 +140,26 @@ function AuthenticatedApp() {
   const [dlqStatus, setDlqStatus] = useState<DlqStatus>('pending');
   const [dlqEntries, setDlqEntries] = useState<DlqEntry[]>([]);
   const [dlqLoading, setDlqLoading] = useState(false);
+  const [jobRows, setJobRows] = useState<JobRow[]>([]);
+  const [jobStatusFilter, setJobStatusFilter] = useState('');
+  const [jobQuery, setJobQuery] = useState('');
+  const [jobsLoading, setJobsLoading] = useState(false);
+  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const [jobDetail, setJobDetail] = useState<Record<string, unknown> | null>(null);
+  const [jobTimeline, setJobTimeline] = useState<
+    Array<{ id: string; type: string; at: string; actorId?: string }>
+  >([]);
+  const [jobMessages, setJobMessages] = useState<
+    Array<{ id: string; body: string; createdAt?: string; direction?: string }>
+  >([]);
+  const [jobBlockers, setJobBlockers] = useState<
+    Array<{ code: string; message: string; severity: string }>
+  >([]);
+  const [exceptionRows, setExceptionRows] = useState<ExceptionRow[]>([]);
+  const [exceptionsLoading, setExceptionsLoading] = useState(false);
+  const [fuelLogRows, setFuelLogRows] = useState<FuelLogRow[]>([]);
+  const [fuelLogsLoading, setFuelLogsLoading] = useState(false);
+  const [fuelLogQuery, setFuelLogQuery] = useState('');
   const [currentOrg, setCurrentOrg] = useState<{
     id: string;
     name: string;
@@ -237,6 +268,173 @@ function AuthenticatedApp() {
     void refreshDlq();
     // eslint-disable-next-line react-hooks/exhaustive-deps -- refresh when view/status changes
   }, [app.view, app.apiConnected, dlqStatus]);
+
+  const mapJobRow = (j: Record<string, unknown>): JobRow => {
+    const stops = Array.isArray(j.stops) ? j.stops : [];
+    const next = stops.find(
+      (s) =>
+        s &&
+        typeof s === 'object' &&
+        ['pending', 'en_route', 'arrived'].includes(String((s as { status?: string }).status)),
+    ) as { etaAt?: string } | undefined;
+    return {
+      id: String(j.id || ''),
+      reference: String(j.reference || j.id || ''),
+      customerName: String(j.customerName || ''),
+      priority: String(j.priority || ''),
+      status: String(j.status || ''),
+      vehiclePlate: j.vehiclePlate ? String(j.vehiclePlate) : undefined,
+      driverName: j.driverName ? String(j.driverName) : undefined,
+      vehicleId: j.vehicleId ? String(j.vehicleId) : undefined,
+      driverId: j.driverId ? String(j.driverId) : undefined,
+      stopCount: stops.length,
+      nextEta: next?.etaAt ? new Date(String(next.etaAt)).toLocaleString() : undefined,
+    };
+  };
+
+  const refreshJobs = async () => {
+    if (!app.apiConnected) return;
+    setJobsLoading(true);
+    try {
+      const driverOnly = isDriverRole(app.apiUser?.roles);
+      const res = driverOnly
+        ? await api.listMyJobs()
+        : await api.listJobs({ status: jobStatusFilter || undefined });
+      setJobRows((res.items || []).map((j) => mapJobRow(j)));
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Jobs load failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    } finally {
+      setJobsLoading(false);
+    }
+  };
+
+  const loadJobDetail = async (id: string) => {
+    if (!app.apiConnected) return;
+    try {
+      const [j, tl] = await Promise.all([
+        api.getJob(id),
+        api.jobTimeline(id).catch(() => ({ items: [] as Record<string, unknown>[] })),
+      ]);
+      setJobDetail(j);
+      setJobTimeline(
+        (tl.items || []).map((e) => ({
+          id: String(e.id || ''),
+          type: String(e.type || ''),
+          at: String(e.at || ''),
+          actorId: e.actorId ? String(e.actorId) : undefined,
+        })),
+      );
+      const driverId = String(j.driverId || '');
+      if (driverId) {
+        const msgs = await api.listDriverMessages(driverId).catch(() => ({ items: [] }));
+        setJobMessages(
+          (msgs.items || [])
+            .filter((m) => !m.jobId || String(m.jobId) === id)
+            .map((m) => ({
+              id: String(m.id || ''),
+              body: String(m.body || ''),
+              createdAt: m.createdAt ? String(m.createdAt) : undefined,
+              direction: m.direction ? String(m.direction) : undefined,
+            })),
+        );
+      } else {
+        setJobMessages([]);
+      }
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Job load failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+  };
+
+  const refreshExceptions = async () => {
+    if (!app.apiConnected) return;
+    setExceptionsLoading(true);
+    try {
+      const res = await api.listExceptions();
+      setExceptionRows(
+        (res.items || []).map((e) => ({
+          id: String(e.id || ''),
+          kind: String(e.kind || ''),
+          severity: String(e.severity || ''),
+          title: String(e.title || ''),
+          detail: String(e.detail || ''),
+          jobId: e.jobId ? String(e.jobId) : undefined,
+          vehicleId: e.vehicleId ? String(e.vehicleId) : undefined,
+          alertId: e.alertId ? String(e.alertId) : undefined,
+          occurredAt: e.occurredAt ? String(e.occurredAt) : undefined,
+        })),
+      );
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Exceptions load failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    } finally {
+      setExceptionsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (app.view !== 'jobs' || !app.apiConnected) return;
+    void refreshJobs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, jobStatusFilter]);
+
+  useEffect(() => {
+    if (app.view !== 'job' || !selectedJobId || !app.apiConnected) return;
+    void loadJobDetail(selectedJobId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, selectedJobId, app.apiConnected]);
+
+  useEffect(() => {
+    if (app.view !== 'exceptions' || !app.apiConnected) return;
+    void refreshExceptions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected]);
+
+  const refreshFuelLogs = async () => {
+    if (!app.apiConnected) return;
+    setFuelLogsLoading(true);
+    try {
+      const res = await api.listFuelLogs();
+      setFuelLogRows(
+        (res.items || []).map((r) => ({
+          id: String(r.id || ''),
+          vehicleId: String(r.vehicleId || ''),
+          vehiclePlate: r.vehiclePlate ? String(r.vehiclePlate) : undefined,
+          jobId: r.jobId ? String(r.jobId) : undefined,
+          liters: Number(r.liters || 0),
+          costMad: Number(r.costMad || 0),
+          odometer: Number(r.odometer || 0),
+          notes: r.notes ? String(r.notes) : undefined,
+          loggedBy: r.loggedBy ? String(r.loggedBy) : undefined,
+          loggedAt: String(r.loggedAt || ''),
+        })),
+      );
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Fuel logs load failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    } finally {
+      setFuelLogsLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (app.view !== 'fuelLogs' || !app.apiConnected) return;
+    void refreshFuelLogs();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected]);
 
   useEffect(() => {
     if (app.view !== 'overview' || !app.apiConnected) {
@@ -1067,6 +1265,34 @@ function AuthenticatedApp() {
                   onSelect: () => app.navigate('geofences'),
                 },
                 {
+                  label: 'New job',
+                  icon: 'file-text',
+                  onSelect: () =>
+                    void (async () => {
+                      if (!requireApi()) return;
+                      try {
+                        const created = await runCreateFlow(
+                          'jobs',
+                          app.apiConnected,
+                          app.openForm,
+                        );
+                        if (created === null) return;
+                        app.pushToast({
+                          tone: 'success',
+                          title: 'Job created',
+                          msg: 'Ready to assign.',
+                        });
+                        app.navigate('jobs');
+                      } catch (e) {
+                        app.pushToast({
+                          tone: 'danger',
+                          title: 'Create failed',
+                          msg: e instanceof Error ? e.message : 'Request failed',
+                        });
+                      }
+                    })(),
+                },
+                {
                   label: 'Schedule maintenance',
                   icon: 'wrench',
                   onSelect: () =>
@@ -1216,6 +1442,446 @@ function AuthenticatedApp() {
         pageSize={app.listPageSize}
         total={app.listTotal || alertRows.length}
         onPageChange={app.setListPage}
+      />
+    );
+  } else if (app.view === 'jobs') {
+    const q = jobQuery.trim().toLowerCase();
+    const filtered = q
+      ? jobRows.filter((j) =>
+          [j.reference, j.customerName, j.vehiclePlate, j.driverName, j.status]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()
+            .includes(q),
+        )
+      : jobRows;
+    content = (
+      <JobsView
+        title={isDriverRole(userRoles) ? 'My Jobs' : 'Jobs'}
+        rows={filtered}
+        loading={jobsLoading}
+        statusFilter={jobStatusFilter}
+        onStatusFilter={setJobStatusFilter}
+        query={jobQuery}
+        onQueryChange={setJobQuery}
+        allowWrite={allowWrite && !isDriverRole(userRoles)}
+        onCreate={
+          allowWrite && !isDriverRole(userRoles)
+            ? () =>
+                void (async () => {
+                  try {
+                    await runCreateFlow('jobs', app.apiConnected, app.openForm);
+                    app.pushToast({ tone: 'success', title: 'Job created', msg: '' });
+                    await refreshJobs();
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Create failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onOpenJob={(id) => {
+          setSelectedJobId(id);
+          app.navigate('job');
+        }}
+      />
+    );
+  } else if (app.view === 'job' && jobDetail) {
+    const stops = Array.isArray(jobDetail.stops)
+      ? (jobDetail.stops as Array<Record<string, unknown>>).map((s) => ({
+          id: String(s.id || ''),
+          seq: Number(s.seq || 0),
+          kind: String(s.kind || ''),
+          address: String(s.address || ''),
+          status: String(s.status || ''),
+          etaAt: s.etaAt ? String(s.etaAt) : undefined,
+          windowEnd: s.windowEnd ? String(s.windowEnd) : undefined,
+          lat: (() => {
+            const n = Number(s.lat);
+            return Number.isFinite(n) ? n : undefined;
+          })(),
+          lng: (() => {
+            const n = Number(s.lng);
+            return Number.isFinite(n) ? n : undefined;
+          })(),
+          hasPod: Boolean(s.pod),
+        }))
+      : [];
+    const assigneeVehicle = jobDetail.vehicleId
+      ? app.vehicles.find((v) => v.id === String(jobDetail.vehicleId))
+      : undefined;
+    const assigneeLocation =
+      assigneeVehicle &&
+      assigneeVehicle.lat != null &&
+      assigneeVehicle.lng != null &&
+      Number.isFinite(assigneeVehicle.lat) &&
+      Number.isFinite(assigneeVehicle.lng)
+        ? {
+            plate: assigneeVehicle.plate || String(jobDetail.vehiclePlate || ''),
+            lat: assigneeVehicle.lat,
+            lng: assigneeVehicle.lng,
+            color: statusMeta(assigneeVehicle.status).color,
+            updated: assigneeVehicle.updated || undefined,
+          }
+        : null;
+    content = (
+      <JobDetailView
+        job={{
+          id: String(jobDetail.id || ''),
+          reference: String(jobDetail.reference || ''),
+          customerName: String(jobDetail.customerName || ''),
+          priority: String(jobDetail.priority || ''),
+          status: String(jobDetail.status || ''),
+          vehicleId: jobDetail.vehicleId ? String(jobDetail.vehicleId) : undefined,
+          driverId: jobDetail.driverId ? String(jobDetail.driverId) : undefined,
+          vehiclePlate: jobDetail.vehiclePlate
+            ? String(jobDetail.vehiclePlate)
+            : undefined,
+          driverName: jobDetail.driverName ? String(jobDetail.driverName) : undefined,
+          notes: jobDetail.notes ? String(jobDetail.notes) : undefined,
+          assetId: jobDetail.assetId ? String(jobDetail.assetId) : undefined,
+        }}
+        stops={stops}
+        timeline={jobTimeline}
+        messages={jobMessages}
+        blockers={jobBlockers}
+        assigneeLocation={assigneeLocation}
+        allowWrite={allowWrite}
+        isDriver={isDriverRole(userRoles)}
+        onBack={() => app.navigate('jobs')}
+        onEdit={
+          allowWrite && !isDriverRole(userRoles)
+            ? () =>
+                void (async () => {
+                  const pickup =
+                    stops.find((s) => s.kind.toLowerCase() === 'pickup') ||
+                    stops[0];
+                  const delivery =
+                    stops.find((s) => s.kind.toLowerCase() === 'delivery') ||
+                    stops.find((s) => s.id !== pickup?.id) ||
+                    stops[1];
+                  const values = await app.openForm(
+                    editFormSpecs.editJob({
+                      reference: String(jobDetail.reference || ''),
+                      customerName: String(jobDetail.customerName || ''),
+                      priority: String(jobDetail.priority || 'Medium'),
+                      notes: String(jobDetail.notes || ''),
+                      pickupAddress: pickup?.address || '',
+                      deliveryAddress: delivery?.address || '',
+                      pickup:
+                        pickup &&
+                        pickup.lat != null &&
+                        pickup.lng != null &&
+                        Number.isFinite(pickup.lat) &&
+                        Number.isFinite(pickup.lng)
+                          ? { lat: pickup.lat, lng: pickup.lng }
+                          : undefined,
+                      delivery:
+                        delivery &&
+                        delivery.lat != null &&
+                        delivery.lng != null &&
+                        Number.isFinite(delivery.lat) &&
+                        Number.isFinite(delivery.lng)
+                          ? { lat: delivery.lat, lng: delivery.lng }
+                          : undefined,
+                    }),
+                  );
+                  if (!values) return;
+                  try {
+                    const map = parseMapStopsValue(formString(values, 'stopsMap'));
+                    if (!mapStopsComplete(map)) {
+                      throw new Error('Place both pickup and delivery on the map.');
+                    }
+                    const jobId = String(jobDetail.id);
+                    await api.updateJob(jobId, {
+                      reference: formString(values, 'reference') || undefined,
+                      customerName: formString(values, 'customerName'),
+                      priority: formString(values, 'priority') || 'Medium',
+                      notes: formString(values, 'notes') || '',
+                    });
+                    const pickupAddr = formString(values, 'stop1Address');
+                    const deliveryAddr = formString(values, 'stop2Address');
+                    if (pickup?.id) {
+                      await api.updateJobStop(jobId, pickup.id, {
+                        kind: 'pickup',
+                        address: pickupAddr,
+                        lat: map.pickup!.lat,
+                        lng: map.pickup!.lng,
+                      });
+                    } else {
+                      await api.addJobStop(jobId, {
+                        kind: 'pickup',
+                        address: pickupAddr,
+                        lat: map.pickup!.lat,
+                        lng: map.pickup!.lng,
+                      });
+                    }
+                    if (delivery?.id && delivery.id !== pickup?.id) {
+                      await api.updateJobStop(jobId, delivery.id, {
+                        kind: 'delivery',
+                        address: deliveryAddr,
+                        lat: map.delivery!.lat,
+                        lng: map.delivery!.lng,
+                      });
+                    } else if (!delivery || delivery.id === pickup?.id) {
+                      await api.addJobStop(jobId, {
+                        kind: 'delivery',
+                        address: deliveryAddr,
+                        lat: map.delivery!.lat,
+                        lng: map.delivery!.lng,
+                      });
+                    }
+                    app.pushToast({ tone: 'success', title: 'Job updated', msg: '' });
+                    await loadJobDetail(jobId);
+                    await refreshJobs();
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Update failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onAssign={
+          allowWrite && !isDriverRole(userRoles)
+            ? () =>
+                void (async () => {
+                  const spec = getCreateFormSpec('job-assign');
+                  if (!spec) return;
+                  const values = await app.openForm(spec);
+                  if (!values) return;
+                  try {
+                    const res = await api.assignJob(String(jobDetail.id), {
+                      vehicleId: formString(values, 'vehicleId'),
+                      driverId: formString(values, 'driverId'),
+                    });
+                    setJobBlockers(
+                      (res.blockers || []).map((b) => ({
+                        code: String(b.code || ''),
+                        message: String(b.message || ''),
+                        severity: String(b.severity || ''),
+                      })),
+                    );
+                    app.pushToast({ tone: 'success', title: 'Job assigned', msg: '' });
+                    await loadJobDetail(String(jobDetail.id));
+                  } catch (e) {
+                    const withBlockers = e as Error & {
+                      blockers?: Array<Record<string, string>>;
+                    };
+                    if (withBlockers.blockers?.length) {
+                      setJobBlockers(
+                        withBlockers.blockers.map((b) => ({
+                          code: String(b.code || ''),
+                          message: String(b.message || ''),
+                          severity: String(b.severity || 'block'),
+                        })),
+                      );
+                    }
+                    const msg = e instanceof Error ? e.message : 'Request failed';
+                    app.pushToast({ tone: 'danger', title: 'Assign blocked', msg });
+                    await loadJobDetail(String(jobDetail.id));
+                  }
+                })()
+            : undefined
+        }
+        onStatus={(status) =>
+          void (async () => {
+            try {
+              await api.setJobStatus(String(jobDetail.id), status);
+              await loadJobDetail(String(jobDetail.id));
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Status update failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
+        }
+        onArriveStop={(stopId) =>
+          void (async () => {
+            try {
+              await api.arriveJobStop(String(jobDetail.id), stopId);
+              await loadJobDetail(String(jobDetail.id));
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Arrive failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
+        }
+        onCompleteStop={(stopId) =>
+          void (async () => {
+            try {
+              await api.completeJobStop(String(jobDetail.id), stopId);
+              await loadJobDetail(String(jobDetail.id));
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Complete failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
+        }
+        onSubmitPod={(stopId) =>
+          void (async () => {
+            const spec = getCreateFormSpec('job-pod');
+            if (!spec) return;
+            const values = await app.openForm(spec);
+            if (!values) return;
+            try {
+              const fd = new FormData();
+              fd.set('signedBy', formString(values, 'signedBy'));
+              fd.set('notes', formString(values, 'notes'));
+              const photo = values.photo;
+              if (photo instanceof File) fd.set('photo', photo);
+              await api.submitJobPod(String(jobDetail.id), stopId, fd);
+              app.pushToast({ tone: 'success', title: 'POD submitted', msg: '' });
+              await loadJobDetail(String(jobDetail.id));
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'POD failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
+        }
+        onSendMessage={(body) =>
+          void (async () => {
+            const driverId = String(jobDetail.driverId || '');
+            if (!driverId) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'No driver',
+                msg: 'Assign a driver before messaging.',
+              });
+              return;
+            }
+            try {
+              await api.sendDriverMessage(driverId, {
+                body,
+                jobId: String(jobDetail.id),
+                direction: isDriverRole(userRoles) ? 'from_driver' : 'to_driver',
+              });
+              await loadJobDetail(String(jobDetail.id));
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Message failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
+        }
+        onAddFuel={
+          allowWrite
+            ? () =>
+                void (async () => {
+                  try {
+                    const base = getCreateFormSpec('fuel-log');
+                    if (!base) throw new Error('Fuel log form missing');
+                    const vehicleId = String(jobDetail.vehicleId || '');
+                    const values = await app.openForm({
+                      ...base,
+                      fields: base.fields.map((f) =>
+                        f.key === 'vehicleId' && vehicleId
+                          ? { ...f, defaultValue: vehicleId }
+                          : f,
+                      ),
+                    });
+                    if (!values) return;
+                    await api.createFuelLog({
+                      vehicleId: formString(values, 'vehicleId'),
+                      jobId: String(jobDetail.id || ''),
+                      liters: Number(formString(values, 'liters') || 0),
+                      costMad: Number(formString(values, 'costMad') || 0),
+                      odometer: Number(formString(values, 'odometer') || 0),
+                      notes: formString(values, 'notes') || undefined,
+                    });
+                    app.pushToast({ tone: 'success', title: 'Fuel logged', msg: '' });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Fuel log failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+      />
+    );
+  } else if (app.view === 'fuelLogs') {
+    const q = fuelLogQuery.trim().toLowerCase();
+    const filtered = q
+      ? fuelLogRows.filter((r) =>
+          [r.vehiclePlate, r.vehicleId, r.jobId, r.notes]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()
+            .includes(q),
+        )
+      : fuelLogRows;
+    content = (
+      <FuelLogsView
+        rows={filtered}
+        loading={fuelLogsLoading}
+        query={fuelLogQuery}
+        onQueryChange={setFuelLogQuery}
+        allowWrite={allowWrite}
+        onCreate={
+          allowWrite
+            ? () =>
+                void (async () => {
+                  try {
+                    await runCreateFlow('fuel-log', app.apiConnected, app.openForm);
+                    app.pushToast({ tone: 'success', title: 'Fuel logged', msg: '' });
+                    await refreshFuelLogs();
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Fuel log failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onOpenJob={(jobId) => {
+          setSelectedJobId(jobId);
+          app.navigate('job');
+        }}
+        onOpenVehicle={(vehicleId) => {
+          const v = app.vehicles.find((x) => x.id === vehicleId);
+          if (v) app.openVehicle(v);
+          else app.navigate('vehicles');
+        }}
+      />
+    );
+  } else if (app.view === 'exceptions') {
+    content = (
+      <ExceptionsView
+        rows={exceptionRows}
+        loading={exceptionsLoading}
+        onOpenJob={(jobId) => {
+          setSelectedJobId(jobId);
+          app.navigate('job');
+        }}
+        onOpenVehicle={(vehicleId) => {
+          const v = app.vehicles.find((x) => x.id === vehicleId);
+          if (v) app.openVehicle(v);
+          else app.navigate('vehicles');
+        }}
+        onOpenAlert={() => app.navigate('alerts')}
       />
     );
   } else if (isListView(app.view) && pagedListModel) {

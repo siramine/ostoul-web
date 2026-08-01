@@ -675,9 +675,198 @@ export const api = {
   },
   sendDriverMessage(
     id: string,
-    body: { body: string; channel?: 'log' | 'sms' },
+    body: { body: string; channel?: 'log' | 'sms'; jobId?: string; direction?: string },
   ) {
     return request<Record<string, unknown>>(`/drivers/${id}/messages`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listJobs(params?: { status?: string; driverId?: string; vehicleId?: string }) {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    if (params?.driverId) q.set('driverId', params.driverId);
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[]; total?: number }>(
+      `/jobs${qs ? `?${qs}` : ''}`,
+    );
+  },
+  listMyJobs() {
+    return request<{ items: Record<string, unknown>[] }>('/drivers/me/jobs');
+  },
+  getJob(id: string) {
+    return request<Record<string, unknown>>(`/jobs/${id}`);
+  },
+  createJob(body: Json) {
+    return request<Record<string, unknown>>('/jobs', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateJob(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/jobs/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  addJobStop(
+    jobId: string,
+    body: {
+      kind: string;
+      address?: string;
+      lat: number;
+      lng: number;
+      siteId?: string;
+      windowStart?: string;
+      windowEnd?: string;
+      geofenceId?: string;
+    },
+  ) {
+    return request<Record<string, unknown>>(`/jobs/${jobId}/stops`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateJobStop(
+    jobId: string,
+    stopId: string,
+    body: {
+      kind?: string;
+      address?: string;
+      lat: number;
+      lng: number;
+      siteId?: string;
+      windowStart?: string;
+      windowEnd?: string;
+      geofenceId?: string;
+    },
+  ) {
+    return request<Record<string, unknown>>(`/jobs/${jobId}/stops/${stopId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  assignJob(id: string, body: { vehicleId: string; driverId: string }) {
+    return (async () => {
+      const headers = new Headers();
+      headers.set('Content-Type', 'application/json');
+      const token = getToken();
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+      const tenant = getTenantId();
+      if (tenant) headers.set('X-Org-Id', tenant);
+      const res = await fetch(`${apiBase()}/jobs/${id}/assign`, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify(body),
+      });
+      const text = await res.text();
+      let parsed: Record<string, unknown> = {};
+      if (text) {
+        try {
+          parsed = JSON.parse(text) as Record<string, unknown>;
+        } catch {
+          parsed = {};
+        }
+      }
+      if (res.status === 409) {
+        const err = new Error(String(parsed.message || 'assignment blocked')) as Error & {
+          blockers?: Array<Record<string, string>>;
+          status?: number;
+        };
+        err.blockers = (parsed.blockers as Array<Record<string, string>>) || [];
+        err.status = 409;
+        throw err;
+      }
+      if (!res.ok) {
+        throw new Error(String((parsed as { error?: { message?: string } }).error?.message || res.statusText));
+      }
+      return parsed as {
+        job: Record<string, unknown>;
+        blockers?: Array<Record<string, string>>;
+      };
+    })();
+  },
+  setJobStatus(id: string, status: string, reason?: string) {
+    return request<Record<string, unknown>>(`/jobs/${id}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status, reason }),
+    });
+  },
+  jobTimeline(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(`/jobs/${id}/timeline`);
+  },
+  arriveJobStop(jobId: string, stopId: string) {
+    return request<Record<string, unknown>>(`/jobs/${jobId}/stops/${stopId}/arrive`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  completeJobStop(jobId: string, stopId: string) {
+    return request<Record<string, unknown>>(`/jobs/${jobId}/stops/${stopId}/complete`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  submitJobPod(jobId: string, stopId: string, form: FormData) {
+    return request<Record<string, unknown>>(`/jobs/${jobId}/stops/${stopId}/pod`, {
+      method: 'POST',
+      body: form,
+    });
+  },
+  listExceptions(date?: string) {
+    const qs = date ? `?date=${encodeURIComponent(date)}` : '';
+    return request<{ items: Record<string, unknown>[] }>(`/ops/exceptions${qs}`);
+  },
+  canAssign(vehicleId: string, driverId: string) {
+    return request<{ ok: boolean; blockers: Array<Record<string, string>> }>(
+      `/ops/can-assign?vehicleId=${encodeURIComponent(vehicleId)}&driverId=${encodeURIComponent(driverId)}`,
+    );
+  },
+  listDVIRTemplates() {
+    return request<{ items: Record<string, unknown>[] }>('/dvir/templates');
+  },
+  submitDVIR(body: Json) {
+    return request<Record<string, unknown>>('/dvir', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  createFuelLog(body: Json) {
+    return request<Record<string, unknown>>('/fuel-logs', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  listFuelLogs(params?: { vehicleId?: string }) {
+    const q = new URLSearchParams();
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/fuel-logs${qs ? `?${qs}` : ''}`,
+    );
+  },
+  hitchVehicle(id: string, assetId: string) {
+    return request<Record<string, unknown>>(`/vehicles/${id}/hitch`, {
+      method: 'POST',
+      body: JSON.stringify({ assetId }),
+    });
+  },
+  unhitchVehicle(id: string) {
+    return request<Record<string, unknown>>(`/vehicles/${id}/unhitch`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  scheduleVehicleService(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/vehicles/${id}/schedule-service`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  createDriverShift(body: Json) {
+    return request<Record<string, unknown>>('/driver-shifts', {
       method: 'POST',
       body: JSON.stringify(body),
     });

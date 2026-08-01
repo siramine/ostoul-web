@@ -13,6 +13,7 @@ import { defaultsFromSpec, validateForm } from '../../lib/forms/helpers';
 import type { FormField, FormSpec, FormValue, FormValues } from '../../lib/forms/types';
 import { formString } from '../../lib/forms/types';
 import { Button } from '../ui/Button';
+import { MapStopsField } from './MapStopsField';
 import styles from './overlays.module.css';
 
 export interface FormModalProps {
@@ -113,6 +114,16 @@ function FieldControl({
         field={field}
         id={id}
         value={value}
+        disabled={disabled}
+        onChange={onChange}
+      />
+    );
+  }
+
+  if (type === 'mapStops') {
+    return (
+      <MapStopsField
+        value={typeof value === 'string' ? value : '{}'}
         disabled={disabled}
         onChange={onChange}
       />
@@ -339,6 +350,7 @@ export function FormModal({
   };
 
   const displayError = localError || error;
+  const hasMapStops = spec.fields.some((f) => f.type === 'mapStops');
 
   return (
     <div
@@ -349,7 +361,7 @@ export function FormModal({
       role="presentation"
     >
       <div
-        className={styles.formModal}
+        className={hasMapStops ? styles.formModalWide : styles.formModal}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal
@@ -390,13 +402,15 @@ export function FormModal({
                 type === 'entity' ||
                 type === 'image' ||
                 type === 'file' ||
+                type === 'mapStops' ||
                 spec.fields.length === 1;
               const options = optionsForField(field, lists, values);
+              const FieldWrap = type === 'mapStops' ? 'div' : 'label';
               return (
-                <label
+                <FieldWrap
                   key={field.key}
                   className={wide ? styles.formFieldWide : styles.formField}
-                  htmlFor={id}
+                  {...(type === 'mapStops' ? {} : { htmlFor: id })}
                 >
                   <span className={styles.formLabel}>
                     {field.label}
@@ -410,7 +424,7 @@ export function FormModal({
                     value={value}
                     options={options}
                     disabled={submitting || loadingEntities}
-                    autoFocus={index === 0}
+                    autoFocus={index === 0 && type !== 'mapStops'}
                     onChange={(v) => setField(field.key, v)}
                   />
                   {field.type === 'entity' &&
@@ -422,7 +436,7 @@ export function FormModal({
                   ) : field.hint ? (
                     <span className={styles.formHint}>{field.hint}</span>
                   ) : null}
-                </label>
+                </FieldWrap>
               );
             })}
           </div>
