@@ -590,6 +590,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       extras?: {
         notificationPrefs?: { email: boolean; sms: boolean };
         providers?: { email: boolean; sms: boolean };
+        entitlements?: string[];
       },
     ) => {
       fleetNamesRef.current = data.fleetNames;
@@ -609,6 +610,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         apiUserEmail: user.email,
         notificationPrefs: extras?.notificationPrefs ?? s.notificationPrefs,
         notifyProviders: extras?.providers ?? s.notifyProviders,
+        entitlements: extras?.entitlements ?? s.entitlements,
         plateByVehicle: data.plateByVehicle,
         catalog: emptyCatalog(),
         hydrated: emptyHydrated(),
@@ -647,10 +649,20 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       extras?: {
         notificationPrefs?: { email: boolean; sms: boolean };
         providers?: { email: boolean; sms: boolean };
+        entitlements?: string[];
       },
     ) => {
       const data = await bootstrapCoreFromApi(user);
-      applyBootstrapped(data, user, extras);
+      let entitlements = extras?.entitlements ?? [];
+      if (!extras?.entitlements) {
+        try {
+          const sub = await api.billingSubscription();
+          entitlements = sub.entitlements || [];
+        } catch {
+          entitlements = [];
+        }
+      }
+      applyBootstrapped(data, user, { ...extras, entitlements });
       pushToast({
         tone: 'success',
         title: 'Connected to Ostoul API',
@@ -694,7 +706,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         }));
         const data = await bootstrapCoreFromApi(user);
         if (cancelled) return;
-        applyBootstrapped(data, user, { notificationPrefs, providers });
+        let entitlements: string[] = [];
+        try {
+          const sub = await api.billingSubscription();
+          entitlements = sub.entitlements || [];
+        } catch {
+          entitlements = [];
+        }
+        if (cancelled) return;
+        applyBootstrapped(data, user, { notificationPrefs, providers, entitlements });
         pushToast({
           tone: 'success',
           title: 'Connected to Ostoul API',
@@ -1454,6 +1474,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       apiConnected: false,
       apiUser: null,
       apiUserEmail: null,
+      entitlements: [],
       vehicles: [],
       alertsFull: [],
       alertRules: [],

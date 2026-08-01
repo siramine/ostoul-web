@@ -40,7 +40,6 @@ async function otaAction(
   id: string | undefined,
   label: string,
   fn: (campaignId: string) => Promise<unknown>,
-  opts?: { pushStub?: boolean },
 ) {
   if (!app.apiConnected || !id) {
     app.pushToast({
@@ -51,14 +50,26 @@ async function otaAction(
     return;
   }
   try {
-    await fn(id);
+    const result = (await fn(id)) as Record<string, unknown> | undefined;
     await app.refreshCatalog(['ota']);
+    if (result && typeof result === 'object' && result.id && app.view === 'otaDetail') {
+      app.openOta({
+        id: String(result.id),
+        name: String(result.name || ''),
+        model: String(result.model || ''),
+        firmware: String(result.firmware || ''),
+        targets: Number(result.targets || 0),
+        progress: Number(result.progress || 0),
+        success: Number(result.success || 0),
+        failed: Number(result.failed || 0),
+        status: String(result.status || 'scheduled') as OtaCampaign['status'],
+        by: String(result.createdBy || result.by || ''),
+      });
+    }
     app.pushToast({
       tone: 'success',
-      title: opts?.pushStub ? `${label} (stub)` : label,
-      msg: opts?.pushStub
-        ? 'Status updated; device firmware push is not wired yet.'
-        : id,
+      title: label,
+      msg: id,
     });
   } catch (e) {
     app.pushToast({
@@ -397,14 +408,17 @@ export function buildOtaModel(
     cells: DataTableCell[];
     onClick?: () => void;
   }> = devices.map((d) => {
+    const state = d.state === 'updating' ? 'sent' : d.state === 'success' ? 'succeeded' : d.state;
     const sm =
-      d.state === 'success'
-        ? (['Success', 'var(--green)', 'var(--green-subtle)'] as [string, string, string])
-        : d.state === 'failed'
+      state === 'succeeded'
+        ? (['Succeeded', 'var(--green)', 'var(--green-subtle)'] as [string, string, string])
+        : state === 'failed'
           ? (['Failed', 'var(--red)', 'var(--red-subtle)'] as [string, string, string])
-          : d.state === 'updating'
-            ? (['Updating', 'var(--accent)', 'var(--blue-subtle)'] as [string, string, string])
-            : (['Pending', 'var(--amber)', 'var(--amber-subtle)'] as [string, string, string]);
+          : state === 'sent'
+            ? (['Sent', 'var(--accent)', 'var(--blue-subtle)'] as [string, string, string])
+            : state === 'cancelled'
+              ? (['Cancelled', 'var(--muted)', 'var(--surface-2)'] as [string, string, string])
+              : (['Pending', 'var(--amber)', 'var(--amber-subtle)'] as [string, string, string]);
     return {
       id: d.deviceId,
       cells: [
@@ -423,6 +437,8 @@ export function buildOtaModel(
     variant: 'primary' | 'secondary' | 'danger';
     onClick: () => void;
   }> = [];
+
+  const hasOtaEntitlement = (app.entitlements || []).includes('ota');
 
   if (c.status === 'running') {
     controls.push(
@@ -458,9 +474,19 @@ export function buildOtaModel(
     controls.push(
       {
         id: 'start',
-        label: 'Start now',
+        label: hasOtaEntitlement ? 'Start now' : 'Start (plan required)',
         variant: 'primary',
-        onClick: () => void otaAction(app, c.id, 'Started', api.startCampaign),
+        onClick: () => {
+          if (!hasOtaEntitlement) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Plan required',
+              msg: 'OTA campaigns require an Enterprise plan entitlement.',
+            });
+            return;
+          }
+          void otaAction(app, c.id, 'Started', api.startCampaign);
+        },
       },
       {
         id: 'cancel',
@@ -520,13 +546,13 @@ export function buildOtaModel(
   if (c.status === 'scheduled') {
     timeline.push({
       label: 'Scheduled',
-      sub: 'Waiting for start — Start queues Traccar firmware commands',
+      sub: 'Waiting for start — Start queues Traccar firmware commands and tracks ack',
       time: '—',
     });
   } else if (c.status === 'running' || c.status === 'paused') {
     timeline.push({
       label: c.status === 'paused' ? 'Paused' : 'Running',
-      sub: 'Device rows update as Traccar commands are accepted',
+      sub: 'Device rows update as Traccar commands are accepted and acked',
       time: '—',
     });
   } else if (c.status === 'cancelled') {
