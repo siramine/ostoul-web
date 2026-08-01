@@ -12,6 +12,7 @@ export interface SsoViewProps {
   connections?: SsoConnection[];
   onTestConnection?: (id: string) => void;
   onSync?: (id: string) => void;
+  onRotateScimToken?: (connection: SsoConnection) => void;
   onAddConnection?: () => void;
   onPrimary?: () => void;
   onSelect?: (connection: SsoConnection) => void;
@@ -23,6 +24,7 @@ export function SsoView({
   connections = [],
   onTestConnection,
   onSync,
+  onRotateScimToken,
   onAddConnection,
   onPrimary,
   onSelect,
@@ -40,7 +42,7 @@ export function SsoView({
   const rows: DataTableRow[] = connections.map((c) => {
     const st = ssoMeta(c.status);
     const secondary = c.scimBaseUrl
-      ? `SCIM · ${c.scimBaseUrl}`
+      ? `SCIM · ${c.scimBaseUrl}${c.scimTokenConfigured ? ' · token set' : ' · no token'}`
       : c.domain
         ? `${c.protocol} · ${c.domain}`
         : `${c.protocol} · SCIM not configured`;
@@ -95,7 +97,7 @@ export function SsoView({
           <div>
             <h1 className={styles.pageTitleSm}>SSO & SCIM</h1>
             <p className={styles.subtitleSm}>
-              Identity providers · user provisioning
+              Identity providers · JIT & SCIM provisioning
             </p>
           </div>
           <Button variant="primary" onClick={handleAdd}>
@@ -142,8 +144,16 @@ export function SsoView({
                     <dd className={styles.serifNum}>{c.usersProvisioned}</dd>
                   </div>
                   <div>
-                    <dt>SCIM</dt>
+                    <dt>SCIM base URL</dt>
                     <dd>{c.scimBaseUrl || 'Not configured'}</dd>
+                  </div>
+                  <div>
+                    <dt>SCIM token</dt>
+                    <dd>{c.scimTokenConfigured ? 'Configured' : 'Not issued'}</dd>
+                  </div>
+                  <div>
+                    <dt>JIT default role</dt>
+                    <dd>{c.defaultRole || 'Viewer'}</dd>
                   </div>
                 </dl>
                 <div className={styles.ssoCardActions}>
@@ -169,6 +179,17 @@ export function SsoView({
                     <Icon name="rotate-cw" size={14} style={{ marginRight: 6 }} />
                     Sync now
                   </Button>
+                  {onRotateScimToken ? (
+                    <Button
+                      variant="ghost"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onRotateScimToken(c);
+                      }}
+                    >
+                      {c.scimTokenConfigured ? 'Rotate SCIM token' : 'Generate SCIM token'}
+                    </Button>
+                  ) : null}
                   {onDelete ? (
                     <Button
                       variant="ghost"

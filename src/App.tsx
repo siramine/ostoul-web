@@ -3183,6 +3183,35 @@ function AuthenticatedApp() {
             }
           })()
         }
+        onRotateScimToken={(c) =>
+          void (async () => {
+            if (!requireApi()) return;
+            try {
+              const base =
+                c.scimBaseUrl ||
+                `${(import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:8080/api/v1'}/scim/v2`;
+              const res = await api.rotateScimToken(c.id, { scimBaseUrl: base });
+              await app.refreshCatalog(['sso']);
+              const token = String(res.scimToken || '');
+              if (token && navigator.clipboard?.writeText) {
+                await navigator.clipboard.writeText(token);
+              }
+              app.pushToast({
+                tone: 'success',
+                title: c.scimTokenConfigured ? 'SCIM token rotated' : 'SCIM token generated',
+                msg: token
+                  ? `Secret copied to clipboard · base ${String(res.scimBaseUrl || base)}`
+                  : 'Token issued — copy it from the API response if needed',
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'SCIM token failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })()
+        }
         onSelect={
           allowAdmin
             ? (c) =>
@@ -3193,6 +3222,8 @@ function AuthenticatedApp() {
                       name: c.name,
                       protocol: c.protocol,
                       domain: c.domain,
+                      scimBaseUrl: c.scimBaseUrl,
+                      defaultRole: c.defaultRole,
                     }),
                   );
                   if (!values) return;
@@ -3201,6 +3232,8 @@ function AuthenticatedApp() {
                       name: formString(values, 'name'),
                       protocol: (formString(values, 'protocol') || c.protocol).toLowerCase(),
                       domain: formString(values, 'domain'),
+                      scimBaseUrl: formString(values, 'scimBaseUrl'),
+                      defaultRole: formString(values, 'defaultRole') || 'Viewer',
                     });
                     await app.refreshCatalog(['sso']);
                     app.pushToast({

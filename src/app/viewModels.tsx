@@ -439,6 +439,11 @@ export function buildOtaModel(
   }> = [];
 
   const hasOtaEntitlement = (app.entitlements || []).includes('ota');
+  const otaFlag = (app.catalog.flags || []).find(
+    (f) => f.name === 'ota.enabled' || f.name === 'ota-enabled',
+  );
+  const otaFlagOk = !otaFlag || otaFlag.enabled;
+  const canStartOta = hasOtaEntitlement && otaFlagOk;
 
   if (c.status === 'running') {
     controls.push(
@@ -474,7 +479,11 @@ export function buildOtaModel(
     controls.push(
       {
         id: 'start',
-        label: hasOtaEntitlement ? 'Start now' : 'Start (plan required)',
+        label: canStartOta
+          ? 'Start now'
+          : !hasOtaEntitlement
+            ? 'Start (plan required)'
+            : 'Start (flag off)',
         variant: 'primary',
         onClick: () => {
           if (!hasOtaEntitlement) {
@@ -482,6 +491,14 @@ export function buildOtaModel(
               tone: 'danger',
               title: 'Plan required',
               msg: 'OTA campaigns require an Enterprise plan entitlement.',
+            });
+            return;
+          }
+          if (!otaFlagOk) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Feature flag disabled',
+              msg: 'Enable feature flag ota.enabled to start OTA campaigns.',
             });
             return;
           }

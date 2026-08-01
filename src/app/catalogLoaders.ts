@@ -452,6 +452,8 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
             usersProvisioned: num(s.usersProvisioned),
             domain: str(s.domain) || undefined,
             scimBaseUrl: str(s.scimBaseUrl) || undefined,
+            defaultRole: str(s.defaultRole) || undefined,
+            scimTokenConfigured: Boolean(s.scimTokenConfigured),
           };
         }),
       };

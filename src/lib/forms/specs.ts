@@ -663,6 +663,23 @@ export const createFormSpecs: Record<string, FormSpec> = {
         label: 'Redirect URI',
         placeholder: 'http://localhost:3000/',
       },
+      {
+        key: 'scimBaseUrl',
+        label: 'SCIM base URL',
+        placeholder: 'http://localhost:8080/api/v1/scim/v2',
+      },
+      {
+        key: 'defaultRole',
+        label: 'JIT default role',
+        type: 'select',
+        options: [
+          { value: 'Viewer', label: 'Viewer' },
+          { value: 'Dispatcher', label: 'Dispatcher' },
+          { value: 'Manager', label: 'Manager' },
+          { value: 'Admin', label: 'Admin' },
+        ],
+        defaultValue: 'Viewer',
+      },
     ],
   },
   compliance: {
@@ -1262,6 +1279,8 @@ export const editFormSpecs = {
     name?: string;
     protocol?: string;
     domain?: string;
+    scimBaseUrl?: string;
+    defaultRole?: string;
   }): FormSpec => ({
     id: 'edit-sso',
     title: 'Edit SSO connection',
@@ -1285,6 +1304,24 @@ export const editFormSpecs = {
         label: 'Domain',
         placeholder: 'example.com',
         defaultValue: defaults.domain ?? '',
+      },
+      {
+        key: 'scimBaseUrl',
+        label: 'SCIM base URL',
+        placeholder: 'http://localhost:8080/api/v1/scim/v2',
+        defaultValue: defaults.scimBaseUrl ?? '',
+      },
+      {
+        key: 'defaultRole',
+        label: 'JIT default role',
+        type: 'select',
+        options: [
+          { value: 'Viewer', label: 'Viewer' },
+          { value: 'Dispatcher', label: 'Dispatcher' },
+          { value: 'Manager', label: 'Manager' },
+          { value: 'Admin', label: 'Admin' },
+        ],
+        defaultValue: defaults.defaultRole ?? 'Viewer',
       },
     ],
   }),

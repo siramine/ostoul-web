@@ -180,6 +180,8 @@ export interface SsoConnection {
   usersProvisioned: number;
   domain?: string;
   scimBaseUrl?: string;
+  defaultRole?: string;
+  scimTokenConfigured?: boolean;
 }
 
 export function assetMeta(s: AssetStatus | string): MetaTriple {

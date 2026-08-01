@@ -663,6 +663,16 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         }
       }
       applyBootstrapped(data, user, { ...extras, entitlements });
+      try {
+        const flagSlice = await fetchCatalogKey('flags');
+        setState((s) => ({
+          ...s,
+          catalog: { ...s.catalog, ...flagSlice },
+          hydrated: { ...s.hydrated, flags: true },
+        }));
+      } catch {
+        /* flags require admin; non-admins keep SSE-only live updates */
+      }
       pushToast({
         tone: 'success',
         title: 'Connected to Ostoul API',
@@ -715,6 +725,18 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         }
         if (cancelled) return;
         applyBootstrapped(data, user, { notificationPrefs, providers, entitlements });
+        try {
+          const flagSlice = await fetchCatalogKey('flags');
+          if (!cancelled) {
+            setState((s) => ({
+              ...s,
+              catalog: { ...s.catalog, ...flagSlice },
+              hydrated: { ...s.hydrated, flags: true },
+            }));
+          }
+        } catch {
+          /* optional */
+        }
         pushToast({
           tone: 'success',
           title: 'Connected to Ostoul API',
@@ -1103,9 +1125,13 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     };
     start();
 
-    // Optional multiplex WS on live map (positions + alerts)
+    // Optional multiplex WS on live map (positions + alerts) — gated by experimental.ws_fleet
     let fleet: { close(): void } | null = null;
-    if (state.view === 'map' || state.view === 'overview') {
+    const wsFlag = (state.catalog.flags || []).find(
+      (f) => f.name === 'experimental.ws_fleet',
+    );
+    const wsEnabled = Boolean(wsFlag?.enabled);
+    if (wsEnabled && (state.view === 'map' || state.view === 'overview')) {
       fleet = subscribeFleetSocket({
         onPosition: (pos: ApiPosition) => {
           setState((s) => {
@@ -1130,7 +1156,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       fleet?.close();
       if (retryTimer) clearTimeout(retryTimer);
     };
-  }, [state.apiConnected, state.view, state.alertAutoRefresh]);
+  }, [state.apiConnected, state.view, state.alertAutoRefresh, state.catalog.flags]);
 
   // Poll stats/alerts; positions only when SSE is down
   useEffect(() => {

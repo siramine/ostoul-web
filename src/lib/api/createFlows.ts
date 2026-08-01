@@ -263,6 +263,8 @@ export async function submitCreateFlow(
         ...(s('clientId') ? { clientId: s('clientId') } : {}),
         ...(s('clientSecret') ? { clientSecret: s('clientSecret') } : {}),
         ...(s('redirectUri') ? { redirectUri: s('redirectUri') } : {}),
+        ...(s('scimBaseUrl') ? { scimBaseUrl: s('scimBaseUrl') } : {}),
+        ...(s('defaultRole') ? { defaultRole: s('defaultRole') } : {}),
       });
     case 'compliance': {
       const file = formFile(body, 'file');

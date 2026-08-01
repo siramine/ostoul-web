@@ -1348,6 +1348,15 @@ export const api = {
       method: 'POST',
     });
   },
+  rotateScimToken(id: string, body?: { scimBaseUrl?: string }) {
+    return request<Record<string, unknown>>(`/sso/connections/${id}/scim-token`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  revokeAllTokens() {
+    return request<void>('/auth/revoke-all', { method: 'POST' });
+  },
 
   createExport(body: { type?: string; resource?: string; format?: string }) {
     return request<Record<string, unknown>>('/exports', {
