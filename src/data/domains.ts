@@ -179,6 +179,7 @@ export interface SsoConnection {
   lastSync: string;
   usersProvisioned: number;
   domain?: string;
+  scimBaseUrl?: string;
 }
 
 export function assetMeta(s: AssetStatus | string): MetaTriple {

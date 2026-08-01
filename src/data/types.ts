@@ -170,6 +170,7 @@ export interface Alert extends OverviewAlert {
   resolvedAt?: string | null;
   acknowledgedBy?: string | null;
   resolvedBy?: string | null;
+  notes?: string;
 }
 
 export interface ActiveTrip {

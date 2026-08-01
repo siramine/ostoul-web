@@ -445,6 +445,7 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
             lastSync: str(s.lastSync),
             usersProvisioned: num(s.usersProvisioned),
             domain: str(s.domain) || undefined,
+            scimBaseUrl: str(s.scimBaseUrl) || undefined,
           };
         }),
       };

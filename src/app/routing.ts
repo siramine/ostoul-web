@@ -23,6 +23,7 @@ const DETAIL_VIEWS = new Set<AppView>([
   'device',
   'driver',
   'otaDetail',
+  'job',
 ]);
 
 function normalizePath(pathname: string): string {
@@ -55,6 +56,14 @@ export function parseLocation(pathname: string, search: string): RouteState {
     };
   }
 
+  const jobDeep = path.match(/^\/jobs\/([^/]+)$/);
+  if (jobDeep?.[1]) {
+    return {
+      view: 'job',
+      detailId: decodeURIComponent(jobDeep[1]),
+    };
+  }
+
   if (path === '/' || path === '/overview') {
     return { view: 'overview' };
   }
@@ -78,6 +87,7 @@ export function parseLocation(pathname: string, search: string): RouteState {
 
   if (path === '/vehicles') return { view: 'vehicles' };
   if (path === '/trips') return { view: 'trips' };
+  if (path === '/jobs') return { view: 'jobs' };
 
   const seg = path.slice(1).split('/')[0];
   if (seg && BUILT_VIEWS.includes(seg as AppView) && !DETAIL_VIEWS.has(seg as AppView)) {
@@ -95,6 +105,9 @@ export function buildPath(state: RouteState): string {
   }
   if (view === 'trip' && detailId) {
     return `/trips/${encodeURIComponent(detailId)}`;
+  }
+  if (view === 'job' && detailId) {
+    return `/jobs/${encodeURIComponent(detailId)}`;
   }
   if (view === 'overview') {
     return '/';
@@ -114,6 +127,7 @@ export function buildPath(state: RouteState): string {
   }
   if (view === 'vehicles') return '/vehicles';
   if (view === 'trips') return '/trips';
+  if (view === 'jobs') return '/jobs';
 
   return `/${view}`;
 }
@@ -155,7 +169,9 @@ export function routeFromState(input: {
   return {
     view: input.view,
     detailId:
-      input.view === 'vehicle' || input.view === 'trip' ? detailId : undefined,
+      input.view === 'vehicle' || input.view === 'trip' || input.view === 'job'
+        ? detailId
+        : undefined,
     vehicleId,
     alertId: input.alertDrawer?.id,
     alertTab: input.view === 'alerts' ? input.alertTab : undefined,

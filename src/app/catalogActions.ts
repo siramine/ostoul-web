@@ -192,12 +192,35 @@ export async function manageCoPair(app: OstoulContextValue, p: CoPair) {
 
 export async function manageWebhook(app: OstoulContextValue, w: Webhook) {
   if (!(await requireConnected(app))) return;
+  let deliveriesSummary = 'No recent deliveries.';
+  try {
+    const res = await api.listWebhookDeliveries(w.id);
+    const items = res.items || [];
+    if (items.length) {
+      deliveriesSummary = items
+        .slice(0, 20)
+        .map((d) => {
+          const at = d.attemptedAt ? String(d.attemptedAt) : '—';
+          const status = String(d.status || '—');
+          const event = String(d.event || '—');
+          const http =
+            d.httpStatus != null && d.httpStatus !== ''
+              ? ` HTTP ${d.httpStatus}`
+              : '';
+          return `${at} · ${status}${http} · ${event}`;
+        })
+        .join('\n');
+    }
+  } catch {
+    deliveriesSummary = 'Could not load deliveries.';
+  }
   const values = await app.openForm(
     editFormSpecs.editWebhook({
       name: w.name,
       endpoint: w.endpoint,
       events: w.events,
       active: w.active,
+      deliveriesSummary,
     }),
   );
   if (!values) return;

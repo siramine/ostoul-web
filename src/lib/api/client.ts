@@ -181,6 +181,7 @@ export interface ApiAlert {
   resolvedAt?: string | null;
   acknowledgedBy?: string | null;
   resolvedBy?: string | null;
+  notes?: string;
 }
 
 export interface ApiAlertRule {
@@ -530,6 +531,12 @@ export const api = {
     return request<ApiAlert>(`/alerts/${id}/assign`, {
       method: 'POST',
       body: JSON.stringify({ assigneeUserId: assignee }),
+    });
+  },
+  patchAlertNotes(id: string, notes: string) {
+    return request<ApiAlert>(`/alerts/${id}/notes`, {
+      method: 'PATCH',
+      body: JSON.stringify({ notes }),
     });
   },
   bulkAcknowledge(ids: string[]) {

@@ -42,6 +42,8 @@ export type AlertRowModel = AlertsViewRow;
 export interface AlertRuleRow {
   rule: AlertRule;
   onToggle: () => void;
+  onEdit?: () => void;
+  onDelete?: () => void;
 }
 
 /** @deprecated Prefer AlertRuleRow */
@@ -633,7 +635,7 @@ export function AlertsView({
                 </Button>
               ) : null}
             </div>
-            {rules.map(({ rule, onToggle }) => {
+            {rules.map(({ rule, onToggle, onEdit, onDelete }) => {
               const sm = sevMeta(rule.sev);
               return (
                 <div
@@ -655,6 +657,21 @@ export function AlertsView({
                   <Badge color={sm.color} background={sm.bg} dot>
                     {sm.label}
                   </Badge>
+                  {onEdit ? (
+                    <Button variant="ghost" onClick={onEdit} aria-label={`Edit ${rule.name}`}>
+                      Edit
+                    </Button>
+                  ) : null}
+                  {onDelete ? (
+                    <Button
+                      variant="ghost"
+                      onClick={onDelete}
+                      aria-label={`Delete ${rule.name}`}
+                      style={{ color: 'var(--red)' }}
+                    >
+                      Delete
+                    </Button>
+                  ) : null}
                   <ToggleSwitch
                     checked={rule.active}
                     onChange={() => onToggle()}

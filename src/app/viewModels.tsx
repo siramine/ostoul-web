@@ -1402,7 +1402,27 @@ export function buildEntityModel(app: OstoulContextValue) {
             return;
           }
           if (a === 'Pre-trip DVIR') {
-            const body = await app.openForm(editFormSpecs.dvir());
+            let templateOpts: Array<{ value: string; label: string }> = [
+              { value: '', label: 'None' },
+            ];
+            try {
+              const res = await api.listDVIRTemplates();
+              templateOpts = [
+                { value: '', label: 'None' },
+                ...(res.items || []).map((t) => ({
+                  value: String(t.id || ''),
+                  label: String(t.name || t.id || 'Template'),
+                })),
+              ];
+            } catch {
+              /* keep None-only */
+            }
+            const body = await app.openForm(
+              editFormSpecs.dvir({
+                vehicleId: id,
+                templates: templateOpts,
+              }),
+            );
             if (!body) return;
             const severity = formString(body, 'defectSeverity');
             const defects = severity

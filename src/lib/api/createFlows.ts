@@ -9,7 +9,6 @@ import { parseMapStopsValue } from '../../components/overlays/MapStopsField';
 export type CreateFlowView =
   | AppView
   | 'alert-rule'
-  | 'geofences'
   | 'compliance'
   | 'sso'
   | 'fuel-log';
@@ -252,7 +251,7 @@ export async function submitCreateFlow(
       });
     case 'geofences':
       throw new Error(
-        'Place the geofence on the map (New geofence → draw → Save), then name it.',
+        'Use New geofence on the map to draw a zone, then Save & name.',
       );
     case 'sso':
       return api.createSsoConnection({

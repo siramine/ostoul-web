@@ -39,13 +39,18 @@ export function SsoView({
 
   const rows: DataTableRow[] = connections.map((c) => {
     const st = ssoMeta(c.status);
+    const secondary = c.scimBaseUrl
+      ? `SCIM · ${c.scimBaseUrl}`
+      : c.domain
+        ? `${c.protocol} · ${c.domain}`
+        : `${c.protocol} · SCIM not configured`;
     return {
       id: c.id,
       cells: {
         name: {
           kind: 'two-line',
           primary: c.name,
-          secondary: 'SCIM provisioning enabled',
+          secondary,
         },
         protocol: { kind: 'text', value: c.protocol, mono: true, weight: 600 },
         status: {
@@ -135,6 +140,10 @@ export function SsoView({
                   <div>
                     <dt>Users provisioned</dt>
                     <dd className={styles.serifNum}>{c.usersProvisioned}</dd>
+                  </div>
+                  <div>
+                    <dt>SCIM</dt>
+                    <dd>{c.scimBaseUrl || 'Not configured'}</dd>
                   </div>
                 </dl>
                 <div className={styles.ssoCardActions}>

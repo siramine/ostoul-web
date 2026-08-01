@@ -23,11 +23,6 @@ const siteTypeOpts = [
   { value: 'office', label: 'Office' },
 ];
 
-const shapeOpts = [
-  { value: 'circle', label: 'Circle' },
-  { value: 'polygon', label: 'Polygon' },
-];
-
 const protocolOpts = [
   { value: 'OIDC', label: 'OIDC' },
   { value: 'SAML', label: 'SAML' },
@@ -642,22 +637,6 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
     ],
   },
-  geofences: {
-    id: 'geofences',
-    title: 'Create geofence',
-    description: 'Place the zone on the map first, then name it.',
-    submitLabel: 'Continue',
-    fields: [
-      { key: 'name', label: 'Name', required: true },
-      {
-        key: 'shape',
-        label: 'Shape',
-        type: 'select',
-        options: shapeOpts,
-        defaultValue: 'circle',
-      },
-    ],
-  },
   sso: {
     id: 'sso',
     title: 'Add SSO connection',
@@ -990,7 +969,10 @@ export const editFormSpecs = {
       },
     ],
   }),
-  dvir: (): FormSpec => ({
+  dvir: (opts?: {
+    vehicleId?: string;
+    templates?: Array<{ value: string; label: string }>;
+  }): FormSpec => ({
     id: 'dvir',
     title: 'Pre-trip DVIR',
     submitLabel: 'Submit DVIR',
@@ -1001,11 +983,16 @@ export const editFormSpecs = {
         type: 'entity',
         entity: 'vehicleId',
         required: true,
+        defaultValue: opts?.vehicleId ?? '',
       },
       {
         key: 'templateId',
-        label: 'Template id',
-        placeholder: 'Optional template id',
+        label: 'Template',
+        type: 'select',
+        options: opts?.templates?.length
+          ? opts.templates
+          : [{ value: '', label: 'None' }],
+        defaultValue: '',
       },
       {
         key: 'status',
@@ -1036,6 +1023,49 @@ export const editFormSpecs = {
         placeholder: 'e.g. Brakes',
       },
       { key: 'notes', label: 'Notes', type: 'textarea' },
+    ],
+  }),
+  editAlertRule: (defaults: {
+    name?: string;
+    ruleType?: string;
+    threshold?: string;
+    active?: boolean;
+  }): FormSpec => ({
+    id: 'edit-alert-rule',
+    title: 'Edit alert rule',
+    submitLabel: 'Save changes',
+    fields: [
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'ruleType',
+        label: 'Rule type',
+        type: 'select',
+        options: ruleTypeOpts,
+        defaultValue: defaults.ruleType ?? 'overspeed',
+        required: true,
+      },
+      {
+        key: 'threshold',
+        label: 'Threshold',
+        type: 'number',
+        defaultValue: defaults.threshold ?? '120',
+        required: true,
+      },
+      {
+        key: 'active',
+        label: 'State',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Active' },
+          { value: 'false', label: 'Paused' },
+        ],
+        defaultValue: defaults.active ? 'true' : 'false',
+      },
     ],
   }),
   editDriver: (defaults: {
@@ -1440,6 +1470,7 @@ export const editFormSpecs = {
     endpoint?: string;
     events?: string;
     active?: boolean;
+    deliveriesSummary?: string;
   }): FormSpec => ({
     id: 'edit-webhook',
     title: 'Edit webhook',
@@ -1469,6 +1500,14 @@ export const editFormSpecs = {
           { value: 'false', label: 'Paused' },
         ],
         defaultValue: defaults.active ? 'true' : 'false',
+      },
+      {
+        key: 'deliveries',
+        label: 'Recent deliveries',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.deliveriesSummary ?? 'No recent deliveries.',
+        hint: 'Read-only delivery log from the API',
       },
       {
         key: 'action',

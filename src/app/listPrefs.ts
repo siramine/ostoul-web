@@ -14,10 +14,6 @@ function viewsKey(view: string) {
   return `ostoul_list_views_${view}`;
 }
 
-function notesKey(alertId: string) {
-  return `ostoul_alert_note_${alertId}`;
-}
-
 export function loadHiddenColumns(view: string): string[] {
   try {
     const raw = localStorage.getItem(colsKey(view));
@@ -60,23 +56,6 @@ export function loadSavedViews(view: string): SavedListView[] {
 export function saveSavedViews(view: string, views: SavedListView[]) {
   try {
     localStorage.setItem(viewsKey(view), JSON.stringify(views));
-  } catch {
-    /* ignore */
-  }
-}
-
-export function loadAlertNote(alertId: string): string {
-  try {
-    return localStorage.getItem(notesKey(alertId)) || '';
-  } catch {
-    return '';
-  }
-}
-
-export function saveAlertNote(alertId: string, note: string) {
-  try {
-    if (!note.trim()) localStorage.removeItem(notesKey(alertId));
-    else localStorage.setItem(notesKey(alertId), note);
   } catch {
     /* ignore */
   }

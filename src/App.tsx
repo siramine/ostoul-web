@@ -1,11 +1,9 @@
-import { useEffect, useMemo, useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { OstoulProvider, useOstoul } from './app/OstoulProvider';
 import { buildListModel, isListView } from './app/listModel';
 import {
-  loadAlertNote,
   loadHiddenColumns,
   loadSavedViews,
-  saveAlertNote,
   saveHiddenColumns,
   saveSavedViews,
   type SavedListView,
@@ -148,6 +146,8 @@ function AuthenticatedApp() {
   const [jobsLoading, setJobsLoading] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [jobDetail, setJobDetail] = useState<Record<string, unknown> | null>(null);
+  const [jobDetailLoading, setJobDetailLoading] = useState(false);
+  const alertNoteTimer = useRef<number | null>(null);
   const [jobTimeline, setJobTimeline] = useState<
     Array<{ id: string; type: string; at: string; actorId?: string }>
   >([]);
@@ -218,12 +218,20 @@ function AuthenticatedApp() {
 
   useEffect(() => {
     const id = app.alertDrawer?.id;
-    if (!id) {
+    if (!id || !app.alertDrawer) {
       setAlertNote('');
       return;
     }
-    setAlertNote(loadAlertNote(id));
-  }, [app.alertDrawer?.id]);
+    setAlertNote(app.alertDrawer.notes || '');
+  }, [app.alertDrawer?.id, app.alertDrawer?.notes]);
+
+  useEffect(() => {
+    return () => {
+      if (alertNoteTimer.current != null) {
+        window.clearTimeout(alertNoteTimer.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!app.apiConnected || app.authStatus !== 'authenticated') {
@@ -340,6 +348,7 @@ function AuthenticatedApp() {
 
   const loadJobDetail = async (id: string) => {
     if (!app.apiConnected) return;
+    setJobDetailLoading(true);
     try {
       const [j, tl] = await Promise.all([
         api.getJob(id),
@@ -371,11 +380,14 @@ function AuthenticatedApp() {
         setJobMessages([]);
       }
     } catch (e) {
+      setJobDetail(null);
       app.pushToast({
         tone: 'danger',
         title: 'Job load failed',
         msg: e instanceof Error ? e.message : 'Request failed',
       });
+    } finally {
+      setJobDetailLoading(false);
     }
   };
 
@@ -1386,7 +1398,7 @@ function AuthenticatedApp() {
                 ...j,
                 onSelect: () => {
                   setSelectedJobId(j.id);
-                  app.navigate('job');
+                  app.openJob(j.id);
                 },
               }))
             : []
@@ -1582,7 +1594,13 @@ function AuthenticatedApp() {
         selectedId={app.selected}
         heatmap={app.heatmap}
         follow={app.follow}
-        onFit={undefined}
+        onFit={() =>
+          app.pushToast({
+            tone: 'info',
+            title: 'Map fitted',
+            msg: `${mapList.length} vehicle${mapList.length === 1 ? '' : 's'} in view`,
+          })
+        }
         onToggleHeatmap={app.toggleHeatmap}
         onToggleFollow={app.toggleFollow}
         groupLabel={
@@ -1612,6 +1630,48 @@ function AuthenticatedApp() {
         rules={app.alertRules.map((r) => ({
           rule: r,
           onToggle: () => app.toggleRule(r.name),
+          onDelete:
+            allowWrite && r.id
+              ? () => {
+                  if (!window.confirm(`Delete alert rule “${r.name}”?`)) return;
+                  app.deleteRule(r.id!);
+                }
+              : undefined,
+          onEdit:
+            allowWrite && r.id
+              ? () =>
+                  void (async () => {
+                    const values = await app.openForm(
+                      editFormSpecs.editAlertRule({
+                        name: r.name,
+                        ruleType: r.ruleType || 'overspeed',
+                        threshold: String(r.threshold ?? 120),
+                        active: r.active,
+                      }),
+                    );
+                    if (!values) return;
+                    try {
+                      await api.updateAlertRule(r.id!, {
+                        name: formString(values, 'name'),
+                        ruleType: formString(values, 'ruleType') || 'overspeed',
+                        threshold: Number(formString(values, 'threshold')) || 120,
+                        active: formString(values, 'active') === 'true',
+                      });
+                      await app.refreshAlerts();
+                      app.pushToast({
+                        tone: 'success',
+                        title: 'Rule updated',
+                        msg: formString(values, 'name') || r.name,
+                      });
+                    } catch (e) {
+                      app.pushToast({
+                        tone: 'danger',
+                        title: 'Update failed',
+                        msg: e instanceof Error ? e.message : 'Request failed',
+                      });
+                    }
+                  })()
+              : undefined,
         }))}
         query={app.alertQuery}
         onQueryChange={app.setAlertQuery}
@@ -1692,9 +1752,15 @@ function AuthenticatedApp() {
         }
         onOpenJob={(id) => {
           setSelectedJobId(id);
-          app.navigate('job');
+          app.openJob(id);
         }}
       />
+    );
+  } else if (app.view === 'job' && (jobDetailLoading || !jobDetail)) {
+    content = (
+      <div style={{ padding: 24, color: 'var(--muted)', fontSize: 13 }}>
+        {jobDetailLoading ? 'Loading job…' : 'Select a job from the list.'}
+      </div>
     );
   } else if (app.view === 'job' && jobDetail) {
     const stops = Array.isArray(jobDetail.stops)
@@ -1882,10 +1948,31 @@ function AuthenticatedApp() {
                   if (!spec) return;
                   const values = await app.openForm(spec);
                   if (!values) return;
+                  const vehicleId = formString(values, 'vehicleId');
+                  const driverId = formString(values, 'driverId');
                   try {
+                    const preview = await api.canAssign(vehicleId, driverId);
+                    if (!preview.ok) {
+                      setJobBlockers(
+                        (preview.blockers || []).map((b) => ({
+                          code: String(b.code || ''),
+                          message: String(b.message || ''),
+                          severity: String(b.severity || 'block'),
+                        })),
+                      );
+                      const first = preview.blockers?.[0];
+                      app.pushToast({
+                        tone: 'danger',
+                        title: 'Assign blocked',
+                        msg: first
+                          ? String(first.message || first.code || 'Assignment not allowed')
+                          : 'Assignment not allowed',
+                      });
+                      return;
+                    }
                     const res = await api.assignJob(String(jobDetail.id), {
-                      vehicleId: formString(values, 'vehicleId'),
-                      driverId: formString(values, 'driverId'),
+                      vehicleId,
+                      driverId,
                     });
                     setJobBlockers(
                       (res.blockers || []).map((b) => ({
@@ -2075,7 +2162,27 @@ function AuthenticatedApp() {
           allowWrite && jobDetail.vehicleId
             ? () =>
                 void (async () => {
-                  const values = await app.openForm(editFormSpecs.dvir());
+                  let templateOpts: Array<{ value: string; label: string }> = [
+                    { value: '', label: 'None' },
+                  ];
+                  try {
+                    const res = await api.listDVIRTemplates();
+                    templateOpts = [
+                      { value: '', label: 'None' },
+                      ...(res.items || []).map((t) => ({
+                        value: String(t.id || ''),
+                        label: String(t.name || t.id || 'Template'),
+                      })),
+                    ];
+                  } catch {
+                    /* keep None-only */
+                  }
+                  const values = await app.openForm(
+                    editFormSpecs.dvir({
+                      vehicleId: String(jobDetail.vehicleId || ''),
+                      templates: templateOpts,
+                    }),
+                  );
                   if (!values) return;
                   try {
                     const severity = formString(values, 'defectSeverity');
@@ -2123,7 +2230,7 @@ function AuthenticatedApp() {
         onRefresh={() => void refreshInbox()}
         onOpenJob={(jobId) => {
           setSelectedJobId(jobId);
-          app.navigate('job');
+          app.openJob(jobId);
         }}
       />
     );
@@ -2165,7 +2272,7 @@ function AuthenticatedApp() {
         }
         onOpenJob={(jobId) => {
           setSelectedJobId(jobId);
-          app.navigate('job');
+          app.openJob(jobId);
         }}
         onOpenVehicle={(vehicleId) => {
           const v = app.vehicles.find((x) => x.id === vehicleId);
@@ -2181,14 +2288,32 @@ function AuthenticatedApp() {
         loading={exceptionsLoading}
         onOpenJob={(jobId) => {
           setSelectedJobId(jobId);
-          app.navigate('job');
+          app.openJob(jobId);
         }}
         onOpenVehicle={(vehicleId) => {
           const v = app.vehicles.find((x) => x.id === vehicleId);
           if (v) app.openVehicle(v);
           else app.navigate('vehicles');
         }}
-        onOpenAlert={() => app.navigate('alerts')}
+        onOpenAlert={(alertId) => {
+          const existing = app.alertsFull.find((a) => a.id === alertId);
+          if (existing) {
+            app.openAlert(existing);
+            return;
+          }
+          void api
+            .getAlert(alertId)
+            .then((raw) => {
+              app.openAlert(mapAlert(raw, app.plateByVehicle));
+            })
+            .catch((e) => {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Alert load failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            });
+        }}
       />
     );
   } else if (isListView(app.view) && pagedListModel) {
@@ -2429,11 +2554,25 @@ function AuthenticatedApp() {
             );
             return;
           }
-          app.pushToast({
-            tone: 'info',
-            title: 'Compliance',
-            msg: msg || 'Action is not available yet.',
-          });
+          if (msg === 'IFTA quarter filing') {
+            void handleFileIftaQuarter();
+            return;
+          }
+          if (msg === 'Export started — check your downloads') {
+            void handleExport('compliance');
+            return;
+          }
+          if (msg === 'Download failed') {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Download failed',
+              msg: 'Could not download compliance document.',
+            });
+            return;
+          }
+          if (msg) {
+            app.pushToast({ tone: 'info', title: 'Compliance', msg });
+          }
         }}
         onPrimary={
           allowWrite
@@ -3074,11 +3213,9 @@ function AuthenticatedApp() {
         }
         onToast={(msg) => {
           if (msg === 'New SSO connection wizard') return;
-          app.pushToast({
-            tone: 'info',
-            title: 'SSO',
-            msg: msg || 'Action is not available yet.',
-          });
+          if (msg) {
+            app.pushToast({ tone: 'info', title: 'SSO', msg });
+          }
         }}
       />
     );
@@ -3272,7 +3409,16 @@ function AuthenticatedApp() {
             note={alertNote}
             onNoteChange={(value) => {
               setAlertNote(value);
-              if (app.alertDrawer?.id) saveAlertNote(app.alertDrawer.id, value);
+              const alertId = app.alertDrawer?.id;
+              if (!alertId) return;
+              if (alertNoteTimer.current != null) {
+                window.clearTimeout(alertNoteTimer.current);
+              }
+              alertNoteTimer.current = window.setTimeout(() => {
+                void api.patchAlertNotes(alertId, value).catch(() => {
+                  /* keep local draft; next edit retries */
+                });
+              }, 500);
             }}
             onClose={app.closeAlertDrawer}
             onAcknowledge={app.ackOne}
@@ -3294,6 +3440,7 @@ const PARENT_VIEW_LOOKUP: Partial<Record<AppView, AppView>> = {
   device: 'devices',
   driver: 'drivers',
   otaDetail: 'ota',
+  job: 'jobs',
 };
 
 export default function App() {

@@ -180,6 +180,7 @@ export interface OstoulActions {
   resolveOne: () => void;
   assignOne: () => void;
   toggleRule: (name: string) => void;
+  deleteRule: (id: string) => void;
   setDetailTab: (tab: string) => void;
   togglePlay: () => void;
   seek: (v: number) => void;
@@ -363,6 +364,16 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           }
         }
 
+        if (route.view === 'job' && route.detailId) {
+          next = {
+            ...next,
+            view: 'job',
+            detail: { id: route.detailId, crumb: route.detailId },
+            drawer: null,
+          };
+          pendingRouteRef.current = null;
+        }
+
         if (route.view === 'alerts' && route.alertId) {
           const a = (alerts ?? s.alertsFull).find((x) => x.id === route.alertId);
           if (a) {
@@ -377,6 +388,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         if (
           route.view !== 'vehicle' &&
           route.view !== 'trip' &&
+          route.view !== 'job' &&
           !(route.view === 'map' && route.vehicleId) &&
           !(route.view === 'alerts' && route.alertId)
         ) {
@@ -2004,6 +2016,41 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             alertRules: s.alertRules.map((r) =>
               r.name === name ? { ...r, active: nextActive } : r,
             ),
+          };
+        });
+      },
+      deleteRule: (id) => {
+        setState((s) => {
+          if (!s.apiConnected) {
+            queueMicrotask(() =>
+              pushToast({
+                tone: 'danger',
+                title: 'Delete failed',
+                msg: 'Not connected to the API.',
+              }),
+            );
+            return s;
+          }
+          const rule = s.alertRules.find((r) => r.id === id);
+          if (!rule) return s;
+          const prev = s.alertRules;
+          void api
+            .deleteAlertRule(id)
+            .then(() =>
+              pushToast({
+                tone: 'success',
+                title: 'Rule deleted',
+                msg: rule.name,
+              }),
+            )
+            .catch((err) => {
+              const msg = err instanceof Error ? err.message : 'Request failed';
+              pushToast({ tone: 'danger', title: 'Delete failed', msg });
+              setState((cur) => ({ ...cur, alertRules: prev }));
+            });
+          return {
+            ...s,
+            alertRules: s.alertRules.filter((r) => r.id !== id),
           };
         });
       },

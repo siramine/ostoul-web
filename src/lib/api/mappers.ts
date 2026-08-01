@@ -197,6 +197,7 @@ export function mapAlert(
     resolvedAt: a.resolvedAt ?? null,
     acknowledgedBy: a.acknowledgedBy ?? null,
     resolvedBy: a.resolvedBy ?? null,
+    notes: a.notes || '',
   };
 }
 

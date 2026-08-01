@@ -31,6 +31,14 @@ describe('parseLocation', () => {
     });
   });
 
+  it('parses jobs list and job detail', () => {
+    expect(parseLocation('/jobs', '')).toEqual({ view: 'jobs' });
+    expect(parseLocation('/jobs/job_9', '')).toEqual({
+      view: 'job',
+      detailId: 'job_9',
+    });
+  });
+
   it('parses alerts with tab and alert id', () => {
     expect(
       parseLocation('/alerts', '?tab=acknowledged&alert=al_1'),
@@ -60,6 +68,7 @@ describe('buildPath', () => {
     expect(buildPath({ view: 'trip', detailId: 'trip_9' })).toBe(
       '/trips/trip_9',
     );
+    expect(buildPath({ view: 'job', detailId: 'job_9' })).toBe('/jobs/job_9');
   });
 
   it('builds alert query strings', () => {
