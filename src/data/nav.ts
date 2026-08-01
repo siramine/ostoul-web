@@ -7,6 +7,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
       { id: 'map', label: 'Live Map', icon: 'map' },
       { id: 'jobs', label: 'Jobs', icon: 'file-text' },
+      { id: 'inbox', label: 'Inbox', icon: 'bell' },
       { id: 'exceptions', label: 'Exceptions', icon: 'octagon-alert' },
       { id: 'trips', label: 'Trips', icon: 'route' },
       { id: 'alerts', label: 'Alerts', icon: 'triangle-alert' },

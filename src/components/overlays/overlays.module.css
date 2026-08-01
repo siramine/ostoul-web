@@ -727,6 +727,29 @@
   margin-bottom: 2px;
 }
 
+.signaturePad {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.signatureCanvas {
+  width: 100%;
+  height: 140px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: #fff;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.signatureActions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
 .mapPinPickup,
 .mapPinDelivery {
   width: 26px;

@@ -7,7 +7,7 @@ import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { IconButton } from '../components/ui/IconButton';
-import { FleetMapCanvas, LivePulse, type FleetMapHandle } from './shared';
+import { FleetMapCanvas, LivePulse, type FleetMapHandle, type FleetMapJobOverlay } from './shared';
 import styles from './views.module.css';
 
 export interface MapStatusChip {
@@ -52,6 +52,7 @@ export interface MapViewProps {
   groupLabel?: string;
   timeLabel?: string;
   legend: MapLegendItem[];
+  jobOverlay?: FleetMapJobOverlay | null;
 }
 
 export function MapView({
@@ -73,6 +74,7 @@ export function MapView({
   groupLabel = 'Group',
   timeLabel = 'Any time',
   legend,
+  jobOverlay = null,
 }: MapViewProps) {
   const mapRef = useRef<FleetMapHandle>(null);
   const mapVehicles = vehicles.map((r) => r.vehicle);
@@ -226,6 +228,7 @@ export function MapView({
             showLabelOnSelected
             heatmap={heatmap}
             follow={follow}
+            jobOverlay={jobOverlay}
             onVehicleSelect={(v) => vehicles.find((r) => r.vehicle.id === v.id)?.onSelect()}
           />
 

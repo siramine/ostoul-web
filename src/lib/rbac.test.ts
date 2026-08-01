@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { canAccessNavGroup, canAdmin, canWrite, normalizeRole } from './rbac';
+import {
+  canAccessNavGroup,
+  canAccessNavItem,
+  canAdmin,
+  canWrite,
+  defaultLandingView,
+  isDriverRole,
+  normalizeRole,
+} from './rbac';
 
 describe('rbac', () => {
   it('normalizes fleet manager', () => {
@@ -21,5 +29,25 @@ describe('rbac', () => {
     expect(canAccessNavGroup(['Driver'], 'Administration')).toBe(false);
     expect(canAccessNavGroup(['Driver'], 'Operations')).toBe(true);
     expect(canAccessNavGroup(['Driver'], 'Fleet')).toBe(false);
+  });
+
+  it('narrows driver nav items', () => {
+    expect(canAccessNavItem(['Driver'], 'Operations', 'jobs')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Operations', 'inbox')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Operations', 'map')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Operations', 'exceptions')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Operations', 'overview')).toBe(false);
+    expect(canAccessNavItem(['Driver'], 'Operations', 'trips')).toBe(false);
+    expect(canAccessNavItem(['Driver'], 'Operations', 'alerts')).toBe(false);
+    expect(canAccessNavItem(['Driver'], 'Drivers', 'compliance')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Drivers', 'drivers')).toBe(false);
+    expect(canAccessNavItem(['Dispatcher'], 'Operations', 'overview')).toBe(true);
+  });
+
+  it('detects pure driver role and default landing', () => {
+    expect(isDriverRole(['Driver'])).toBe(true);
+    expect(isDriverRole(['Driver', 'Dispatcher'])).toBe(false);
+    expect(defaultLandingView(['Driver'])).toBe('jobs');
+    expect(defaultLandingView(['Dispatcher'])).toBe('overview');
   });
 });

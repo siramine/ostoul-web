@@ -23,6 +23,7 @@ import type {
 import type { Geofence } from '../data/domains';
 import { api, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, restoreSession, setSession } from '../lib/api/client';
 import type { ApiPosition, AuthUser } from '../lib/api/client';
+import { defaultLandingView } from '../lib/rbac';
 import { FormModal } from '../components/overlays/FormModal';
 import type { FormSpec, FormValues } from '../lib/forms/types';
 import { formString } from '../lib/forms/types';
@@ -133,6 +134,7 @@ export interface OstoulActions {
   navigate: (view: AppView) => void;
   goDetail: (view: AppView, detail: Record<string, unknown>) => void;
   openTrip: (t: Trip) => void;
+  openJob: (jobId: string) => void;
   openVehicleDetail: (v: Vehicle) => void;
   openDriver: (d: Driver) => void;
   openDevice: (d: Device) => void;
@@ -590,16 +592,30 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         loading: false,
       }));
       const pending = pendingRouteRef.current;
-      if (pending) {
+      const landing = defaultLandingView(user.roles);
+      // Drivers land on My Jobs when URL is bare overview (no intentional deep link).
+      const effectivePending =
+        pending &&
+        pending.view === 'overview' &&
+        !pending.detailId &&
+        !pending.vehicleId &&
+        !pending.alertId &&
+        landing === 'jobs'
+          ? { view: 'jobs' as const }
+          : pending;
+      if (effectivePending) {
+        pendingRouteRef.current = effectivePending;
         queueMicrotask(() =>
-          resolvePendingRoute(pending, {
+          resolvePendingRoute(effectivePending, {
             vehicles: data.vehicles,
             alerts: data.alerts,
           }),
         );
+      } else if (landing === 'jobs') {
+        queueMicrotask(() => navigate('jobs'));
       }
     },
-    [resolvePendingRoute],
+    [navigate, resolvePendingRoute],
   );
 
   const loadFleetForUser = useCallback(
@@ -1449,12 +1465,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           })
           .catch(() => {});
       },
+      openJob: (jobId) => goDetail('job', { id: jobId, crumb: jobId }),
       openVehicleDetail: (v) => {
         goDetail('vehicle', { ...v, crumb: v.plate });
         if (!apiConnectedRef.current) return;
-        void api
-          .getVehicle(v.id)
-          .then((raw) => {
+        void Promise.all([
+          api.getVehicle(v.id),
+          api
+            .listJobs({ vehicleId: v.id })
+            .catch(() => ({ items: [] as Record<string, unknown>[] })),
+        ])
+          .then(([raw, jobs]) => {
             const mapped = mapVehicle(raw, {
               fleetName:
                 fleetLabel(raw.fleetId, fleetNamesRef.current) || v.group,
@@ -1470,6 +1491,12 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   ...mapped,
                   driver: mapped.driver || v.driver,
                   group: mapped.group || v.group,
+                  hitchAssetId: String(
+                    (raw as { hitchAssetId?: string }).hitchAssetId ||
+                      (raw as { hitch_asset_id?: string }).hitch_asset_id ||
+                      '',
+                  ),
+                  jobs: jobs.items || [],
                   // getVehicle has no position payload — keep live coords from the list row.
                   lat: mapped.lat ?? v.lat,
                   lng: mapped.lng ?? v.lng,
@@ -1489,9 +1516,16 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       openDriver: (d) => {
         goDetail('driver', { ...d, crumb: d.name });
         if (!apiConnectedRef.current) return;
-        void api
-          .getDriver(d.id)
-          .then((raw) => {
+        void Promise.all([
+          api.getDriver(d.id),
+          api
+            .listJobs({ driverId: d.id })
+            .catch(() => ({ items: [] as Record<string, unknown>[] })),
+          api
+            .listDriverMessages(d.id)
+            .catch(() => ({ items: [] as Record<string, unknown>[] })),
+        ])
+          .then(([raw, jobs, msgs]) => {
             setState((s) => {
               if (s.view !== 'driver') return s;
               return {
@@ -1510,6 +1544,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   licenseExpiry: String(raw.licenseExpiry ?? ''),
                   hireDate: String(raw.hireDate ?? ''),
                   group: String(raw.groupName ?? raw.group ?? ''),
+                  photoUrl: raw.photoUrl ? String(raw.photoUrl) : undefined,
+                  jobs: jobs.items || [],
+                  messages: msgs.items || [],
                   crumb: String(raw.name ?? d.name),
                 },
               };

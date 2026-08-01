@@ -53,6 +53,7 @@ import {
   ExceptionsView,
   FuelLogsView,
   GeofencesView,
+  InboxView,
   JobDetailView,
   JobsView,
   ListView,
@@ -157,6 +158,19 @@ function AuthenticatedApp() {
   >([]);
   const [exceptionRows, setExceptionRows] = useState<ExceptionRow[]>([]);
   const [exceptionsLoading, setExceptionsLoading] = useState(false);
+  const [inboxRows, setInboxRows] = useState<
+    Array<{
+      id: string;
+      body: string;
+      driverId?: string;
+      driverName?: string;
+      jobId?: string;
+      direction?: string;
+      createdAt?: string;
+      readAt?: string;
+    }>
+  >([]);
+  const [inboxLoading, setInboxLoading] = useState(false);
   const [fuelLogRows, setFuelLogRows] = useState<FuelLogRow[]>([]);
   const [fuelLogsLoading, setFuelLogsLoading] = useState(false);
   const [fuelLogQuery, setFuelLogQuery] = useState('');
@@ -171,6 +185,15 @@ function AuthenticatedApp() {
     trend: number[];
     trendAxis: [string, string, string];
     activeTrips: ActiveTrip[];
+    activeJobs: Array<{
+      id: string;
+      reference: string;
+      customerName: string;
+      status: string;
+      vehiclePlate?: string;
+      driverName?: string;
+      nextEta?: string;
+    }>;
     recentAlerts: OverviewAlert[];
   }>({
     loaded: false,
@@ -178,8 +201,10 @@ function AuthenticatedApp() {
     trend: [],
     trendAxis: ['14d ago', '7d ago', 'Today'],
     activeTrips: [],
+    activeJobs: [],
     recentAlerts: [],
   });
+  const [lateStopCount, setLateStopCount] = useState(0);
 
   const geofenceItems = app.geofences;
   const siteItems = app.catalog.sites;
@@ -389,14 +414,73 @@ function AuthenticatedApp() {
   }, [app.view, app.apiConnected, jobStatusFilter]);
 
   useEffect(() => {
-    if (app.view !== 'job' || !selectedJobId || !app.apiConnected) return;
-    void loadJobDetail(selectedJobId);
+    if (app.view !== 'job' || !app.apiConnected) return;
+    const fromDetail = app.detail?.id ? String(app.detail.id) : '';
+    const id = selectedJobId || fromDetail;
+    if (!id) return;
+    if (id !== selectedJobId) setSelectedJobId(id);
+    void loadJobDetail(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.view, selectedJobId, app.apiConnected]);
+  }, [app.view, selectedJobId, app.detail?.id, app.apiConnected]);
 
   useEffect(() => {
     if (app.view !== 'exceptions' || !app.apiConnected) return;
     void refreshExceptions();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected]);
+
+  const refreshInbox = async () => {
+    if (!app.apiConnected) return;
+    setInboxLoading(true);
+    try {
+      const driverOnly = isDriverRole(app.apiUser?.roles);
+      const myDriverId = app.apiUser?.driverId || '';
+      const driverIds: Array<{ id: string; name?: string }> = [];
+      if (driverOnly && myDriverId) {
+        driverIds.push({ id: myDriverId });
+      } else {
+        await app.refreshCatalog(['drivers']);
+        for (const d of app.catalog.drivers) {
+          driverIds.push({ id: d.id, name: d.name });
+        }
+      }
+      const all: typeof inboxRows = [];
+      for (const d of driverIds.slice(0, 40)) {
+        const res = await api.listDriverMessages(d.id).catch(() => ({ items: [] as Record<string, unknown>[] }));
+        for (const m of res.items || []) {
+          all.push({
+            id: String(m.id || ''),
+            body: String(m.body || ''),
+            driverId: d.id,
+            driverName: d.name,
+            jobId: m.jobId ? String(m.jobId) : undefined,
+            direction: m.direction ? String(m.direction) : undefined,
+            createdAt: m.createdAt ? String(m.createdAt) : undefined,
+            readAt: m.readAt ? String(m.readAt) : undefined,
+          });
+        }
+      }
+      all.sort((a, b) => String(b.createdAt || '').localeCompare(String(a.createdAt || '')));
+      setInboxRows(all);
+      for (const m of all) {
+        if (!m.readAt && driverOnly) {
+          void api.markDriverMessageRead(m.id).catch(() => {});
+        }
+      }
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Inbox load failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    } finally {
+      setInboxLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (app.view !== 'inbox' || !app.apiConnected) return;
+    void refreshInbox();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected]);
 
@@ -417,6 +501,7 @@ function AuthenticatedApp() {
           notes: r.notes ? String(r.notes) : undefined,
           loggedBy: r.loggedBy ? String(r.loggedBy) : undefined,
           loggedAt: String(r.loggedAt || ''),
+          varianceTip: r.varianceTip ? String(r.varianceTip) : undefined,
         })),
       );
     } catch (e) {
@@ -446,11 +531,12 @@ function AuthenticatedApp() {
     let cancelled = false;
     void (async () => {
       try {
-        const [statusRes, trendRes, activeRes, recentRes] = await Promise.all([
+        const [statusRes, trendRes, activeRes, recentRes, jobsRes] = await Promise.all([
           api.overviewStatusDistribution(),
           api.overviewDistanceTrend(),
           api.overviewActiveTrips(),
           api.overviewRecentAlerts(8),
+          api.listJobs({ status: 'in_progress' }).catch(() => ({ items: [] as Record<string, unknown>[] })),
         ]);
         if (cancelled) return;
         const styleByLabel = Object.fromEntries(
@@ -470,6 +556,28 @@ function AuthenticatedApp() {
         const points = trendRes.points || [];
         const n = Math.max(1, points.length);
         const mid = Math.floor((n - 1) / 2);
+        const activeJobs = (jobsRes.items || []).slice(0, 8).map((j) => {
+          const stops = Array.isArray(j.stops) ? j.stops : [];
+          const next = stops.find(
+            (s) =>
+              s &&
+              typeof s === 'object' &&
+              ['pending', 'en_route', 'arrived'].includes(
+                String((s as { status?: string }).status),
+              ),
+          ) as { etaAt?: string } | undefined;
+          return {
+            id: String(j.id || ''),
+            reference: String(j.reference || j.id || ''),
+            customerName: String(j.customerName || ''),
+            status: String(j.status || ''),
+            vehiclePlate: j.vehiclePlate ? String(j.vehiclePlate) : undefined,
+            driverName: j.driverName ? String(j.driverName) : undefined,
+            nextEta: next?.etaAt
+              ? new Date(String(next.etaAt)).toLocaleString()
+              : undefined,
+          };
+        });
         setOverviewCharts({
           loaded: true,
           statusSegments,
@@ -488,6 +596,7 @@ function AuthenticatedApp() {
             dist: t.dist,
             dur: t.dur,
           })),
+          activeJobs,
           recentAlerts: (recentRes.items || []).map((a) => {
             const mapped = mapAlert(a, app.plateByVehicle);
             return {
@@ -592,6 +701,10 @@ function AuthenticatedApp() {
     if (notifCount > 0) {
       badges.alerts = { label: String(notifCount), tone: 'critical' };
     }
+    if (lateStopCount > 0) {
+      badges.jobs = { label: String(lateStopCount), tone: 'critical' };
+      badges.exceptions = { label: String(lateStopCount), tone: 'warn' };
+    }
     if (app.hydrated.maintenance) {
       const openWo = app.catalog.maintenance.filter(
         (w) => w.status !== 'completed' && w.status !== 'cancelled',
@@ -603,9 +716,45 @@ function AuthenticatedApp() {
     return badges;
   }, [
     notifCount,
+    lateStopCount,
     app.hydrated.maintenance,
     app.catalog.maintenance,
   ]);
+
+  useEffect(() => {
+    if (!app.apiConnected) {
+      setLateStopCount(0);
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await api.listExceptions();
+        if (cancelled) return;
+        const late = (res.items || []).filter(
+          (r) => String(r.kind || '') === 'late_stop',
+        ).length;
+        setLateStopCount(late);
+      } catch {
+        if (!cancelled) setLateStopCount(0);
+      }
+    })();
+    const id = window.setInterval(() => {
+      void api
+        .listExceptions()
+        .then((res) => {
+          const late = (res.items || []).filter(
+            (r) => String(r.kind || '') === 'late_stop',
+          ).length;
+          setLateStopCount(late);
+        })
+        .catch(() => {});
+    }, 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [app.apiConnected, app.tick]);
 
   const mapGroupOptions = useMemo(() => {
     const groups = Array.from(
@@ -1230,6 +1379,17 @@ function AuthenticatedApp() {
         statusSegments={statusSegments}
         vehicles={app.vehicles}
         activeTrips={activeFromApi}
+        activeJobs={
+          useLiveCharts
+            ? overviewCharts.activeJobs.map((j) => ({
+                ...j,
+                onSelect: () => {
+                  setSelectedJobId(j.id);
+                  app.navigate('job');
+                },
+              }))
+            : []
+        }
         recentAlerts={recent}
         subtitle={
           app.apiConnected
@@ -1337,6 +1497,7 @@ function AuthenticatedApp() {
         }
         onOpenMap={() => app.navigate('map')}
         onOpenTrips={() => app.navigate('trips')}
+        onOpenJobs={() => app.navigate('jobs')}
         onOpenAlerts={() => app.navigate('alerts')}
         onOpenAlert={(a) => {
           const byId = a.id
@@ -1357,6 +1518,50 @@ function AuthenticatedApp() {
       />
     );
   } else if (app.view === 'map') {
+    const mapJobOverlay =
+      selectedJobId &&
+      jobDetail &&
+      String(jobDetail.id) === selectedJobId
+        ? (() => {
+            const rawStops = Array.isArray(jobDetail.stops) ? jobDetail.stops : [];
+            const stops = rawStops
+              .map((s, i) => {
+                if (!s || typeof s !== 'object') return null;
+                const row = s as Record<string, unknown>;
+                const lat = Number(row.lat);
+                const lng = Number(row.lng);
+                if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) {
+                  return null;
+                }
+                return {
+                  lat,
+                  lng,
+                  kind: String(row.kind || ''),
+                  seq: Number(row.seq ?? i),
+                };
+              })
+              .filter(Boolean) as Array<{
+              lat: number;
+              lng: number;
+              kind?: string;
+              seq?: number;
+            }>;
+            const next = rawStops.find(
+              (s) =>
+                s &&
+                typeof s === 'object' &&
+                ['pending', 'en_route', 'arrived'].includes(
+                  String((s as { status?: string }).status),
+                ),
+            ) as { etaAt?: string } | undefined;
+            return {
+              stops,
+              etaLabel: next?.etaAt
+                ? new Date(String(next.etaAt)).toLocaleString()
+                : undefined,
+            };
+          })()
+        : null;
     content = (
       <MapView
         query={app.mapQuery}
@@ -1393,6 +1598,7 @@ function AuthenticatedApp() {
         }}
         onTimeFilter={() => app.cycleMapTimeWindow()}
         legend={legend}
+        jobOverlay={mapJobOverlay}
       />
     );
   } else if (app.view === 'alerts') {
@@ -1508,6 +1714,16 @@ function AuthenticatedApp() {
             return Number.isFinite(n) ? n : undefined;
           })(),
           hasPod: Boolean(s.pod),
+          photoUrl:
+            s.pod && typeof s.pod === 'object' && (s.pod as { photoUrl?: string }).photoUrl
+              ? String((s.pod as { photoUrl?: string }).photoUrl)
+              : undefined,
+          signatureUrl:
+            s.pod &&
+            typeof s.pod === 'object' &&
+            (s.pod as { signatureUrl?: string }).signatureUrl
+              ? String((s.pod as { signatureUrl?: string }).signatureUrl)
+              : undefined,
         }))
       : [];
     const assigneeVehicle = jobDetail.vehicleId
@@ -1551,6 +1767,16 @@ function AuthenticatedApp() {
         assigneeLocation={assigneeLocation}
         allowWrite={allowWrite}
         isDriver={isDriverRole(userRoles)}
+        onShowOnMap={() => {
+          if (jobDetail.vehicleId) {
+            const v = app.vehicles.find((x) => x.id === String(jobDetail.vehicleId));
+            if (v) {
+              app.setSelected(v.id);
+              app.openVehicle(v);
+            }
+          }
+          app.navigate('map');
+        }}
         onBack={() => app.navigate('jobs')}
         onEdit={
           allowWrite && !isDriverRole(userRoles)
@@ -1743,6 +1969,24 @@ function AuthenticatedApp() {
               fd.set('notes', formString(values, 'notes'));
               const photo = values.photo;
               if (photo instanceof File) fd.set('photo', photo);
+              const signature = values.signature;
+              if (signature instanceof File) fd.set('signature', signature);
+              try {
+                const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+                  if (!navigator.geolocation) {
+                    reject(new Error('no geo'));
+                    return;
+                  }
+                  navigator.geolocation.getCurrentPosition(resolve, reject, {
+                    timeout: 4000,
+                    maximumAge: 60000,
+                  });
+                });
+                fd.set('lat', String(pos.coords.latitude));
+                fd.set('lng', String(pos.coords.longitude));
+              } catch {
+                /* optional */
+              }
               await api.submitJobPod(String(jobDetail.id), stopId, fd);
               app.pushToast({ tone: 'success', title: 'POD submitted', msg: '' });
               await loadJobDetail(String(jobDetail.id));
@@ -1799,7 +2043,7 @@ function AuthenticatedApp() {
                       ),
                     });
                     if (!values) return;
-                    await api.createFuelLog({
+                    const created = await api.createFuelLog({
                       vehicleId: formString(values, 'vehicleId'),
                       jobId: String(jobDetail.id || ''),
                       liters: Number(formString(values, 'liters') || 0),
@@ -1807,7 +2051,15 @@ function AuthenticatedApp() {
                       odometer: Number(formString(values, 'odometer') || 0),
                       notes: formString(values, 'notes') || undefined,
                     });
-                    app.pushToast({ tone: 'success', title: 'Fuel logged', msg: '' });
+                    const tip =
+                      created && typeof created === 'object' && 'varianceTip' in created
+                        ? String((created as { varianceTip?: string }).varianceTip || '')
+                        : '';
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'Fuel logged',
+                      msg: tip || '',
+                    });
                   } catch (e) {
                     app.pushToast({
                       tone: 'danger',
@@ -1818,6 +2070,60 @@ function AuthenticatedApp() {
                 })()
             : undefined
         }
+        onSubmitDvir={
+          allowWrite && jobDetail.vehicleId
+            ? () =>
+                void (async () => {
+                  const values = await app.openForm(editFormSpecs.dvir());
+                  if (!values) return;
+                  try {
+                    const severity = formString(values, 'defectSeverity');
+                    const defects = severity
+                      ? [
+                          {
+                            item: formString(values, 'defectItem') || 'Defect',
+                            severity,
+                            notes: formString(values, 'notes'),
+                          },
+                        ]
+                      : [];
+                    await api.submitDVIR({
+                      vehicleId:
+                        formString(values, 'vehicleId') ||
+                        String(jobDetail.vehicleId || ''),
+                      templateId: formString(values, 'templateId') || undefined,
+                      status: formString(values, 'status') || 'passed',
+                      notes: formString(values, 'notes') || undefined,
+                      defects,
+                    });
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'DVIR submitted',
+                      msg: formString(values, 'status'),
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'DVIR failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+      />
+    );
+  } else if (app.view === 'inbox') {
+    content = (
+      <InboxView
+        title={isDriverRole(userRoles) ? 'My Inbox' : 'Driver Inbox'}
+        messages={inboxRows}
+        loading={inboxLoading}
+        onRefresh={() => void refreshInbox()}
+        onOpenJob={(jobId) => {
+          setSelectedJobId(jobId);
+          app.navigate('job');
+        }}
       />
     );
   } else if (app.view === 'fuelLogs') {

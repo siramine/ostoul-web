@@ -36,3 +36,26 @@ export function canAccessNavGroup(roles: string[] | undefined | null, group: str
   }
   return (roles?.length ?? 0) > 0;
 }
+
+/** Driver Operations: Jobs, Inbox, Map, Exceptions only. */
+const DRIVER_OPS_ITEMS = new Set(['jobs', 'inbox', 'map', 'exceptions']);
+
+/** Driver Drivers group: Compliance only (no roster admin). */
+const DRIVER_DRIVERS_ITEMS = new Set(['compliance']);
+
+export function canAccessNavItem(
+  roles: string[] | undefined | null,
+  group: string,
+  itemId: string,
+): boolean {
+  if (!canAccessNavGroup(roles, group)) return false;
+  if (!isDriverRole(roles)) return true;
+  if (group === 'Operations') return DRIVER_OPS_ITEMS.has(itemId);
+  if (group === 'Drivers') return DRIVER_DRIVERS_ITEMS.has(itemId);
+  return false;
+}
+
+/** Default landing view after login when URL is bare overview. */
+export function defaultLandingView(roles: string[] | undefined | null): 'jobs' | 'overview' {
+  return isDriverRole(roles) ? 'jobs' : 'overview';
+}

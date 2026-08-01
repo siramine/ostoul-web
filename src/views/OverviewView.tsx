@@ -29,12 +29,24 @@ export interface OverviewActiveTripRow extends ActiveTrip {
   onSelect?: () => void;
 }
 
+export interface OverviewActiveJobRow {
+  id: string;
+  reference: string;
+  customerName: string;
+  status: string;
+  vehiclePlate?: string;
+  driverName?: string;
+  nextEta?: string;
+  onSelect?: () => void;
+}
+
 export interface OverviewViewProps {
   stats: StatCard[];
   trend: number[];
   statusSegments: StatusSegment[];
   vehicles: Vehicle[];
   activeTrips: OverviewActiveTripRow[];
+  activeJobs?: OverviewActiveJobRow[];
   recentAlerts: OverviewAlert[];
   quickActions?: OverviewQuickAction[];
   subtitle?: string;
@@ -46,6 +58,7 @@ export interface OverviewViewProps {
   trendAxis?: [string, string, string];
   onOpenMap?: () => void;
   onOpenTrips?: () => void;
+  onOpenJobs?: () => void;
   onOpenAlerts?: () => void;
   onOpenAlert?: (a: OverviewAlert) => void;
   onVehicleSelect?: (v: Vehicle) => void;
@@ -63,6 +76,7 @@ export function OverviewView({
   statusSegments,
   vehicles,
   activeTrips,
+  activeJobs = [],
   recentAlerts,
   quickActions = [],
   subtitle = 'Live operational summary · Africa/Casablanca · updated just now',
@@ -74,6 +88,7 @@ export function OverviewView({
   trendAxis = ['14d ago', '7d ago', 'Today'] as [string, string, string],
   onOpenMap,
   onOpenTrips,
+  onOpenJobs,
   onOpenAlerts,
   onOpenAlert,
   onVehicleSelect,
@@ -212,6 +227,127 @@ export function OverviewView({
               <span>{trendAxis[0]}</span>
               <span>{trendAxis[1]}</span>
               <span>{trendAxis[2]}</span>
+            </div>
+          </Panel>
+
+          <Panel
+            noBodyPadding
+            title="Active Jobs"
+            action={<SectionLink onClick={onOpenJobs}>All jobs</SectionLink>}
+          >
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+                <thead>
+                  <tr>
+                    {['Reference', 'Customer', 'Vehicle', 'Driver', 'ETA', 'Status'].map((h) => (
+                      <th
+                        key={h}
+                        style={{
+                          textAlign: 'left',
+                          padding: '8px 14px',
+                          fontSize: 10,
+                          fontWeight: 600,
+                          letterSpacing: '0.06em',
+                          textTransform: 'uppercase',
+                          color: 'var(--muted)',
+                          borderBottom: '1px solid var(--border)',
+                        }}
+                      >
+                        {h}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {activeJobs.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        style={{
+                          padding: 'var(--pad-y) 14px',
+                          color: 'var(--muted)',
+                          borderBottom: '1px solid var(--border)',
+                        }}
+                      >
+                        No active jobs
+                      </td>
+                    </tr>
+                  ) : (
+                    activeJobs.map((j) => (
+                      <tr
+                        key={j.id}
+                        onClick={j.onSelect}
+                        style={{ cursor: j.onSelect ? 'pointer' : undefined }}
+                        onMouseEnter={(e) => {
+                          if (j.onSelect) e.currentTarget.style.background = 'var(--surface-2)';
+                        }}
+                        onMouseLeave={(e) => {
+                          e.currentTarget.style.background = '';
+                        }}
+                      >
+                        <td
+                          style={{
+                            padding: 'var(--pad-y) 14px',
+                            borderBottom: '1px solid var(--border)',
+                            fontWeight: 600,
+                          }}
+                        >
+                          {j.reference}
+                        </td>
+                        <td
+                          style={{
+                            padding: 'var(--pad-y) 14px',
+                            borderBottom: '1px solid var(--border)',
+                            color: 'var(--text-2)',
+                          }}
+                        >
+                          {j.customerName || '—'}
+                        </td>
+                        <td
+                          style={{
+                            padding: 'var(--pad-y) 14px',
+                            borderBottom: '1px solid var(--border)',
+                            fontVariantNumeric: 'tabular-nums',
+                          }}
+                        >
+                          {j.vehiclePlate || '—'}
+                        </td>
+                        <td
+                          style={{
+                            padding: 'var(--pad-y) 14px',
+                            borderBottom: '1px solid var(--border)',
+                            color: 'var(--text-2)',
+                          }}
+                        >
+                          {j.driverName || '—'}
+                        </td>
+                        <td
+                          style={{
+                            padding: 'var(--pad-y) 14px',
+                            borderBottom: '1px solid var(--border)',
+                            color: 'var(--text-2)',
+                            fontSize: 12,
+                          }}
+                        >
+                          {j.nextEta || '—'}
+                        </td>
+                        <td
+                          style={{
+                            padding: 'var(--pad-y) 14px',
+                            borderBottom: '1px solid var(--border)',
+                          }}
+                        >
+                          <StatusPill
+                            label={j.status.replace('_', ' ')}
+                            color="var(--amber)"
+                            background="var(--amber-subtle)"
+                          />
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
             </div>
           </Panel>
 

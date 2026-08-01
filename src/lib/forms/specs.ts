@@ -351,8 +351,21 @@ export const createFormSpecs: Record<string, FormSpec> = {
     submitLabel: 'Submit POD',
     fields: [
       { key: 'signedBy', label: 'Signed by', required: true },
-      { key: 'notes', label: 'Notes', type: 'textarea' },
-      { key: 'photo', label: 'Photo', type: 'file' },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false },
+      {
+        key: 'photo',
+        label: 'Photo',
+        type: 'file',
+        accept: 'image/*',
+        required: false,
+      },
+      {
+        key: 'signature',
+        label: 'Signature',
+        type: 'signature',
+        wide: true,
+        required: false,
+      },
     ],
   },
   'fuel-log': {
@@ -921,6 +934,96 @@ export const editFormSpecs = {
         entity: 'user',
         required: false,
       },
+      {
+        key: 'odometerDue',
+        label: 'Odometer due (km)',
+        type: 'number',
+      },
+      {
+        key: 'meterIntervalKm',
+        label: 'Meter interval (km)',
+        type: 'number',
+      },
+      {
+        key: 'blocksDispatch',
+        label: 'Blocks dispatch',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'true',
+      },
+    ],
+  }),
+  hitchAsset: (defaults?: { vehicleId?: string }): FormSpec => ({
+    id: 'hitch-asset',
+    title: 'Hitch trailer',
+    submitLabel: 'Hitch',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+        defaultValue: defaults?.vehicleId ?? '',
+      },
+      {
+        key: 'assetId',
+        label: 'Asset / trailer',
+        type: 'entity',
+        entity: 'asset',
+        required: true,
+      },
+    ],
+  }),
+  dvir: (): FormSpec => ({
+    id: 'dvir',
+    title: 'Pre-trip DVIR',
+    submitLabel: 'Submit DVIR',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+      },
+      {
+        key: 'templateId',
+        label: 'Template id',
+        placeholder: 'Optional template id',
+      },
+      {
+        key: 'status',
+        label: 'Result',
+        type: 'select',
+        options: [
+          { value: 'passed', label: 'Passed' },
+          { value: 'failed', label: 'Failed' },
+        ],
+        defaultValue: 'passed',
+        required: true,
+      },
+      {
+        key: 'defectSeverity',
+        label: 'Worst defect severity',
+        type: 'select',
+        options: [
+          { value: '', label: 'None' },
+          { value: 'minor', label: 'Minor' },
+          { value: 'major', label: 'Major' },
+          { value: 'out_of_service', label: 'Out of service' },
+        ],
+        defaultValue: '',
+      },
+      {
+        key: 'defectItem',
+        label: 'Defect item',
+        placeholder: 'e.g. Brakes',
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea' },
     ],
   }),
   editDriver: (defaults: {

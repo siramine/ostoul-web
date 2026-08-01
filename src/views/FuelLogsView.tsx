@@ -12,6 +12,7 @@ export interface FuelLogRow {
   notes?: string;
   loggedBy?: string;
   loggedAt: string;
+  varianceTip?: string;
 }
 
 export interface FuelLogsViewProps {
@@ -76,6 +77,7 @@ export function FuelLogsView({
                 <th>Odometer</th>
                 <th>Job</th>
                 <th>Notes</th>
+                <th>Variance</th>
               </tr>
             </thead>
             <tbody>
@@ -122,6 +124,7 @@ export function FuelLogsView({
                     )}
                   </td>
                   <td>{r.notes || '—'}</td>
+                  <td className={styles.muted}>{r.varianceTip || '—'}</td>
                 </tr>
               ))}
             </tbody>

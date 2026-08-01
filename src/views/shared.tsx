@@ -13,7 +13,7 @@ import Map, {
   type MapRef,
 } from 'react-map-gl/maplibre';
 import { LngLatBounds } from 'maplibre-gl';
-import type { FeatureCollection, Point } from 'geojson';
+import type { FeatureCollection, LineString, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Vehicle, VehicleStatus } from '../data/types';
 import { Icon } from '../lib/icons';
@@ -29,6 +29,11 @@ import { ensureMapRtlTextPlugin } from '../lib/map/rtl';
 import { statusMeta } from '../lib/meta';
 import styles from './views.module.css';
 
+export interface FleetMapJobOverlay {
+  stops: Array<{ lat: number; lng: number; kind?: string; seq?: number }>;
+  etaLabel?: string;
+}
+
 export interface FleetMapCanvasProps {
   height?: number | string;
   vehicles: Vehicle[];
@@ -41,6 +46,7 @@ export interface FleetMapCanvasProps {
   children?: ReactNode;
   heatmap?: boolean;
   follow?: boolean;
+  jobOverlay?: FleetMapJobOverlay | null;
 }
 
 export interface FleetMapHandle {
@@ -130,6 +136,7 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
       children,
       heatmap = false,
       follow = false,
+      jobOverlay = null,
     },
     ref,
   ) {
@@ -138,6 +145,34 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
     const didInitialFit = useRef(false);
 
     const tracked = useMemo(() => positioned(vehicles), [vehicles]);
+
+    const jobRoute = useMemo<FeatureCollection<LineString> | null>(() => {
+      const stops = (jobOverlay?.stops || []).filter(
+        (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && !(s.lat === 0 && s.lng === 0),
+      );
+      if (stops.length < 2) return null;
+      return {
+        type: 'FeatureCollection',
+        features: [
+          {
+            type: 'Feature',
+            properties: {},
+            geometry: {
+              type: 'LineString',
+              coordinates: stops.map((s) => [s.lng, s.lat]),
+            },
+          },
+        ],
+      };
+    }, [jobOverlay]);
+
+    const jobStops = useMemo(
+      () =>
+        (jobOverlay?.stops || []).filter(
+          (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && !(s.lat === 0 && s.lng === 0),
+        ),
+      [jobOverlay],
+    );
 
     const heatData = useMemo<FeatureCollection<Point>>(
       () => ({
@@ -236,6 +271,51 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
             </Source>
           ) : null}
 
+          {jobRoute ? (
+            <Source id="job-route" type="geojson" data={jobRoute}>
+              <Layer
+                id="job-route-line"
+                type="line"
+                paint={{
+                  'line-color': '#C96645',
+                  'line-width': 3,
+                  'line-opacity': 0.85,
+                  'line-dasharray': [1.5, 1.2],
+                }}
+              />
+            </Source>
+          ) : null}
+
+          {jobStops.map((s, i) => (
+            <Marker
+              key={`job-stop-${i}`}
+              longitude={s.lng}
+              latitude={s.lat}
+              anchor="center"
+              style={{ zIndex: 3 }}
+            >
+              <span
+                className={
+                  (s.kind || '').toLowerCase() === 'pickup'
+                    ? styles.jobMapPinPickup
+                    : (s.kind || '').toLowerCase() === 'delivery'
+                      ? styles.jobMapPinDelivery
+                      : styles.jobMapPinOther
+                }
+                style={{ position: 'relative', transform: 'none' }}
+                title={`${s.kind || 'stop'} #${(s.seq ?? i) + 1}`}
+              >
+                <span>
+                  {(s.kind || '').toLowerCase() === 'pickup'
+                    ? 'P'
+                    : (s.kind || '').toLowerCase() === 'delivery'
+                      ? 'D'
+                      : String((s.seq ?? i) + 1)}
+                </span>
+              </span>
+            </Marker>
+          ))}
+
           {tracked.map((v) => {
             const color = markerColor(v.status);
             const selected = selectedId === v.id;
@@ -321,6 +401,12 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
         </Map>
 
         {children ? <div className={styles.mapUiOverlay}>{children}</div> : null}
+
+        {jobOverlay?.etaLabel ? (
+          <div className={styles.jobEtaChip} aria-live="polite">
+            Next stop ETA · {jobOverlay.etaLabel}
+          </div>
+        ) : null}
 
         {footer ? (
           <div

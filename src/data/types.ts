@@ -12,6 +12,7 @@ export type AppView =
   | 'trip'
   | 'jobs'
   | 'job'
+  | 'inbox'
   | 'exceptions'
   | 'vehicle'
   | 'device'

@@ -23,6 +23,7 @@ export const BUILT_VIEWS: AppView[] = [
   'trip',
   'jobs',
   'job',
+  'inbox',
   'exceptions',
   'vehicle',
   'device',
@@ -67,12 +68,13 @@ export const SUBS: Partial<Record<AppView, string>> = {
   map: 'Real-time fleet positions',
   trips: 'Completed and active trips',
   jobs: 'Dispatch jobs and assignments',
+  inbox: 'Job-linked driver messages',
   exceptions: 'Late stops, offline units, compliance blocks',
   alerts: 'Live alert feed and rules',
   vehicles: 'Fleet vehicle registry',
   maintenance: 'Work orders and schedules',
-  fuelLogs: 'Refill logs, cost and odometer',
-  drivers: 'Driver roster and safety',
+  fuelLogs: 'Refill logs, variance tips and odometer',
+  drivers: 'Driver roster, jobs and safety',
   devices: 'Telematics device fleet',
   ota: 'Over-the-air firmware rollouts',
   users: 'Users, roles and access',
@@ -206,6 +208,19 @@ export function mtMeta(x: WorkOrderStatus | string): MetaTriple {
     cancelled: ['Cancelled', 'var(--muted)', 'var(--surface-2)'],
   };
   return m[x as WorkOrderStatus] ?? m.scheduled;
+}
+
+export function jobMeta(x: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    draft: ['Draft', 'var(--muted)', 'var(--surface-2)'],
+    unassigned: ['Unassigned', 'var(--amber)', 'var(--amber-subtle)'],
+    assigned: ['Assigned', 'var(--violet)', 'var(--violet-subtle)'],
+    in_progress: ['In progress', 'var(--blue)', 'var(--blue-subtle)'],
+    completed: ['Completed', 'var(--green)', 'var(--green-subtle)'],
+    cancelled: ['Cancelled', 'var(--muted)', 'var(--surface-2)'],
+    failed: ['Failed', 'var(--red)', 'var(--red-subtle)'],
+  };
+  return m[x] ?? ['Unknown', 'var(--muted)', 'var(--surface-2)'];
 }
 
 export function otaMeta(x: OtaCampaignStatus | string): MetaTriple {

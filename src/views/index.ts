@@ -76,6 +76,9 @@ export type {
 export { ExceptionsView } from './ExceptionsView';
 export type { ExceptionsViewProps, ExceptionRow } from './ExceptionsView';
 
+export { InboxView } from './InboxView';
+export type { InboxViewProps, InboxMessageRow } from './InboxView';
+
 export { PlaceholderView } from './PlaceholderView';
 export type { PlaceholderViewProps } from './PlaceholderView';
 

@@ -1,7 +1,7 @@
 import { NAV_GROUPS } from '../../data/nav';
 import type { AppView } from '../../data/types';
 import { Icon } from '../../lib/icons';
-import { canAccessNavGroup } from '../../lib/rbac';
+import { canAccessNavGroup, canAccessNavItem } from '../../lib/rbac';
 import styles from './layout.module.css';
 
 export interface SidebarProps {
@@ -66,34 +66,40 @@ export function Sidebar({
         </button>
       </div>
       <nav className={styles.sidebarNav} aria-label="Main">
-        {NAV_GROUPS.filter((group) => canAccessNavGroup(roles, group.group)).map((group) => (
-          <div key={group.group} className={styles.navGroup}>
-            <div className={styles.navGroupLabel}>{group.group}</div>
-            {group.items.map((item) => {
-              const active = item.id === activeView;
-              const live = badges?.[item.id];
-              const badgeLabel = live?.label ?? item.badge;
-              const badgeTone = live?.tone ?? item.badgeTone;
-              return (
-                <button
-                  key={item.id}
-                  type="button"
-                  className={[styles.navItem, active ? styles.navItemActive : undefined]
-                    .filter(Boolean)
-                    .join(' ')}
-                  onClick={() => onNavigate(item.id)}
-                >
-                  {active ? <span className={styles.navItemActiveBar} aria-hidden /> : null}
-                  <Icon name={item.icon} size={17} />
-                  <span className={styles.navItemLabel}>{item.label}</span>
-                  {badgeLabel ? (
-                    <span className={navBadgeClass(badgeTone)}>{badgeLabel}</span>
-                  ) : null}
-                </button>
-              );
-            })}
-          </div>
-        ))}
+        {NAV_GROUPS.filter((group) => canAccessNavGroup(roles, group.group)).map((group) => {
+          const items = group.items.filter((item) =>
+            canAccessNavItem(roles, group.group, item.id),
+          );
+          if (items.length === 0) return null;
+          return (
+            <div key={group.group} className={styles.navGroup}>
+              <div className={styles.navGroupLabel}>{group.group}</div>
+              {items.map((item) => {
+                const active = item.id === activeView;
+                const live = badges?.[item.id];
+                const badgeLabel = live?.label ?? item.badge;
+                const badgeTone = live?.tone ?? item.badgeTone;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className={[styles.navItem, active ? styles.navItemActive : undefined]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => onNavigate(item.id)}
+                  >
+                    {active ? <span className={styles.navItemActiveBar} aria-hidden /> : null}
+                    <Icon name={item.icon} size={17} />
+                    <span className={styles.navItemLabel}>{item.label}</span>
+                    {badgeLabel ? (
+                      <span className={navBadgeClass(badgeTone)}>{badgeLabel}</span>
+                    ) : null}
+                  </button>
+                );
+              })}
+            </div>
+          );
+        })}
       </nav>
       <div className={styles.sidebarFooter}>
         <button type="button" className={styles.userBtn} onClick={onSettingsClick}>

@@ -107,6 +107,8 @@ export interface AuthUser {
   email: string;
   name?: string;
   roles: string[];
+  /** Linked catalog driver when user is a Driver role. */
+  driverId?: string;
 }
 
 export interface MeResponse {
@@ -672,6 +674,12 @@ export const api = {
     return request<{ items: Record<string, unknown>[] }>(
       `/drivers/${id}/messages`,
     );
+  },
+  markDriverMessageRead(id: string) {
+    return request<{ ok: boolean }>(`/driver-messages/${id}/read`, {
+      method: 'POST',
+      body: '{}',
+    });
   },
   sendDriverMessage(
     id: string,

@@ -1,6 +1,7 @@
 import { NAV_GROUPS } from '../data/nav';
 import type {
   Alert,
+  Driver,
   OtaCampaign,
   Trip,
 } from '../data/types';
@@ -19,6 +20,7 @@ import {
   compass,
   deviceMeta,
   driverMeta,
+  jobMeta,
   licenseMeta,
   mtMeta,
   otaMeta,
@@ -597,8 +599,15 @@ export function buildEntityModel(app: OstoulContextValue) {
     addr = str('addr');
     title = plate;
     sub = `${str('model')} · ${str('cls')} · ${str('group')}`;
-    tabs = ['Overview', 'Telemetry', 'Trips', 'Maintenance', 'Documents', 'Alerts'];
-    actions = ['Edit', 'Assign driver', 'Schedule service'];
+    tabs = ['Overview', 'Jobs', 'Telemetry', 'Trips', 'Maintenance', 'Documents', 'Alerts'];
+    actions = [
+      'Edit',
+      'Assign driver',
+      'Schedule service',
+      'Hitch trailer',
+      'Unhitch trailer',
+      'Pre-trip DVIR',
+    ];
     details = [
       ['Plate', plate],
       ['VIN', str('vin') || '—'],
@@ -606,6 +615,7 @@ export function buildEntityModel(app: OstoulContextValue) {
       ['Group', str('group')],
       ['Driver', str('driver')],
       ['Device', str('device')],
+      ['Hitched asset', str('hitchAssetId') || '—'],
       ['Odometer', num('odo') ? `${num('odo').toLocaleString('en-US')} km` : '—'],
       ['Fuel type', str('fuelType') || '—'],
     ];
@@ -635,7 +645,46 @@ export function buildEntityModel(app: OstoulContextValue) {
       }
     }
 
-    if (tab === 'telemetry') {
+    if (tab === 'jobs') {
+      recordTitle = 'Dispatch jobs';
+      columns = [
+        col('Job'),
+        col('Customer'),
+        col('Driver'),
+        col('Status'),
+      ];
+      const vehicleJobs = Array.isArray(d.jobs)
+        ? (d.jobs as Array<Record<string, unknown>>)
+        : [];
+      rows = toRows(
+        vehicleJobs.length
+          ? vehicleJobs.map((j) => {
+              const id = String(j.id || '');
+              return {
+                id,
+                onClick: id ? () => app.openJob(id) : undefined,
+                cells: [
+                  text(String(j.reference || id), { weight: 600, mono: true }),
+                  text(String(j.customerName || '—'), { color: 'var(--text-2)' }),
+                  text(String(j.driverName || '—')),
+                  badge(jobMeta(String(j.status || ''))),
+                ],
+              };
+            })
+          : [
+              {
+                id: 'empty',
+                cells: [
+                  text('No jobs for this vehicle yet.', { color: 'var(--muted)' }),
+                  text(''),
+                  text(''),
+                  text(''),
+                ],
+              },
+            ],
+        columns,
+      );
+    } else if (tab === 'telemetry') {
       recordTitle = 'Live telemetry';
       columns = [col('Parameter'), col('Value', 'right'), col('Status')];
       const raw: Array<[string, string, number]> = [
@@ -768,11 +817,29 @@ export function buildEntityModel(app: OstoulContextValue) {
       const parsed = parseFloat(String(t.dist).replace(/[^0-9.]/g, ''));
       return n + (Number.isFinite(parsed) ? parsed : 0);
     }, 0);
+    const driverJobs = Array.isArray(d.jobs)
+      ? (d.jobs as Array<Record<string, unknown>>)
+      : [];
+    const driverMessages = Array.isArray(d.messages)
+      ? (d.messages as Array<Record<string, unknown>>)
+      : [];
+    const activeJobCount = driverJobs.filter((j) =>
+      ['assigned', 'in_progress'].includes(String(j.status || '')),
+    ).length;
     parent = 'drivers';
     sm = m;
     title = name;
     sub = `${str('id')} · ${str('phone')}`;
-    tabs = ['Overview', 'Trips', 'Safety', 'Compliance', 'Documents', 'Activity'];
+    tabs = [
+      'Overview',
+      'Jobs',
+      'Trips',
+      'Messages',
+      'Safety',
+      'Compliance',
+      'Documents',
+      'Activity',
+    ];
     actions = ['Edit', 'Assign vehicle', 'Message'];
     details = [
       ['Driver ID', str('id')],
@@ -787,6 +854,7 @@ export function buildEntityModel(app: OstoulContextValue) {
     photoUrl = str('photoUrl') || undefined;
     metrics = [
       ['Safety score', num('safety') || '—', num('safety') ? '/100' : '', 'shield-check'],
+      ['Active jobs', String(activeJobCount), '', 'route'],
       ['Trips', String(tripCount), '', 'route'],
       [
         'Distance',
@@ -794,7 +862,6 @@ export function buildEntityModel(app: OstoulContextValue) {
         distTotal ? 'km' : '',
         'activity',
       ],
-      ['Harsh events', String(harshTotal), '', 'triangle-alert'],
     ];
     related = [
       {
@@ -812,10 +879,53 @@ export function buildEntityModel(app: OstoulContextValue) {
           ['Group', groupLabel],
         ],
       },
+      {
+        title: 'Ops',
+        rows: [
+          ['Jobs loaded', String(driverJobs.length)],
+          ['Unread messages', String(driverMessages.filter((m) => !m.readAt).length)],
+        ],
+      },
     ];
 
-    if (tab === 'trips' || tab === 'activity') {
-      recordTitle = tab === 'activity' ? 'Recent activity' : 'Trips';
+    if (tab === 'jobs') {
+      recordTitle = 'Dispatch jobs';
+      columns = [
+        col('Job'),
+        col('Customer'),
+        col('Vehicle'),
+        col('Status'),
+      ];
+      rows = toRows(
+        driverJobs.length
+          ? driverJobs.map((j) => {
+              const id = String(j.id || '');
+              return {
+                id,
+                onClick: id ? () => app.openJob(id) : undefined,
+                cells: [
+                  text(String(j.reference || id), { weight: 600, mono: true }),
+                  text(String(j.customerName || '—'), { color: 'var(--text-2)' }),
+                  text(String(j.vehiclePlate || '—'), { mono: true }),
+                  badge(jobMeta(String(j.status || ''))),
+                ],
+              };
+            })
+          : [
+              {
+                id: 'empty',
+                cells: [
+                  text('No jobs for this driver yet.', { color: 'var(--muted)' }),
+                  text(''),
+                  text(''),
+                  text(''),
+                ],
+              },
+            ],
+        columns,
+      );
+    } else if (tab === 'trips') {
+      recordTitle = 'Trips';
       columns = [col('Trip'), col('Route'), col('Distance', 'right'), col('Harsh', 'right'), col('Status')];
       rows = toRows(
         driverTrips.map((t) => ({
@@ -829,6 +939,122 @@ export function buildEntityModel(app: OstoulContextValue) {
             badge(tripMeta(t.status)),
           ],
         })),
+        columns,
+      );
+    } else if (tab === 'messages') {
+      recordTitle = 'Messages';
+      columns = [col('When'), col('Direction'), col('Body'), col('Job')];
+      rows = toRows(
+        driverMessages.length
+          ? driverMessages.map((msg, i) => {
+              const jobId = String(msg.jobId || '');
+              const when = msg.createdAt
+                ? new Date(String(msg.createdAt)).toLocaleString()
+                : '—';
+              return {
+                id: String(msg.id || `msg-${i}`),
+                onClick: jobId ? () => app.openJob(jobId) : undefined,
+                cells: [
+                  text(when, { color: 'var(--text-2)' }),
+                  text(String(msg.direction || 'to_driver')),
+                  text(String(msg.body || ''), { weight: 500 }),
+                  text(jobId || '—', { mono: true, color: 'var(--muted)' }),
+                ],
+              };
+            })
+          : [
+              {
+                id: 'empty',
+                cells: [
+                  text('No messages yet.', { color: 'var(--muted)' }),
+                  text(''),
+                  text(''),
+                  text(''),
+                ],
+              },
+            ],
+        columns,
+      );
+    } else if (tab === 'activity') {
+      recordTitle = 'Recent activity';
+      columns = [col('When'), col('Type'), col('Summary'), col('Status')];
+      type Act = {
+        id: string;
+        at: number;
+        when: string;
+        type: string;
+        summary: string;
+        status: string;
+        onClick?: () => void;
+      };
+      const acts: Act[] = [];
+      for (const j of driverJobs) {
+        const id = String(j.id || '');
+        const atRaw = String(j.updatedAt || j.createdAt || '');
+        const at = atRaw ? Date.parse(atRaw) : 0;
+        acts.push({
+          id: `job-${id}`,
+          at,
+          when: at ? new Date(at).toLocaleString() : '—',
+          type: 'Job',
+          summary: String(j.reference || id),
+          status: String(j.status || ''),
+          onClick: id ? () => app.openJob(id) : undefined,
+        });
+      }
+      for (const msg of driverMessages) {
+        const atRaw = String(msg.createdAt || '');
+        const at = atRaw ? Date.parse(atRaw) : 0;
+        const jobId = String(msg.jobId || '');
+        acts.push({
+          id: `msg-${String(msg.id || at)}`,
+          at,
+          when: at ? new Date(at).toLocaleString() : '—',
+          type: 'Message',
+          summary: String(msg.body || '').slice(0, 80),
+          status: String(msg.direction || 'to_driver'),
+          onClick: jobId ? () => app.openJob(jobId) : undefined,
+        });
+      }
+      for (const t of driverTrips.slice(0, 12)) {
+        acts.push({
+          id: `trip-${t.id}`,
+          at: 0,
+          when: '—',
+          type: 'Trip',
+          summary: `${t.from} → ${t.to}`,
+          status: t.status,
+          onClick: () => app.openTrip(t),
+        });
+      }
+      acts.sort((a, b) => b.at - a.at);
+      rows = toRows(
+        acts.length
+          ? acts.slice(0, 40).map((a) => ({
+              id: a.id,
+              onClick: a.onClick,
+              cells: [
+                text(a.when, { color: 'var(--text-2)' }),
+                text(a.type, { weight: 600 }),
+                text(a.summary),
+                a.type === 'Job'
+                  ? badge(jobMeta(a.status))
+                  : a.type === 'Trip'
+                    ? badge(tripMeta(a.status))
+                    : text(a.status, { color: 'var(--muted)' }),
+              ],
+            }))
+          : [
+              {
+                id: 'empty',
+                cells: [
+                  text('No recent activity.', { color: 'var(--muted)' }),
+                  text(''),
+                  text(''),
+                  text(''),
+                ],
+              },
+            ],
         columns,
       );
     } else if (tab === 'safety') {
@@ -1137,15 +1363,68 @@ export function buildEntityModel(app: OstoulContextValue) {
               editFormSpecs.scheduleService({ plate: str('plate') }),
             );
             if (!body) return;
-            await api.createWorkOrder({
-              vehicle: str('plate'),
-              ...body,
+            await api.scheduleVehicleService(id, {
+              type: formString(body, 'type'),
+              priority: formString(body, 'priority'),
+              dueAt: formString(body, 'due'),
+              assignee: formString(body, 'assignee') || undefined,
+              odometerDue: Number(formString(body, 'odometerDue') || 0) || undefined,
+              meterIntervalKm:
+                Number(formString(body, 'meterIntervalKm') || 0) || undefined,
+              blocksDispatch: formString(body, 'blocksDispatch') === 'true',
             });
             await app.refreshCatalog(['maintenance']);
             app.pushToast({
               tone: 'success',
               title: 'Service scheduled',
               msg: str('plate'),
+            });
+            return;
+          }
+          if (a === 'Hitch trailer') {
+            const body = await app.openForm(
+              editFormSpecs.hitchAsset({ vehicleId: id }),
+            );
+            if (!body) return;
+            await api.hitchVehicle(id, formString(body, 'assetId'));
+            await app.refreshVehicles();
+            app.pushToast({
+              tone: 'success',
+              title: 'Trailer hitched',
+              msg: formString(body, 'assetId'),
+            });
+            return;
+          }
+          if (a === 'Unhitch trailer') {
+            await api.unhitchVehicle(id);
+            await app.refreshVehicles();
+            app.pushToast({ tone: 'success', title: 'Trailer unhitched', msg: '' });
+            return;
+          }
+          if (a === 'Pre-trip DVIR') {
+            const body = await app.openForm(editFormSpecs.dvir());
+            if (!body) return;
+            const severity = formString(body, 'defectSeverity');
+            const defects = severity
+              ? [
+                  {
+                    item: formString(body, 'defectItem') || 'Defect',
+                    severity,
+                    notes: formString(body, 'notes'),
+                  },
+                ]
+              : [];
+            await api.submitDVIR({
+              vehicleId: formString(body, 'vehicleId') || id,
+              templateId: formString(body, 'templateId') || undefined,
+              status: formString(body, 'status') || 'passed',
+              notes: formString(body, 'notes') || undefined,
+              defects,
+            });
+            app.pushToast({
+              tone: 'success',
+              title: 'DVIR submitted',
+              msg: formString(body, 'status'),
             });
             return;
           }
@@ -1226,6 +1505,17 @@ export function buildEntityModel(app: OstoulContextValue) {
               body: String(body.body || ''),
               channel,
             });
+            app.openDriver({
+              id,
+              name: str('name'),
+              phone: str('phone'),
+              license: (str('license') || 'valid') as Driver['license'],
+              status: (str('status') || 'off-duty') as Driver['status'],
+              vehicle: str('vehicle'),
+              safety: num('safety'),
+              lastTrip: str('lastTrip') || '—',
+            });
+            app.setDetailTab('messages');
             app.pushToast({
               tone: 'success',
               title: channel === 'sms' ? 'Message recorded' : 'Message sent',

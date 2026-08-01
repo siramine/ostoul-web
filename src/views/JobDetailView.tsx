@@ -1,5 +1,6 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Button } from '../components/ui/Button';
+import { api } from '../lib/api/client';
 import { LocationMap, type LocationMapPoint } from './LocationMap';
 import styles from './views.module.css';
 
@@ -14,6 +15,8 @@ export interface JobStopRow {
   lat?: number;
   lng?: number;
   hasPod?: boolean;
+  photoUrl?: string;
+  signatureUrl?: string;
 }
 
 export interface JobTimelineEntry {
@@ -60,6 +63,8 @@ export interface JobDetailViewProps {
   onSendMessage?: (body: string) => void;
   onAddFuel?: () => void;
   onEdit?: () => void;
+  onShowOnMap?: () => void;
+  onSubmitDvir?: () => void;
   blockers?: Array<{ code: string; message: string; severity: string }>;
 }
 
@@ -75,6 +80,39 @@ function stopPinLabel(kind: string, seq: number): string {
   if (k === 'pickup') return 'P';
   if (k === 'delivery') return 'D';
   return String(seq + 1);
+}
+
+function PodThumb({ url, label }: { url: string; label: string }) {
+  const [src, setSrc] = useState<string | null>(null);
+  useEffect(() => {
+    let revoked: string | null = null;
+    let cancelled = false;
+    void api
+      .fetchAuthenticatedBlob(url)
+      .then((objUrl) => {
+        if (cancelled) {
+          URL.revokeObjectURL(objUrl);
+          return;
+        }
+        revoked = objUrl;
+        setSrc(objUrl);
+      })
+      .catch(() => {
+        if (!cancelled) setSrc(null);
+      });
+    return () => {
+      cancelled = true;
+      if (revoked) URL.revokeObjectURL(revoked);
+    };
+  }, [url]);
+  if (!src) {
+    return <span className={styles.muted}>{label}</span>;
+  }
+  return (
+    <a href={src} download={`${label}.png`} title={label} className={styles.podThumbLink}>
+      <img src={src} alt={label} className={styles.podThumb} />
+    </a>
+  );
 }
 
 export function JobDetailView({
@@ -94,6 +132,8 @@ export function JobDetailView({
   onSendMessage,
   onAddFuel,
   onEdit,
+  onShowOnMap,
+  onSubmitDvir,
   blockers,
 }: JobDetailViewProps) {
   const mapPoints = useMemo(() => {
@@ -175,6 +215,16 @@ export function JobDetailView({
           {allowWrite && onAddFuel ? (
             <Button variant="ghost" onClick={onAddFuel}>
               Log fuel
+            </Button>
+          ) : null}
+          {onShowOnMap ? (
+            <Button variant="ghost" onClick={onShowOnMap}>
+              Show on map
+            </Button>
+          ) : null}
+          {allowWrite && onSubmitDvir ? (
+            <Button variant="ghost" onClick={onSubmitDvir}>
+              Pre-trip DVIR
             </Button>
           ) : null}
         </div>
@@ -320,6 +370,14 @@ export function JobDetailView({
                         : ''}
                       {s.hasPod ? ' · POD on file' : ''}
                     </div>
+                    {(s.photoUrl || s.signatureUrl) && (
+                      <div className={styles.podGallery}>
+                        {s.photoUrl ? <PodThumb url={s.photoUrl} label="photo" /> : null}
+                        {s.signatureUrl ? (
+                          <PodThumb url={s.signatureUrl} label="signature" />
+                        ) : null}
+                      </div>
+                    )}
                   </div>
                   <div className={styles.stopActions}>
                     {allowWrite && onArriveStop && s.status === 'pending' ? (

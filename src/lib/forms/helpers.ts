@@ -8,7 +8,7 @@ import {
 export function defaultsFromSpec(spec: FormSpec): FormValues {
   const values: FormValues = {};
   for (const f of spec.fields) {
-    if (f.type === 'image' || f.type === 'file') {
+    if (f.type === 'image' || f.type === 'file' || f.type === 'signature') {
       values[f.key] = null;
     } else if (f.type === 'mapStops') {
       values[f.key] = f.defaultValue ?? '{}';
@@ -25,7 +25,7 @@ export function validateForm(
 ): string | null {
   for (const f of spec.fields) {
     if (f.required === false) continue;
-    if (f.type === 'image' || f.type === 'file') {
+    if (f.type === 'image' || f.type === 'file' || f.type === 'signature') {
       if (!formFile(values, f.key)) return `${f.label} is required.`;
       continue;
     }

@@ -10,7 +10,9 @@ export type FormFieldType =
   | 'image'
   | 'file'
   /** Click map to set pickup + delivery lat/lng (JSON string value). */
-  | 'mapStops';
+  | 'mapStops'
+  /** Canvas signature → PNG File. */
+  | 'signature';
 
 /** Live entity pickers — options resolved from API/app state. */
 export type FormEntity =

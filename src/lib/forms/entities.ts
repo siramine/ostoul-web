@@ -155,7 +155,7 @@ export function resolveEntityOptions(
     case 'asset':
       return uniqOptions(
         lists.assets.map((a) => ({
-          value: a.name,
+          value: a.id,
           label: a.type ? `${a.name} · ${a.type}` : a.name,
         })),
       );

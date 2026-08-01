@@ -14,6 +14,7 @@ import type { FormField, FormSpec, FormValue, FormValues } from '../../lib/forms
 import { formString } from '../../lib/forms/types';
 import { Button } from '../ui/Button';
 import { MapStopsField } from './MapStopsField';
+import { SignaturePadField } from './SignaturePadField';
 import styles from './overlays.module.css';
 
 export interface FormModalProps {
@@ -124,6 +125,16 @@ function FieldControl({
     return (
       <MapStopsField
         value={typeof value === 'string' ? value : '{}'}
+        disabled={disabled}
+        onChange={onChange}
+      />
+    );
+  }
+
+  if (type === 'signature') {
+    return (
+      <SignaturePadField
+        value={value instanceof File ? value : null}
         disabled={disabled}
         onChange={onChange}
       />

@@ -166,6 +166,20 @@
   pointer-events: none;
 }
 
+.jobEtaChip {
+  position: absolute;
+  left: 12px;
+  bottom: 28px;
+  z-index: 6;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
 .mapGrid {
   position: absolute;
   inset: 0;
@@ -1924,6 +1938,27 @@
   cursor: pointer;
   font-size: 13px;
   padding: 0;
+}
+
+.podGallery {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+  flex-wrap: wrap;
+}
+
+.podThumbLink {
+  display: block;
+  border-radius: 6px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.podThumb {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  display: block;
 }
 
 .bannerWarn {
