@@ -313,6 +313,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.linkBtn {
+  background: none;
+  border: none;
+  color: var(--accent);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 600;
+  padding: 0;
+  text-align: right;
+}
+
+.linkBtn:hover {
+  text-decoration: underline;
+}
+
 .timeline {
   position: relative;
   padding-left: 18px;

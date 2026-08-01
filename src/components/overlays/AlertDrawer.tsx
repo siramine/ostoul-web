@@ -17,6 +17,7 @@ export interface AlertDrawerProps {
   onAcknowledge?: () => void;
   onResolve?: () => void;
   onAssign?: () => void;
+  onOpenVehicle?: () => void;
   note?: string;
   onNoteChange?: (value: string) => void;
 }
@@ -28,6 +29,7 @@ export function AlertDrawer({
   onAcknowledge,
   onResolve,
   onAssign,
+  onOpenVehicle,
   note = '',
   onNoteChange,
 }: AlertDrawerProps) {
@@ -72,7 +74,15 @@ export function AlertDrawer({
         </div>
         <dl className={styles.detailGrid}>
           <dt className={styles.detailKey}>Vehicle</dt>
-          <dd className={styles.detailValStrong}>{alert.plate}</dd>
+          <dd className={styles.detailValStrong}>
+            {onOpenVehicle && alert.plate && alert.plate !== '—' ? (
+              <button type="button" className={styles.linkBtn} onClick={onOpenVehicle}>
+                {alert.plate}
+              </button>
+            ) : (
+              alert.plate
+            )}
+          </dd>
           <dt className={styles.detailKey}>Driver</dt>
           <dd className={styles.detailVal}>{alert.driver}</dd>
           <dt className={styles.detailKey}>Location</dt>

@@ -140,6 +140,8 @@ export interface ApiVehicle {
   status: string;
   deviceId?: string;
   driverId?: string;
+  hitchAssetId?: string;
+  hitchAssetName?: string;
   updatedAt: string;
   city?: string;
   odo?: number;

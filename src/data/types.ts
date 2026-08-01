@@ -125,6 +125,8 @@ export interface Vehicle {
   x: number;
   /** @deprecated Prototype canvas coords — prefer lat/lng. */
   y: number;
+  /** Currently hitched trailer/asset id when set. */
+  hitchAssetId?: string;
 }
 
 export interface OverviewAlert {
@@ -171,6 +173,7 @@ export interface Alert extends OverviewAlert {
   acknowledgedBy?: string | null;
   resolvedBy?: string | null;
   notes?: string;
+  vehicleId?: string;
 }
 
 export interface ActiveTrip {

@@ -19,6 +19,13 @@ export interface DataTableTextCell {
   weight?: number;
 }
 
+export interface DataTableLinkCell {
+  kind: 'link';
+  value: string;
+  mono?: boolean;
+  onClick: () => void;
+}
+
 export interface DataTableTwoLineCell {
   kind: 'two-line';
   primary: string;
@@ -42,6 +49,7 @@ export interface DataTableBarCell {
 
 export type DataTableCell =
   | DataTableTextCell
+  | DataTableLinkCell
   | DataTableTwoLineCell
   | DataTableBadgeCell
   | DataTableBarCell;
@@ -87,6 +95,19 @@ function renderCell(cell: DataTableCell): ReactNode {
         >
           {cell.value}
         </span>
+      );
+    case 'link':
+      return (
+        <button
+          type="button"
+          className={styles.cellLink}
+          onClick={(e) => {
+            e.stopPropagation();
+            cell.onClick();
+          }}
+        >
+          <span className={cell.mono ? styles.cellTextMono : undefined}>{cell.value}</span>
+        </button>
       );
     case 'two-line':
       return (

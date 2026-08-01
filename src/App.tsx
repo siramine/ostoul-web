@@ -42,6 +42,7 @@ import {
 } from './components/overlays/MapStopsField';
 import { canAdmin, canWrite, isDriverRole } from './lib/rbac';
 import type { CatalogKey } from './app/catalogLoaders';
+import { linkAsset, linkDriver, linkVehicle } from './app/entityLinks';
 import { BUILT_VIEWS, compass, statusMeta } from './lib/meta';
 import {
   AlertsView,
@@ -1844,6 +1845,22 @@ function AuthenticatedApp() {
           }
           app.navigate('map');
         }}
+        onOpenVehicle={linkVehicle(
+          app,
+          jobDetail.vehicleId ? String(jobDetail.vehicleId) : undefined,
+        )}
+        onOpenDriver={linkDriver(
+          app,
+          jobDetail.driverId
+            ? String(jobDetail.driverId)
+            : jobDetail.driverName
+              ? String(jobDetail.driverName)
+              : undefined,
+        )}
+        onOpenAsset={linkAsset(
+          app,
+          jobDetail.assetId ? String(jobDetail.assetId) : undefined,
+        )}
         onBack={() => app.navigate('jobs')}
         onEdit={
           allowWrite && !isDriverRole(userRoles)
@@ -3424,6 +3441,10 @@ function AuthenticatedApp() {
             onAcknowledge={app.ackOne}
             onResolve={app.resolveOne}
             onAssign={app.assignOne}
+            onOpenVehicle={linkVehicle(
+              app,
+              app.alertDrawer?.vehicleId || app.alertDrawer?.plate,
+            )}
           />
           <ToastStack toasts={app.toasts} />
         </>

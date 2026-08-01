@@ -24,6 +24,8 @@ export interface EntityMetric {
 export interface EntityDetailRow {
   key: string;
   value: string;
+  /** When set, value renders as a clickable link. */
+  onClick?: () => void;
 }
 
 export interface EntityRelatedCard {
@@ -241,7 +243,17 @@ export function EntityDetailView({
                   {details.map((d) => (
                     <div key={d.key} className={styles.kvRow}>
                       <span className={styles.kvKey}>{d.key}</span>
-                      <span className={styles.kvVal}>{d.value}</span>
+                      {d.onClick && d.value && d.value !== '—' ? (
+                        <button
+                          type="button"
+                          className={styles.linkBtn}
+                          onClick={d.onClick}
+                        >
+                          {d.value}
+                        </button>
+                      ) : (
+                        <span className={styles.kvVal}>{d.value}</span>
+                      )}
                     </div>
                   ))}
                 </div>
@@ -358,7 +370,17 @@ export function EntityDetailView({
                     {card.rows.map((r) => (
                       <div key={r.key} className={styles.kvRow}>
                         <span className={styles.kvKey}>{r.key}</span>
-                        <span className={styles.kvVal}>{r.value}</span>
+                        {r.onClick && r.value && r.value !== '—' ? (
+                          <button
+                            type="button"
+                            className={styles.linkBtn}
+                            onClick={r.onClick}
+                          >
+                            {r.value}
+                          </button>
+                        ) : (
+                          <span className={styles.kvVal}>{r.value}</span>
+                        )}
                       </div>
                     ))}
                   </div>

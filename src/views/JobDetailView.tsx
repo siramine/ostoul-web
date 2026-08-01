@@ -65,6 +65,9 @@ export interface JobDetailViewProps {
   onEdit?: () => void;
   onShowOnMap?: () => void;
   onSubmitDvir?: () => void;
+  onOpenVehicle?: () => void;
+  onOpenDriver?: () => void;
+  onOpenAsset?: () => void;
   blockers?: Array<{ code: string; message: string; severity: string }>;
 }
 
@@ -134,6 +137,9 @@ export function JobDetailView({
   onEdit,
   onShowOnMap,
   onSubmitDvir,
+  onOpenVehicle,
+  onOpenDriver,
+  onOpenAsset,
   blockers,
 }: JobDetailViewProps) {
   const mapPoints = useMemo(() => {
@@ -332,15 +338,51 @@ export function JobDetailView({
           <dl className={styles.dl}>
             <div>
               <dt>Vehicle</dt>
-              <dd>{job.vehiclePlate || job.vehicleId || '—'}</dd>
+              <dd>
+                {job.vehiclePlate || job.vehicleId ? (
+                  onOpenVehicle ? (
+                    <button type="button" className={styles.linkBtn} onClick={onOpenVehicle}>
+                      {job.vehiclePlate || job.vehicleId}
+                    </button>
+                  ) : (
+                    job.vehiclePlate || job.vehicleId
+                  )
+                ) : (
+                  '—'
+                )}
+              </dd>
             </div>
             <div>
               <dt>Driver</dt>
-              <dd>{job.driverName || job.driverId || '—'}</dd>
+              <dd>
+                {job.driverName || job.driverId ? (
+                  onOpenDriver ? (
+                    <button type="button" className={styles.linkBtn} onClick={onOpenDriver}>
+                      {job.driverName || job.driverId}
+                    </button>
+                  ) : (
+                    job.driverName || job.driverId
+                  )
+                ) : (
+                  '—'
+                )}
+              </dd>
             </div>
             <div>
               <dt>Trailer / asset</dt>
-              <dd>{job.assetId || '—'}</dd>
+              <dd>
+                {job.assetId ? (
+                  onOpenAsset ? (
+                    <button type="button" className={styles.linkBtn} onClick={onOpenAsset}>
+                      {job.assetId}
+                    </button>
+                  ) : (
+                    job.assetId
+                  )
+                ) : (
+                  '—'
+                )}
+              </dd>
             </div>
             <div>
               <dt>Notes</dt>

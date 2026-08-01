@@ -31,6 +31,9 @@ import {
 } from '../lib/meta';
 import { docMeta } from '../data/domains';
 import type { OstoulContextValue } from './OstoulProvider';
+import { linkAsset, linkDevice, linkDriver, linkVehicle } from './entityLinks';
+
+type DetailKV = { key: string; value: string; onClick?: () => void };
 
 async function otaAction(
   app: OstoulContextValue,
@@ -574,9 +577,9 @@ export function buildEntityModel(app: OstoulContextValue) {
   let tabs: string[] = [];
   let actions: string[] = [];
   let parent = '';
-  let details: Array<[string, string]> = [];
+  let details: DetailKV[] = [];
   let metrics: Array<[string, string | number, string, IconName]> = [];
-  let related: Array<{ title: string; rows: Array<[string, string]> }> = [];
+  let related: Array<{ title: string; rows: DetailKV[] }> = [];
   let hasMap = false;
   let mapMarker: { lat: number; lng: number; color: string } | null = null;
   let recordTitle = '';
@@ -608,16 +611,42 @@ export function buildEntityModel(app: OstoulContextValue) {
       'Unhitch trailer',
       'Pre-trip DVIR',
     ];
+    const hitchId = str('hitchAssetId');
+    const hitchAsset = hitchId
+      ? app.catalog.assets.find((a) => a.id === hitchId)
+      : undefined;
+    const hitchLabel =
+      str('hitchAssetName') ||
+      (hitchAsset
+        ? `${hitchAsset.name}${hitchAsset.plate ? ` · ${hitchAsset.plate}` : ''}`
+        : hitchId || '—');
+    const driverId = str('driverId');
+    const deviceId = str('deviceId') || str('device');
     details = [
-      ['Plate', plate],
-      ['VIN', str('vin') || '—'],
-      ['Class', str('cls')],
-      ['Group', str('group')],
-      ['Driver', str('driver')],
-      ['Device', str('device')],
-      ['Hitched asset', str('hitchAssetId') || '—'],
-      ['Odometer', num('odo') ? `${num('odo').toLocaleString('en-US')} km` : '—'],
-      ['Fuel type', str('fuelType') || '—'],
+      { key: 'Plate', value: plate },
+      { key: 'VIN', value: str('vin') || '—' },
+      { key: 'Class', value: str('cls') },
+      { key: 'Group', value: str('group') },
+      {
+        key: 'Driver',
+        value: str('driver') || '—',
+        onClick: linkDriver(app, driverId || str('driver')),
+      },
+      {
+        key: 'Device',
+        value: str('device') || '—',
+        onClick: linkDevice(app, deviceId),
+      },
+      {
+        key: 'Hitched asset',
+        value: hitchLabel,
+        onClick: linkAsset(app, hitchId),
+      },
+      {
+        key: 'Odometer',
+        value: num('odo') ? `${num('odo').toLocaleString('en-US')} km` : '—',
+      },
+      { key: 'Fuel type', value: str('fuelType') || '—' },
     ];
     photoUrl = str('photoUrl') || undefined;
     metrics = [
@@ -627,8 +656,36 @@ export function buildEntityModel(app: OstoulContextValue) {
       ['Updated', str('updated') || '—', '', 'clock'],
     ];
     related = [
-      { title: 'Assigned driver', rows: [['Name', str('driver') || '—']] },
-      { title: 'Device', rows: [['Serial', str('device') || '—']] },
+      {
+        title: 'Assigned driver',
+        rows: [
+          {
+            key: 'Name',
+            value: str('driver') || '—',
+            onClick: linkDriver(app, driverId || str('driver')),
+          },
+        ],
+      },
+      {
+        title: 'Device',
+        rows: [
+          {
+            key: 'Serial',
+            value: str('device') || '—',
+            onClick: linkDevice(app, deviceId),
+          },
+        ],
+      },
+      {
+        title: 'Hitched asset',
+        rows: [
+          {
+            key: 'Asset',
+            value: hitchLabel,
+            onClick: linkAsset(app, hitchId),
+          },
+        ],
+      },
     ];
     hasMap = true;
     {
@@ -842,14 +899,18 @@ export function buildEntityModel(app: OstoulContextValue) {
     ];
     actions = ['Edit', 'Assign vehicle', 'Message'];
     details = [
-      ['Driver ID', str('id')],
-      ['Phone', str('phone')],
-      ['License', lm[0]],
-      ['License class', str('licenseClass') || '—'],
-      ['License expiry', str('licenseExpiry') || '—'],
-      ['Assigned vehicle', plate || '—'],
-      ['Group', groupLabel],
-      ['Hire date', str('hireDate') || '—'],
+      { key: 'Driver ID', value: str('id') },
+      { key: 'Phone', value: str('phone') },
+      { key: 'License', value: lm[0] },
+      { key: 'License class', value: str('licenseClass') || '—' },
+      { key: 'License expiry', value: str('licenseExpiry') || '—' },
+      {
+        key: 'Assigned vehicle',
+        value: plate || '—',
+        onClick: linkVehicle(app, linkedVehicle?.id || plate),
+      },
+      { key: 'Group', value: groupLabel },
+      { key: 'Hire date', value: str('hireDate') || '—' },
     ];
     photoUrl = str('photoUrl') || undefined;
     metrics = [
@@ -867,23 +928,30 @@ export function buildEntityModel(app: OstoulContextValue) {
       {
         title: 'License',
         rows: [
-          ['Class', str('licenseClass') || '—'],
-          ['Status', lm[0]],
-          ['Expiry', str('licenseExpiry') || '—'],
+          { key: 'Class', value: str('licenseClass') || '—' },
+          { key: 'Status', value: lm[0] },
+          { key: 'Expiry', value: str('licenseExpiry') || '—' },
         ],
       },
       {
         title: 'Assigned vehicle',
         rows: [
-          ['Plate', plate || '—'],
-          ['Group', groupLabel],
+          {
+            key: 'Plate',
+            value: plate || '—',
+            onClick: linkVehicle(app, linkedVehicle?.id || plate),
+          },
+          { key: 'Group', value: groupLabel },
         ],
       },
       {
         title: 'Ops',
         rows: [
-          ['Jobs loaded', String(driverJobs.length)],
-          ['Unread messages', String(driverMessages.filter((m) => !m.readAt).length)],
+          { key: 'Jobs loaded', value: String(driverJobs.length) },
+          {
+            key: 'Unread messages',
+            value: String(driverMessages.filter((m) => !m.readAt).length),
+          },
         ],
       },
     ];
@@ -1140,14 +1208,18 @@ export function buildEntityModel(app: OstoulContextValue) {
       ? ['Assign', 'Configure', 'Reboot', 'Unassign']
       : ['Assign', 'Configure', 'Reboot'];
     details = [
-      ['Ostoul ID', str('id') || '—'],
-      ['Serial', str('serial')],
-      ['IMEI', str('imei')],
-      ['Model', model],
-      ['Vehicle', str('vehicle')],
-      ['Mapping', d.mapped ? 'Mapped' : 'Unmapped'],
-      ['Firmware', str('firmware')],
-      ['State', str('state')],
+      { key: 'Ostoul ID', value: str('id') || '—' },
+      { key: 'Serial', value: str('serial') },
+      { key: 'IMEI', value: str('imei') },
+      { key: 'Model', value: model },
+      {
+        key: 'Vehicle',
+        value: str('vehicle') || '—',
+        onClick: linkVehicle(app, str('vehicleId') || str('vehicle')),
+      },
+      { key: 'Mapping', value: d.mapped ? 'Mapped' : 'Unmapped' },
+      { key: 'Firmware', value: str('firmware') },
+      { key: 'State', value: str('state') },
     ];
     metrics = [
       ['State', str('state') || '—', '', 'signal'],
@@ -1159,9 +1231,16 @@ export function buildEntityModel(app: OstoulContextValue) {
       {
         title: 'Assignment',
         rows: [
-          ['Vehicle', str('vehicle') || '—'],
-          ['Ostoul ID', str('id') || '—'],
-          ['Traccar mapping', d.mapped ? 'Present' : 'Missing'],
+          {
+            key: 'Vehicle',
+            value: str('vehicle') || '—',
+            onClick: linkVehicle(app, str('vehicleId') || str('vehicle')),
+          },
+          { key: 'Ostoul ID', value: str('id') || '—' },
+          {
+            key: 'Traccar mapping',
+            value: d.mapped ? 'Present' : 'Missing',
+          },
         ],
       },
     ];
@@ -1386,18 +1465,69 @@ export function buildEntityModel(app: OstoulContextValue) {
               editFormSpecs.hitchAsset({ vehicleId: id }),
             );
             if (!body) return;
-            await api.hitchVehicle(id, formString(body, 'assetId'));
+            const assetId = formString(body, 'assetId');
+            await api.hitchVehicle(id, assetId);
             await app.refreshVehicles();
+            await app.refreshCatalog(['assets']);
+            const base =
+              app.vehicles.find((v) => v.id === id) ||
+              ({
+                id,
+                plate: str('plate') || id,
+                model: str('model') || '—',
+                driver: str('driver') || '—',
+                group: str('group') || '—',
+                cls: str('cls') || '—',
+                status: (str('status') || 'offline') as import('../data/types').VehicleStatus,
+                speed: num('speed'),
+                heading: num('heading'),
+                city: str('city') || '—',
+                odo: num('odo'),
+                fuel: num('fuel'),
+                device: str('device') || '—',
+                addr: str('addr') || '—',
+                updated: str('updated') || '—',
+                lat: null,
+                lng: null,
+                x: 0,
+                y: 0,
+              } as import('../data/types').Vehicle);
+            app.openVehicleDetail(base);
             app.pushToast({
               tone: 'success',
               title: 'Trailer hitched',
-              msg: formString(body, 'assetId'),
+              msg: assetId,
             });
             return;
           }
           if (a === 'Unhitch trailer') {
             await api.unhitchVehicle(id);
             await app.refreshVehicles();
+            await app.refreshCatalog(['assets']);
+            const base =
+              app.vehicles.find((v) => v.id === id) ||
+              ({
+                id,
+                plate: str('plate') || id,
+                model: str('model') || '—',
+                driver: str('driver') || '—',
+                group: str('group') || '—',
+                cls: str('cls') || '—',
+                status: (str('status') || 'offline') as import('../data/types').VehicleStatus,
+                speed: num('speed'),
+                heading: num('heading'),
+                city: str('city') || '—',
+                odo: num('odo'),
+                fuel: num('fuel'),
+                device: str('device') || '—',
+                addr: str('addr') || '—',
+                updated: str('updated') || '—',
+                lat: null,
+                lng: null,
+                x: 0,
+                y: 0,
+              } as import('../data/types').Vehicle);
+            app.openVehicleDetail(base);
             app.pushToast({ tone: 'success', title: 'Trailer unhitched', msg: '' });
             return;
           }
@@ -1616,12 +1746,9 @@ export function buildEntityModel(app: OstoulContextValue) {
       primary: ix === 0,
       onClick: () => entityAction(a),
     })),
-    details: details.map(([key, value]) => ({ key, value })),
+    details: details,
     metrics: metrics.map(([label, value, unit, icon]) => ({ label, value, unit, icon })),
-    related: related.map((r) => ({
-      title: r.title,
-      rows: r.rows.map(([key, value]) => ({ key, value })),
-    })),
+    related: related,
     showMap: hasMap,
     address: addr,
     mapMarker,

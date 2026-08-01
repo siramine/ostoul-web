@@ -22,6 +22,7 @@ import {
   userMeta,
 } from '../lib/meta';
 import type { OstoulContextValue } from './OstoulProvider';
+import { linkDriver, linkVehicle } from './entityLinks';
 import { api } from '../lib/api/client';
 import { editFormSpecs } from '../lib/forms/specs';
 import type { ApiKey } from '../data/types';
@@ -116,6 +117,19 @@ function text(
     mono: o?.mono,
     color: o?.color,
     weight: o?.weight,
+  };
+}
+
+function link(
+  value: string,
+  onClick: () => void,
+  o?: { mono?: boolean },
+): DataTableCell {
+  return {
+    kind: 'link',
+    value,
+    mono: o?.mono,
+    onClick,
   };
 }
 
@@ -382,6 +396,7 @@ export function buildListModel(
       'Last message',
     );
     app.devices.forEach((d) => {
+      const openVeh = linkVehicle(app, d.vehicleId || d.vehicle);
       add(
         d.serial,
         [d.serial, d.imei, d.id, d.vehicle, d.model].join(' '),
@@ -389,7 +404,9 @@ export function buildListModel(
           two(d.serial, d.imei),
           text(d.id || '—', { mono: true, color: 'var(--text-2)' }),
           text(d.model, { color: 'var(--text-2)' }),
-          text(d.vehicle, { mono: true }),
+          openVeh && d.vehicle && d.vehicle !== '—'
+            ? link(d.vehicle, openVeh, { mono: true })
+            : text(d.vehicle || '—', { mono: true }),
           text(d.mapped ? 'Mapped' : 'Unmapped', {
             color: d.mapped ? 'var(--green)' : 'var(--muted)',
           }),
@@ -412,13 +429,16 @@ export function buildListModel(
     ];
     columns = cols('Driver', 'Status', 'Vehicle', 'License', 'Safety', 'Last trip');
     cat.drivers.forEach((d) => {
+      const openVeh = linkVehicle(app, d.vehicle);
       add(
         d.id,
         [d.name, d.vehicle, d.phone, d.id].join(' '),
         [
           two(d.name, d.id),
           badge(driverMeta(d.status)),
-          text(d.vehicle || '—', { mono: true }),
+          openVeh && d.vehicle && d.vehicle !== '—'
+            ? link(d.vehicle, openVeh, { mono: true })
+            : text(d.vehicle || '—', { mono: true }),
           badge(licenseMeta(d.license)),
           d.safety
             ? bar(
@@ -545,12 +565,15 @@ export function buildListModel(
           : w.priority === 'Medium'
             ? 'var(--amber)'
             : 'var(--muted)';
+      const openVeh = linkVehicle(app, w.vehicle);
       add(
         w.id,
         [w.id, w.vehicle, w.type, w.assignee].join(' '),
         [
           text(w.id, { weight: 600, mono: true }),
-          text(w.vehicle, { mono: true }),
+          openVeh && w.vehicle
+            ? link(w.vehicle, openVeh, { mono: true })
+            : text(w.vehicle || '—', { mono: true }),
           text(w.type, { color: 'var(--text-2)' }),
           text(w.priority, { color: pc, weight: 600 }),
           text(w.due, { color: 'var(--text-2)' }),
@@ -614,16 +637,18 @@ export function buildListModel(
     ];
     columns = cols('Asset', 'Type', 'Linked vehicle', 'Site', 'Plate', 'Status');
     cat.assets.forEach((a) => {
+      const openLinked = a.assignedVehicle
+        ? linkVehicle(app, a.assignedVehicle)
+        : undefined;
       add(
         a.id,
         [a.id, a.name, a.type, a.site, a.plate].join(' '),
         [
           two(a.name, a.id),
           text(a.type, { color: 'var(--text-2)' }),
-          text(a.assignedVehicle ?? '—', {
-            mono: true,
-            color: a.assignedVehicle ? 'var(--text)' : 'var(--muted)',
-          }),
+          openLinked
+            ? link(a.assignedVehicle!, openLinked, { mono: true })
+            : text('—', { mono: true, color: 'var(--muted)' }),
           text(a.site, { color: 'var(--text-2)' }),
           text(a.plate ?? '—', { mono: true, color: 'var(--muted)' }),
           badge(assetMeta(a.status)),
@@ -692,14 +717,23 @@ export function buildListModel(
     ];
     columns = cols('Pair', 'Primary', 'Co-driver', 'Vehicle', 'Effective', 'Status');
     cat.coPairs.forEach((p) => {
+      const openVeh = linkVehicle(app, p.vehicle);
+      const openPrimary = linkDriver(app, p.primaryDriver);
+      const openCo = linkDriver(app, p.coDriver);
       add(
         p.id,
         [p.id, p.primaryDriver, p.coDriver, p.vehicle].join(' '),
         [
           text(p.id, { weight: 600, mono: true }),
-          text(p.primaryDriver),
-          text(p.coDriver, { color: 'var(--text-2)' }),
-          text(p.vehicle, { mono: true }),
+          openPrimary
+            ? link(p.primaryDriver, openPrimary)
+            : text(p.primaryDriver),
+          openCo
+            ? link(p.coDriver, openCo)
+            : text(p.coDriver, { color: 'var(--text-2)' }),
+          openVeh && p.vehicle
+            ? link(p.vehicle, openVeh, { mono: true })
+            : text(p.vehicle, { mono: true }),
           text(
             p.effectiveTo
               ? `${p.effectiveFrom} → ${p.effectiveTo}`

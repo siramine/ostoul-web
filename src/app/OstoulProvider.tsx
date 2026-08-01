@@ -1535,11 +1535,10 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   ...mapped,
                   driver: mapped.driver || v.driver,
                   group: mapped.group || v.group,
-                  hitchAssetId: String(
-                    (raw as { hitchAssetId?: string }).hitchAssetId ||
-                      (raw as { hitch_asset_id?: string }).hitch_asset_id ||
-                      '',
-                  ),
+                  driverId: String(raw.driverId || ''),
+                  deviceId: String(raw.deviceId || ''),
+                  hitchAssetId: String(raw.hitchAssetId || ''),
+                  hitchAssetName: String(raw.hitchAssetName || ''),
                   jobs: jobs.items || [],
                   // getVehicle has no position payload — keep live coords from the list row.
                   lat: mapped.lat ?? v.lat,

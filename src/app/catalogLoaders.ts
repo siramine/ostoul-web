@@ -103,9 +103,15 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
     case 'driver':
       return ['drivers', 'complianceDocs'];
     case 'vehicle':
-      return ['maintenance', 'complianceDocs'];
+      return ['maintenance', 'complianceDocs', 'assets', 'drivers'];
     case 'device':
       return ['ota'];
+    case 'job':
+      return ['assets', 'drivers'];
+    case 'jobs':
+      return ['assets', 'drivers'];
+    case 'alerts':
+      return ['drivers'];
     case 'assets':
       return ['assets'];
     case 'classes':

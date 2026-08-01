@@ -166,6 +166,7 @@ export function mapVehicle(
     lng,
     x,
     y,
+    hitchAssetId: v.hitchAssetId || undefined,
   };
 }
 
@@ -198,6 +199,7 @@ export function mapAlert(
     acknowledgedBy: a.acknowledgedBy ?? null,
     resolvedBy: a.resolvedBy ?? null,
     notes: a.notes || '',
+    vehicleId: a.vehicleId || undefined,
   };
 }
 
