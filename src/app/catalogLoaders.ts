@@ -430,6 +430,8 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           status: str(g.status, 'queued') as GdprRequestStatus,
           requested: str(g.requested) || str(g.requestedAt),
           due: str(g.due) || str(g.dueAt),
+          downloadUrl: str(g.downloadUrl) || undefined,
+          artifactFileName: str(g.artifactFileName) || undefined,
         })),
       };
     }

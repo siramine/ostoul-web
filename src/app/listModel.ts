@@ -905,8 +905,12 @@ export function buildListModel(
       { id: 'type', label: 'Type', options: optsFrom(cat.gdpr.map((r) => r.type)) },
       { id: 'status', label: 'Status', options: optsFrom(cat.gdpr.map((r) => r.status)) },
     ];
-    columns = cols('Request', 'Subject', 'Type', 'Requested', 'Due', 'Status');
+    columns = cols('Request', 'Subject', 'Type', 'Requested', 'Due', 'Status', 'Export');
     cat.gdpr.forEach((r) => {
+      const canDownload =
+        r.status === 'completed' &&
+        r.type === 'export' &&
+        Boolean(r.downloadUrl || r.id);
       add(
         r.id,
         [r.id, r.subject, r.type].join(' '),
@@ -919,6 +923,19 @@ export function buildListModel(
           text(r.requested, { color: 'var(--muted)' }),
           text(r.due, { color: 'var(--muted)' }),
           badge(gdprMeta(r.status)),
+          canDownload
+            ? link('Download', () => {
+                void api
+                  .downloadGdprRequest(r.id, r.artifactFileName || 'gdpr-export.json')
+                  .catch((e) => {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Download failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  });
+              })
+            : text(r.type === 'export' ? '—' : 'n/a', { color: 'var(--muted)' }),
         ],
         undefined,
         { type: r.type, status: r.status },

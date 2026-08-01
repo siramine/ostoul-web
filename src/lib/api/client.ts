@@ -366,7 +366,40 @@ export const api = {
       plan: string;
       status: string;
       entitlements: string[];
+      provider?: string;
+      providerConfigured?: boolean;
+      currentPeriodEnd?: string;
+      cancelAtPeriodEnd?: boolean;
+      checkoutAvailable?: boolean;
+      portalAvailable?: boolean;
     }>('/billing/subscription');
+  },
+  createBillingCheckoutSession(body: {
+    plan: string;
+    successUrl?: string;
+    cancelUrl?: string;
+  }) {
+    return request<{ url: string }>('/billing/checkout-session', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  createBillingPortalSession(body: { returnUrl?: string } = {}) {
+    return request<{ url: string }>('/billing/portal-session', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchBillingPlan(plan: string) {
+    return request<{
+      tenantId: string;
+      plan: string;
+      status: string;
+      entitlements: string[];
+    }>('/billing/plan', {
+      method: 'PATCH',
+      body: JSON.stringify({ plan }),
+    });
   },
   me() {
     return request<MeResponse>('/auth/me');
@@ -1318,6 +1351,27 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     });
+  },
+  async downloadGdprRequest(id: string, fileName?: string) {
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    const res = await fetch(`${apiBase()}/gdpr/requests/${id}/download`, { headers });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new ApiError(res.status, text || 'Download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || 'gdpr-export.json';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   },
 
   listSsoConnections() {

@@ -142,6 +142,8 @@ export interface GdprRequest {
   status: GdprRequestStatus;
   requested: string;
   due: string;
+  downloadUrl?: string;
+  artifactFileName?: string;
 }
 
 export type ComplianceEntityType = 'driver' | 'vehicle' | 'asset';
