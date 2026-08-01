@@ -1,8 +1,16 @@
 import type { CatalogSlice } from '../../app/catalogLoaders';
 import type { Driver, User, Vehicle } from '../../data/types';
-import type { Asset, DeviceModel, FirmwareRelease, Site } from '../../data/domains';
-import type { ApiFleet } from '../api/client';
+import type {
+  Asset,
+  DeviceModel,
+  FirmwareRelease,
+  Site,
+  VehicleClass,
+  VehicleGroup,
+} from '../../data/domains';
+import type { ApiDevice, ApiFleet } from '../api/client';
 import type { FormEntity, FormField, FormFieldOption, FormSpec, FormValues } from './types';
+import { formString } from './types';
 
 export interface EntityLists {
   fleets: ApiFleet[];
@@ -13,6 +21,9 @@ export interface EntityLists {
   deviceModels: DeviceModel[];
   firmware: FirmwareRelease[];
   assets: Asset[];
+  classes: VehicleClass[];
+  groups: VehicleGroup[];
+  devices: ApiDevice[];
 }
 
 export function catalogKeysForEntities(
@@ -41,6 +52,12 @@ export function catalogKeysForEntities(
       case 'complianceEntity':
         keys.add('assets');
         keys.add('drivers');
+        break;
+      case 'vehicleClass':
+        keys.add('classes');
+        break;
+      case 'vehicleGroup':
+        keys.add('groups');
         break;
       default:
         break;
@@ -142,8 +159,29 @@ export function resolveEntityOptions(
           label: a.type ? `${a.name} · ${a.type}` : a.name,
         })),
       );
+    case 'vehicleClass':
+      return uniqOptions(
+        lists.classes.map((c) => ({
+          value: c.id,
+          label: c.name,
+        })),
+      );
+    case 'vehicleGroup':
+      return uniqOptions(
+        lists.groups.map((g) => ({
+          value: g.id,
+          label: g.name,
+        })),
+      );
+    case 'deviceId':
+      return uniqOptions(
+        lists.devices.map((d) => ({
+          value: d.id,
+          label: d.serial ? `${d.imei} · ${d.serial}` : d.imei,
+        })),
+      );
     case 'complianceEntity': {
-      const kind = (values.entityType || 'vehicle').toLowerCase();
+      const kind = formString(values, 'entityType').toLowerCase() || 'vehicle';
       if (kind === 'driver') return resolveEntityOptions('driver', lists, values);
       if (kind === 'asset') return resolveEntityOptions('asset', lists, values);
       return resolveEntityOptions('vehiclePlate', lists, values);

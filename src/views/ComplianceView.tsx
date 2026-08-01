@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { ComplianceDoc, IftaCrossing } from '../data/domains';
 import { docMeta } from '../data/domains';
+import { api } from '../lib/api/client';
 import { Icon } from '../lib/icons';
 import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
@@ -98,6 +99,12 @@ export function ComplianceView({
 
   const docRows: DataTableRow[] = filteredDocs.map((d) => {
     const st = docMeta(d.status);
+    const typeLabel =
+      d.entityType === 'driver'
+        ? 'Driver'
+        : d.entityType === 'asset'
+          ? 'Asset'
+          : 'Vehicle';
     return {
       id: d.id,
       cells: {
@@ -106,10 +113,14 @@ export function ComplianceView({
             ? {
                 kind: 'two-line',
                 primary: d.entity,
-                secondary: d.entityType === 'driver' ? 'Driver' : 'Vehicle',
+                secondary: typeLabel,
               }
             : { kind: 'text', value: d.entity, weight: 600 },
-        doc: { kind: 'text', value: d.doc, weight: 600 },
+        doc: {
+          kind: 'text',
+          value: d.downloadUrl ? `${d.doc} ↓` : d.doc,
+          weight: 600,
+        },
         expiry: { kind: 'text', value: d.expiry, mono: true, color: 'var(--text-2)' },
         status: {
           kind: 'badge',
@@ -120,6 +131,12 @@ export function ComplianceView({
         },
       },
       onClick: () => {
+        if (d.downloadUrl) {
+          void api
+            .downloadComplianceDocument(d.id, d.originalName || d.doc)
+            .catch(() => onToast?.('Download failed'));
+          return;
+        }
         onSelectDoc?.(d);
         onToast?.(`${d.entity} · ${d.doc}`);
       },

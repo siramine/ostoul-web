@@ -41,10 +41,10 @@ export interface LocationMapZone {
   ring?: { lat: number; lng: number }[];
 }
 
-export type LocationMapDrawMode = 'polygon' | 'circle' | null;
+export type LocationMapDrawMode = 'polygon' | 'circle' | 'point' | null;
 
 export interface LocationMapDraft {
-  shape: 'polygon' | 'circle';
+  shape: 'polygon' | 'circle' | 'point';
   points: { lat: number; lng: number }[];
   /** Circle radius in meters when shape is circle and center is set. */
   radiusM?: number;
@@ -142,14 +142,16 @@ function zoneToFeature(z: LocationMapZone): Feature<Polygon> {
 }
 
 function draftToFeature(draft: LocationMapDraft): Feature<Polygon> | null {
+  if (draft.shape === 'point') return null;
+  const pts = draft.points ?? [];
   if (draft.shape === 'circle') {
-    const center = draft.points[0];
+    const center = pts[0];
     if (!center) return null;
     const radius =
       draft.radiusM && draft.radiusM > 0
         ? draft.radiusM
-        : draft.points[1]
-          ? haversineM(center, draft.points[1])
+        : pts[1]
+          ? haversineM(center, pts[1])
           : 0;
     if (radius <= 0) return null;
     return {
@@ -161,8 +163,8 @@ function draftToFeature(draft: LocationMapDraft): Feature<Polygon> | null {
       },
     };
   }
-  if (draft.points.length < 3) return null;
-  const ring = draft.points.map((p) => [p.lng, p.lat] as Position);
+  if (pts.length < 3) return null;
+  const ring = pts.map((p) => [p.lng, p.lat] as Position);
   const first = ring[0];
   const last = ring[ring.length - 1];
   if (first[0] !== last[0] || first[1] !== last[1]) ring.push([...first]);
@@ -251,8 +253,8 @@ export function LocationMap({
   const fitKey = useMemo(
     () =>
       [
-        ...points.map((p) => `${p.id}:${p.lat},${p.lng}`),
-        ...zones.map((z) => `${z.id}:${z.lat},${z.lng}`),
+        ...(points ?? []).map((p) => `${p.id}:${p.lat},${p.lng}`),
+        ...(zones ?? []).map((z) => `${z.id}:${z.lat},${z.lng}`),
       ].join('|'),
     [points, zones],
   );
@@ -363,7 +365,7 @@ export function LocationMap({
           </Source>
         ) : null}
 
-        {draft?.points.map((p, i) => (
+        {(draft?.points ?? []).map((p, i) => (
           <Marker
             key={`draft-${i}`}
             longitude={p.lng}

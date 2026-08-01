@@ -158,6 +158,12 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           vehicle: str(d.vehiclePlate),
           phone: str(d.phone),
           license: str(d.license, 'valid') as LicenseStatus,
+          licenseClass: str(d.licenseClass) || undefined,
+          licenseNumber: str(d.licenseNumber) || undefined,
+          licenseExpiry: str(d.licenseExpiry) || undefined,
+          hireDate: str(d.hireDate) || undefined,
+          notes: str(d.notes) || undefined,
+          photoUrl: str(d.photoUrl) || undefined,
           safety: num(d.safety),
           lastTrip: str(d.lastTrip),
         })),
@@ -173,6 +179,9 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           plate: str(a.plate) || undefined,
           assignedVehicle: str(a.assignedVehicle) || undefined,
           site: str(a.site),
+          serial: str(a.serial) || undefined,
+          notes: str(a.notes) || undefined,
+          photoUrl: str(a.photoUrl) || undefined,
           status: str(a.status, 'active') as AssetStatus,
         })),
       };
@@ -264,10 +273,13 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
         complianceDocs: (res.items || []).map((d) => ({
           id: str(d.id),
           entity: str(d.entity),
+          entityId: str(d.entityId) || undefined,
           entityType: str(d.entityType, 'vehicle') as ComplianceDoc['entityType'],
           doc: str(d.doc),
           expiry: str(d.expiry),
           status: str(d.status, 'valid') as ComplianceDocStatus,
+          downloadUrl: str(d.downloadUrl) || undefined,
+          originalName: str(d.originalName) || undefined,
         })),
       };
     }

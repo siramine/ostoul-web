@@ -1,6 +1,7 @@
 import type { OstoulContextValue } from './OstoulProvider';
 import { api } from '../lib/api/client';
 import { editFormSpecs } from '../lib/forms/specs';
+import { formFile, formString } from '../lib/forms/types';
 import type {
   Asset,
   CoPair,
@@ -30,10 +31,14 @@ export async function manageAsset(app: OstoulContextValue, a: Asset) {
       type: a.type,
       site: a.site,
       status: a.status,
+      plate: a.plate,
+      assignedVehicle: a.assignedVehicle,
+      serial: a.serial,
+      notes: a.notes,
     }),
   );
   if (!values) return;
-  const action = String(values.action || 'save');
+  const action = formString(values, 'action') || 'save';
   try {
     if (action === 'delete') {
       if (!window.confirm(`Delete asset “${a.name}”?`)) return;
@@ -43,16 +48,37 @@ export async function manageAsset(app: OstoulContextValue, a: Asset) {
       return;
     }
     await api.updateAsset(a.id, {
-      name: values.name,
-      type: values.type,
-      site: values.site,
-      status: values.status,
+      name: formString(values, 'name'),
+      type: formString(values, 'type'),
+      site: formString(values, 'site'),
+      status: formString(values, 'status'),
+      plate: formString(values, 'plate') || undefined,
+      assignedVehicle: formString(values, 'assignedVehicle') || undefined,
+      serial: formString(values, 'serial') || undefined,
+      notes: formString(values, 'notes') || undefined,
     });
+    const photo = formFile(values, 'photo');
+    if (photo) {
+      try {
+        await api.uploadEntityPhoto('asset', a.id, photo);
+      } catch (pe) {
+        await app.refreshCatalog(['assets']);
+        app.pushToast({
+          tone: 'warning',
+          title: 'Asset updated',
+          msg:
+            pe instanceof Error
+              ? `Saved, but photo failed: ${pe.message}`
+              : 'Saved, but photo upload failed.',
+        });
+        return;
+      }
+    }
     await app.refreshCatalog(['assets']);
     app.pushToast({
       tone: 'success',
       title: 'Asset updated',
-      msg: String(values.name || a.name),
+      msg: formString(values, 'name') || a.name,
     });
   } catch (e) {
     app.pushToast({
@@ -75,7 +101,7 @@ export async function manageClass(app: OstoulContextValue, c: VehicleClass) {
   );
   if (!values) return;
   try {
-    if (String(values.action) === 'delete') {
+    if (formString(values, 'action') === 'delete') {
       if (!window.confirm(`Delete class “${c.name}”?`)) return;
       await api.deleteVehicleClass(c.id);
       await app.refreshCatalog(['classes']);
@@ -83,16 +109,16 @@ export async function manageClass(app: OstoulContextValue, c: VehicleClass) {
       return;
     }
     await api.updateVehicleClass(c.id, {
-      name: values.name,
-      capacity: values.capacity,
-      fuelType: values.fuelType,
-      markerColor: values.markerColor,
+      name: formString(values, 'name'),
+      capacity: formString(values, 'capacity'),
+      fuelType: formString(values, 'fuelType'),
+      markerColor: formString(values, 'markerColor'),
     });
     await app.refreshCatalog(['classes']);
     app.pushToast({
       tone: 'success',
       title: 'Class updated',
-      msg: String(values.name || c.name),
+      msg: formString(values, 'name') || c.name,
     });
   } catch (e) {
     app.pushToast({
@@ -114,7 +140,7 @@ export async function manageGroup(app: OstoulContextValue, g: VehicleGroup) {
   );
   if (!values) return;
   try {
-    if (String(values.action) === 'delete') {
+    if (formString(values, 'action') === 'delete') {
       if (!window.confirm(`Delete group “${g.name}”?`)) return;
       await api.deleteVehicleGroup(g.id);
       await app.refreshCatalog(['groups']);
@@ -122,15 +148,15 @@ export async function manageGroup(app: OstoulContextValue, g: VehicleGroup) {
       return;
     }
     await api.updateVehicleGroup(g.id, {
-      name: values.name,
-      manager: values.manager,
-      region: values.region,
+      name: formString(values, 'name'),
+      manager: formString(values, 'manager'),
+      region: formString(values, 'region'),
     });
     await app.refreshCatalog(['groups']);
     app.pushToast({
       tone: 'success',
       title: 'Group updated',
-      msg: String(values.name || g.name),
+      msg: formString(values, 'name') || g.name,
     });
   } catch (e) {
     app.pushToast({
@@ -148,7 +174,7 @@ export async function manageCoPair(app: OstoulContextValue, p: CoPair) {
   );
   if (!values) return;
   try {
-    await api.updateCoPair(p.id, { status: values.status });
+    await api.updateCoPair(p.id, { status: formString(values, 'status') });
     await app.refreshCatalog(['coPairs']);
     app.pushToast({
       tone: 'success',
@@ -176,7 +202,7 @@ export async function manageWebhook(app: OstoulContextValue, w: Webhook) {
   );
   if (!values) return;
   try {
-    if (String(values.action) === 'delete') {
+    if (formString(values, 'action') === 'delete') {
       if (!window.confirm(`Delete webhook “${w.name}”?`)) return;
       await api.deleteWebhook(w.id);
       await app.refreshCatalog(['webhooks']);
@@ -184,16 +210,16 @@ export async function manageWebhook(app: OstoulContextValue, w: Webhook) {
       return;
     }
     await api.updateWebhook(w.id, {
-      name: values.name,
-      endpoint: values.endpoint,
-      events: values.events,
-      active: values.active === 'true',
+      name: formString(values, 'name'),
+      endpoint: formString(values, 'endpoint'),
+      events: formString(values, 'events'),
+      active: formString(values, 'active') === 'true',
     });
     await app.refreshCatalog(['webhooks']);
     app.pushToast({
       tone: 'success',
       title: 'Webhook updated',
-      msg: String(values.name || w.name),
+      msg: formString(values, 'name') || w.name,
     });
   } catch (e) {
     app.pushToast({
@@ -215,7 +241,7 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
   );
   if (!values) return;
   try {
-    if (String(values.action) === 'delete') {
+    if (formString(values, 'action') === 'delete') {
       if (!window.confirm(`Delete model “${m.name}”?`)) return;
       await api.deleteDeviceModel(m.id);
       await app.refreshCatalog(['deviceModels']);
@@ -223,15 +249,15 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
       return;
     }
     await api.updateDeviceModel(m.id, {
-      name: values.name,
-      manufacturer: values.manufacturer,
-      protocol: values.protocol,
+      name: formString(values, 'name'),
+      manufacturer: formString(values, 'manufacturer'),
+      protocol: formString(values, 'protocol'),
     });
     await app.refreshCatalog(['deviceModels']);
     app.pushToast({
       tone: 'success',
       title: 'Model updated',
-      msg: String(values.name || m.name),
+      msg: formString(values, 'name') || m.name,
     });
   } catch (e) {
     app.pushToast({
@@ -254,7 +280,7 @@ export async function manageFlag(app: OstoulContextValue, f: FeatureFlag) {
   );
   if (!values) return;
   try {
-    if (String(values.action) === 'delete') {
+    if (formString(values, 'action') === 'delete') {
       if (!window.confirm(`Delete flag “${f.name}”?`)) return;
       await api.deleteFeatureFlag(f.id);
       await app.refreshCatalog(['flags']);
@@ -262,16 +288,16 @@ export async function manageFlag(app: OstoulContextValue, f: FeatureFlag) {
       return;
     }
     await api.updateFeatureFlag(f.id, {
-      name: values.name,
-      env: values.env,
-      enabled: values.enabled === 'true',
-      rolloutPct: Number(values.rolloutPct ?? f.rolloutPct),
+      name: formString(values, 'name'),
+      env: formString(values, 'env'),
+      enabled: formString(values, 'enabled') === 'true',
+      rolloutPct: Number(formString(values, 'rolloutPct') || f.rolloutPct),
     });
     await app.refreshCatalog(['flags']);
     app.pushToast({
       tone: 'success',
       title: 'Flag updated',
-      msg: String(values.name || f.name),
+      msg: formString(values, 'name') || f.name,
     });
   } catch (e) {
     app.pushToast({
@@ -296,15 +322,15 @@ export async function manageUser(app: OstoulContextValue, u: User) {
   if (!values) return;
   try {
     await api.updateUser(id, {
-      name: values.name,
-      role: values.role,
-      status: values.status,
+      name: formString(values, 'name'),
+      role: formString(values, 'role'),
+      status: formString(values, 'status'),
     });
     await app.refreshCatalog(['users']);
     app.pushToast({
       tone: 'success',
       title: 'User updated',
-      msg: String(values.name || u.name),
+      msg: formString(values, 'name') || u.name,
     });
   } catch (e) {
     app.pushToast({
@@ -327,9 +353,9 @@ export async function manageWorkOrder(app: OstoulContextValue, w: WorkOrder) {
   if (!values) return;
   try {
     await api.updateWorkOrder(w.id, {
-      status: values.status,
-      priority: values.priority,
-      assignee: values.assignee,
+      status: formString(values, 'status'),
+      priority: formString(values, 'priority'),
+      assignee: formString(values, 'assignee'),
     });
     await app.refreshCatalog(['maintenance']);
     app.pushToast({

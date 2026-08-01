@@ -25,6 +25,7 @@ import { api, clearSession, getStoredEmail, getTenantId, getToken, loginWithCred
 import type { ApiPosition, AuthUser } from '../lib/api/client';
 import { FormModal } from '../components/overlays/FormModal';
 import type { FormSpec, FormValues } from '../lib/forms/types';
+import { formString } from '../lib/forms/types';
 import { editFormSpecs } from '../lib/forms/specs';
 import { subscribePositions } from '../lib/api/positionsStream';
 import { subscribeAlerts } from '../lib/api/alertsStream';
@@ -1863,7 +1864,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           }
           const values = await openForm(editFormSpecs.assignAlert());
           if (!values) return;
-          const assignee = values.assignee.trim();
+          const assignee = formString(values, 'assignee').trim();
           const prev = state.alertsFull;
           setState((s) => {
             const next = {

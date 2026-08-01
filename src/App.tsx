@@ -34,9 +34,10 @@ import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
 import { api } from './lib/api/client';
-import { mapAlert } from './lib/api/mappers';
+import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
-import { editFormSpecs } from './lib/forms/specs';
+import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
+import { formString } from './lib/forms/types';
 import { canAdmin, canWrite } from './lib/rbac';
 import type { CatalogKey } from './app/catalogLoaders';
 import { BUILT_VIEWS, compass } from './lib/meta';
@@ -116,6 +117,12 @@ function AuthenticatedApp() {
   const [geoDraft, setGeoDraft] = useState<LocationMapDraft | null>(null);
   const [geoCreating, setGeoCreating] = useState(false);
   const [siteSel, setSiteSel] = useState<string | null>(null);
+  const [sitePlacing, setSitePlacing] = useState(false);
+  const [sitePlaceMode, setSitePlaceMode] = useState<'create' | 'relocate' | null>(
+    null,
+  );
+  const [siteDraft, setSiteDraft] = useState<LocationMapDraft | null>(null);
+  const [siteRelocateId, setSiteRelocateId] = useState<string | null>(null);
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<SavedListView[]>([]);
   const [alertNote, setAlertNote] = useState('');
@@ -789,10 +796,19 @@ function AuthenticatedApp() {
         const keys = catalogKeyForListView(app.view);
         if (keys.length) await app.refreshCatalog(keys);
       }
+      const photoWarning =
+        created &&
+        typeof created === 'object' &&
+        'photoWarning' in created &&
+        typeof (created as { photoWarning?: unknown }).photoWarning === 'string'
+          ? (created as { photoWarning: string }).photoWarning
+          : null;
       app.pushToast({
-        tone: 'success',
+        tone: photoWarning ? 'warning' : 'success',
         title: listModel?.primaryLabel || 'Created',
-        msg: 'Created successfully.',
+        msg: photoWarning
+          ? `Created, but photo failed: ${photoWarning}`
+          : 'Created successfully.',
       });
     } catch (e) {
       app.pushToast({
@@ -830,8 +846,8 @@ function AuthenticatedApp() {
     if (!requireApi()) return;
     const values = await app.openForm(editFormSpecs.fileIftaQuarter());
     if (!values) return;
-    const year = Number(values.year);
-    const quarter = Number(values.quarter);
+    const year = Number(formString(values, 'year'));
+    const quarter = Number(formString(values, 'quarter'));
     if (!Number.isFinite(year) || quarter < 1 || quarter > 4) {
       app.pushToast({
         tone: 'danger',
@@ -868,13 +884,15 @@ function AuthenticatedApp() {
       }),
     );
     if (!values) return;
-    if (values.theme === 'light' || values.theme === 'dark') {
-      app.setTheme(values.theme);
+    const theme = formString(values, 'theme');
+    const density = formString(values, 'density');
+    if (theme === 'light' || theme === 'dark') {
+      app.setTheme(theme);
     }
-    if (values.density === 'calm' || values.density === 'operational') {
-      app.setDensity(values.density);
+    if (density === 'calm' || density === 'operational') {
+      app.setDensity(density);
     }
-    if (values.action === 'logout') {
+    if (formString(values, 'action') === 'logout') {
       await app.logout();
       return;
     }
@@ -911,9 +929,11 @@ function AuthenticatedApp() {
           })),
         }),
       );
-      if (!values?.orgId || values.orgId === current) return;
-      await app.switchOrg(values.orgId);
-      const picked = items.find((o) => o.id === values.orgId);
+      if (!values) return;
+      const orgId = formString(values, 'orgId');
+      if (!orgId || orgId === current) return;
+      await app.switchOrg(orgId);
+      const picked = items.find((o) => o.id === orgId);
       if (picked) {
         setCurrentOrg({
           id: picked.id,
@@ -1294,6 +1314,7 @@ function AuthenticatedApp() {
         showMap={entity.showMap}
         address={entity.address}
         mapMarker={entity.mapMarker}
+        photoUrl={entity.photoUrl}
         recordTitle={entity.recordTitle}
         recordColumns={entity.recordColumns}
         recordRows={entity.recordRows}
@@ -1456,6 +1477,13 @@ function AuthenticatedApp() {
       />
     );
   } else if (app.view === 'sites') {
+    const resetSitePlace = () => {
+      setSitePlacing(false);
+      setSitePlaceMode(null);
+      setSiteDraft(null);
+      setSiteRelocateId(null);
+    };
+
     content = (
       <SitesView
         sites={app.catalog.sites}
@@ -1463,14 +1491,128 @@ function AuthenticatedApp() {
         onSelect={setSiteSel}
         query={app.listQuery}
         onQueryChange={app.setListQuery}
+        placing={sitePlacing}
+        placingMode={sitePlaceMode}
+        draft={siteDraft}
+        onDraftChange={setSiteDraft}
         onCreate={
           allowWrite
+            ? () => {
+                setSitePlaceMode('create');
+                setSiteRelocateId(null);
+                setSiteDraft(null);
+                setSitePlacing(true);
+                app.pushToast({
+                  tone: 'info',
+                  title: 'Place site',
+                  msg: 'Click the map to set the location.',
+                });
+              }
+            : undefined
+        }
+        onPlaceCancel={resetSitePlace}
+        onPlaceConfirm={
+          allowWrite
             ? () =>
-                void runMutation(
-                  'Site created',
-                  () => runCreateFlow('sites', app.apiConnected, app.openForm),
-                  () => app.refreshCatalog(['sites']),
-                )
+                void (async () => {
+                  if (!requireApi()) return;
+                  const pin = siteDraft?.points[0];
+                  if (!pin) return;
+                  const { x, y } = latLngToMap(pin.lat, pin.lng);
+
+                  if (sitePlaceMode === 'relocate' && siteRelocateId) {
+                    const existing = app.catalog.sites.find(
+                      (s) => s.id === siteRelocateId,
+                    );
+                    if (!existing) {
+                      resetSitePlace();
+                      return;
+                    }
+                    try {
+                      await api.updateSite(siteRelocateId, {
+                        name: existing.name,
+                        type: existing.type,
+                        address: existing.address,
+                        city: existing.city,
+                        contact: existing.contact,
+                        hours: existing.hours,
+                        vehiclesPresent: existing.vehiclesPresent,
+                        x,
+                        y,
+                      });
+                      await app.refreshCatalog(['sites']);
+                      setSiteSel(siteRelocateId);
+                      resetSitePlace();
+                      app.pushToast({
+                        tone: 'success',
+                        title: 'Location updated',
+                        msg: existing.name,
+                      });
+                    } catch (e) {
+                      app.pushToast({
+                        tone: 'danger',
+                        title: 'Update failed',
+                        msg: e instanceof Error ? e.message : 'Request failed',
+                      });
+                    }
+                    return;
+                  }
+
+                  const spec = getCreateFormSpec('sites');
+                  if (!spec) return;
+                  const values = await app.openForm({
+                    ...spec,
+                    description: `Location set at ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}`,
+                  });
+                  if (!values) return;
+                  try {
+                    const created = (await api.createSite({
+                      name: formString(values, 'name'),
+                      type: formString(values, 'type') || 'depot',
+                      address: formString(values, 'address'),
+                      city: formString(values, 'city'),
+                      contact: formString(values, 'contact'),
+                      x,
+                      y,
+                    })) as { id?: string };
+                    await app.refreshCatalog(['sites']);
+                    if (created?.id) setSiteSel(created.id);
+                    resetSitePlace();
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'Site created',
+                      msg: formString(values, 'name'),
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Create failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onRelocate={
+          allowWrite
+            ? (site) => {
+                setSitePlaceMode('relocate');
+                setSiteRelocateId(site.id);
+                setSiteDraft(
+                  Number.isFinite(site.lat) && Number.isFinite(site.lng)
+                    ? {
+                        shape: 'point',
+                        points: [{ lat: site.lat, lng: site.lng }],
+                      }
+                    : null,
+                );
+                setSitePlacing(true);
+                app.pushToast({
+                  tone: 'info',
+                  title: 'Move site',
+                  msg: `Click the map to relocate “${site.name}”.`,
+                });
+              }
             : undefined
         }
         onEdit={
@@ -1490,19 +1632,26 @@ function AuthenticatedApp() {
                   );
                   if (!values) return;
                   try {
+                    const { x, y } =
+                      Number.isFinite(site.lat) && Number.isFinite(site.lng)
+                        ? latLngToMap(site.lat, site.lng)
+                        : { x: site.x ?? 50, y: site.y ?? 50 };
                     await api.updateSite(site.id, {
-                      name: values.name,
-                      type: values.type,
-                      address: values.address,
-                      city: values.city,
-                      contact: values.contact,
-                      hours: values.hours,
+                      name: formString(values, 'name'),
+                      type: formString(values, 'type'),
+                      address: formString(values, 'address'),
+                      city: formString(values, 'city'),
+                      contact: formString(values, 'contact'),
+                      hours: formString(values, 'hours'),
+                      vehiclesPresent: site.vehiclesPresent,
+                      x,
+                      y,
                     });
                     await app.refreshCatalog(['sites']);
                     app.pushToast({
                       tone: 'success',
                       title: 'Site updated',
-                      msg: String(values.name || site.name),
+                      msg: formString(values, 'name') || site.name,
                     });
                   } catch (e) {
                     app.pushToast({
@@ -1684,7 +1833,7 @@ function AuthenticatedApp() {
                   }),
                 );
                 if (!body) return;
-                const name = String(body.name || '').trim();
+                const name = formString(body, 'name').trim();
                 if (!name) {
                   app.pushToast({
                     tone: 'danger',
@@ -1893,15 +2042,15 @@ function AuthenticatedApp() {
                   if (!values) return;
                   try {
                     await api.updateSsoConnection(c.id, {
-                      name: values.name,
-                      protocol: String(values.protocol || c.protocol).toLowerCase(),
-                      domain: values.domain,
+                      name: formString(values, 'name'),
+                      protocol: (formString(values, 'protocol') || c.protocol).toLowerCase(),
+                      domain: formString(values, 'domain'),
                     });
                     await app.refreshCatalog(['sso']);
                     app.pushToast({
                       tone: 'success',
                       title: 'SSO connection updated',
-                      msg: String(values.name || c.name),
+                      msg: formString(values, 'name') || c.name,
                     });
                   } catch (e) {
                     app.pushToast({

@@ -11,6 +11,9 @@ export interface Asset {
   plate?: string;
   assignedVehicle?: string;
   site: string;
+  serial?: string;
+  notes?: string;
+  photoUrl?: string;
   status: AssetStatus;
 }
 
@@ -141,16 +144,19 @@ export interface GdprRequest {
   due: string;
 }
 
-export type ComplianceEntityType = 'driver' | 'vehicle';
+export type ComplianceEntityType = 'driver' | 'vehicle' | 'asset';
 export type ComplianceDocStatus = 'valid' | 'expiring' | 'expired' | 'missing';
 
 export interface ComplianceDoc {
   id: string;
   entity: string;
+  entityId?: string;
   entityType: ComplianceEntityType;
   doc: string;
   expiry: string;
   status: ComplianceDocStatus;
+  downloadUrl?: string;
+  originalName?: string;
 }
 
 export interface IftaCrossing {

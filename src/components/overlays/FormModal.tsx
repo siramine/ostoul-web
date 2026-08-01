@@ -1,7 +1,7 @@
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import type { CatalogSlice } from '../../app/catalogLoaders';
 import type { Vehicle } from '../../data/types';
-import { api, type ApiFleet } from '../../lib/api/client';
+import { api, type ApiDevice, type ApiFleet } from '../../lib/api/client';
 import { Icon } from '../../lib/icons';
 import {
   catalogKeysForEntities,
@@ -10,7 +10,8 @@ import {
   type EntityLists,
 } from '../../lib/forms/entities';
 import { defaultsFromSpec, validateForm } from '../../lib/forms/helpers';
-import type { FormField, FormSpec, FormValues } from '../../lib/forms/types';
+import type { FormField, FormSpec, FormValue, FormValues } from '../../lib/forms/types';
+import { formString } from '../../lib/forms/types';
 import { Button } from '../ui/Button';
 import styles from './overlays.module.css';
 
@@ -26,6 +27,67 @@ export interface FormModalProps {
   onSubmit: (values: FormValues) => void;
 }
 
+function FileFieldControl({
+  field,
+  id,
+  value,
+  disabled,
+  onChange,
+}: {
+  field: FormField;
+  id: string;
+  value: FormValue;
+  disabled?: boolean;
+  onChange: (v: FormValue) => void;
+}) {
+  const file = value instanceof File ? value : null;
+  const isImage = field.type === 'image';
+  const previewUrl = useMemo(
+    () => (isImage && file ? URL.createObjectURL(file) : null),
+    [isImage, file],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  return (
+    <div className={styles.formFileRow}>
+      {previewUrl ? (
+        <img src={previewUrl} alt="" className={styles.formImagePreview} />
+      ) : null}
+      <div className={styles.formFileMeta}>
+        <input
+          id={id}
+          className={styles.formControl}
+          type="file"
+          accept={field.accept || (isImage ? 'image/jpeg,image/png,image/webp' : undefined)}
+          disabled={disabled}
+          onChange={(e) => {
+            const next = e.target.files?.[0] ?? null;
+            onChange(next);
+          }}
+        />
+        {file ? (
+          <span className={styles.formHint}>
+            {file.name} · {(file.size / 1024).toFixed(1)} KB
+            <button
+              type="button"
+              className={styles.formClearFile}
+              disabled={disabled}
+              onClick={() => onChange(null)}
+            >
+              Clear
+            </button>
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
 function FieldControl({
   field,
   id,
@@ -37,13 +99,27 @@ function FieldControl({
 }: {
   field: FormField;
   id: string;
-  value: string;
+  value: FormValue;
   options: { value: string; label: string }[];
   disabled?: boolean;
   autoFocus?: boolean;
-  onChange: (v: string) => void;
+  onChange: (v: FormValue) => void;
 }) {
   const type = field.type ?? 'text';
+
+  if (type === 'image' || type === 'file') {
+    return (
+      <FileFieldControl
+        field={field}
+        id={id}
+        value={value}
+        disabled={disabled}
+        onChange={onChange}
+      />
+    );
+  }
+
+  const str = typeof value === 'string' ? value : '';
 
   if (type === 'select' || type === 'entity') {
     const emptyLabel =
@@ -54,7 +130,7 @@ function FieldControl({
       <select
         id={id}
         className={styles.formControl}
-        value={value}
+        value={str}
         disabled={disabled || (type === 'entity' && options.length === 0)}
         autoFocus={autoFocus}
         onChange={(e) => onChange(e.target.value)}
@@ -74,7 +150,7 @@ function FieldControl({
       <textarea
         id={id}
         className={styles.formTextarea}
-        value={value}
+        value={str}
         placeholder={field.placeholder}
         disabled={disabled}
         rows={3}
@@ -85,7 +161,7 @@ function FieldControl({
   }
 
   if (type === 'color') {
-    const hex = value || '#3d7ea6';
+    const hex = str || '#3d7ea6';
     return (
       <div className={styles.formColorRow}>
         <input
@@ -124,7 +200,7 @@ function FieldControl({
               ? 'date'
               : 'text'
       }
-      value={value}
+      value={str}
       placeholder={field.placeholder}
       disabled={disabled}
       autoComplete="off"
@@ -149,6 +225,7 @@ export function FormModal({
   const [values, setValues] = useState<FormValues>({});
   const [localError, setLocalError] = useState<string | null>(null);
   const [fleets, setFleets] = useState<ApiFleet[]>([]);
+  const [devices, setDevices] = useState<ApiDevice[]>([]);
   const [loadingEntities, setLoadingEntities] = useState(false);
 
   useEffect(() => {
@@ -173,6 +250,10 @@ export function FormModal({
         if (entities.includes('fleet')) {
           const res = await api.listFleets();
           if (!cancelled) setFleets(res.items || []);
+        }
+        if (entities.includes('deviceId')) {
+          const res = await api.listDevices();
+          if (!cancelled) setDevices(res.items || []);
         }
       } catch {
         /* empty options handled in UI */
@@ -205,6 +286,9 @@ export function FormModal({
       deviceModels: catalog.deviceModels,
       firmware: catalog.firmware,
       assets: catalog.assets,
+      classes: catalog.classes,
+      groups: catalog.groups,
+      devices,
     }),
     [
       fleets,
@@ -215,15 +299,18 @@ export function FormModal({
       catalog.deviceModels,
       catalog.firmware,
       catalog.assets,
+      catalog.classes,
+      catalog.groups,
+      devices,
     ],
   );
 
   if (!open || !spec) return null;
 
-  const setField = (key: string, value: string) => {
+  const setField = (key: string, value: FormValue) => {
     setValues((prev) => {
       const next = { ...prev, [key]: value };
-      if (key === 'entityType' && prev.entityType !== value) {
+      if (key === 'entityType' && formString(prev, 'entityType') !== formString(next, 'entityType')) {
         next.entity = '';
       }
       return next;
@@ -295,12 +382,14 @@ export function FormModal({
           <div className={styles.formGrid}>
             {spec.fields.map((field, index) => {
               const id = `${spec.id}-${field.key}`;
-              const value = values[field.key] ?? '';
+              const value = values[field.key] ?? (field.type === 'image' || field.type === 'file' ? null : '');
               const type = field.type ?? 'text';
               const wide =
                 field.wide ||
                 type === 'textarea' ||
                 type === 'entity' ||
+                type === 'image' ||
+                type === 'file' ||
                 spec.fields.length === 1;
               const options = optionsForField(field, lists, values);
               return (

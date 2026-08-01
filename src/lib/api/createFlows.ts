@@ -3,6 +3,7 @@ import { api } from './client';
 import { getCreateFormSpec } from '../forms/specs';
 import { numOr } from '../forms/helpers';
 import type { FormSpec, FormValues } from '../forms/types';
+import { formFile, formString } from '../forms/types';
 
 export type CreateFlowView =
   | AppView
@@ -21,127 +22,197 @@ export function createSpecForView(view: CreateFlowView): FormSpec {
   return spec;
 }
 
+type CreatedWithId = { id?: string } | null | undefined;
+
+async function maybeUploadPhoto(
+  entityType: 'vehicle' | 'driver' | 'asset',
+  created: CreatedWithId,
+  values: FormValues,
+): Promise<{ photoWarning?: string }> {
+  const photo = formFile(values, 'photo');
+  const id = created && typeof created === 'object' ? created.id : undefined;
+  if (!photo || !id) return {};
+  try {
+    await api.uploadEntityPhoto(entityType, id, photo);
+    return {};
+  } catch (err) {
+    return {
+      photoWarning:
+        err instanceof Error ? err.message : 'Photo upload failed.',
+    };
+  }
+}
+
 /** Submit create API from collected form values. */
 export async function submitCreateFlow(
   view: CreateFlowView,
   body: FormValues,
 ): Promise<unknown> {
+  const s = (key: string) => formString(body, key);
+
   switch (view) {
     case 'vehicles': {
-      const payload: { plate: string; model: string; fleetId?: string } = {
-        plate: body.plate,
-        model: body.model,
+      const payload: {
+        plate: string;
+        model: string;
+        fleetId?: string;
+        vin?: string;
+        classId?: string;
+        groupId?: string;
+        deviceId?: string;
+        fuelType?: string;
+        year?: number;
+        color?: string;
+        notes?: string;
+      } = {
+        plate: s('plate'),
+        model: s('model'),
       };
-      if (body.fleetId?.trim()) payload.fleetId = body.fleetId.trim();
-      return api.createVehicle(payload);
+      if (s('fleetId').trim()) payload.fleetId = s('fleetId').trim();
+      if (s('vin').trim()) payload.vin = s('vin').trim();
+      if (s('classId').trim()) payload.classId = s('classId').trim();
+      if (s('groupId').trim()) payload.groupId = s('groupId').trim();
+      if (s('deviceId').trim()) payload.deviceId = s('deviceId').trim();
+      if (s('fuelType').trim()) payload.fuelType = s('fuelType').trim();
+      if (s('year').trim()) payload.year = numOr(s('year'), 0) || undefined;
+      if (s('color').trim()) payload.color = s('color').trim();
+      if (s('notes').trim()) payload.notes = s('notes').trim();
+      const created = await api.createVehicle(payload);
+      const { photoWarning } = await maybeUploadPhoto('vehicle', created, body);
+      return photoWarning ? { ...created, photoWarning } : created;
     }
     case 'devices':
       return api.createDevice({
-        imei: body.imei,
-        serial: body.serial,
-        model: body.model,
+        imei: s('imei'),
+        serial: s('serial'),
+        model: s('model'),
       });
-    case 'drivers':
-      return api.createDriver({
-        name: body.name,
-        phone: body.phone,
-        license: body.license || 'valid',
+    case 'drivers': {
+      const created = await api.createDriver({
+        name: s('name'),
+        phone: s('phone'),
+        license: s('license') || 'valid',
+        licenseClass: s('licenseClass') || undefined,
+        licenseNumber: s('licenseNumber') || undefined,
+        licenseExpiry: s('licenseExpiry') || undefined,
+        hireDate: s('hireDate') || undefined,
+        notes: s('notes') || undefined,
       });
+      const { photoWarning } = await maybeUploadPhoto(
+        'driver',
+        created as CreatedWithId,
+        body,
+      );
+      return photoWarning ? { ...(created as object), photoWarning } : created;
+    }
     case 'users':
       return api.createUser({
-        name: body.name,
-        email: body.email,
-        role: body.role || 'Dispatcher',
+        name: s('name'),
+        email: s('email'),
+        role: s('role') || 'Dispatcher',
       });
     case 'apikeys':
       return api.createApiKey({
-        name: body.name,
-        scopes: body.scopes || 'read,write',
+        name: s('name'),
+        scopes: s('scopes') || 'read,write',
       });
     case 'maintenance':
       return api.createWorkOrder({
-        vehicle: body.vehicle,
-        type: body.type,
-        priority: body.priority || 'Medium',
-        due: body.due,
-        assignee: body.assignee,
+        vehicle: s('vehicle'),
+        type: s('type'),
+        priority: s('priority') || 'Medium',
+        due: s('due'),
+        assignee: s('assignee'),
       });
     case 'ota':
       return api.createCampaign({
-        name: body.name,
-        model: body.model,
-        firmware: body.firmware,
+        name: s('name'),
+        model: s('model'),
+        firmware: s('firmware'),
       });
-    case 'assets':
-      return api.createAsset({
-        name: body.name,
-        type: body.type || 'trailer',
-        site: body.site,
+    case 'assets': {
+      const created = await api.createAsset({
+        name: s('name'),
+        type: s('type') || 'trailer',
+        site: s('site'),
+        plate: s('plate') || undefined,
+        assignedVehicle: s('assignedVehicle') || undefined,
+        serial: s('serial') || undefined,
+        notes: s('notes') || undefined,
         status: 'active',
       });
+      const { photoWarning } = await maybeUploadPhoto(
+        'asset',
+        created as CreatedWithId,
+        body,
+      );
+      return photoWarning ? { ...(created as object), photoWarning } : created;
+    }
     case 'classes':
       return api.createVehicleClass({
-        name: body.name,
-        capacity: body.capacity,
-        fuelType: body.fuelType,
-        markerColor: body.markerColor,
+        name: s('name'),
+        capacity: s('capacity'),
+        fuelType: s('fuelType'),
+        markerColor: s('markerColor'),
       });
     case 'groups':
       return api.createVehicleGroup({
-        name: body.name,
-        manager: body.manager,
-        region: body.region,
+        name: s('name'),
+        manager: s('manager'),
+        region: s('region'),
       });
     case 'copairs':
       return api.createCoPair({
-        primaryDriver: body.primaryDriver,
-        coDriver: body.coDriver,
-        vehicle: body.vehicle,
-        effectiveFrom: body.effectiveFrom,
+        primaryDriver: s('primaryDriver'),
+        coDriver: s('coDriver'),
+        vehicle: s('vehicle'),
+        effectiveFrom: s('effectiveFrom'),
         status: 'active',
       });
     case 'webhooks':
       return api.createWebhook({
-        name: body.name,
-        endpoint: body.endpoint,
-        events: body.events,
+        name: s('name'),
+        endpoint: s('endpoint'),
+        events: s('events'),
         active: true,
       });
     case 'models':
       return api.createDeviceModel({
-        name: body.name,
-        manufacturer: body.manufacturer,
-        protocol: body.protocol,
+        name: s('name'),
+        manufacturer: s('manufacturer'),
+        protocol: s('protocol'),
       });
     case 'firmware':
       return api.createFirmware({
-        version: body.version,
-        model: body.model,
-        notes: body.notes,
+        version: s('version'),
+        model: s('model'),
+        notes: s('notes'),
         rollout: 'draft',
       });
     case 'flags':
       return api.createFeatureFlag({
-        name: body.name,
-        env: body.env,
-        owner: body.owner,
+        name: s('name'),
+        env: s('env'),
+        owner: s('owner'),
         enabled: false,
         rolloutPct: 0,
       });
     case 'gdpr':
       return api.createGdprRequest({
-        type: body.type || 'export',
-        subject: body.subject,
-        due: body.due,
+        type: s('type') || 'export',
+        subject: s('subject'),
+        due: s('due'),
         status: 'queued',
       });
     case 'sites':
       return api.createSite({
-        name: body.name,
-        type: body.type || 'depot',
-        address: body.address,
-        city: body.city,
-        contact: body.contact,
+        name: s('name'),
+        type: s('type') || 'depot',
+        address: s('address'),
+        city: s('city'),
+        contact: s('contact'),
+        ...(s('x') ? { x: numOr(s('x'), 50) } : {}),
+        ...(s('y') ? { y: numOr(s('y'), 50) } : {}),
       });
     case 'geofences':
       throw new Error(
@@ -149,25 +220,28 @@ export async function submitCreateFlow(
       );
     case 'sso':
       return api.createSsoConnection({
-        name: body.name,
-        protocol: body.protocol || 'OIDC',
-        domain: body.domain,
+        name: s('name'),
+        protocol: s('protocol') || 'OIDC',
+        domain: s('domain'),
         status: 'draft',
       });
-    case 'compliance':
-      return api.createDocument({
-        entity: body.entity,
-        entityType: body.entityType || 'vehicle',
-        doc: body.doc,
-        expiry: body.expiry,
-        status: 'valid',
+    case 'compliance': {
+      const file = formFile(body, 'file');
+      if (!file) throw new Error('Document file is required.');
+      return api.uploadComplianceDocument({
+        entityType: s('entityType') || 'vehicle',
+        entity: s('entity'),
+        doc: s('doc'),
+        expiry: s('expiry'),
+        file,
       });
+    }
     case 'alert-rule':
     case 'alerts':
       return api.createAlertRule({
-        name: body.name,
-        ruleType: body.ruleType || 'overspeed',
-        threshold: numOr(body.threshold, 120),
+        name: s('name'),
+        ruleType: s('ruleType') || 'overspeed',
+        threshold: numOr(s('threshold'), 120),
         active: true,
       });
     default:

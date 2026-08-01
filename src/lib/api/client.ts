@@ -61,7 +61,8 @@ async function request<T>(
   auth = true,
 ): Promise<T> {
   const headers = new Headers(init.headers);
-  if (!headers.has('Content-Type') && init.body) {
+  const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
+  if (!headers.has('Content-Type') && init.body && !isFormData) {
     headers.set('Content-Type', 'application/json');
   }
   if (auth) {
@@ -126,6 +127,14 @@ export interface ApiVehicle {
   fleetId?: string;
   plate: string;
   model: string;
+  vin?: string;
+  classId?: string;
+  groupId?: string;
+  fuelType?: string;
+  year?: number;
+  color?: string;
+  notes?: string;
+  photoUrl?: string;
   status: string;
   deviceId?: string;
   driverId?: string;
@@ -382,7 +391,19 @@ export const api = {
   getVehicle(id: string) {
     return request<ApiVehicle>(`/vehicles/${id}`);
   },
-  createVehicle(body: { fleetId?: string; plate: string; model: string }) {
+  createVehicle(body: {
+    fleetId?: string;
+    plate: string;
+    model: string;
+    vin?: string;
+    classId?: string;
+    groupId?: string;
+    deviceId?: string;
+    fuelType?: string;
+    year?: number;
+    color?: string;
+    notes?: string;
+  }) {
     return request<ApiVehicle>('/vehicles', {
       method: 'POST',
       body: JSON.stringify(body),
@@ -394,14 +415,53 @@ export const api = {
       fleetId?: string;
       plate?: string;
       model?: string;
+      vin?: string;
+      classId?: string;
+      groupId?: string;
       status?: string;
       deviceId?: string;
+      fuelType?: string;
+      year?: number;
+      color?: string;
+      notes?: string;
     },
   ) {
     return request<ApiVehicle>(`/vehicles/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(patch),
     });
+  },
+  uploadEntityPhoto(
+    entityType: 'vehicle' | 'driver' | 'asset',
+    id: string,
+    file: File,
+  ) {
+    const fd = new FormData();
+    fd.append('file', file);
+    const path =
+      entityType === 'vehicle'
+        ? `/vehicles/${id}/photo`
+        : entityType === 'driver'
+          ? `/drivers/${id}/photo`
+          : `/assets/${id}/photo`;
+    return request<Record<string, unknown>>(path, { method: 'PUT', body: fd });
+  },
+  authFileUrl(path: string): string {
+    const base = apiBase();
+    const p = path.startsWith('/api/v1') ? path.slice('/api/v1'.length) : path;
+    return `${base}${p.startsWith('/') ? p : `/${p}`}`;
+  },
+  async fetchAuthenticatedBlob(path: string): Promise<string> {
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    const url = this.authFileUrl(path);
+    const res = await fetch(url, { headers });
+    if (!res.ok) throw new ApiError(res.status, 'Failed to load file');
+    const blob = await res.blob();
+    return URL.createObjectURL(blob);
   },
   assignDriver(id: string, driverId: string) {
     return request<ApiVehicle>(`/vehicles/${id}/assign-driver`, {
@@ -764,6 +824,45 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     });
+  },
+  uploadComplianceDocument(fields: {
+    entityType: string;
+    entity: string;
+    entityId?: string;
+    doc: string;
+    expiry?: string;
+    file: File;
+  }) {
+    const fd = new FormData();
+    fd.append('entityType', fields.entityType);
+    fd.append('entity', fields.entity);
+    if (fields.entityId) fd.append('entityId', fields.entityId);
+    fd.append('doc', fields.doc);
+    if (fields.expiry) fd.append('expiry', fields.expiry);
+    fd.append('file', fields.file);
+    return request<Record<string, unknown>>('/compliance/documents', {
+      method: 'POST',
+      body: fd,
+    });
+  },
+  async downloadComplianceDocument(id: string, filename?: string) {
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    const res = await fetch(
+      `${apiBase()}/compliance/documents/${id}/download`,
+      { headers },
+    );
+    if (!res.ok) throw new ApiError(res.status, 'Download failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'document';
+    a.click();
+    URL.revokeObjectURL(url);
   },
   listIftaCrossings() {
     return request<{ items: Record<string, unknown>[] }>('/compliance/ifta/crossings');

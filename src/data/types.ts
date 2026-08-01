@@ -89,6 +89,14 @@ export interface Vehicle {
   id: string;
   plate: string;
   model: string;
+  vin?: string;
+  fuelType?: string;
+  year?: number;
+  color?: string;
+  notes?: string;
+  photoUrl?: string;
+  classId?: string;
+  groupId?: string;
   driver: string;
   group: string;
   cls: string;
@@ -193,6 +201,12 @@ export interface Driver {
   vehicle: string;
   phone: string;
   license: LicenseStatus;
+  licenseClass?: string;
+  licenseNumber?: string;
+  licenseExpiry?: string;
+  hireDate?: string;
+  notes?: string;
+  photoUrl?: string;
   safety: number;
   lastTrip: string;
 }

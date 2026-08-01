@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
+import { api } from '../lib/api/client';
 import {
   DataTable,
   type DataTableColumn,
@@ -67,6 +68,8 @@ export interface EntityDetailViewProps {
   showMap?: boolean;
   address?: string;
   mapMarker?: EntityMapMarker | null;
+  /** Authenticated photo path from API (e.g. /api/v1/files/...). */
+  photoUrl?: string;
   recordTitle?: string;
   recordColumns?: DataTableColumn[];
   recordRows?: DataTableRow[];
@@ -100,6 +103,7 @@ export function EntityDetailView({
   showMap,
   address,
   mapMarker,
+  photoUrl,
   recordTitle,
   recordColumns,
   recordRows,
@@ -108,6 +112,33 @@ export function EntityDetailView({
   onMore,
 }: EntityDetailViewProps) {
   const isOverview = activeTab === 'overview';
+  const [photoSrc, setPhotoSrc] = useState<string | null>(null);
+
+  useEffect(() => {
+    let revoked: string | null = null;
+    let cancelled = false;
+    if (!photoUrl) {
+      setPhotoSrc(null);
+      return;
+    }
+    void api
+      .fetchAuthenticatedBlob(photoUrl)
+      .then((url) => {
+        if (cancelled) {
+          URL.revokeObjectURL(url);
+          return;
+        }
+        revoked = url;
+        setPhotoSrc(url);
+      })
+      .catch(() => {
+        if (!cancelled) setPhotoSrc(null);
+      });
+    return () => {
+      cancelled = true;
+      if (revoked) URL.revokeObjectURL(revoked);
+    };
+  }, [photoUrl]);
 
   return (
     <div className={styles.pageFull}>
@@ -118,9 +149,17 @@ export function EntityDetailView({
               <Icon name="chevron-left" size={15} />
               {backLabel}
             </button>
-            <div className={styles.entityIcon}>
-              <Icon name={KIND_ICON[entityKind]} size={20} />
-            </div>
+            {photoSrc ? (
+              <img
+                src={photoSrc}
+                alt=""
+                className={styles.entityPhoto}
+              />
+            ) : (
+              <div className={styles.entityIcon}>
+                <Icon name={KIND_ICON[entityKind]} size={20} />
+              </div>
+            )}
             <div style={{ minWidth: 0 }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <h1 className={styles.detailTitle}>{title}</h1>

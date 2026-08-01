@@ -16,9 +16,10 @@ const priorityOpts = [
 
 const siteTypeOpts = [
   { value: 'depot', label: 'Depot' },
-  { value: 'warehouse', label: 'Warehouse' },
+  { value: 'hub', label: 'Hub' },
+  { value: 'port', label: 'Port' },
   { value: 'yard', label: 'Yard' },
-  { value: 'customer', label: 'Customer' },
+  { value: 'office', label: 'Office' },
 ];
 
 const shapeOpts = [
@@ -105,6 +106,47 @@ export const createFormSpecs: Record<string, FormSpec> = {
         required: false,
         hint: 'Optional — leave empty for the default fleet.',
       },
+      { key: 'vin', label: 'VIN', required: false, placeholder: '17-character VIN' },
+      {
+        key: 'classId',
+        label: 'Class',
+        type: 'entity',
+        entity: 'vehicleClass',
+        required: false,
+      },
+      {
+        key: 'groupId',
+        label: 'Group',
+        type: 'entity',
+        entity: 'vehicleGroup',
+        required: false,
+      },
+      {
+        key: 'deviceId',
+        label: 'Device',
+        type: 'entity',
+        entity: 'deviceId',
+        required: false,
+      },
+      {
+        key: 'fuelType',
+        label: 'Fuel type',
+        type: 'select',
+        options: fuelOpts,
+        defaultValue: 'diesel',
+        required: false,
+      },
+      { key: 'year', label: 'Year', type: 'number', required: false },
+      { key: 'color', label: 'Color', required: false },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+      {
+        key: 'photo',
+        label: 'Photo',
+        type: 'image',
+        required: false,
+        accept: 'image/jpeg,image/png,image/webp',
+        wide: true,
+      },
     ],
   },
   devices: {
@@ -137,6 +179,24 @@ export const createFormSpecs: Record<string, FormSpec> = {
         type: 'select',
         options: licenseOpts,
         defaultValue: 'valid',
+      },
+      { key: 'licenseClass', label: 'License class', placeholder: 'e.g. C, CE', required: false },
+      { key: 'licenseNumber', label: 'License number', required: false },
+      {
+        key: 'licenseExpiry',
+        label: 'License expiry',
+        type: 'date',
+        required: false,
+      },
+      { key: 'hireDate', label: 'Hire date', type: 'date', required: false },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+      {
+        key: 'photo',
+        label: 'Photo',
+        type: 'image',
+        required: false,
+        accept: 'image/jpeg,image/png,image/webp',
+        wide: true,
       },
     ],
   },
@@ -257,6 +317,24 @@ export const createFormSpecs: Record<string, FormSpec> = {
         type: 'entity',
         entity: 'site',
         required: true,
+      },
+      { key: 'plate', label: 'Plate', required: false },
+      {
+        key: 'assignedVehicle',
+        label: 'Assigned vehicle',
+        type: 'entity',
+        entity: 'vehiclePlate',
+        required: false,
+      },
+      { key: 'serial', label: 'Serial', required: false },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+      {
+        key: 'photo',
+        label: 'Photo',
+        type: 'image',
+        required: false,
+        accept: 'image/jpeg,image/png,image/webp',
+        wide: true,
       },
     ],
   },
@@ -431,6 +509,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
   sites: {
     id: 'sites',
     title: 'Create site',
+    description: 'Location was set on the map. Add the site details.',
     submitLabel: 'Create site',
     fields: [
       { key: 'name', label: 'Name', required: true },
@@ -511,6 +590,14 @@ export const createFormSpecs: Record<string, FormSpec> = {
         defaultValue: dateOffset(365),
         required: true,
       },
+      {
+        key: 'file',
+        label: 'File',
+        type: 'file',
+        required: true,
+        accept: '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx',
+        wide: true,
+      },
     ],
   },
   'alert-rule': {
@@ -539,7 +626,17 @@ export const createFormSpecs: Record<string, FormSpec> = {
 };
 
 export const editFormSpecs = {
-  editVehicle: (defaults: { plate?: string; model?: string }): FormSpec => ({
+  editVehicle: (defaults: {
+    plate?: string;
+    model?: string;
+    vin?: string;
+    classId?: string;
+    groupId?: string;
+    fuelType?: string;
+    year?: string;
+    color?: string;
+    notes?: string;
+  }): FormSpec => ({
     id: 'edit-vehicle',
     title: 'Edit vehicle',
     submitLabel: 'Save changes',
@@ -555,6 +652,55 @@ export const editFormSpecs = {
         label: 'Model',
         required: true,
         defaultValue: defaults.model ?? '',
+      },
+      { key: 'vin', label: 'VIN', required: false, defaultValue: defaults.vin ?? '' },
+      {
+        key: 'classId',
+        label: 'Class',
+        type: 'entity',
+        entity: 'vehicleClass',
+        required: false,
+        defaultValue: defaults.classId ?? '',
+      },
+      {
+        key: 'groupId',
+        label: 'Group',
+        type: 'entity',
+        entity: 'vehicleGroup',
+        required: false,
+        defaultValue: defaults.groupId ?? '',
+      },
+      {
+        key: 'fuelType',
+        label: 'Fuel type',
+        type: 'select',
+        options: fuelOpts,
+        required: false,
+        defaultValue: defaults.fuelType ?? '',
+      },
+      {
+        key: 'year',
+        label: 'Year',
+        type: 'number',
+        required: false,
+        defaultValue: defaults.year ?? '',
+      },
+      { key: 'color', label: 'Color', required: false, defaultValue: defaults.color ?? '' },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+      {
+        key: 'photo',
+        label: 'Photo',
+        type: 'image',
+        required: false,
+        accept: 'image/jpeg,image/png,image/webp',
+        wide: true,
       },
     ],
   }),
@@ -615,6 +761,11 @@ export const editFormSpecs = {
     name?: string;
     phone?: string;
     license?: string;
+    licenseClass?: string;
+    licenseNumber?: string;
+    licenseExpiry?: string;
+    hireDate?: string;
+    notes?: string;
   }): FormSpec => ({
     id: 'edit-driver',
     title: 'Edit driver',
@@ -638,6 +789,48 @@ export const editFormSpecs = {
         type: 'select',
         options: licenseOpts,
         defaultValue: defaults.license || 'valid',
+      },
+      {
+        key: 'licenseClass',
+        label: 'License class',
+        required: false,
+        defaultValue: defaults.licenseClass ?? '',
+      },
+      {
+        key: 'licenseNumber',
+        label: 'License number',
+        required: false,
+        defaultValue: defaults.licenseNumber ?? '',
+      },
+      {
+        key: 'licenseExpiry',
+        label: 'License expiry',
+        type: 'date',
+        required: false,
+        defaultValue: defaults.licenseExpiry ?? '',
+      },
+      {
+        key: 'hireDate',
+        label: 'Hire date',
+        type: 'date',
+        required: false,
+        defaultValue: defaults.hireDate ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+      {
+        key: 'photo',
+        label: 'Photo',
+        type: 'image',
+        required: false,
+        accept: 'image/jpeg,image/png,image/webp',
+        wide: true,
       },
     ],
   }),
@@ -807,6 +1000,10 @@ export const editFormSpecs = {
     type?: string;
     site?: string;
     status?: string;
+    plate?: string;
+    assignedVehicle?: string;
+    serial?: string;
+    notes?: string;
   }): FormSpec => ({
     id: 'edit-asset',
     title: 'Edit asset',
@@ -820,7 +1017,32 @@ export const editFormSpecs = {
         options: assetTypeOpts,
         defaultValue: defaults.type ?? 'trailer',
       },
-      { key: 'site', label: 'Site', defaultValue: defaults.site ?? '', required: true },
+      {
+        key: 'site',
+        label: 'Site',
+        type: 'entity',
+        entity: 'site',
+        defaultValue: defaults.site ?? '',
+        required: true,
+      },
+      { key: 'plate', label: 'Plate', required: false, defaultValue: defaults.plate ?? '' },
+      {
+        key: 'assignedVehicle',
+        label: 'Assigned vehicle',
+        type: 'entity',
+        entity: 'vehiclePlate',
+        required: false,
+        defaultValue: defaults.assignedVehicle ?? '',
+      },
+      { key: 'serial', label: 'Serial', required: false, defaultValue: defaults.serial ?? '' },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
       {
         key: 'status',
         label: 'Status',
@@ -832,6 +1054,14 @@ export const editFormSpecs = {
           { value: 'retired', label: 'Retired' },
         ],
         defaultValue: defaults.status ?? 'active',
+      },
+      {
+        key: 'photo',
+        label: 'Photo',
+        type: 'image',
+        required: false,
+        accept: 'image/jpeg,image/png,image/webp',
+        wide: true,
       },
       {
         key: 'action',

@@ -6,7 +6,9 @@ export type FormFieldType =
   | 'textarea'
   | 'date'
   | 'color'
-  | 'entity';
+  | 'entity'
+  | 'image'
+  | 'file';
 
 /** Live entity pickers — options resolved from API/app state. */
 export type FormEntity =
@@ -20,6 +22,9 @@ export type FormEntity =
   | 'deviceModel'
   | 'firmware'
   | 'asset'
+  | 'vehicleClass'
+  | 'vehicleGroup'
+  | 'deviceId'
   /** Resolves from sibling `entityType` field (vehicle | driver | asset). */
   | 'complianceEntity';
 
@@ -41,6 +46,8 @@ export interface FormField {
   hint?: string;
   /** Full-width row spanning both columns when layout is grid */
   wide?: boolean;
+  /** Accept attribute for file/image inputs */
+  accept?: string;
 }
 
 export interface FormSpec {
@@ -51,4 +58,15 @@ export interface FormSpec {
   fields: FormField[];
 }
 
-export type FormValues = Record<string, string>;
+export type FormValue = string | File | null;
+export type FormValues = Record<string, FormValue>;
+
+export function formString(values: FormValues, key: string): string {
+  const v = values[key];
+  return typeof v === 'string' ? v : '';
+}
+
+export function formFile(values: FormValues, key: string): File | null {
+  const v = values[key];
+  return v instanceof File ? v : null;
+}

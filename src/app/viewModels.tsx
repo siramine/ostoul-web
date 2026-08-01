@@ -13,6 +13,7 @@ import type { IconName } from '../lib/icons';
 import { api } from '../lib/api/client';
 import { runCreateFlow } from '../lib/api/createFlows';
 import { editFormSpecs } from '../lib/forms/specs';
+import { formFile, formString } from '../lib/forms/types';
 import {
   alertStatusMeta,
   compass,
@@ -572,6 +573,7 @@ export function buildEntityModel(app: OstoulContextValue) {
   let rows: DataTableRow[] = [];
   let addr = '';
   let kind: 'vehicle' | 'driver' | 'device' = 'vehicle';
+  let photoUrl: string | undefined;
 
   const str = (k: string) => String(d[k] ?? '');
   const num = (k: string) => Number(d[k] ?? 0);
@@ -590,14 +592,15 @@ export function buildEntityModel(app: OstoulContextValue) {
     actions = ['Edit', 'Assign driver', 'Schedule service'];
     details = [
       ['Plate', plate],
-      ['VIN', '—'],
+      ['VIN', str('vin') || '—'],
       ['Class', str('cls')],
       ['Group', str('group')],
       ['Driver', str('driver')],
       ['Device', str('device')],
       ['Odometer', num('odo') ? `${num('odo').toLocaleString('en-US')} km` : '—'],
-      ['Fuel type', '—'],
+      ['Fuel type', str('fuelType') || '—'],
     ];
+    photoUrl = str('photoUrl') || undefined;
     metrics = [
       ['Speed', status === 'moving' ? Math.round(num('speed')) : 0, 'km/h', 'gauge'],
       ['Fuel', num('fuel') ? num('fuel') : '—', num('fuel') ? '%' : '', 'fuel'],
@@ -693,8 +696,24 @@ export function buildEntityModel(app: OstoulContextValue) {
             const st = docMeta(doc.status);
             return {
               id: doc.id,
+              onClick: doc.downloadUrl
+                ? () => {
+                    void api
+                      .downloadComplianceDocument(doc.id, doc.originalName || doc.doc)
+                      .catch((e) =>
+                        app.pushToast({
+                          tone: 'danger',
+                          title: 'Download failed',
+                          msg: e instanceof Error ? e.message : 'Request failed',
+                        }),
+                      );
+                  }
+                : undefined,
               cells: [
-                text(doc.doc, { weight: 600 }),
+                text(
+                  doc.downloadUrl ? `${doc.doc} ↓` : doc.doc,
+                  { weight: 600 },
+                ),
                 text(doc.entity, { color: 'var(--text-2)' }),
                 text(doc.expiry, { mono: true, color: 'var(--text-2)' }),
                 badge(st),
@@ -756,6 +775,7 @@ export function buildEntityModel(app: OstoulContextValue) {
       ['Group', groupLabel],
       ['Hire date', str('hireDate') || '—'],
     ];
+    photoUrl = str('photoUrl') || undefined;
     metrics = [
       ['Safety score', num('safety') || '—', num('safety') ? '/100' : '', 'shield-check'],
       ['Trips', String(tripCount), '', 'route'],
@@ -845,8 +865,24 @@ export function buildEntityModel(app: OstoulContextValue) {
             const st = docMeta(doc.status);
             return {
               id: doc.id,
+              onClick: doc.downloadUrl
+                ? () => {
+                    void api
+                      .downloadComplianceDocument(doc.id, doc.originalName || doc.doc)
+                      .catch((e) =>
+                        app.pushToast({
+                          tone: 'danger',
+                          title: 'Download failed',
+                          msg: e instanceof Error ? e.message : 'Request failed',
+                        }),
+                      );
+                  }
+                : undefined,
               cells: [
-                text(doc.doc, { weight: 600 }),
+                text(
+                  doc.downloadUrl ? `${doc.doc} ↓` : doc.doc,
+                  { weight: 600 },
+                ),
                 text(doc.expiry, { mono: true, color: 'var(--text-2)' }),
                 badge(st),
               ],
@@ -1027,24 +1063,63 @@ export function buildEntityModel(app: OstoulContextValue) {
               editFormSpecs.editVehicle({
                 plate: str('plate'),
                 model: str('model'),
+                vin: str('vin'),
+                classId: str('classId'),
+                groupId: str('groupId'),
+                fuelType: str('fuelType'),
+                year: str('year'),
+                color: str('color'),
+                notes: str('notes'),
               }),
             );
             if (!body) return;
-            await api.updateVehicle(id, body);
+            const yearRaw = formString(body, 'year').trim();
+            await api.updateVehicle(id, {
+              plate: formString(body, 'plate'),
+              model: formString(body, 'model'),
+              vin: formString(body, 'vin') || undefined,
+              classId: formString(body, 'classId') || undefined,
+              groupId: formString(body, 'groupId') || undefined,
+              fuelType: formString(body, 'fuelType') || undefined,
+              year: yearRaw ? Number(yearRaw) : undefined,
+              color: formString(body, 'color') || undefined,
+              notes: formString(body, 'notes') || undefined,
+            });
+            const photo = formFile(body, 'photo');
+            if (photo) {
+              try {
+                await api.uploadEntityPhoto('vehicle', id, photo);
+              } catch (pe) {
+                app.pushToast({
+                  tone: 'warning',
+                  title: 'Vehicle updated',
+                  msg:
+                    pe instanceof Error
+                      ? `Saved, but photo failed: ${pe.message}`
+                      : 'Saved, but photo upload failed.',
+                });
+                await app.refreshVehicles();
+                return;
+              }
+            }
             await app.refreshVehicles();
-            app.pushToast({ tone: 'success', title: 'Vehicle updated', msg: body.plate });
+            app.pushToast({
+              tone: 'success',
+              title: 'Vehicle updated',
+              msg: formString(body, 'plate'),
+            });
             return;
           }
           if (a === 'Assign driver') {
             const body = await app.openForm(editFormSpecs.assignDriver());
             if (!body) return;
-            await api.assignDriver(id, body.driverId);
+            await api.assignDriver(id, formString(body, 'driverId'));
             await app.refreshVehicles();
             await app.refreshCatalog(['drivers']);
             app.pushToast({
               tone: 'success',
               title: 'Driver assigned',
-              msg: body.driverId,
+              msg: formString(body, 'driverId'),
             });
             return;
           }
@@ -1072,16 +1147,49 @@ export function buildEntityModel(app: OstoulContextValue) {
                 name: str('name'),
                 phone: str('phone'),
                 license: str('license') || 'valid',
+                licenseClass: str('licenseClass'),
+                licenseNumber: str('licenseNumber'),
+                licenseExpiry: str('licenseExpiry'),
+                hireDate: str('hireDate'),
+                notes: str('notes'),
               }),
             );
             if (!body) return;
             await api.updateDriver(id, {
-              ...body,
+              name: formString(body, 'name'),
+              phone: formString(body, 'phone'),
+              license: formString(body, 'license') || 'valid',
+              licenseClass: formString(body, 'licenseClass') || undefined,
+              licenseNumber: formString(body, 'licenseNumber') || undefined,
+              licenseExpiry: formString(body, 'licenseExpiry') || undefined,
+              hireDate: formString(body, 'hireDate') || undefined,
+              notes: formString(body, 'notes') || undefined,
               vehiclePlate: str('vehicle'),
               status: str('status') || 'off-duty',
             });
+            const photo = formFile(body, 'photo');
+            if (photo) {
+              try {
+                await api.uploadEntityPhoto('driver', id, photo);
+              } catch (pe) {
+                app.pushToast({
+                  tone: 'warning',
+                  title: 'Driver updated',
+                  msg:
+                    pe instanceof Error
+                      ? `Saved, but photo failed: ${pe.message}`
+                      : 'Saved, but photo upload failed.',
+                });
+                await app.refreshCatalog(['drivers']);
+                return;
+              }
+            }
             await app.refreshCatalog(['drivers']);
-            app.pushToast({ tone: 'success', title: 'Driver updated', msg: body.name });
+            app.pushToast({
+              tone: 'success',
+              title: 'Driver updated',
+              msg: formString(body, 'name'),
+            });
             return;
           }
           if (a === 'Assign vehicle') {
@@ -1198,6 +1306,7 @@ export function buildEntityModel(app: OstoulContextValue) {
     showMap: hasMap,
     address: addr,
     mapMarker,
+    photoUrl,
     recordTitle,
     recordColumns: columns,
     recordRows: rows,
