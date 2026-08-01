@@ -1,19 +1,56 @@
-import { useId, useState, type FormEvent } from 'react';
-import { ApiError } from '../lib/api/client';
+import { useEffect, useId, useState, type FormEvent } from 'react';
+import { ApiError, api } from '../lib/api/client';
 import { Button } from '../components/ui/Button';
 import styles from './views.module.css';
 
 export interface LoginViewProps {
   onLogin: (email: string, password: string) => Promise<void>;
+  onSsoComplete?: (code: string, state: string) => Promise<void>;
 }
 
-export function LoginView({ onLogin }: LoginViewProps) {
+export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
   const emailId = useId();
   const passwordId = useId();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [ssoBusy, setSsoBusy] = useState(false);
+
+  useEffect(() => {
+    if (!onSsoComplete) return;
+    const params = new URLSearchParams(window.location.search);
+    const code = params.get('code');
+    const state = params.get('state');
+    if (!code || !state) return;
+    let cancelled = false;
+    setSsoBusy(true);
+    void (async () => {
+      try {
+        await onSsoComplete(code, state);
+        const url = new URL(window.location.href);
+        url.searchParams.delete('code');
+        url.searchParams.delete('state');
+        url.searchParams.delete('session_state');
+        url.searchParams.delete('iss');
+        window.history.replaceState({}, '', url.pathname + url.search);
+      } catch (err) {
+        if (cancelled) return;
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : 'SSO sign-in failed';
+        setError(msg);
+      } finally {
+        if (!cancelled) setSsoBusy(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [onSsoComplete]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -33,6 +70,41 @@ export function LoginView({ onLogin }: LoginViewProps) {
       setSubmitting(false);
     }
   };
+
+  const handleSso = async () => {
+    setError(null);
+    const trimmed = email.trim();
+    if (!trimmed) {
+      setError('Enter your work email to continue with SSO');
+      return;
+    }
+    setSsoBusy(true);
+    try {
+      const disc = await api.ssoDiscover(trimmed);
+      if (!disc.found) {
+        setError('No SSO connection for that email domain');
+        return;
+      }
+      const redirectUri = `${window.location.origin}/`;
+      const start = await api.ssoStart({
+        email: trimmed,
+        connectionId: disc.connectionId,
+        redirectUri,
+      });
+      window.location.assign(start.authorizeUrl);
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : 'SSO start failed';
+      setError(msg);
+      setSsoBusy(false);
+    }
+  };
+
+  const busy = submitting || ssoBusy;
 
   return (
     <div className={styles.loginPage}>
@@ -63,7 +135,7 @@ export function LoginView({ onLogin }: LoginViewProps) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             required
-            disabled={submitting}
+            disabled={busy}
           />
           <label className={styles.loginLabel} htmlFor={passwordId}>
             Password
@@ -76,7 +148,7 @@ export function LoginView({ onLogin }: LoginViewProps) {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
-            disabled={submitting}
+            disabled={busy}
           />
           {error ? (
             <p className={styles.loginError} role="alert">
@@ -87,9 +159,18 @@ export function LoginView({ onLogin }: LoginViewProps) {
             type="submit"
             variant="primary"
             className={styles.loginSubmit}
-            disabled={submitting}
+            disabled={busy}
           >
             {submitting ? 'Signing in…' : 'Sign in'}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            className={styles.loginSubmit}
+            disabled={busy}
+            onClick={() => void handleSso()}
+          >
+            {ssoBusy ? 'Continuing with SSO…' : 'Continue with SSO'}
           </Button>
         </form>
       </div>

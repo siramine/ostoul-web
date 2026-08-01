@@ -21,7 +21,7 @@ import type {
   Vehicle,
 } from '../data/types';
 import type { Geofence } from '../data/domains';
-import { api, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, restoreSession, setSession } from '../lib/api/client';
+import { api, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, loginWithSsoCallback, restoreSession, setSession } from '../lib/api/client';
 import type { ApiPosition, AuthUser } from '../lib/api/client';
 import { defaultLandingView } from '../lib/rbac';
 import { FormModal } from '../components/overlays/FormModal';
@@ -193,6 +193,7 @@ export interface OstoulActions {
   refreshGeofences: () => Promise<void>;
   refreshAlerts: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  completeSsoLogin: (code: string, state: string) => Promise<void>;
   logout: () => Promise<void>;
   switchOrg: (orgId: string) => Promise<void>;
   openForm: (spec: FormSpec) => Promise<FormValues | null>;
@@ -1344,6 +1345,37 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     [loadFleetForUser, pushToast],
   );
 
+  const completeSsoLogin = useCallback(
+    async (code: string, state: string) => {
+      const user = await loginWithSsoCallback(code, state);
+      pendingRouteRef.current = parseLocation('/', '');
+      setState((s) => ({
+        ...s,
+        authStatus: 'authenticated',
+        apiUser: user,
+        apiUserEmail: user.email,
+        loading: true,
+      }));
+      try {
+        await loadFleetForUser(user);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'API unavailable';
+        pushToast({
+          tone: 'danger',
+          title: 'Failed to load fleet data',
+          msg: `${msg}. Start the API and run make seed.`,
+        });
+        setState((s) => ({
+          ...s,
+          authStatus: 'authenticated',
+          apiConnected: false,
+          loading: false,
+        }));
+      }
+    },
+    [loadFleetForUser, pushToast],
+  );
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -2008,6 +2040,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       refreshGeofences,
       refreshAlerts,
       login,
+      completeSsoLogin,
       logout,
       switchOrg,
       openForm,
@@ -2027,6 +2060,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     refreshGeofences,
     refreshAlerts,
     login,
+    completeSsoLogin,
     logout,
     switchOrg,
     openForm,

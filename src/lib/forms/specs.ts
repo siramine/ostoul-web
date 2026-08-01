@@ -672,6 +672,18 @@ export const createFormSpecs: Record<string, FormSpec> = {
         defaultValue: 'OIDC',
       },
       { key: 'domain', label: 'Domain', placeholder: 'example.com', required: true },
+      {
+        key: 'metadataUrl',
+        label: 'OIDC metadata URL',
+        placeholder: 'https://…/.well-known/openid-configuration',
+      },
+      { key: 'clientId', label: 'Client ID' },
+      { key: 'clientSecret', label: 'Client secret' },
+      {
+        key: 'redirectUri',
+        label: 'Redirect URI',
+        placeholder: 'http://localhost:3000/',
+      },
     ],
   },
   compliance: {

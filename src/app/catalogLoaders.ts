@@ -422,8 +422,8 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           type: str(g.type, 'export') as GdprRequestType,
           subject: str(g.subject),
           status: str(g.status, 'queued') as GdprRequestStatus,
-          requested: str(g.requested),
-          due: str(g.due),
+          requested: str(g.requested) || str(g.requestedAt),
+          due: str(g.due) || str(g.dueAt),
         })),
       };
     }

@@ -320,6 +320,39 @@ export const api = {
       false,
     );
   },
+  ssoDiscover(email: string) {
+    const q = new URLSearchParams({ email });
+    return request<{
+      found: boolean;
+      domain?: string;
+      connectionId?: string;
+      name?: string;
+      protocol?: string;
+      tenantId?: string;
+    }>(`/auth/sso/discover?${q}`, {}, false);
+  },
+  ssoStart(body: { email?: string; connectionId?: string; redirectUri: string }) {
+    return request<{ authorizeUrl: string; state: string; connectionId: string }>(
+      '/auth/sso/start',
+      { method: 'POST', body: JSON.stringify(body) },
+      false,
+    );
+  },
+  ssoCallback(body: { code?: string; state: string; idToken?: string }) {
+    return request<LoginResponse>(
+      '/auth/sso/callback',
+      { method: 'POST', body: JSON.stringify(body) },
+      false,
+    );
+  },
+  billingSubscription() {
+    return request<{
+      tenantId: string;
+      plan: string;
+      status: string;
+      entitlements: string[];
+    }>('/billing/subscription');
+  },
   me() {
     return request<MeResponse>('/auth/me');
   },
@@ -1394,6 +1427,19 @@ export async function loginWithCredentials(
   password: string,
 ): Promise<AuthUser> {
   const login = await api.login(email, password);
+  if (!login.user.tenantId) {
+    throw new ApiError(403, 'No organization membership', 'forbidden');
+  }
+  setSession(login.accessToken, login.user.tenantId, login.user.email);
+  return login.user;
+}
+
+/** Complete SSO authorization-code callback and persist session. */
+export async function loginWithSsoCallback(
+  code: string,
+  state: string,
+): Promise<AuthUser> {
+  const login = await api.ssoCallback({ code, state });
   if (!login.user.tenantId) {
     throw new ApiError(403, 'No organization membership', 'forbidden');
   }

@@ -38,6 +38,7 @@ export type AppView =
   | 'models'
   | 'firmware'
   | 'sso'
+  | 'billing'
   | 'flags'
   | 'gdpr'
   | 'dlq';

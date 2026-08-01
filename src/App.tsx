@@ -64,6 +64,7 @@ import {
   PlaceholderView,
   SitesView,
   SsoView,
+  BillingView,
   TripDetailView,
   type ComplianceTab,
   type DlqEntry,
@@ -111,7 +112,7 @@ function AppContent() {
   if (app.authStatus === 'unauthenticated') {
     return (
       <>
-        <LoginView onLogin={app.login} />
+        <LoginView onLogin={app.login} onSsoComplete={app.completeSsoLogin} />
         <ToastStack toasts={app.toasts} />
       </>
     );
@@ -2941,6 +2942,18 @@ function AuthenticatedApp() {
             },
           );
         }}
+      />
+    );
+  } else if (app.view === 'billing') {
+    content = (
+      <BillingView
+        onToast={(msg) =>
+          app.pushToast({
+            tone: 'danger',
+            title: 'Billing',
+            msg: msg || 'Request failed',
+          })
+        }
       />
     );
   } else if (app.view === 'sso') {

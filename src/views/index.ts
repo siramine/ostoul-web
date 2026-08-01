@@ -104,6 +104,9 @@ export type { LoginViewProps } from './LoginView';
 export { SsoView } from './SsoView';
 export type { SsoViewProps } from './SsoView';
 
+export { BillingView } from './BillingView';
+export type { BillingViewProps } from './BillingView';
+
 export { DlqView } from './DlqView';
 export type { DlqViewProps, DlqEntry, DlqStatus } from './DlqView';
 

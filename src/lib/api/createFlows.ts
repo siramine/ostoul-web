@@ -259,7 +259,11 @@ export async function submitCreateFlow(
         name: s('name'),
         protocol: s('protocol') || 'OIDC',
         domain: s('domain'),
-        status: 'draft',
+        status: 'active',
+        ...(s('metadataUrl') ? { metadataUrl: s('metadataUrl') } : {}),
+        ...(s('clientId') ? { clientId: s('clientId') } : {}),
+        ...(s('clientSecret') ? { clientSecret: s('clientSecret') } : {}),
+        ...(s('redirectUri') ? { redirectUri: s('redirectUri') } : {}),
       });
     case 'compliance': {
       const file = formFile(body, 'file');

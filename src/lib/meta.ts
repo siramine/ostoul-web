@@ -49,6 +49,7 @@ export const BUILT_VIEWS: AppView[] = [
   'models',
   'firmware',
   'sso',
+  'billing',
   'flags',
   'gdpr',
   'dlq',
@@ -91,6 +92,7 @@ export const SUBS: Partial<Record<AppView, string>> = {
   models: 'Device model catalog',
   firmware: 'Firmware releases and rollouts',
   sso: 'SSO, SAML and SCIM directory sync',
+  billing: 'Plan and entitlements',
   flags: 'Feature flags and targeting',
   gdpr: 'Export, deletion and retention',
 };

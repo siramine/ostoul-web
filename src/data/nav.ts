@@ -53,6 +53,7 @@ export const NAV_GROUPS: NavGroup[] = [
     group: 'Administration',
     items: [
       { id: 'users', label: 'Users & Roles', icon: 'users' },
+      { id: 'billing', label: 'Billing', icon: 'scroll-text' },
       { id: 'sso', label: 'SSO & SCIM', icon: 'key-round' },
       { id: 'apikeys', label: 'API Keys', icon: 'key-round' },
       { id: 'audit', label: 'Audit Log', icon: 'scroll-text' },
