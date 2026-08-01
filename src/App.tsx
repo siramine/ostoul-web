@@ -1242,6 +1242,8 @@ function AuthenticatedApp() {
         theme: app.theme,
         density: app.density,
         account: app.apiUserEmail || app.apiUser?.name || undefined,
+        notifyEmail: app.notificationPrefs.email,
+        emailProvider: app.notifyProviders.email,
       }),
     );
     if (!values) return;
@@ -1253,6 +1255,19 @@ function AuthenticatedApp() {
     if (density === 'calm' || density === 'operational') {
       app.setDensity(density);
     }
+    const wantEmail = formString(values, 'notifyEmail') === 'on';
+    if (wantEmail !== app.notificationPrefs.email) {
+      try {
+        const prefs = await api.updateNotificationPrefs({ email: wantEmail });
+        app.setNotificationPrefs(prefs);
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Prefs not saved',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    }
     if (formString(values, 'action') === 'logout') {
       await app.logout();
       return;
@@ -1260,7 +1275,7 @@ function AuthenticatedApp() {
     app.pushToast({
       tone: 'success',
       title: 'Settings saved',
-      msg: 'Theme and density updated.',
+      msg: 'Preferences updated.',
     });
   };
 

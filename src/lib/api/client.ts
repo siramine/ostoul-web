@@ -111,9 +111,21 @@ export interface AuthUser {
   driverId?: string;
 }
 
+export interface NotificationPrefs {
+  email: boolean;
+  sms: boolean;
+}
+
+export interface NotifyProviders {
+  email: boolean;
+  sms: boolean;
+}
+
 export interface MeResponse {
   user: AuthUser;
   roles?: string[];
+  notificationPrefs?: NotificationPrefs;
+  providers?: NotifyProviders;
 }
 
 export interface Page<T> {
@@ -358,6 +370,12 @@ export const api = {
   },
   me() {
     return request<MeResponse>('/auth/me');
+  },
+  updateNotificationPrefs(body: { email?: boolean; sms?: boolean }) {
+    return request<NotificationPrefs>('/auth/me/notification-prefs', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
   },
   logout() {
     return request<void>('/auth/logout', { method: 'POST' });
@@ -1410,7 +1428,11 @@ export const api = {
 };
 
 /** Restore session from stored token via /auth/me. Returns null when signed out. */
-export async function restoreSession(): Promise<AuthUser | null> {
+export async function restoreSession(): Promise<{
+  user: AuthUser;
+  notificationPrefs: NotificationPrefs;
+  providers: NotifyProviders;
+} | null> {
   const existing = getToken();
   if (!existing) return null;
   try {
@@ -1423,7 +1445,11 @@ export async function restoreSession(): Promise<AuthUser | null> {
     // Keep an explicit org switch in localStorage when it still matches membership
     // (server returns the effective tenant after X-Org-Id validation).
     setSession(existing, user.tenantId, user.email || getStoredEmail() || undefined);
-    return user;
+    return {
+      user,
+      notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
+      providers: me.providers ?? { email: false, sms: false },
+    };
   } catch {
     clearSession();
     return null;

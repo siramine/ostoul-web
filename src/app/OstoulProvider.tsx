@@ -150,6 +150,7 @@ export interface OstoulActions {
   toggleTheme: () => void;
   setDensity: (density: OstoulState['density']) => void;
   setTheme: (theme: ThemeMode) => void;
+  setNotificationPrefs: (prefs: OstoulState['notificationPrefs']) => void;
   pushToast: PushToast;
   setListQuery: (q: string) => void;
   setListPage: (page: number) => void;
@@ -583,7 +584,14 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   }, [state.theme]);
 
   const applyBootstrapped = useCallback(
-    (data: Awaited<ReturnType<typeof bootstrapCoreFromApi>>, user: AuthUser) => {
+    (
+      data: Awaited<ReturnType<typeof bootstrapCoreFromApi>>,
+      user: AuthUser,
+      extras?: {
+        notificationPrefs?: { email: boolean; sms: boolean };
+        providers?: { email: boolean; sms: boolean };
+      },
+    ) => {
       fleetNamesRef.current = data.fleetNames;
       setState((s) => ({
         ...s,
@@ -599,6 +607,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         apiConnected: true,
         apiUser: user,
         apiUserEmail: user.email,
+        notificationPrefs: extras?.notificationPrefs ?? s.notificationPrefs,
+        notifyProviders: extras?.providers ?? s.notifyProviders,
         plateByVehicle: data.plateByVehicle,
         catalog: emptyCatalog(),
         hydrated: emptyHydrated(),
@@ -632,9 +642,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   );
 
   const loadFleetForUser = useCallback(
-    async (user: AuthUser) => {
+    async (
+      user: AuthUser,
+      extras?: {
+        notificationPrefs?: { email: boolean; sms: boolean };
+        providers?: { email: boolean; sms: boolean };
+      },
+    ) => {
       const data = await bootstrapCoreFromApi(user);
-      applyBootstrapped(data, user);
+      applyBootstrapped(data, user, extras);
       pushToast({
         tone: 'success',
         title: 'Connected to Ostoul API',
@@ -648,9 +664,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     let cancelled = false;
     (async () => {
       try {
-        const user = await restoreSession();
+        const session = await restoreSession();
         if (cancelled) return;
-        if (!user) {
+        if (!session) {
           setState((s) => ({
             ...s,
             authStatus: 'unauthenticated',
@@ -666,16 +682,19 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           );
           return;
         }
+        const { user, notificationPrefs, providers } = session;
         setState((s) => ({
           ...s,
           authStatus: 'authenticated',
           apiUser: user,
           apiUserEmail: user.email,
+          notificationPrefs,
+          notifyProviders: providers,
           loading: true,
         }));
         const data = await bootstrapCoreFromApi(user);
         if (cancelled) return;
-        applyBootstrapped(data, user);
+        applyBootstrapped(data, user, { notificationPrefs, providers });
         pushToast({
           tone: 'success',
           title: 'Connected to Ostoul API',
@@ -1330,15 +1349,32 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         window.location.pathname,
         window.location.search,
       );
+      let extras:
+        | {
+            notificationPrefs: { email: boolean; sms: boolean };
+            providers: { email: boolean; sms: boolean };
+          }
+        | undefined;
+      try {
+        const me = await api.me();
+        extras = {
+          notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
+          providers: me.providers ?? { email: false, sms: false },
+        };
+      } catch {
+        /* prefs optional at login */
+      }
       setState((s) => ({
         ...s,
         authStatus: 'authenticated',
         apiUser: user,
         apiUserEmail: user.email,
+        notificationPrefs: extras?.notificationPrefs ?? s.notificationPrefs,
+        notifyProviders: extras?.providers ?? s.notifyProviders,
         loading: true,
       }));
       try {
-        await loadFleetForUser(user);
+        await loadFleetForUser(user, extras);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'API unavailable';
         pushToast({
@@ -1361,15 +1397,32 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     async (code: string, state: string) => {
       const user = await loginWithSsoCallback(code, state);
       pendingRouteRef.current = parseLocation('/', '');
+      let extras:
+        | {
+            notificationPrefs: { email: boolean; sms: boolean };
+            providers: { email: boolean; sms: boolean };
+          }
+        | undefined;
+      try {
+        const me = await api.me();
+        extras = {
+          notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
+          providers: me.providers ?? { email: false, sms: false },
+        };
+      } catch {
+        /* prefs optional at login */
+      }
       setState((s) => ({
         ...s,
         authStatus: 'authenticated',
         apiUser: user,
         apiUserEmail: user.email,
+        notificationPrefs: extras?.notificationPrefs ?? s.notificationPrefs,
+        notifyProviders: extras?.providers ?? s.notifyProviders,
         loading: true,
       }));
       try {
-        await loadFleetForUser(user);
+        await loadFleetForUser(user, extras);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'API unavailable';
         pushToast({
@@ -1464,9 +1517,12 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         detail: null,
       }));
       try {
-        const user = await restoreSession();
-        if (!user) throw new Error('Session restore failed');
-        await loadFleetForUser(user);
+        const session = await restoreSession();
+        if (!session) throw new Error('Session restore failed');
+        await loadFleetForUser(session.user, {
+          notificationPrefs: session.notificationPrefs,
+          providers: session.providers,
+        });
         pushToast({
           tone: 'success',
           title: 'Organization switched',
@@ -1483,8 +1539,13 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         });
         setState((s) => ({ ...s, loading: false }));
         try {
-          const user = await restoreSession();
-          if (user) await loadFleetForUser(user);
+          const session = await restoreSession();
+          if (session) {
+            await loadFleetForUser(session.user, {
+              notificationPrefs: session.notificationPrefs,
+              providers: session.providers,
+            });
+          }
         } catch {
           /* ignore rollback load errors */
         }
@@ -1670,6 +1731,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         })),
       setDensity: (density) => setState((s) => ({ ...s, density })),
       setTheme: (theme) => setState((s) => ({ ...s, theme })),
+      setNotificationPrefs: (prefs) =>
+        setState((s) => ({ ...s, notificationPrefs: prefs })),
       pushToast,
       setListQuery: (q) =>
         setState((s) => ({ ...s, listQuery: q, listPage: 1 })),

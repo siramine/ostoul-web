@@ -55,9 +55,11 @@ describe('restoreSession', () => {
         }),
     });
     vi.stubGlobal('fetch', fetchMock);
-    const user = await restoreSession();
-    expect(user?.userId).toBe('user_dispatcher');
-    expect(user?.roles).toEqual(['Dispatcher']);
+    const session = await restoreSession();
+    expect(session?.user.userId).toBe('user_dispatcher');
+    expect(session?.user.roles).toEqual(['Dispatcher']);
+    expect(session?.notificationPrefs).toEqual({ email: false, sms: false });
+    expect(session?.providers).toEqual({ email: false, sms: false });
     expect(fetchMock).toHaveBeenCalledTimes(1);
     const url = String(fetchMock.mock.calls[0]?.[0] ?? '');
     expect(url).toContain('/auth/me');

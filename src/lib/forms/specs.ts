@@ -1698,6 +1698,8 @@ export const editFormSpecs = {
     theme?: string;
     density?: string;
     account?: string;
+    notifyEmail?: boolean;
+    emailProvider?: boolean;
   }): FormSpec => ({
     id: 'app-settings',
     title: 'Settings',
@@ -1726,6 +1728,25 @@ export const editFormSpecs = {
           { value: 'calm', label: 'Calm' },
         ],
         defaultValue: defaults.density ?? 'operational',
+        required: true,
+      },
+      {
+        key: 'notifyEmail',
+        label: 'Email notifications',
+        type: 'select',
+        options: [
+          { value: 'off', label: 'Off' },
+          {
+            value: 'on',
+            label: defaults.emailProvider
+              ? 'On (alert emails)'
+              : 'On (saved; SMTP not configured)',
+          },
+        ],
+        defaultValue: defaults.notifyEmail ? 'on' : 'off',
+        hint: defaults.emailProvider
+          ? 'Sends overspeed and alert fan-out to your account email.'
+          : 'Preference is stored; outbound email requires OSTOUL_EMAIL_* on the API.',
         required: true,
       },
       {
@@ -1760,11 +1781,15 @@ export const editFormSpecs = {
       },
     ],
   }),
-  messageDriver: (defaults: { name?: string }): FormSpec => ({
+  messageDriver: (defaults: {
+    name?: string;
+    smsEnabled?: boolean;
+  }): FormSpec => ({
     id: 'message-driver',
     title: defaults.name ? `Message ${defaults.name}` : 'Message driver',
-    description:
-      'Records a dispatcher note. SMS delivery requires a provider (stored as log when unavailable).',
+    description: defaults.smsEnabled
+      ? 'Send an in-app note or SMS to the driver phone on file.'
+      : 'Records a dispatcher note. SMS requires Twilio (OSTOUL_SMS_*) on the API.',
     submitLabel: 'Send',
     fields: [
       {
@@ -1778,11 +1803,16 @@ export const editFormSpecs = {
         key: 'channel',
         label: 'Channel',
         type: 'select',
-        options: [
-          { value: 'log', label: 'In-app log' },
-          { value: 'sms', label: 'SMS (recorded until provider wired)' },
-        ],
+        options: defaults.smsEnabled
+          ? [
+              { value: 'log', label: 'In-app log' },
+              { value: 'sms', label: 'SMS' },
+            ]
+          : [{ value: 'log', label: 'In-app log' }],
         defaultValue: 'log',
+        hint: defaults.smsEnabled
+          ? undefined
+          : 'SMS is unavailable until Twilio (OSTOUL_SMS_*) is configured on the API.',
         required: true,
       },
     ],

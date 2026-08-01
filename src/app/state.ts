@@ -89,6 +89,8 @@ export interface OstoulState {
   apiConnected: boolean;
   apiUser: AuthUser | null;
   apiUserEmail: string | null;
+  notificationPrefs: { email: boolean; sms: boolean };
+  notifyProviders: { email: boolean; sms: boolean };
   plateByVehicle: Record<string, string>;
   catalog: CatalogSlice;
   hydrated: {
@@ -163,6 +165,8 @@ export const initialOstoulState = (
   apiConnected: false,
   apiUser: null,
   apiUserEmail: null,
+  notificationPrefs: { email: false, sms: false },
+  notifyProviders: { email: false, sms: false },
   plateByVehicle: {},
   catalog: emptyCatalog(),
   hydrated: emptyHydrated(),

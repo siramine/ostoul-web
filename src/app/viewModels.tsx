@@ -1646,12 +1646,23 @@ export function buildEntityModel(app: OstoulContextValue) {
           }
           if (a === 'Message') {
             const body = await app.openForm(
-              editFormSpecs.messageDriver({ name: str('name') }),
+              editFormSpecs.messageDriver({
+                name: str('name'),
+                smsEnabled: app.notifyProviders.sms,
+              }),
             );
             if (!body) return;
             const channel =
               body.channel === 'sms' ? ('sms' as const) : ('log' as const);
-            await api.sendDriverMessage(id, {
+            if (channel === 'sms' && !app.notifyProviders.sms) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'SMS unavailable',
+                msg: 'Twilio is not configured on the API.',
+              });
+              return;
+            }
+            const result = await api.sendDriverMessage(id, {
               body: String(body.body || ''),
               channel,
             });
@@ -1666,14 +1677,23 @@ export function buildEntityModel(app: OstoulContextValue) {
               lastTrip: str('lastTrip') || '—',
             });
             app.setDetailTab('messages');
-            app.pushToast({
-              tone: 'success',
-              title: channel === 'sms' ? 'Message recorded' : 'Message sent',
-              msg:
-                channel === 'sms'
-                  ? 'Stored for SMS when a provider is configured.'
-                  : str('name'),
-            });
+            const status = String(result.status || '');
+            if (channel === 'sms') {
+              app.pushToast({
+                tone: status === 'sent' ? 'success' : 'danger',
+                title: status === 'sent' ? 'SMS sent' : 'SMS failed',
+                msg:
+                  status === 'sent'
+                    ? str('name')
+                    : 'Check driver phone and Twilio configuration.',
+              });
+            } else {
+              app.pushToast({
+                tone: 'success',
+                title: 'Message sent',
+                msg: str('name'),
+              });
+            }
             return;
           }
         } else if (kind === 'device') {
