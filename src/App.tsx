@@ -535,6 +535,90 @@ function AuthenticatedApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected]);
 
+  const refreshOverviewCharts = async (opts?: { soft?: boolean }) => {
+    const soft = opts?.soft === true;
+    try {
+      const [statusRes, trendRes, activeRes, recentRes, jobsRes] = await Promise.all([
+        api.overviewStatusDistribution(),
+        api.overviewDistanceTrend(),
+        api.overviewActiveTrips(),
+        api.overviewRecentAlerts(8),
+        api.listJobs({ status: 'in_progress' }).catch(() => ({ items: [] as Record<string, unknown>[] })),
+      ]);
+      const styleByLabel = Object.fromEntries(statusRaw.map((s) => [s.label, s]));
+      const statusSegments: StatusSegment[] = (statusRes.items || []).map((seg) => {
+        const style = styleByLabel[seg.label];
+        return {
+          label: seg.label,
+          count: seg.count,
+          color: style?.color || 'var(--muted)',
+          icon: style?.icon || 'circle',
+        };
+      });
+      const points = trendRes.points || [];
+      const n = Math.max(1, points.length);
+      const mid = Math.floor((n - 1) / 2);
+      const activeJobs = (jobsRes.items || []).slice(0, 8).map((j) => {
+        const stops = Array.isArray(j.stops) ? j.stops : [];
+        const next = stops.find(
+          (s) =>
+            s &&
+            typeof s === 'object' &&
+            ['pending', 'en_route', 'arrived'].includes(
+              String((s as { status?: string }).status),
+            ),
+        ) as { etaAt?: string } | undefined;
+        return {
+          id: String(j.id || ''),
+          reference: String(j.reference || j.id || ''),
+          customerName: String(j.customerName || ''),
+          status: String(j.status || ''),
+          vehiclePlate: j.vehiclePlate ? String(j.vehiclePlate) : undefined,
+          driverName: j.driverName ? String(j.driverName) : undefined,
+          nextEta: next?.etaAt
+            ? new Date(String(next.etaAt)).toLocaleString()
+            : undefined,
+        };
+      });
+      setOverviewCharts({
+        loaded: true,
+        statusSegments,
+        trend: points,
+        trendAxis: [
+          n > 1 ? `${n - 1}d ago` : 'start',
+          n > 2 ? `${n - 1 - mid}d ago` : 'mid',
+          'Today',
+        ],
+        activeTrips: (activeRes.items || []).map((t) => ({
+          id: t.id,
+          plate: t.plate,
+          driver: t.driver,
+          from: t.from,
+          to: t.to,
+          dist: t.dist,
+          dur: t.dur,
+        })),
+        activeJobs,
+        recentAlerts: (recentRes.items || []).map((a) => {
+          const mapped = mapAlert(a, app.plateByVehicle);
+          return {
+            id: mapped.id,
+            sev: mapped.sev,
+            type: mapped.type,
+            plate: mapped.plate,
+            city: mapped.city,
+            driver: mapped.driver,
+            ago: mapped.time,
+          };
+        }),
+      });
+    } catch {
+      if (!soft) {
+        setOverviewCharts((s) => ({ ...s, loaded: false }));
+      }
+    }
+  };
+
   useEffect(() => {
     if (app.view !== 'overview' || !app.apiConnected) {
       if (!app.apiConnected) {
@@ -544,96 +628,19 @@ function AuthenticatedApp() {
     }
     let cancelled = false;
     void (async () => {
-      try {
-        const [statusRes, trendRes, activeRes, recentRes, jobsRes] = await Promise.all([
-          api.overviewStatusDistribution(),
-          api.overviewDistanceTrend(),
-          api.overviewActiveTrips(),
-          api.overviewRecentAlerts(8),
-          api.listJobs({ status: 'in_progress' }).catch(() => ({ items: [] as Record<string, unknown>[] })),
-        ]);
-        if (cancelled) return;
-        const styleByLabel = Object.fromEntries(
-          statusRaw.map((s) => [s.label, s]),
-        );
-        const statusSegments: StatusSegment[] = (statusRes.items || []).map(
-          (seg) => {
-            const style = styleByLabel[seg.label];
-            return {
-              label: seg.label,
-              count: seg.count,
-              color: style?.color || 'var(--muted)',
-              icon: style?.icon || 'circle',
-            };
-          },
-        );
-        const points = trendRes.points || [];
-        const n = Math.max(1, points.length);
-        const mid = Math.floor((n - 1) / 2);
-        const activeJobs = (jobsRes.items || []).slice(0, 8).map((j) => {
-          const stops = Array.isArray(j.stops) ? j.stops : [];
-          const next = stops.find(
-            (s) =>
-              s &&
-              typeof s === 'object' &&
-              ['pending', 'en_route', 'arrived'].includes(
-                String((s as { status?: string }).status),
-              ),
-          ) as { etaAt?: string } | undefined;
-          return {
-            id: String(j.id || ''),
-            reference: String(j.reference || j.id || ''),
-            customerName: String(j.customerName || ''),
-            status: String(j.status || ''),
-            vehiclePlate: j.vehiclePlate ? String(j.vehiclePlate) : undefined,
-            driverName: j.driverName ? String(j.driverName) : undefined,
-            nextEta: next?.etaAt
-              ? new Date(String(next.etaAt)).toLocaleString()
-              : undefined,
-          };
-        });
-        setOverviewCharts({
-          loaded: true,
-          statusSegments,
-          trend: points,
-          trendAxis: [
-            n > 1 ? `${n - 1}d ago` : 'start',
-            n > 2 ? `${n - 1 - mid}d ago` : 'mid',
-            'Today',
-          ],
-          activeTrips: (activeRes.items || []).map((t) => ({
-            id: t.id,
-            plate: t.plate,
-            driver: t.driver,
-            from: t.from,
-            to: t.to,
-            dist: t.dist,
-            dur: t.dur,
-          })),
-          activeJobs,
-          recentAlerts: (recentRes.items || []).map((a) => {
-            const mapped = mapAlert(a, app.plateByVehicle);
-            return {
-              id: mapped.id,
-              sev: mapped.sev,
-              type: mapped.type,
-              plate: mapped.plate,
-              city: mapped.city,
-              driver: mapped.driver,
-              ago: mapped.time,
-            };
-          }),
-        });
-      } catch {
-        if (!cancelled) {
-          setOverviewCharts((s) => ({ ...s, loaded: false }));
-        }
-      }
+      await refreshOverviewCharts();
+      if (cancelled) return;
     })();
+    const id = window.setInterval(() => {
+      void refreshOverviewCharts({ soft: true });
+    }, 60000);
     return () => {
       cancelled = true;
+      window.clearInterval(id);
     };
-  }, [app.view, app.apiConnected, app.plateByVehicle, app.tick]);
+    // Do NOT depend on app.tick / plateByVehicle — both change on every SSE position.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected]);
 
   useEffect(() => {
     if (!geofenceItems.length) {
@@ -768,7 +775,8 @@ function AuthenticatedApp() {
       cancelled = true;
       window.clearInterval(id);
     };
-  }, [app.apiConnected, app.tick]);
+    // Poll every 60s — do NOT depend on app.tick (SSE positions would hammer /ops/exceptions).
+  }, [app.apiConnected]);
 
   const mapGroupOptions = useMemo(() => {
     const groups = Array.from(
@@ -2006,14 +2014,22 @@ function AuthenticatedApp() {
                       vehicleId,
                       driverId,
                     });
-                    setJobBlockers(
-                      (res.blockers || []).map((b) => ({
-                        code: String(b.code || ''),
-                        message: String(b.message || ''),
-                        severity: String(b.severity || ''),
-                      })),
-                    );
-                    app.pushToast({ tone: 'success', title: 'Job assigned', msg: '' });
+                    const assignedBlockers = (res.blockers || []).map((b) => ({
+                      code: String(b.code || ''),
+                      message: String(b.message || ''),
+                      severity: String(b.severity || ''),
+                    }));
+                    setJobBlockers(assignedBlockers);
+                    const warn = assignedBlockers.find((b) => b.severity === 'warn');
+                    if (warn) {
+                      app.pushToast({
+                        tone: 'warning',
+                        title: 'Assigned with warning',
+                        msg: warn.message || warn.code,
+                      });
+                    } else {
+                      app.pushToast({ tone: 'success', title: 'Job assigned', msg: '' });
+                    }
                     await loadJobDetail(String(jobDetail.id));
                   } catch (e) {
                     const withBlockers = e as Error & {
