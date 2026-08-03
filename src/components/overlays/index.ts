@@ -6,6 +6,14 @@ export { AlertDrawer } from './AlertDrawer';
 export type { AlertDrawerProps, AlertTimelineEntry } from './AlertDrawer';
 export { FormModal } from './FormModal';
 export type { FormModalProps } from './FormModal';
+export { AppDialog } from './AppDialog';
+export type {
+  AppDialogProps,
+  AppDialogOptions,
+  ConfirmDialogOptions,
+  PromptDialogOptions,
+  ShareDialogOptions,
+} from './AppDialog';
 export { ToastStack } from './ToastStack';
 export type { ToastStackProps } from './ToastStack';
 export { NotificationPanel } from './NotificationPanel';

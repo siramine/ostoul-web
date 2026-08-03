@@ -1957,8 +1957,16 @@ function AuthenticatedApp() {
           onDelete:
             allowWrite && r.id
               ? () => {
-                  if (!window.confirm(`Delete alert rule “${r.name}”?`)) return;
-                  app.deleteRule(r.id!);
+                  void (async () => {
+                    const ok = await app.confirm({
+                      title: 'Delete alert rule',
+                      message: `Delete alert rule “${r.name}”?`,
+                      confirmLabel: 'Delete',
+                      danger: true,
+                    });
+                    if (!ok) return;
+                    app.deleteRule(r.id!);
+                  })();
                 }
               : undefined,
           onEdit:
@@ -2210,7 +2218,11 @@ function AuthenticatedApp() {
                 } catch {
                   /* ignore */
                 }
-                window.prompt('Tracking link created — copy and share this URL:', url);
+                await app.shareLink({
+                  title: 'Tracking link created',
+                  message: 'Copy and share this URL with your customer.',
+                  url,
+                });
               }
               app.pushToast({
                 tone: 'success',
@@ -3066,25 +3078,32 @@ function AuthenticatedApp() {
           saveHiddenColumns(app.view, view.hiddenColumns);
         }}
         onSaveSavedView={() => {
-          const name = window.prompt('Name this saved view');
-          if (!name?.trim()) return;
-          const next: SavedListView[] = [
-            ...savedViews,
-            {
-              id: `sv_${Date.now()}`,
-              name: name.trim(),
-              query: app.listQuery,
-              filters: { ...app.listFilters },
-              hiddenColumns: [...hiddenColumns],
-            },
-          ];
-          setSavedViews(next);
-          saveSavedViews(app.view, next);
-          app.pushToast({
-            tone: 'success',
-            title: 'View saved',
-            msg: name.trim(),
-          });
+          void (async () => {
+            const name = await app.prompt({
+              title: 'Save view',
+              message: 'Name this saved view so you can reopen it later.',
+              placeholder: 'My view',
+              confirmLabel: 'Save',
+            });
+            if (!name?.trim()) return;
+            const next: SavedListView[] = [
+              ...savedViews,
+              {
+                id: `sv_${Date.now()}`,
+                name: name.trim(),
+                query: app.listQuery,
+                filters: { ...app.listFilters },
+                hiddenColumns: [...hiddenColumns],
+              },
+            ];
+            setSavedViews(next);
+            saveSavedViews(app.view, next);
+            app.pushToast({
+              tone: 'success',
+              title: 'View saved',
+              msg: name.trim(),
+            });
+          })();
         }}
         onDeleteSavedView={(id) => {
           const next = savedViews.filter((v) => v.id !== id);
@@ -3484,8 +3503,14 @@ function AuthenticatedApp() {
         onDelete={
           allowWrite
             ? (site) => {
-                if (!window.confirm(`Delete site “${site.name}”?`)) return;
                 void (async () => {
+                  const ok = await app.confirm({
+                    title: 'Delete site',
+                    message: `Delete site “${site.name}”?`,
+                    confirmLabel: 'Delete',
+                    danger: true,
+                  });
+                  if (!ok) return;
                   if (!requireApi()) return;
                   try {
                     await api.deleteSite(site.id);
@@ -3590,10 +3615,14 @@ function AuthenticatedApp() {
             ? (id) => {
           const g = geofenceItems.find((x) => x.id === id);
           if (!g) return;
-          if (!window.confirm(`Delete geofence “${g.name}”? This cannot be undone.`)) {
-            return;
-          }
           void (async () => {
+            const ok = await app.confirm({
+              title: 'Delete geofence',
+              message: `Delete geofence “${g.name}”? This cannot be undone.`,
+              confirmLabel: 'Delete',
+              danger: true,
+            });
+            if (!ok) return;
             if (!requireApi()) return;
             try {
               await api.deleteGeofence(id);
@@ -3928,8 +3957,14 @@ function AuthenticatedApp() {
         onDelete={
           allowAdmin
             ? (c) => {
-                if (!window.confirm(`Delete SSO connection “${c.name}”?`)) return;
                 void (async () => {
+                  const ok = await app.confirm({
+                    title: 'Delete SSO connection',
+                    message: `Delete SSO connection “${c.name}”?`,
+                    confirmLabel: 'Delete',
+                    danger: true,
+                  });
+                  if (!ok) return;
                   if (!requireApi()) return;
                   try {
                     await api.deleteSsoConnection(c.id);
@@ -3967,8 +4002,13 @@ function AuthenticatedApp() {
         onStatusFilterChange={setDlqStatus}
         onRefresh={() => void refreshDlq()}
         onReplay={(id) => {
-          if (!window.confirm(`Replay DLQ entry ${id}?`)) return;
           void (async () => {
+            const ok = await app.confirm({
+              title: 'Replay DLQ entry',
+              message: `Replay DLQ entry ${id}?`,
+              confirmLabel: 'Replay',
+            });
+            if (!ok) return;
             if (!requireApi()) return;
             try {
               await api.replayDlq(id);
@@ -3988,8 +4028,14 @@ function AuthenticatedApp() {
           })();
         }}
         onDiscard={(id) => {
-          if (!window.confirm(`Discard DLQ entry ${id}?`)) return;
           void (async () => {
+            const ok = await app.confirm({
+              title: 'Discard DLQ entry',
+              message: `Discard DLQ entry ${id}?`,
+              confirmLabel: 'Discard',
+              danger: true,
+            });
+            if (!ok) return;
             if (!requireApi()) return;
             try {
               await api.discardDlq(id);

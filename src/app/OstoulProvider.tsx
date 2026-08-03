@@ -24,6 +24,12 @@ import type { Geofence } from '../data/domains';
 import { api, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, loginWithSsoCallback, restoreSession, setSession } from '../lib/api/client';
 import type { ApiPosition, AuthUser } from '../lib/api/client';
 import { defaultLandingView } from '../lib/rbac';
+import { AppDialog } from '../components/overlays/AppDialog';
+import type {
+  ConfirmDialogOptions,
+  PromptDialogOptions,
+  ShareDialogOptions,
+} from '../components/overlays/AppDialog';
 import { FormModal } from '../components/overlays/FormModal';
 import type { FormSpec, FormValues } from '../lib/forms/types';
 import { formString } from '../lib/forms/types';
@@ -199,6 +205,13 @@ export interface OstoulActions {
   logout: () => Promise<void>;
   switchOrg: (orgId: string) => Promise<void>;
   openForm: (spec: FormSpec) => Promise<FormValues | null>;
+  confirm: (
+    options: Omit<ConfirmDialogOptions, 'kind'>,
+  ) => Promise<boolean>;
+  prompt: (
+    options: Omit<PromptDialogOptions, 'kind'>,
+  ) => Promise<string | null>;
+  shareLink: (options: Omit<ShareDialogOptions, 'kind'>) => Promise<void>;
 }
 
 export type OstoulContextValue = OstoulState & OstoulActions;
@@ -266,6 +279,14 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     null,
   );
   const [formSpec, setFormSpec] = useState<FormSpec | null>(null);
+  type DialogResolve =
+    | { kind: 'confirm'; resolve: (ok: boolean) => void }
+    | { kind: 'prompt'; resolve: (value: string | null) => void }
+    | { kind: 'share'; resolve: () => void };
+  const dialogResolveRef = useRef<DialogResolve | null>(null);
+  const [dialogOptions, setDialogOptions] = useState<
+    ConfirmDialogOptions | PromptDialogOptions | ShareDialogOptions | null
+  >(null);
 
   const closeFormModal = useCallback(() => {
     const resolve = formResolveRef.current;
@@ -289,6 +310,72 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     formResolveRef.current = null;
     setFormSpec(null);
     resolve?.(values);
+  }, []);
+
+  const dismissDialog = useCallback(() => {
+    const pending = dialogResolveRef.current;
+    dialogResolveRef.current = null;
+    setDialogOptions(null);
+    if (!pending) return;
+    if (pending.kind === 'confirm') pending.resolve(false);
+    else if (pending.kind === 'prompt') pending.resolve(null);
+    else pending.resolve();
+  }, []);
+
+  const confirm = useCallback((options: Omit<ConfirmDialogOptions, 'kind'>) => {
+    return new Promise<boolean>((resolve) => {
+      const pending = dialogResolveRef.current;
+      if (pending) {
+        if (pending.kind === 'confirm') pending.resolve(false);
+        else if (pending.kind === 'prompt') pending.resolve(null);
+        else pending.resolve();
+      }
+      dialogResolveRef.current = { kind: 'confirm', resolve };
+      setDialogOptions({ kind: 'confirm', ...options });
+    });
+  }, []);
+
+  const prompt = useCallback((options: Omit<PromptDialogOptions, 'kind'>) => {
+    return new Promise<string | null>((resolve) => {
+      const pending = dialogResolveRef.current;
+      if (pending) {
+        if (pending.kind === 'confirm') pending.resolve(false);
+        else if (pending.kind === 'prompt') pending.resolve(null);
+        else pending.resolve();
+      }
+      dialogResolveRef.current = { kind: 'prompt', resolve };
+      setDialogOptions({ kind: 'prompt', ...options });
+    });
+  }, []);
+
+  const shareLink = useCallback(
+    (options: Omit<ShareDialogOptions, 'kind'>) => {
+      return new Promise<void>((resolve) => {
+        const pending = dialogResolveRef.current;
+        if (pending) {
+          if (pending.kind === 'confirm') pending.resolve(false);
+          else if (pending.kind === 'prompt') pending.resolve(null);
+          else pending.resolve();
+        }
+        dialogResolveRef.current = { kind: 'share', resolve };
+        setDialogOptions({ kind: 'share', ...options });
+      });
+    },
+    [],
+  );
+
+  const handleDialogConfirm = useCallback(() => {
+    const pending = dialogResolveRef.current;
+    dialogResolveRef.current = null;
+    setDialogOptions(null);
+    if (pending?.kind === 'confirm') pending.resolve(true);
+  }, []);
+
+  const handlePromptSubmit = useCallback((value: string) => {
+    const pending = dialogResolveRef.current;
+    dialogResolveRef.current = null;
+    setDialogOptions(null);
+    if (pending?.kind === 'prompt') pending.resolve(value);
   }, []);
 
   const pushToast = useCallback<PushToast>((t) => {
@@ -2200,6 +2287,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       logout,
       switchOrg,
       openForm,
+      confirm,
+      prompt,
+      shareLink,
     };
 
     return { ...state, ...actions };
@@ -2220,6 +2310,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     logout,
     switchOrg,
     openForm,
+    confirm,
+    prompt,
+    shareLink,
   ]);
 
   return (
@@ -2233,6 +2326,12 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         refreshCatalog={refreshCatalog}
         onClose={closeFormModal}
         onSubmit={handleFormSubmit}
+      />
+      <AppDialog
+        options={dialogOptions}
+        onClose={dismissDialog}
+        onConfirm={handleDialogConfirm}
+        onPromptSubmit={handlePromptSubmit}
       />
     </OstoulContext.Provider>
   );

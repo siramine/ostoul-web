@@ -41,7 +41,13 @@ export async function manageAsset(app: OstoulContextValue, a: Asset) {
   const action = formString(values, 'action') || 'save';
   try {
     if (action === 'delete') {
-      if (!window.confirm(`Delete asset “${a.name}”?`)) return;
+      const ok = await app.confirm({
+        title: 'Delete asset',
+        message: `Delete asset “${a.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
       await api.deleteAsset(a.id);
       await app.refreshCatalog(['assets']);
       app.pushToast({ tone: 'success', title: 'Asset deleted', msg: a.name });
@@ -102,7 +108,13 @@ export async function manageClass(app: OstoulContextValue, c: VehicleClass) {
   if (!values) return;
   try {
     if (formString(values, 'action') === 'delete') {
-      if (!window.confirm(`Delete class “${c.name}”?`)) return;
+      const ok = await app.confirm({
+        title: 'Delete class',
+        message: `Delete class “${c.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
       await api.deleteVehicleClass(c.id);
       await app.refreshCatalog(['classes']);
       app.pushToast({ tone: 'success', title: 'Class deleted', msg: c.name });
@@ -141,7 +153,13 @@ export async function manageGroup(app: OstoulContextValue, g: VehicleGroup) {
   if (!values) return;
   try {
     if (formString(values, 'action') === 'delete') {
-      if (!window.confirm(`Delete group “${g.name}”?`)) return;
+      const ok = await app.confirm({
+        title: 'Delete group',
+        message: `Delete group “${g.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
       await api.deleteVehicleGroup(g.id);
       await app.refreshCatalog(['groups']);
       app.pushToast({ tone: 'success', title: 'Group deleted', msg: g.name });
@@ -226,7 +244,13 @@ export async function manageWebhook(app: OstoulContextValue, w: Webhook) {
   if (!values) return;
   try {
     if (formString(values, 'action') === 'delete') {
-      if (!window.confirm(`Delete webhook “${w.name}”?`)) return;
+      const ok = await app.confirm({
+        title: 'Delete webhook',
+        message: `Delete webhook “${w.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
       await api.deleteWebhook(w.id);
       await app.refreshCatalog(['webhooks']);
       app.pushToast({ tone: 'success', title: 'Webhook deleted', msg: w.name });
@@ -265,7 +289,13 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
   if (!values) return;
   try {
     if (formString(values, 'action') === 'delete') {
-      if (!window.confirm(`Delete model “${m.name}”?`)) return;
+      const ok = await app.confirm({
+        title: 'Delete model',
+        message: `Delete model “${m.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
       await api.deleteDeviceModel(m.id);
       await app.refreshCatalog(['deviceModels']);
       app.pushToast({ tone: 'success', title: 'Model deleted', msg: m.name });
@@ -304,7 +334,13 @@ export async function manageFlag(app: OstoulContextValue, f: FeatureFlag) {
   if (!values) return;
   try {
     if (formString(values, 'action') === 'delete') {
-      if (!window.confirm(`Delete flag “${f.name}”?`)) return;
+      const ok = await app.confirm({
+        title: 'Delete flag',
+        message: `Delete flag “${f.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
       await api.deleteFeatureFlag(f.id);
       await app.refreshCatalog(['flags']);
       app.pushToast({ tone: 'success', title: 'Flag deleted', msg: f.name });

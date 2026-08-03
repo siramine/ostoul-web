@@ -76,9 +76,13 @@ async function manageApiKey(app: OstoulContextValue, k: ApiKey) {
   if (!values) return;
   try {
     if (String(values.action) === 'revoke') {
-      if (!window.confirm(`Revoke API key “${k.name}”? This cannot be undone.`)) {
-        return;
-      }
+      const ok = await app.confirm({
+        title: 'Revoke API key',
+        message: `Revoke API key “${k.name}”? This cannot be undone.`,
+        confirmLabel: 'Revoke',
+        danger: true,
+      });
+      if (!ok) return;
       await api.revokeApiKey(k.id);
       await app.refreshCatalog(['apiKeys']);
       app.pushToast({
