@@ -1737,6 +1737,7 @@ export const editFormSpecs = {
     account?: string;
     notifyEmail?: boolean;
     emailProvider?: boolean;
+    locale?: string;
   }): FormSpec => ({
     id: 'app-settings',
     title: 'Settings',
@@ -1754,6 +1755,17 @@ export const editFormSpecs = {
           { value: 'dark', label: 'Dark' },
         ],
         defaultValue: defaults.theme ?? 'light',
+        required: true,
+      },
+      {
+        key: 'locale',
+        label: 'Language',
+        type: 'select',
+        options: [
+          { value: 'en', label: 'English' },
+          { value: 'fr', label: 'Français' },
+        ],
+        defaultValue: defaults.locale ?? 'en',
         required: true,
       },
       {

@@ -64,6 +64,7 @@ export interface JobDetailViewProps {
   onAddFuel?: () => void;
   onEdit?: () => void;
   onShowOnMap?: () => void;
+  onShareTracking?: () => void;
   onSubmitDvir?: () => void;
   onOpenVehicle?: () => void;
   onOpenDriver?: () => void;
@@ -136,6 +137,7 @@ export function JobDetailView({
   onAddFuel,
   onEdit,
   onShowOnMap,
+  onShareTracking,
   onSubmitDvir,
   onOpenVehicle,
   onOpenDriver,
@@ -226,6 +228,11 @@ export function JobDetailView({
           {onShowOnMap ? (
             <Button variant="ghost" onClick={onShowOnMap}>
               Show on map
+            </Button>
+          ) : null}
+          {allowWrite && !isDriver && onShareTracking ? (
+            <Button variant="ghost" onClick={onShareTracking}>
+              Share tracking link
             </Button>
           ) : null}
           {allowWrite && onSubmitDvir ? (

@@ -1,0 +1,64 @@
+{
+  "nav": {
+    "overview": "Overview",
+    "map": "Live Map",
+    "jobs": "Jobs",
+    "inbox": "Inbox",
+    "exceptions": "Exceptions",
+    "reliability": "Reliability",
+    "trips": "Trips",
+    "alerts": "Alerts",
+    "vehicles": "Vehicles",
+    "fuelLogs": "Fuel Logs",
+    "onboarding": "Onboarding",
+    "reports": "Reports",
+    "billing": "Billing"
+  },
+  "auth": {
+    "signIn": "Sign in",
+    "email": "Email",
+    "password": "Password"
+  },
+  "reliability": {
+    "title": "Fleet Reliability",
+    "subtitle": "Last GPS, device communication, and online / stale / offline presence",
+    "planRequired": "Professional plan required",
+    "planHint": "Fleet Reliability is included on Professional and Enterprise."
+  },
+  "tracking": {
+    "title": "Delivery tracking",
+    "eta": "Estimated arrival",
+    "delay": "Delay notice",
+    "stops": "Stops",
+    "location": "Approximate location",
+    "locationUpdated": "Updated {{time}}",
+    "expired": "This tracking link is unavailable.",
+    "share": "Share tracking link",
+    "copied": "Tracking link copied"
+  },
+  "onboarding": {
+    "title": "Get started",
+    "subtitle": "Complete these steps to go live with Ostoul",
+    "complete": "Mark complete",
+    "dismiss": "Dismiss",
+    "ready": "Ready to go live"
+  },
+  "reports": {
+    "title": "Executive reports",
+    "subtitle": "Scheduled daily or weekly operations summaries",
+    "runNow": "Run now",
+    "create": "Create schedule"
+  },
+  "fuel": {
+    "analyticsTitle": "Fuel efficiency",
+    "l100": "L/100 km",
+    "costPerKm": "MAD / km",
+    "planRequired": "Fuel analytics requires Professional or Enterprise"
+  },
+  "common": {
+    "loading": "Loading…",
+    "save": "Save",
+    "cancel": "Cancel",
+    "language": "Language"
+  }
+}

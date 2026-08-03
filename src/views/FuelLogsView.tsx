@@ -15,6 +15,15 @@ export interface FuelLogRow {
   varianceTip?: string;
 }
 
+export interface FuelAnalyticsSummary {
+  liters?: number;
+  costMad?: number;
+  distanceKm?: number;
+  litersPer100Km?: number;
+  costPerKm?: number;
+  dataQuality?: string;
+}
+
 export interface FuelLogsViewProps {
   rows: FuelLogRow[];
   loading?: boolean;
@@ -24,6 +33,7 @@ export interface FuelLogsViewProps {
   allowWrite?: boolean;
   onOpenJob?: (jobId: string) => void;
   onOpenVehicle?: (vehicleId: string) => void;
+  analytics?: FuelAnalyticsSummary | null;
 }
 
 export function FuelLogsView({
@@ -35,6 +45,7 @@ export function FuelLogsView({
   allowWrite,
   onOpenJob,
   onOpenVehicle,
+  analytics,
 }: FuelLogsViewProps) {
   return (
     <div className={styles.page}>
@@ -51,6 +62,48 @@ export function FuelLogsView({
           ) : null}
         </div>
       </div>
+
+      {analytics ? (
+        <div className={styles.statsGrid}>
+          <div className={styles.statCard}>
+            <div className={styles.statLabel}>L/100 km</div>
+            <div className={styles.statValueRow}>
+              <span className={styles.statValue}>
+                {typeof analytics.litersPer100Km === 'number'
+                  ? analytics.litersPer100Km.toFixed(1)
+                  : '—'}
+              </span>
+            </div>
+          </div>
+          <div className={styles.statCard}>
+            <div className={styles.statLabel}>MAD / km</div>
+            <div className={styles.statValueRow}>
+              <span className={styles.statValue}>
+                {typeof analytics.costPerKm === 'number' ? analytics.costPerKm.toFixed(2) : '—'}
+              </span>
+            </div>
+          </div>
+          <div className={styles.statCard}>
+            <div className={styles.statLabel}>Liters</div>
+            <div className={styles.statValueRow}>
+              <span className={styles.statValue}>
+                {typeof analytics.liters === 'number' ? analytics.liters.toFixed(0) : '—'}
+              </span>
+            </div>
+          </div>
+          <div className={styles.statCard}>
+            <div className={styles.statLabel}>Distance</div>
+            <div className={styles.statValueRow}>
+              <span className={styles.statValue}>
+                {typeof analytics.distanceKm === 'number'
+                  ? `${analytics.distanceKm.toFixed(0)} km`
+                  : '—'}
+              </span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+      {analytics?.dataQuality ? <p className={styles.muted}>{analytics.dataQuality}</p> : null}
 
       <div className={styles.toolbar}>
         <input

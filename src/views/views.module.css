@@ -488,6 +488,16 @@
   box-shadow: 0 0 0 3px var(--surface), 0 1px 3px rgba(0, 0, 0, 0.28);
 }
 
+.publicTrackMapBlock {
+  margin-top: 14px;
+}
+
+.publicTrackMap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md, 8px);
+  overflow: hidden;
+}
+
 .entityLocationEmpty {
   height: 220px;
   display: grid;

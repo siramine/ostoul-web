@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { setAppLocale } from './i18n';
 import { OstoulProvider, useOstoul } from './app/OstoulProvider';
 import { buildListModel, isListView } from './app/listModel';
 import {
@@ -31,7 +32,7 @@ import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
-import { api } from './lib/api/client';
+import { api, ApiError } from './lib/api/client';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
@@ -61,6 +62,11 @@ import {
   OtaDetailView,
   OverviewView,
   PlaceholderView,
+  ReliabilityView,
+  OnboardingView,
+  ReportsView,
+  PublicTrackingPage,
+  isPublicTrackingPath,
   SitesView,
   SsoView,
   BillingView,
@@ -72,6 +78,12 @@ import {
   type FuelLogRow,
   type GeofenceDrawTool,
   type JobRow,
+  type OnboardingStepRow,
+  type ReliabilityPresenceFilter,
+  type ReliabilitySummary,
+  type ReliabilityVehicleRow,
+  type ReportRunRow,
+  type ReportScheduleRow,
 } from './views';
 import type { LocationMapDraft } from './views/LocationMap';
 
@@ -90,6 +102,17 @@ function userInitials(user: { name?: string; email: string } | null): string {
 
 function AppContent() {
   const app = useOstoul();
+  const trackToken =
+    typeof window !== 'undefined' ? isPublicTrackingPath(window.location.pathname) : null;
+
+  if (trackToken) {
+    return (
+      <>
+        <PublicTrackingPage token={trackToken} />
+        <ToastStack toasts={app.toasts} />
+      </>
+    );
+  }
 
   if (app.authStatus === 'checking') {
     return (
@@ -160,6 +183,22 @@ function AuthenticatedApp() {
   >([]);
   const [exceptionRows, setExceptionRows] = useState<ExceptionRow[]>([]);
   const [exceptionsLoading, setExceptionsLoading] = useState(false);
+  const [reliabilityLoading, setReliabilityLoading] = useState(false);
+  const [reliabilityPlanRequired, setReliabilityPlanRequired] = useState(false);
+  const [reliabilitySummary, setReliabilitySummary] = useState<ReliabilitySummary | null>(null);
+  const [reliabilityRows, setReliabilityRows] = useState<ReliabilityVehicleRow[]>([]);
+  const [reliabilityPresence, setReliabilityPresence] =
+    useState<ReliabilityPresenceFilter>('all');
+  const [onboardingLoading, setOnboardingLoading] = useState(false);
+  const [onboardingSteps, setOnboardingSteps] = useState<OnboardingStepRow[]>([]);
+  const [onboardingReady, setOnboardingReady] = useState(false);
+  const [onboardingCompleted, setOnboardingCompleted] = useState(0);
+  const [onboardingTotal, setOnboardingTotal] = useState(0);
+  const [reportsLoading, setReportsLoading] = useState(false);
+  const [reportsPlanRequired, setReportsPlanRequired] = useState(false);
+  const [reportSchedules, setReportSchedules] = useState<ReportScheduleRow[]>([]);
+  const [reportRuns, setReportRuns] = useState<ReportRunRow[]>([]);
+  const [fuelAnalytics, setFuelAnalytics] = useState<Record<string, unknown> | null>(null);
   const [inboxRows, setInboxRows] = useState<
     Array<{
       id: string;
@@ -421,6 +460,64 @@ function AuthenticatedApp() {
     }
   };
 
+  const refreshReliability = async () => {
+    if (!app.apiConnected) return;
+    const hasEntitlement = (app.entitlements || []).includes('reliability');
+    if (!hasEntitlement) {
+      setReliabilityPlanRequired(true);
+      setReliabilitySummary(null);
+      setReliabilityRows([]);
+      return;
+    }
+    setReliabilityPlanRequired(false);
+    setReliabilityLoading(true);
+    try {
+      const [summary, list] = await Promise.all([
+        api.reliabilitySummary(),
+        api.reliabilityVehicles({
+          presence: reliabilityPresence === 'all' ? undefined : reliabilityPresence,
+          pageSize: 200,
+        }),
+      ]);
+      setReliabilitySummary(summary);
+      setReliabilityRows(
+        (list.items || []).map((r) => ({
+          vehicleId: String(r.vehicleId || ''),
+          plate: String(r.plate || ''),
+          presence: String(r.presence || 'offline'),
+          motion: String(r.motion || ''),
+          status: String(r.status || 'offline'),
+          deviceId: r.deviceId ? String(r.deviceId) : undefined,
+          deviceState: r.deviceState ? String(r.deviceState) : undefined,
+          firmware: r.firmware ? String(r.firmware) : undefined,
+          lastMessageAt: r.lastMessageAt ? String(r.lastMessageAt) : undefined,
+          lastPositionAt: r.lastPositionAt ? String(r.lastPositionAt) : undefined,
+          lastOnlineAt: r.lastOnlineAt ? String(r.lastOnlineAt) : undefined,
+          ignition: typeof r.ignition === 'boolean' ? r.ignition : null,
+          extPower: typeof r.extPower === 'boolean' ? r.extPower : null,
+          batteryPct: typeof r.batteryPct === 'number' ? r.batteryPct : null,
+          gsmSignal: typeof r.gsmSignal === 'number' ? r.gsmSignal : null,
+          satellites: typeof r.satellites === 'number' ? r.satellites : null,
+          gpsAccuracyM: typeof r.gpsAccuracyM === 'number' ? r.gpsAccuracyM : null,
+        })),
+      );
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403) {
+        setReliabilityPlanRequired(true);
+        setReliabilitySummary(null);
+        setReliabilityRows([]);
+      } else {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Reliability load failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    } finally {
+      setReliabilityLoading(false);
+    }
+  };
+
   useEffect(() => {
     if (app.view !== 'jobs' || !app.apiConnected) return;
     void refreshJobs();
@@ -442,6 +539,119 @@ function AuthenticatedApp() {
     void refreshExceptions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected]);
+
+  useEffect(() => {
+    if (app.view !== 'reliability' || !app.apiConnected) return;
+    void refreshReliability();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, reliabilityPresence, app.entitlements]);
+
+  useEffect(() => {
+    if (app.view !== 'onboarding' || !app.apiConnected) return;
+    void refreshOnboarding();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected]);
+
+  useEffect(() => {
+    if (app.view !== 'reports' || !app.apiConnected) return;
+    void refreshReports();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, app.entitlements]);
+
+  useEffect(() => {
+    if (app.view !== 'fuelLogs' || !app.apiConnected) return;
+    if (!(app.entitlements || []).includes('fuel_analytics')) {
+      setFuelAnalytics(null);
+      return;
+    }
+    void api
+      .fuelAnalyticsSummary()
+      .then((s) => setFuelAnalytics(s))
+      .catch(() => setFuelAnalytics(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, app.entitlements]);
+
+  const refreshOnboarding = async () => {
+    if (!app.apiConnected) return;
+    setOnboardingLoading(true);
+    try {
+      const st = await api.getOnboarding();
+      const defs = (st.definitions as Array<Record<string, unknown>>) || [];
+      const stepsMap = (st.steps as Record<string, Record<string, unknown>>) || {};
+      setOnboardingSteps(
+        defs.map((d) => {
+          const id = String(d.id || '');
+          const cur = stepsMap[id] || {};
+          return {
+            id,
+            title: String(d.title || id),
+            optional: Boolean(d.optional),
+            status: String(cur.status || 'pending'),
+            blockedReason: cur.blockedReason ? String(cur.blockedReason) : undefined,
+          };
+        }),
+      );
+      setOnboardingReady(Boolean(st.ready));
+      setOnboardingCompleted(Number(st.completedCount || 0));
+      setOnboardingTotal(Number(st.totalCount || 0));
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Onboarding load failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    } finally {
+      setOnboardingLoading(false);
+    }
+  };
+
+  const refreshReports = async () => {
+    if (!app.apiConnected) return;
+    if (!(app.entitlements || []).includes('scheduled_reports')) {
+      setReportsPlanRequired(true);
+      setReportSchedules([]);
+      setReportRuns([]);
+      return;
+    }
+    setReportsPlanRequired(false);
+    setReportsLoading(true);
+    try {
+      const [sched, runs] = await Promise.all([api.listReportSchedules(), api.listReportRuns()]);
+      setReportSchedules(
+        (sched.items || []).map((s) => ({
+          id: String(s.id || ''),
+          name: String(s.name || ''),
+          cadence: String(s.cadence || ''),
+          locale: String(s.locale || 'en'),
+          recipients: Array.isArray(s.recipients) ? s.recipients.map(String) : [],
+          nextRunAt: s.nextRunAt ? String(s.nextRunAt) : undefined,
+          active: Boolean(s.active),
+        })),
+      );
+      setReportRuns(
+        (runs.items || []).map((r) => ({
+          id: String(r.id || ''),
+          scheduleId: String(r.scheduleId || ''),
+          status: String(r.status || ''),
+          subject: r.subject ? String(r.subject) : undefined,
+          createdAt: r.createdAt ? String(r.createdAt) : undefined,
+          error: r.error ? String(r.error) : undefined,
+        })),
+      );
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403) {
+        setReportsPlanRequired(true);
+      } else {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Reports load failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    } finally {
+      setReportsLoading(false);
+    }
+  };
 
   const refreshInbox = async () => {
     if (!app.apiConnected) return;
@@ -1252,16 +1462,26 @@ function AuthenticatedApp() {
         account: app.apiUserEmail || app.apiUser?.name || undefined,
         notifyEmail: app.notificationPrefs.email,
         emailProvider: app.notifyProviders.email,
+        locale: localStorage.getItem('ostoul_locale') === 'fr' ? 'fr' : 'en',
       }),
     );
     if (!values) return;
     const theme = formString(values, 'theme');
     const density = formString(values, 'density');
+    const locale = formString(values, 'locale');
     if (theme === 'light' || theme === 'dark') {
       app.setTheme(theme);
     }
     if (density === 'calm' || density === 'operational') {
       app.setDensity(density);
+    }
+    if (locale === 'en' || locale === 'fr') {
+      try {
+        await setAppLocale(locale);
+        await api.patchLocale(locale).catch(() => undefined);
+      } catch {
+        /* ignore */
+      }
     }
     const wantEmail = formString(values, 'notifyEmail') === 'on';
     if (wantEmail !== app.notificationPrefs.email) {
@@ -1868,6 +2088,40 @@ function AuthenticatedApp() {
           }
           app.navigate('map');
         }}
+        onShareTracking={() => {
+          if (!(app.entitlements || []).includes('tracking_links')) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Plan required',
+              msg: 'Tracking links require Professional or Enterprise.',
+            });
+            return;
+          }
+          const jobId = String(jobDetail.id || '');
+          void api
+            .createTrackingLink(jobId, { visibilityHours: 72, locationPrecisionM: 200 })
+            .then(async (link) => {
+              const path = String(link.urlPath || '');
+              const url = `${window.location.origin}${path}`;
+              try {
+                await navigator.clipboard.writeText(url);
+              } catch {
+                /* ignore */
+              }
+              app.pushToast({
+                tone: 'success',
+                title: 'Tracking link created',
+                msg: url,
+              });
+            })
+            .catch((e) => {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Share failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            });
+        }}
         onOpenVehicle={linkVehicle(
           app,
           jobDetail.vehicleId ? String(jobDetail.vehicleId) : undefined,
@@ -2300,6 +2554,20 @@ function AuthenticatedApp() {
         query={fuelLogQuery}
         onQueryChange={setFuelLogQuery}
         allowWrite={allowWrite}
+        analytics={
+          fuelAnalytics
+            ? {
+                liters: Number(fuelAnalytics.liters || 0),
+                costMad: Number(fuelAnalytics.costMad || 0),
+                distanceKm: Number(fuelAnalytics.distanceKm || 0),
+                litersPer100Km: Number(fuelAnalytics.litersPer100Km || 0),
+                costPerKm: Number(fuelAnalytics.costPerKm || 0),
+                dataQuality: fuelAnalytics.dataQuality
+                  ? String(fuelAnalytics.dataQuality)
+                  : undefined,
+              }
+            : null
+        }
         onCreate={
           allowWrite
             ? () =>
@@ -2361,6 +2629,111 @@ function AuthenticatedApp() {
                 msg: e instanceof Error ? e.message : 'Request failed',
               });
             });
+        }}
+      />
+    );
+  } else if (app.view === 'reliability') {
+    content = (
+      <ReliabilityView
+        summary={reliabilitySummary}
+        rows={reliabilityRows}
+        loading={reliabilityLoading}
+        planRequired={reliabilityPlanRequired}
+        presenceFilter={reliabilityPresence}
+        onPresenceFilterChange={setReliabilityPresence}
+        onOpenVehicle={(vehicleId) => {
+          const v = app.vehicles.find((x) => x.id === vehicleId);
+          if (v) app.openVehicle(v);
+          else app.navigate('vehicles');
+        }}
+        onOpenBilling={() => app.navigate('billing')}
+      />
+    );
+  } else if (app.view === 'onboarding') {
+    content = (
+      <OnboardingView
+        loading={onboardingLoading}
+        ready={onboardingReady}
+        completedCount={onboardingCompleted}
+        totalCount={onboardingTotal}
+        steps={onboardingSteps}
+        onComplete={(id) => {
+          void api
+            .completeOnboardingStep(id)
+            .then(() => refreshOnboarding())
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Update failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onDismiss={(id) => {
+          void api
+            .dismissOnboardingStep(id)
+            .then(() => refreshOnboarding())
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Dismiss failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+      />
+    );
+  } else if (app.view === 'reports') {
+    content = (
+      <ReportsView
+        schedules={reportSchedules}
+        runs={reportRuns}
+        loading={reportsLoading}
+        planRequired={reportsPlanRequired}
+        onOpenBilling={() => app.navigate('billing')}
+        onCreate={() => {
+          void api
+            .createReportSchedule({
+              name: 'Weekly executive report',
+              cadence: 'weekly',
+              timezone: 'Africa/Casablanca',
+              dayOfWeek: 1,
+              hourLocal: 8,
+              locale: localStorage.getItem('ostoul_locale') === 'fr' ? 'fr' : 'en',
+              recipients: app.apiUserEmail ? [app.apiUserEmail] : [],
+            })
+            .then(() => refreshReports())
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Create failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onRun={(id) => {
+          void api
+            .runReportSchedule(id)
+            .then(() => refreshReports())
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Run failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onDelete={(id) => {
+          void api
+            .deleteReportSchedule(id)
+            .then(() => refreshReports())
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Delete failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
         }}
       />
     );

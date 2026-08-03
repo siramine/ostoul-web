@@ -920,6 +920,116 @@ export const api = {
     const qs = date ? `?date=${encodeURIComponent(date)}` : '';
     return request<{ items: Record<string, unknown>[] }>(`/ops/exceptions${qs}`);
   },
+  reliabilitySummary() {
+    return request<{
+      totalVehicles: number;
+      online: number;
+      stale: number;
+      offline: number;
+      withDevice: number;
+      withoutDevice: number;
+      staleOrOffline: number;
+    }>('/reliability/summary');
+  },
+  reliabilityVehicles(params?: { presence?: string; q?: string; page?: number; pageSize?: number }) {
+    const sp = new URLSearchParams();
+    if (params?.presence) sp.set('presence', params.presence);
+    if (params?.q) sp.set('q', params.q);
+    if (params?.page) sp.set('page', String(params.page));
+    if (params?.pageSize) sp.set('pageSize', String(params.pageSize));
+    const qs = sp.toString();
+    return request<Page<Record<string, unknown>>>(`/reliability/vehicles${qs ? `?${qs}` : ''}`);
+  },
+  createTrackingLink(
+    jobId: string,
+    body?: {
+      visibilityHours?: number;
+      locationPrecisionM?: number;
+      showPod?: boolean;
+      showVehicleApprox?: boolean;
+      label?: string;
+    },
+  ) {
+    return request<Record<string, unknown>>(`/jobs/${encodeURIComponent(jobId)}/tracking-links`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  listTrackingLinks(jobId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/jobs/${encodeURIComponent(jobId)}/tracking-links`,
+    );
+  },
+  revokeTrackingLink(id: string) {
+    return request<Record<string, unknown>>(`/tracking-links/${encodeURIComponent(id)}/revoke`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  publicTrack(token: string) {
+    return request<Record<string, unknown>>(`/public/track/${encodeURIComponent(token)}`, {}, false);
+  },
+  publicTrackPodURL(token: string, kind: 'photo' | 'signature') {
+    return `${apiBase()}/public/track/${encodeURIComponent(token)}/pod/${kind}`;
+  },
+  getOnboarding() {
+    return request<Record<string, unknown>>('/onboarding');
+  },
+  completeOnboardingStep(id: string) {
+    return request<Record<string, unknown>>(`/onboarding/steps/${encodeURIComponent(id)}/complete`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  dismissOnboardingStep(id: string) {
+    return request<Record<string, unknown>>(`/onboarding/steps/${encodeURIComponent(id)}/dismiss`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  listReportSchedules() {
+    return request<{ items: Record<string, unknown>[] }>('/report-schedules');
+  },
+  createReportSchedule(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/report-schedules', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteReportSchedule(id: string) {
+    return request<void>(`/report-schedules/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+  runReportSchedule(id: string) {
+    return request<Record<string, unknown>>(`/report-schedules/${encodeURIComponent(id)}/run`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  listReportRuns() {
+    return request<{ items: Record<string, unknown>[] }>('/report-runs');
+  },
+  fuelAnalyticsSummary(from?: string, to?: string) {
+    const sp = new URLSearchParams();
+    if (from) sp.set('from', from);
+    if (to) sp.set('to', to);
+    const qs = sp.toString();
+    return request<Record<string, unknown>>(`/fuel/analytics/summary${qs ? `?${qs}` : ''}`);
+  },
+  fuelAnalyticsByVehicle(from?: string, to?: string) {
+    const sp = new URLSearchParams();
+    if (from) sp.set('from', from);
+    if (to) sp.set('to', to);
+    const qs = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/fuel/analytics/by-vehicle${qs ? `?${qs}` : ''}`,
+    );
+  },
+  patchLocale(locale: string) {
+    return request<{ locale: string }>('/auth/me/locale', {
+      method: 'PATCH',
+      body: JSON.stringify({ locale }),
+    });
+  },
   canAssign(vehicleId: string, driverId: string) {
     return request<{ ok: boolean; blockers: Array<Record<string, string>> }>(
       `/ops/can-assign?vehicleId=${encodeURIComponent(vehicleId)}&driverId=${encodeURIComponent(driverId)}`,

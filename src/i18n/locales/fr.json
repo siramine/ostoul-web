@@ -1,0 +1,64 @@
+{
+  "nav": {
+    "overview": "Vue d'ensemble",
+    "map": "Carte en direct",
+    "jobs": "Courses",
+    "inbox": "Boîte de réception",
+    "exceptions": "Exceptions",
+    "reliability": "Fiabilité",
+    "trips": "Trajets",
+    "alerts": "Alertes",
+    "vehicles": "Véhicules",
+    "fuelLogs": "Carburant",
+    "onboarding": "Démarrage",
+    "reports": "Rapports",
+    "billing": "Facturation"
+  },
+  "auth": {
+    "signIn": "Connexion",
+    "email": "E-mail",
+    "password": "Mot de passe"
+  },
+  "reliability": {
+    "title": "Fiabilité de la flotte",
+    "subtitle": "Dernier GPS, communication appareil, et présence en ligne / périmée / hors ligne",
+    "planRequired": "Offre Professionnelle requise",
+    "planHint": "La fiabilité flotte est incluse dans Professionnel et Entreprise."
+  },
+  "tracking": {
+    "title": "Suivi de livraison",
+    "eta": "Arrivée estimée",
+    "delay": "Retard",
+    "stops": "Arrêts",
+    "location": "Position approximative",
+    "locationUpdated": "Mis à jour {{time}}",
+    "expired": "Ce lien de suivi est indisponible.",
+    "share": "Partager le suivi",
+    "copied": "Lien de suivi copié"
+  },
+  "onboarding": {
+    "title": "Pour commencer",
+    "subtitle": "Suivez ces étapes pour mettre Ostoul en production",
+    "complete": "Marquer terminé",
+    "dismiss": "Ignorer",
+    "ready": "Prêt pour la mise en service"
+  },
+  "reports": {
+    "title": "Rapports exécutifs",
+    "subtitle": "Résumés opérationnels quotidiens ou hebdomadaires",
+    "runNow": "Exécuter",
+    "create": "Créer un planning"
+  },
+  "fuel": {
+    "analyticsTitle": "Efficacité carburant",
+    "l100": "L/100 km",
+    "costPerKm": "MAD / km",
+    "planRequired": "Les analyses carburant nécessitent Professionnel ou Entreprise"
+  },
+  "common": {
+    "loading": "Chargement…",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "language": "Langue"
+  }
+}

@@ -36,6 +36,7 @@ describe('rbac', () => {
     expect(canAccessNavItem(['Driver'], 'Operations', 'inbox')).toBe(true);
     expect(canAccessNavItem(['Driver'], 'Operations', 'map')).toBe(true);
     expect(canAccessNavItem(['Driver'], 'Operations', 'exceptions')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Operations', 'reliability')).toBe(false);
     expect(canAccessNavItem(['Driver'], 'Operations', 'overview')).toBe(false);
     expect(canAccessNavItem(['Driver'], 'Operations', 'trips')).toBe(false);
     expect(canAccessNavItem(['Driver'], 'Operations', 'alerts')).toBe(false);

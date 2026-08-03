@@ -9,6 +9,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'jobs', label: 'Jobs', icon: 'file-text' },
       { id: 'inbox', label: 'Inbox', icon: 'bell' },
       { id: 'exceptions', label: 'Exceptions', icon: 'octagon-alert' },
+      { id: 'reliability', label: 'Reliability', icon: 'activity' },
+      { id: 'onboarding', label: 'Onboarding', icon: 'flag' },
       { id: 'trips', label: 'Trips', icon: 'route' },
       { id: 'alerts', label: 'Alerts', icon: 'triangle-alert' },
     ],
@@ -54,6 +56,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'users', label: 'Users & Roles', icon: 'users' },
       { id: 'billing', label: 'Billing', icon: 'scroll-text' },
+      { id: 'reports', label: 'Reports', icon: 'scroll-text' },
       { id: 'sso', label: 'SSO & SCIM', icon: 'key-round' },
       { id: 'apikeys', label: 'API Keys', icon: 'key-round' },
       { id: 'audit', label: 'Audit Log', icon: 'scroll-text' },
