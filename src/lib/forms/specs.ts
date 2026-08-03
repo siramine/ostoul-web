@@ -296,7 +296,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
         options: priorityOpts,
         defaultValue: 'Medium',
       },
-      { key: 'notes', label: 'Notes', type: 'textarea' },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false },
       {
         key: 'stop1Address',
         label: 'Pickup address',
@@ -376,9 +376,9 @@ export const createFormSpecs: Record<string, FormSpec> = {
         required: true,
       },
       { key: 'liters', label: 'Liters', required: true },
-      { key: 'costMad', label: 'Cost (MAD)' },
-      { key: 'odometer', label: 'Odometer' },
-      { key: 'notes', label: 'Notes', type: 'textarea' },
+      { key: 'costMad', label: 'Cost (MAD)', required: false },
+      { key: 'odometer', label: 'Odometer', required: false },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false },
     ],
   },
   ota: {
@@ -742,6 +742,146 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
     ],
   },
+  'tracking-link': {
+    id: 'tracking-link',
+    title: 'Share tracking link',
+    description: 'Customers can open this link without signing in.',
+    submitLabel: 'Create link',
+    fields: [
+      {
+        key: 'visibilityHours',
+        label: 'Visible for (hours)',
+        type: 'select',
+        required: true,
+        defaultValue: '72',
+        options: [
+          { value: '24', label: '24 hours' },
+          { value: '48', label: '48 hours' },
+          { value: '72', label: '72 hours' },
+          { value: '168', label: '7 days' },
+        ],
+      },
+      {
+        key: 'locationPrecisionM',
+        label: 'Location precision',
+        type: 'select',
+        required: true,
+        defaultValue: '200',
+        options: [
+          { value: '50', label: '≈ 50 m' },
+          { value: '200', label: '≈ 200 m' },
+          { value: '500', label: '≈ 500 m' },
+        ],
+      },
+      {
+        key: 'showVehicleApprox',
+        label: 'Show approximate vehicle location',
+        type: 'select',
+        required: true,
+        defaultValue: 'true',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+      {
+        key: 'showPod',
+        label: 'Show POD after delivery',
+        type: 'select',
+        required: true,
+        defaultValue: 'true',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+      {
+        key: 'label',
+        label: 'Label (optional)',
+        type: 'text',
+        placeholder: 'Customer share',
+        required: false,
+      },
+    ],
+  },
+  'report-schedule': {
+    id: 'report-schedule',
+    title: 'Executive report schedule',
+    description: 'Email a daily or weekly operations summary.',
+    submitLabel: 'Save schedule',
+    fields: [
+      { key: 'name', label: 'Name', type: 'text', required: true, defaultValue: 'Weekly executive report' },
+      {
+        key: 'cadence',
+        label: 'Cadence',
+        type: 'select',
+        required: true,
+        defaultValue: 'weekly',
+        options: [
+          { value: 'weekly', label: 'Weekly' },
+          { value: 'daily', label: 'Daily' },
+        ],
+      },
+      {
+        key: 'dayOfWeek',
+        label: 'Day of week (weekly)',
+        type: 'select',
+        required: false,
+        defaultValue: '1',
+        options: [
+          { value: '1', label: 'Monday' },
+          { value: '2', label: 'Tuesday' },
+          { value: '3', label: 'Wednesday' },
+          { value: '4', label: 'Thursday' },
+          { value: '5', label: 'Friday' },
+          { value: '6', label: 'Saturday' },
+          { value: '0', label: 'Sunday' },
+        ],
+      },
+      {
+        key: 'hourLocal',
+        label: 'Hour (local)',
+        type: 'select',
+        required: true,
+        defaultValue: '8',
+        options: Array.from({ length: 24 }, (_, h) => ({
+          value: String(h),
+          label: `${String(h).padStart(2, '0')}:00`,
+        })),
+      },
+      {
+        key: 'timezone',
+        label: 'Timezone',
+        type: 'select',
+        required: true,
+        defaultValue: 'Africa/Casablanca',
+        options: [
+          { value: 'Africa/Casablanca', label: 'Africa/Casablanca' },
+          { value: 'UTC', label: 'UTC' },
+          { value: 'Europe/Paris', label: 'Europe/Paris' },
+        ],
+      },
+      {
+        key: 'locale',
+        label: 'Language',
+        type: 'select',
+        required: true,
+        defaultValue: 'en',
+        options: [
+          { value: 'en', label: 'English' },
+          { value: 'fr', label: 'Français' },
+        ],
+      },
+      {
+        key: 'recipients',
+        label: 'Recipients (comma-separated emails)',
+        type: 'textarea',
+        required: true,
+        wide: true,
+        placeholder: 'ops@example.com, manager@example.com',
+      },
+    ],
+  },
 };
 
 export const editFormSpecs = {
@@ -861,6 +1001,7 @@ export const editFormSpecs = {
         key: 'notes',
         label: 'Notes',
         type: 'textarea',
+        required: false,
         defaultValue: defaults.notes ?? '',
       },
       {
@@ -1010,6 +1151,7 @@ export const editFormSpecs = {
           ? opts.templates
           : [{ value: '', label: 'None' }],
         defaultValue: '',
+        required: false,
       },
       {
         key: 'status',
@@ -1033,13 +1175,15 @@ export const editFormSpecs = {
           { value: 'out_of_service', label: 'Out of service' },
         ],
         defaultValue: '',
+        required: false,
       },
       {
         key: 'defectItem',
         label: 'Defect item',
         placeholder: 'e.g. Brakes',
+        required: false,
       },
-      { key: 'notes', label: 'Notes', type: 'textarea' },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false },
     ],
   }),
   editAlertRule: (defaults: {

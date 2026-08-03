@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { setAppLocale } from './i18n';
 import { OstoulProvider, useOstoul } from './app/OstoulProvider';
 import { buildListModel, isListView } from './app/listModel';
@@ -37,6 +38,7 @@ import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
 import { formString } from './lib/forms/types';
+import { rememberTrackingUrl, trackingUrlPath } from './lib/trackingUrls';
 import {
   mapStopsComplete,
   parseMapStopsValue,
@@ -64,6 +66,7 @@ import {
   PlaceholderView,
   ReliabilityView,
   OnboardingView,
+  onboardingStepTargetView,
   ReportsView,
   PublicTrackingPage,
   isPublicTrackingPath,
@@ -144,6 +147,7 @@ function AppContent() {
 }
 
 function AuthenticatedApp() {
+  const { t } = useTranslation();
   const app = useOstoul();
   const [complianceTab, setComplianceTab] = useState<ComplianceTab>('ifta');
   const [geoSel, setGeoSel] = useState<string | null>(null);
@@ -181,6 +185,17 @@ function AuthenticatedApp() {
   const [jobBlockers, setJobBlockers] = useState<
     Array<{ code: string; message: string; severity: string }>
   >([]);
+  const [jobTrackingLinks, setJobTrackingLinks] = useState<
+    Array<{
+      id: string;
+      label?: string;
+      expiresAt?: string;
+      revokedAt?: string;
+      locationPrecisionM?: number;
+      visibilityHours?: number;
+      urlPath?: string;
+    }>
+  >([]);
   const [exceptionRows, setExceptionRows] = useState<ExceptionRow[]>([]);
   const [exceptionsLoading, setExceptionsLoading] = useState(false);
   const [reliabilityLoading, setReliabilityLoading] = useState(false);
@@ -189,6 +204,11 @@ function AuthenticatedApp() {
   const [reliabilityRows, setReliabilityRows] = useState<ReliabilityVehicleRow[]>([]);
   const [reliabilityPresence, setReliabilityPresence] =
     useState<ReliabilityPresenceFilter>('all');
+  const [reliabilitySelectedId, setReliabilitySelectedId] = useState<string | null>(null);
+  const [reliabilityTimeline, setReliabilityTimeline] = useState<
+    Array<{ id: string; at?: string; kind?: string; message?: string }>
+  >([]);
+  const [reliabilityTimelineLoading, setReliabilityTimelineLoading] = useState(false);
   const [onboardingLoading, setOnboardingLoading] = useState(false);
   const [onboardingSteps, setOnboardingSteps] = useState<OnboardingStepRow[]>([]);
   const [onboardingReady, setOnboardingReady] = useState(false);
@@ -198,7 +218,20 @@ function AuthenticatedApp() {
   const [reportsPlanRequired, setReportsPlanRequired] = useState(false);
   const [reportSchedules, setReportSchedules] = useState<ReportScheduleRow[]>([]);
   const [reportRuns, setReportRuns] = useState<ReportRunRow[]>([]);
+  const [reportPreviewHtml, setReportPreviewHtml] = useState<string | null>(null);
+  const [reportPreviewSubject, setReportPreviewSubject] = useState<string | null>(null);
   const [fuelAnalytics, setFuelAnalytics] = useState<Record<string, unknown> | null>(null);
+  const [fuelByVehicle, setFuelByVehicle] = useState<
+    Array<{
+      vehicleId: string;
+      plate: string;
+      liters: number;
+      costMad: number;
+      distanceKm: number;
+      litersPer100Km: number;
+      costPerKm: number;
+    }>
+  >([]);
   const [inboxRows, setInboxRows] = useState<
     Array<{
       id: string;
@@ -390,9 +423,10 @@ function AuthenticatedApp() {
     if (!app.apiConnected) return;
     setJobDetailLoading(true);
     try {
-      const [j, tl] = await Promise.all([
+      const [j, tl, links] = await Promise.all([
         api.getJob(id),
         api.jobTimeline(id).catch(() => ({ items: [] as Record<string, unknown>[] })),
+        api.listTrackingLinks(id).catch(() => ({ items: [] as Record<string, unknown>[] })),
       ]);
       setJobDetail(j);
       setJobTimeline(
@@ -402,6 +436,21 @@ function AuthenticatedApp() {
           at: String(e.at || ''),
           actorId: e.actorId ? String(e.actorId) : undefined,
         })),
+      );
+      setJobTrackingLinks(
+        (links.items || []).map((l) => {
+          const id = String(l.id || '');
+          return {
+            id,
+            label: l.label ? String(l.label) : undefined,
+            expiresAt: l.expiresAt ? String(l.expiresAt) : undefined,
+            revokedAt: l.revokedAt ? String(l.revokedAt) : undefined,
+            locationPrecisionM:
+              typeof l.locationPrecisionM === 'number' ? l.locationPrecisionM : undefined,
+            visibilityHours: typeof l.visibilityHours === 'number' ? l.visibilityHours : undefined,
+            urlPath: trackingUrlPath(id) || (l.urlPath ? String(l.urlPath) : undefined),
+          };
+        }),
       );
       const driverId = String(j.driverId || '');
       if (driverId) {
@@ -421,6 +470,7 @@ function AuthenticatedApp() {
       }
     } catch (e) {
       setJobDetail(null);
+      setJobTrackingLinks([]);
       app.pushToast({
         tone: 'danger',
         title: 'Job load failed',
@@ -499,6 +549,9 @@ function AuthenticatedApp() {
           gsmSignal: typeof r.gsmSignal === 'number' ? r.gsmSignal : null,
           satellites: typeof r.satellites === 'number' ? r.satellites : null,
           gpsAccuracyM: typeof r.gpsAccuracyM === 'number' ? r.gpsAccuracyM : null,
+          recommendations: Array.isArray(r.recommendations)
+            ? r.recommendations.map((c) => String(c))
+            : [],
         })),
       );
     } catch (e) {
@@ -547,7 +600,8 @@ function AuthenticatedApp() {
   }, [app.view, app.apiConnected, reliabilityPresence, app.entitlements]);
 
   useEffect(() => {
-    if (app.view !== 'onboarding' || !app.apiConnected) return;
+    if (app.view !== 'onboarding' && app.view !== 'overview') return;
+    if (!app.apiConnected) return;
     void refreshOnboarding();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected]);
@@ -562,12 +616,28 @@ function AuthenticatedApp() {
     if (app.view !== 'fuelLogs' || !app.apiConnected) return;
     if (!(app.entitlements || []).includes('fuel_analytics')) {
       setFuelAnalytics(null);
+      setFuelByVehicle([]);
       return;
     }
-    void api
-      .fuelAnalyticsSummary()
-      .then((s) => setFuelAnalytics(s))
-      .catch(() => setFuelAnalytics(null));
+    void Promise.all([api.fuelAnalyticsSummary(), api.fuelAnalyticsByVehicle()])
+      .then(([s, by]) => {
+        setFuelAnalytics(s);
+        setFuelByVehicle(
+          (by.items || []).map((r) => ({
+            vehicleId: String(r.vehicleId || ''),
+            plate: String(r.plate || ''),
+            liters: Number(r.liters || 0),
+            costMad: Number(r.costMad || 0),
+            distanceKm: Number(r.distanceKm || 0),
+            litersPer100Km: Number(r.litersPer100Km || 0),
+            costPerKm: Number(r.costPerKm || 0),
+          })),
+        );
+      })
+      .catch(() => {
+        setFuelAnalytics(null);
+        setFuelByVehicle([]);
+      });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected, app.entitlements]);
 
@@ -1636,6 +1706,16 @@ function AuthenticatedApp() {
         statusSegments={statusSegments}
         vehicles={app.vehicles}
         activeTrips={activeFromApi}
+        onboardingBanner={
+          onboardingTotal > 0
+            ? {
+                completed: onboardingCompleted,
+                total: onboardingTotal,
+                ready: onboardingReady,
+              }
+            : null
+        }
+        onOpenOnboarding={() => app.navigate('onboarding')}
         activeJobs={
           useLiveCharts
             ? overviewCharts.activeJobs.map((j) => ({
@@ -2098,29 +2178,74 @@ function AuthenticatedApp() {
             return;
           }
           const jobId = String(jobDetail.id || '');
-          void api
-            .createTrackingLink(jobId, { visibilityHours: 72, locationPrecisionM: 200 })
-            .then(async (link) => {
-              const path = String(link.urlPath || '');
-              const url = `${window.location.origin}${path}`;
-              try {
-                await navigator.clipboard.writeText(url);
-              } catch {
-                /* ignore */
+          void (async () => {
+            const base = getCreateFormSpec('tracking-link');
+            if (!base) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Share unavailable',
+                msg: 'Tracking link form is not configured.',
+              });
+              return;
+            }
+            const values = await app.openForm(base);
+            if (!values) return;
+            const showPod = formString(values, 'showPod') !== 'false';
+            const showVehicleApprox = formString(values, 'showVehicleApprox') !== 'false';
+            try {
+              const link = await api.createTrackingLink(jobId, {
+                visibilityHours: Number(formString(values, 'visibilityHours')) || 72,
+                locationPrecisionM: Number(formString(values, 'locationPrecisionM')) || 200,
+                showPod,
+                showVehicleApprox,
+                label: formString(values, 'label') || undefined,
+              });
+              const path = String(link.urlPath || (link.token ? `/t/${link.token}` : ''));
+              const linkId = String(link.id || '');
+              if (linkId && path) rememberTrackingUrl(linkId, path);
+              const url = path ? `${window.location.origin}${path}` : '';
+              if (url) {
+                try {
+                  await navigator.clipboard.writeText(url);
+                } catch {
+                  /* ignore */
+                }
+                window.prompt('Tracking link created — copy and share this URL:', url);
               }
               app.pushToast({
                 tone: 'success',
                 title: 'Tracking link created',
-                msg: url,
+                msg: url || 'Link ready',
               });
-            })
-            .catch((e) => {
+              await loadJobDetail(jobId);
+            } catch (e) {
               app.pushToast({
                 tone: 'danger',
                 title: 'Share failed',
                 msg: e instanceof Error ? e.message : 'Request failed',
               });
-            });
+            }
+          })();
+        }}
+        trackingLinks={jobTrackingLinks}
+        onCopyTrackingLink={() => {
+          app.pushToast({
+            tone: 'success',
+            title: t('tracking.copied'),
+            msg: '',
+          });
+        }}
+        onRevokeTrackingLink={(linkId) => {
+          void api
+            .revokeTrackingLink(linkId)
+            .then(() => loadJobDetail(String(jobDetail.id)))
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Revoke failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
         }}
         onOpenVehicle={linkVehicle(
           app,
@@ -2565,9 +2690,20 @@ function AuthenticatedApp() {
                 dataQuality: fuelAnalytics.dataQuality
                   ? String(fuelAnalytics.dataQuality)
                   : undefined,
+                daily: Array.isArray(fuelAnalytics.daily)
+                  ? (fuelAnalytics.daily as Array<Record<string, unknown>>).map((d) => ({
+                      day: String(d.day || ''),
+                      liters: Number(d.liters || 0),
+                      distanceKm: Number(d.distanceKm || 0),
+                      costMad: Number(d.costMad || 0),
+                      lPer100: Number(d.lPer100 || 0),
+                    }))
+                  : [],
               }
             : null
         }
+        byVehicle={fuelByVehicle}
+        planRequired={!(app.entitlements || []).includes('fuel_analytics')}
         onCreate={
           allowWrite
             ? () =>
@@ -2641,6 +2777,31 @@ function AuthenticatedApp() {
         planRequired={reliabilityPlanRequired}
         presenceFilter={reliabilityPresence}
         onPresenceFilterChange={setReliabilityPresence}
+        selectedVehicleId={reliabilitySelectedId}
+        timelineEvents={reliabilityTimeline}
+        timelineLoading={reliabilityTimelineLoading}
+        onSelectVehicle={(vehicleId) => {
+          setReliabilitySelectedId(vehicleId);
+          setReliabilityTimelineLoading(true);
+          void api
+            .reliabilityVehicleTimeline(vehicleId)
+            .then((res) => {
+              setReliabilityTimeline(
+                (res.events || []).map((e, i) => ({
+                  id: String(e.id || `${vehicleId}-${i}`),
+                  at: e.at ? String(e.at) : undefined,
+                  kind: e.kind ? String(e.kind) : undefined,
+                  message: e.summary
+                    ? String(e.summary)
+                    : e.message
+                      ? String(e.message)
+                      : undefined,
+                })),
+              );
+            })
+            .catch(() => setReliabilityTimeline([]))
+            .finally(() => setReliabilityTimelineLoading(false));
+        }}
         onOpenVehicle={(vehicleId) => {
           const v = app.vehicles.find((x) => x.id === vehicleId);
           if (v) app.openVehicle(v);
@@ -2657,6 +2818,40 @@ function AuthenticatedApp() {
         completedCount={onboardingCompleted}
         totalCount={onboardingTotal}
         steps={onboardingSteps}
+        onGoTo={(id) => {
+          const view = onboardingStepTargetView(id);
+          if (view) app.navigate(view as AppView);
+        }}
+        onDownloadTemplate={(entity) => {
+          void api.downloadOnboardingTemplate(entity).catch((e) =>
+            app.pushToast({
+              tone: 'danger',
+              title: 'Template download failed',
+              msg: e instanceof Error ? e.message : 'Request failed',
+            }),
+          );
+        }}
+        onImportCSV={(entity, file) => {
+          void api
+            .importOnboardingCSV(entity, file)
+            .then((res) => {
+              app.pushToast({
+                tone: 'success',
+                title: 'Import complete',
+                msg: `Created ${res.created}, skipped ${res.skipped}${
+                  (res.errors || []).length ? `, ${(res.errors || []).length} errors` : ''
+                }`,
+              });
+              void refreshOnboarding();
+            })
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Import failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
         onComplete={(id) => {
           void api
             .completeOnboardingStep(id)
@@ -2690,23 +2885,103 @@ function AuthenticatedApp() {
         runs={reportRuns}
         loading={reportsLoading}
         planRequired={reportsPlanRequired}
+        previewHtml={reportPreviewHtml}
+        previewSubject={reportPreviewSubject}
+        onClosePreview={() => {
+          setReportPreviewHtml(null);
+          setReportPreviewSubject(null);
+        }}
         onOpenBilling={() => app.navigate('billing')}
-        onCreate={() => {
+        onPreview={() => {
+          const locale = localStorage.getItem('ostoul_locale') === 'fr' ? 'fr' : 'en';
           void api
-            .createReportSchedule({
-              name: 'Weekly executive report',
-              cadence: 'weekly',
-              timezone: 'Africa/Casablanca',
-              dayOfWeek: 1,
-              hourLocal: 8,
-              locale: localStorage.getItem('ostoul_locale') === 'fr' ? 'fr' : 'en',
-              recipients: app.apiUserEmail ? [app.apiUserEmail] : [],
+            .previewReportSchedule(locale)
+            .then((res) => {
+              setReportPreviewSubject(res.subject);
+              setReportPreviewHtml(res.html);
             })
-            .then(() => refreshReports())
             .catch((e) =>
               app.pushToast({
                 tone: 'danger',
+                title: 'Preview failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onCreate={() => {
+          void (async () => {
+            const base = getCreateFormSpec('report-schedule');
+            if (!base) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Schedule unavailable',
+                msg: 'Report schedule form is not configured.',
+              });
+              return;
+            }
+            const values = await app.openForm({
+              ...base,
+              fields: base.fields.map((f) =>
+                f.key === 'recipients' && app.apiUserEmail
+                  ? { ...f, defaultValue: app.apiUserEmail }
+                  : f.key === 'locale'
+                    ? {
+                        ...f,
+                        defaultValue:
+                          localStorage.getItem('ostoul_locale') === 'fr' ? 'fr' : 'en',
+                      }
+                    : f,
+              ),
+            });
+            if (!values) return;
+            const recipients = formString(values, 'recipients')
+              .split(/[,;\s]+/)
+              .map((s) => s.trim())
+              .filter(Boolean);
+            if (!recipients.length) {
+              app.pushToast({
+                tone: 'danger',
                 title: 'Create failed',
+                msg: 'Add at least one recipient email.',
+              });
+              return;
+            }
+            try {
+              await api.createReportSchedule({
+                name: formString(values, 'name') || 'Executive report',
+                cadence: formString(values, 'cadence') || 'weekly',
+                timezone: formString(values, 'timezone') || 'Africa/Casablanca',
+                dayOfWeek: Number(formString(values, 'dayOfWeek') || 1),
+                hourLocal: Number(formString(values, 'hourLocal') || 8),
+                locale: formString(values, 'locale') || 'en',
+                recipients,
+              });
+              app.pushToast({
+                tone: 'success',
+                title: 'Schedule created',
+                msg: recipients.join(', '),
+              });
+              await refreshReports();
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Create failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+        onViewRun={(id) => {
+          void api
+            .getReportRunHTML(id)
+            .then((res) => {
+              setReportPreviewSubject(res.subject);
+              setReportPreviewHtml(res.html);
+            })
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Load failed',
                 msg: e instanceof Error ? e.message : 'Request failed',
               }),
             );
@@ -2740,9 +3015,19 @@ function AuthenticatedApp() {
   } else if (isListView(app.view) && pagedListModel) {
     content = (
       <ListView
-        title={pagedListModel.title}
+        title={t(`nav.${app.view}`, { defaultValue: pagedListModel.title })}
         subtitle={pagedListModel.subtitle}
-        primaryLabel={listPrimaryLabel}
+        primaryLabel={
+          !listPrimaryLabel
+            ? null
+            : app.view === 'vehicles'
+              ? t('vehicles.add')
+              : app.view === 'maintenance'
+                ? t('maintenance.new')
+                : app.view === 'drivers'
+                  ? t('drivers.add')
+                  : listPrimaryLabel
+        }
         searchPlaceholder={pagedListModel.searchPlaceholder}
         filters={pagedListModel.filters}
         filterValues={app.listFilters}

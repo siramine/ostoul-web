@@ -260,7 +260,10 @@ export function FormModal({
   useEffect(() => {
     if (!open || !spec) return;
     const entities = entitiesInSpec(spec);
-    if (!entities.length) return;
+    if (!entities.length) {
+      setLoadingEntities(false);
+      return;
+    }
 
     let cancelled = false;
     setLoadingEntities(true);
@@ -280,7 +283,7 @@ export function FormModal({
       } catch {
         /* empty options handled in UI */
       } finally {
-        if (!cancelled) setLoadingEntities(false);
+        setLoadingEntities(false);
       }
     })();
 

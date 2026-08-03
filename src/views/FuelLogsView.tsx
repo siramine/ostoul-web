@@ -1,4 +1,7 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
+import { TrendChart } from '../lib/charts';
+import { formatDateTime, formatMad, formatNumber } from '../i18n/format';
 import styles from './views.module.css';
 
 export interface FuelLogRow {
@@ -15,6 +18,24 @@ export interface FuelLogRow {
   varianceTip?: string;
 }
 
+export interface FuelDailyPoint {
+  day: string;
+  liters: number;
+  distanceKm: number;
+  costMad: number;
+  lPer100: number;
+}
+
+export interface FuelVehicleRow {
+  vehicleId: string;
+  plate: string;
+  liters: number;
+  costMad: number;
+  distanceKm: number;
+  litersPer100Km: number;
+  costPerKm: number;
+}
+
 export interface FuelAnalyticsSummary {
   liters?: number;
   costMad?: number;
@@ -22,6 +43,7 @@ export interface FuelAnalyticsSummary {
   litersPer100Km?: number;
   costPerKm?: number;
   dataQuality?: string;
+  daily?: FuelDailyPoint[];
 }
 
 export interface FuelLogsViewProps {
@@ -34,6 +56,8 @@ export interface FuelLogsViewProps {
   onOpenJob?: (jobId: string) => void;
   onOpenVehicle?: (vehicleId: string) => void;
   analytics?: FuelAnalyticsSummary | null;
+  byVehicle?: FuelVehicleRow[];
+  planRequired?: boolean;
 }
 
 export function FuelLogsView({
@@ -46,99 +70,159 @@ export function FuelLogsView({
   onOpenJob,
   onOpenVehicle,
   analytics,
+  byVehicle = [],
+  planRequired,
 }: FuelLogsViewProps) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language;
+  const trend = (analytics?.daily || []).map((d) =>
+    Number.isFinite(d.lPer100) ? d.lPer100 : 0,
+  );
+
   return (
     <div className={styles.page}>
       <div className={styles.pageHead}>
         <div>
-          <h1 className={styles.pageTitle}>Fuel logs</h1>
-          <p className={styles.pageSub}>Refills, cost, and odometer capture across the fleet</p>
+          <h1 className={styles.pageTitle}>{t('fuel.title')}</h1>
+          <p className={styles.pageSub}>{t('fuel.subtitle')}</p>
         </div>
         <div className={styles.pageActions}>
           {allowWrite && onCreate ? (
             <Button variant="primary" onClick={onCreate}>
-              Log fuel
+              {t('fuel.logFuel')}
             </Button>
           ) : null}
         </div>
       </div>
 
+      {planRequired ? (
+        <p className={styles.muted}>{t('fuel.planRequired')}</p>
+      ) : null}
+
       {analytics ? (
-        <div className={styles.statsGrid}>
-          <div className={styles.statCard}>
-            <div className={styles.statLabel}>L/100 km</div>
-            <div className={styles.statValueRow}>
-              <span className={styles.statValue}>
-                {typeof analytics.litersPer100Km === 'number'
-                  ? analytics.litersPer100Km.toFixed(1)
-                  : '—'}
-              </span>
+        <>
+          <div className={styles.statsGrid}>
+            <div className={styles.statCard}>
+              <div className={styles.statLabel}>{t('fuel.l100')}</div>
+              <div className={styles.statValueRow}>
+                <span className={styles.statValue}>
+                  {typeof analytics.litersPer100Km === 'number'
+                    ? analytics.litersPer100Km.toFixed(1)
+                    : '—'}
+                </span>
+              </div>
+            </div>
+            <div className={styles.statCard}>
+              <div className={styles.statLabel}>{t('fuel.costPerKm')}</div>
+              <div className={styles.statValueRow}>
+                <span className={styles.statValue}>
+                  {typeof analytics.costPerKm === 'number' ? analytics.costPerKm.toFixed(2) : '—'}
+                </span>
+              </div>
+            </div>
+            <div className={styles.statCard}>
+              <div className={styles.statLabel}>{t('fuel.liters')}</div>
+              <div className={styles.statValueRow}>
+                <span className={styles.statValue}>
+                  {typeof analytics.liters === 'number' ? analytics.liters.toFixed(0) : '—'}
+                </span>
+              </div>
+            </div>
+            <div className={styles.statCard}>
+              <div className={styles.statLabel}>{t('fuel.distance')}</div>
+              <div className={styles.statValueRow}>
+                <span className={styles.statValue}>
+                  {typeof analytics.distanceKm === 'number'
+                    ? `${analytics.distanceKm.toFixed(0)} km`
+                    : '—'}
+                </span>
+              </div>
             </div>
           </div>
-          <div className={styles.statCard}>
-            <div className={styles.statLabel}>MAD / km</div>
-            <div className={styles.statValueRow}>
-              <span className={styles.statValue}>
-                {typeof analytics.costPerKm === 'number' ? analytics.costPerKm.toFixed(2) : '—'}
-              </span>
+          {trend.length > 1 ? (
+            <div className={styles.panel} style={{ marginTop: 12, padding: 12 }}>
+              <h2 className={styles.panelTitle}>{t('fuel.trend')}</h2>
+              <TrendChart data={trend} />
             </div>
-          </div>
-          <div className={styles.statCard}>
-            <div className={styles.statLabel}>Liters</div>
-            <div className={styles.statValueRow}>
-              <span className={styles.statValue}>
-                {typeof analytics.liters === 'number' ? analytics.liters.toFixed(0) : '—'}
-              </span>
-            </div>
-          </div>
-          <div className={styles.statCard}>
-            <div className={styles.statLabel}>Distance</div>
-            <div className={styles.statValueRow}>
-              <span className={styles.statValue}>
-                {typeof analytics.distanceKm === 'number'
-                  ? `${analytics.distanceKm.toFixed(0)} km`
-                  : '—'}
-              </span>
-            </div>
+          ) : null}
+        </>
+      ) : null}
+      {analytics?.dataQuality ? <p className={styles.muted}>{analytics.dataQuality}</p> : null}
+
+      {byVehicle.length > 0 ? (
+        <div style={{ marginTop: 20 }}>
+          <h2 className={styles.sectionTitle}>{t('fuel.byVehicle')}</h2>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>{t('fuel.vehicle')}</th>
+                  <th>{t('fuel.l100')}</th>
+                  <th>{t('fuel.costPerKm')}</th>
+                  <th>{t('fuel.liters')}</th>
+                  <th>{t('fuel.distance')}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {byVehicle.map((v) => (
+                  <tr key={v.vehicleId}>
+                    <td>
+                      {onOpenVehicle ? (
+                        <button
+                          type="button"
+                          className={styles.linkBtn}
+                          onClick={() => onOpenVehicle(v.vehicleId)}
+                        >
+                          {v.plate || v.vehicleId}
+                        </button>
+                      ) : (
+                        v.plate || v.vehicleId
+                      )}
+                    </td>
+                    <td>{v.litersPer100Km.toFixed(1)}</td>
+                    <td>{v.costPerKm.toFixed(2)}</td>
+                    <td>{v.liters.toFixed(0)}</td>
+                    <td>{v.distanceKm.toFixed(0)} km</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       ) : null}
-      {analytics?.dataQuality ? <p className={styles.muted}>{analytics.dataQuality}</p> : null}
 
       <div className={styles.toolbar}>
         <input
           className={styles.search}
-          placeholder="Search plate, job, notes…"
+          placeholder={t('fuel.search')}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
         />
       </div>
 
       {loading ? (
-        <p className={styles.muted}>Loading fuel logs…</p>
+        <p className={styles.muted}>{t('common.loading')}</p>
       ) : rows.length === 0 ? (
-        <p className={styles.muted}>No fuel logs yet.</p>
+        <p className={styles.muted}>{t('fuel.empty')}</p>
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>When</th>
-                <th>Vehicle</th>
-                <th>Liters</th>
-                <th>Cost</th>
-                <th>Odometer</th>
-                <th>Job</th>
-                <th>Notes</th>
-                <th>Variance</th>
+                <th>{t('fuel.when')}</th>
+                <th>{t('fuel.vehicle')}</th>
+                <th>{t('fuel.liters')}</th>
+                <th>{t('fuel.cost')}</th>
+                <th>{t('fuel.odometer')}</th>
+                <th>{t('fuel.job')}</th>
+                <th>{t('fuel.notes')}</th>
+                <th>{t('fuel.variance')}</th>
               </tr>
             </thead>
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td>
-                    {r.loggedAt ? new Date(r.loggedAt).toLocaleString() : '—'}
-                  </td>
+                  <td>{formatDateTime(r.loggedAt, lang)}</td>
                   <td>
                     {onOpenVehicle ? (
                       <button
@@ -152,15 +236,15 @@ export function FuelLogsView({
                       r.vehiclePlate || r.vehicleId || '—'
                     )}
                   </td>
-                  <td>{Number.isFinite(r.liters) ? r.liters.toFixed(1) : '—'}</td>
+                  <td>{Number.isFinite(r.liters) ? formatNumber(r.liters, lang, 1) : '—'}</td>
                   <td>
                     {Number.isFinite(r.costMad) && r.costMad > 0
-                      ? `${r.costMad.toFixed(0)} MAD`
+                      ? formatMad(r.costMad, lang)
                       : '—'}
                   </td>
                   <td>
                     {Number.isFinite(r.odometer) && r.odometer > 0
-                      ? r.odometer.toLocaleString()
+                      ? formatNumber(r.odometer, lang, 0)
                       : '—'}
                   </td>
                   <td>

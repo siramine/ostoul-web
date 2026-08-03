@@ -1,29 +1,157 @@
 {
   "nav": {
+    "brandSub": "Contrôle de flotte",
+    "section": {
+      "operations": "Opérations",
+      "fleet": "Flotte",
+      "drivers": "Conducteurs",
+      "locations": "Lieux",
+      "integrations": "Intégrations",
+      "devices": "Appareils",
+      "administration": "Administration"
+    },
     "overview": "Vue d'ensemble",
-    "map": "Carte en direct",
-    "jobs": "Courses",
+    "map": "Carte live",
+    "jobs": "Missions",
     "inbox": "Boîte de réception",
     "exceptions": "Exceptions",
     "reliability": "Fiabilité",
+    "onboarding": "Prise en main",
     "trips": "Trajets",
     "alerts": "Alertes",
     "vehicles": "Véhicules",
+    "assets": "Actifs",
+    "classes": "Classes de véhicules",
+    "groups": "Groupes de véhicules",
+    "maintenance": "Maintenance",
     "fuelLogs": "Carburant",
-    "onboarding": "Démarrage",
+    "drivers": "Conducteurs",
+    "copairs": "Binômes",
+    "compliance": "Conformité",
+    "sites": "Sites",
+    "geofences": "Géo-zones",
+    "webhooks": "Webhooks",
+    "devices": "Appareils",
+    "models": "Modèles d'appareils",
+    "firmware": "Firmware",
+    "ota": "Campagnes OTA",
+    "users": "Utilisateurs & rôles",
+    "billing": "Facturation",
     "reports": "Rapports",
-    "billing": "Facturation"
+    "sso": "SSO & SCIM",
+    "apikeys": "Clés API",
+    "audit": "Journal d'audit",
+    "flags": "Feature flags",
+    "gdpr": "RGPD",
+    "dlq": "File d'erreurs"
   },
   "auth": {
-    "signIn": "Connexion",
+    "subtitle": "Contrôle de flotte",
+    "lead": "Connectez-vous pour continuer",
     "email": "E-mail",
-    "password": "Mot de passe"
+    "password": "Mot de passe",
+    "login": "Connexion",
+    "signingIn": "Connexion…",
+    "sso": "Continuer avec SSO",
+    "ssoBusy": "Connexion SSO…",
+    "ssoNeedEmail": "Saisissez votre e-mail professionnel pour le SSO",
+    "ssoNotFound": "Aucune connexion SSO pour ce domaine",
+    "failed": "Échec de la connexion"
+  },
+  "overview": {
+    "title": "Vue d'ensemble",
+    "onboarding": "Prise en main",
+    "stepsComplete": "{{completed}}/{{total}} étapes terminées",
+    "continueSetup": "Continuer la configuration",
+    "openLiveMap": "Ouvrir la carte live",
+    "activeJobs": "Missions actives",
+    "allJobs": "Toutes les missions",
+    "activeTrips": "Trajets actifs",
+    "allTrips": "Tous les trajets",
+    "recentAlerts": "Alertes récentes",
+    "viewAll": "Tout voir",
+    "trendCaption": "Trajets terminés · 14 derniers jours",
+    "col": {
+      "reference": "Référence",
+      "customer": "Client",
+      "vehicle": "Véhicule",
+      "driver": "Conducteur",
+      "eta": "ETA",
+      "status": "Statut",
+      "route": "Itinéraire",
+      "distance": "Distance",
+      "duration": "Durée"
+    }
+  },
+  "map": {
+    "vehicles": "Véhicules · {{count}}",
+    "live": "Live · {{count}} affichés",
+    "emptyFilter": "Aucun véhicule ne correspond à ce filtre.",
+    "collapseList": "Réduire la liste"
+  },
+  "jobs": {
+    "title": "Missions",
+    "subtitle": "Dispatch du jour et des prochaines équipes",
+    "new": "Nouvelle mission",
+    "driver": "Conducteur",
+    "back": "Missions"
+  },
+  "alerts": {
+    "title": "Alertes",
+    "subtitle": "Fil d'alertes · acquitter et résoudre",
+    "table": "Tableau",
+    "timeline": "Chronologie",
+    "export": "Exporter"
+  },
+  "trips": {
+    "title": "Trajets",
+    "back": "Trajets"
+  },
+  "vehicles": {
+    "title": "Véhicules",
+    "add": "Ajouter un véhicule"
+  },
+  "maintenance": {
+    "title": "Maintenance",
+    "new": "Nouvel ordre de travail"
+  },
+  "drivers": {
+    "title": "Conducteurs",
+    "add": "Ajouter un conducteur"
   },
   "reliability": {
-    "title": "Fiabilité de la flotte",
-    "subtitle": "Dernier GPS, communication appareil, et présence en ligne / périmée / hors ligne",
+    "title": "Fiabilité flotte",
+    "subtitle": "Santé des appareils et positions de votre flotte",
     "planRequired": "Offre Professionnelle requise",
-    "planHint": "La fiabilité flotte est incluse dans Professionnel et Entreprise."
+    "planHint": "La fiabilité flotte est incluse dans Professionnel et Entreprise.",
+    "openBilling": "Ouvrir la facturation",
+    "filter": "Filtre de présence",
+    "all": "Tous",
+    "online": "En ligne",
+    "stale": "Obsolète",
+    "offline": "Hors ligne",
+    "total": "Total",
+    "summaryLine": "{{withDevice}} avec appareil · {{withoutDevice}} sans · {{attention}} à traiter",
+    "emptyAll": "Aucun véhicule",
+    "emptyAllHint": "Ajoutez des véhicules et assignez des appareils pour suivre la santé.",
+    "emptyFilter": "Rien dans ce filtre",
+    "emptyFilterHint": "Essayez un autre filtre de présence.",
+    "vehicle": "Véhicule",
+    "presence": "Présence",
+    "status": "Statut",
+    "device": "Appareil",
+    "recommendations": "Recommandations",
+    "lastPosition": "Dernière position",
+    "powerBattery": "Alim. / batterie",
+    "gsmSats": "GSM / sats",
+    "unassigned": "Non assigné",
+    "timeline": "Chronologie diagnostic",
+    "timelineEmpty": "Aucun événement diagnostic.",
+    "rec": {
+      "stale_device": "Vérifier la connectivité",
+      "check_power": "Vérifier l'alimentation",
+      "await_signal": "Attendre le signal GSM"
+    }
   },
   "tracking": {
     "title": "Suivi de livraison",
@@ -34,31 +162,96 @@
     "locationUpdated": "Mis à jour {{time}}",
     "expired": "Ce lien de suivi est indisponible.",
     "share": "Partager le suivi",
-    "copied": "Lien de suivi copié"
+    "copied": "Lien de suivi copié",
+    "copy": "Copier",
+    "open": "Ouvrir",
+    "links": "Liens de suivi",
+    "empty": "Aucun lien de suivi.",
+    "revoked": "Révoqué",
+    "expiredStatus": "Expiré",
+    "activeMeta": "Actif · ~{{m}} m · {{h}} h",
+    "expires": "expire {{when}}",
+    "revoke": "Révoquer"
   },
   "onboarding": {
     "title": "Pour commencer",
     "subtitle": "Suivez ces étapes pour mettre Ostoul en production",
     "complete": "Marquer terminé",
     "dismiss": "Ignorer",
-    "ready": "Prêt pour la mise en service"
+    "ready": "Prêt pour la mise en service",
+    "empty": "Aucune étape",
+    "optional": "optionnel",
+    "goTo": "Aller à…",
+    "templateVehicles": "Modèle CSV véhicules",
+    "templateDrivers": "Modèle CSV conducteurs",
+    "importVehicles": "Importer véhicules CSV",
+    "importDrivers": "Importer conducteurs CSV",
+    "status": {
+      "pending": "en attente",
+      "complete": "terminé",
+      "dismissed": "ignoré",
+      "blocked": "bloqué"
+    },
+    "steps": {
+      "org_profile": "Profil organisation",
+      "add_vehicles": "Ajouter des véhicules",
+      "add_drivers": "Ajouter des conducteurs",
+      "register_devices": "Enregistrer des appareils",
+      "assign_devices": "Assigner les appareils",
+      "verify_positions": "Vérifier les positions",
+      "alert_rules": "Configurer les alertes",
+      "sites_geofences": "Ajouter sites et géo-zones",
+      "invite_users": "Inviter des utilisateurs",
+      "configure_reports": "Configurer les rapports",
+      "go_live": "Valider la mise en service"
+    }
   },
   "reports": {
     "title": "Rapports exécutifs",
     "subtitle": "Résumés opérationnels quotidiens ou hebdomadaires",
     "runNow": "Exécuter",
-    "create": "Créer un planning"
+    "create": "Créer un planning",
+    "preview": "Aperçu",
+    "viewHtml": "Voir HTML",
+    "schedules": "Plannings",
+    "recentRuns": "Exécutions récentes",
+    "next": "prochain",
+    "emptySchedules": "Aucun planning",
+    "emptySchedulesHint": "Créez un rapport exécutif hebdomadaire pour votre équipe.",
+    "emptyRuns": "Aucune exécution.",
+    "planRequired": "Offre Professionnelle requise",
+    "planHint": "Les rapports planifiés sont inclus dans Professionnel et Entreprise.",
+    "openBilling": "Ouvrir la facturation"
   },
   "fuel": {
+    "title": "Journaux carburant",
+    "subtitle": "Plein, coût et efficacité de la flotte",
     "analyticsTitle": "Efficacité carburant",
     "l100": "L/100 km",
     "costPerKm": "MAD / km",
-    "planRequired": "Les analyses carburant nécessitent Professionnel ou Entreprise"
+    "liters": "Litres",
+    "distance": "Distance",
+    "trend": "Tendance L/100 km",
+    "byVehicle": "Par véhicule",
+    "vehicle": "Véhicule",
+    "when": "Quand",
+    "cost": "Coût",
+    "odometer": "Odomètre",
+    "job": "Mission",
+    "notes": "Notes",
+    "variance": "Écart",
+    "search": "Rechercher plaque, mission, notes…",
+    "empty": "Aucun journal carburant.",
+    "logFuel": "Enregistrer un plein",
+    "planRequired": "L'analytique carburant nécessite Professionnel ou Entreprise"
   },
   "common": {
     "loading": "Chargement…",
     "save": "Enregistrer",
     "cancel": "Annuler",
+    "delete": "Supprimer",
+    "export": "Exporter",
+    "search": "Rechercher…",
     "language": "Langue"
   }
 }

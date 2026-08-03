@@ -85,7 +85,7 @@ export type {
 } from './ReliabilityView';
 
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
-export { OnboardingView } from './OnboardingView';
+export { OnboardingView, onboardingStepTargetView } from './OnboardingView';
 export type { OnboardingViewProps, OnboardingStepRow } from './OnboardingView';
 export { ReportsView } from './ReportsView';
 export type { ReportsViewProps, ReportScheduleRow, ReportRunRow } from './ReportsView';

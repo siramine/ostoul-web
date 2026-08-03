@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StatusPill } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
@@ -34,6 +36,14 @@ export interface ReliabilityVehicleRow {
   gsmSignal?: number | null;
   satellites?: number | null;
   gpsAccuracyM?: number | null;
+  recommendations?: string[];
+}
+
+export interface ReliabilityTimelineEvent {
+  id: string;
+  at?: string;
+  kind?: string;
+  message?: string;
 }
 
 export interface ReliabilityViewProps {
@@ -45,6 +55,10 @@ export interface ReliabilityViewProps {
   onPresenceFilterChange: (value: ReliabilityPresenceFilter) => void;
   onOpenVehicle?: (vehicleId: string) => void;
   onOpenBilling?: () => void;
+  onSelectVehicle?: (vehicleId: string) => void;
+  selectedVehicleId?: string | null;
+  timelineEvents?: ReliabilityTimelineEvent[];
+  timelineLoading?: boolean;
 }
 
 function fmtTime(iso?: string): string {
@@ -84,24 +98,29 @@ export function ReliabilityView({
   onPresenceFilterChange,
   onOpenVehicle,
   onOpenBilling,
+  onSelectVehicle,
+  selectedVehicleId,
+  timelineEvents = [],
+  timelineLoading,
 }: ReliabilityViewProps) {
+  const { t } = useTranslation();
+  const [localSelected, setLocalSelected] = useState<string | null>(null);
+  const selected = selectedVehicleId ?? localSelected;
+
   if (planRequired) {
     return (
       <div className={styles.page}>
         <div className={styles.pageHead}>
           <div>
-            <h1 className={styles.pageTitle}>Fleet Reliability</h1>
-            <p className={styles.pageSub}>Device and position health for your fleet</p>
+            <h1 className={styles.pageTitle}>{t('reliability.title')}</h1>
+            <p className={styles.pageSub}>{t('reliability.subtitle')}</p>
           </div>
         </div>
-        <EmptyState
-          title="Professional plan required"
-          hint="Fleet Reliability is included on Professional and Enterprise. Upgrade in Billing to see stale and offline vehicles."
-        />
+        <EmptyState title={t('reliability.planRequired')} hint={t('reliability.planHint')} />
         {onOpenBilling ? (
           <div style={{ marginTop: 12 }}>
             <button type="button" className={styles.linkBtn} onClick={onOpenBilling}>
-              Open Billing
+              {t('reliability.openBilling')}
             </button>
           </div>
         ) : null}
@@ -123,45 +142,43 @@ export function ReliabilityView({
     <div className={styles.page}>
       <div className={styles.pageHead}>
         <div>
-          <h1 className={styles.pageTitle}>Fleet Reliability</h1>
-          <p className={styles.pageSub}>
-            Last GPS, device communication, and online / stale / offline presence
-          </p>
+          <h1 className={styles.pageTitle}>{t('reliability.title')}</h1>
+          <p className={styles.pageSub}>{t('reliability.subtitle')}</p>
         </div>
         <SegmentedControl
-          aria-label="Presence filter"
+          aria-label={t('reliability.filter')}
           value={presenceFilter}
           onChange={onPresenceFilterChange}
           options={[
-            { value: 'all', label: 'All' },
-            { value: 'stale', label: 'Stale' },
-            { value: 'offline', label: 'Offline' },
-            { value: 'online', label: 'Online' },
+            { value: 'all', label: t('reliability.all') },
+            { value: 'stale', label: t('reliability.stale') },
+            { value: 'offline', label: t('reliability.offline') },
+            { value: 'online', label: t('reliability.online') },
           ]}
         />
       </div>
 
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
-          <div className={styles.statLabel}>Total</div>
+          <div className={styles.statLabel}>{t('reliability.total')}</div>
           <div className={styles.statValueRow}>
             <span className={styles.statValue}>{s.totalVehicles}</span>
           </div>
         </div>
         <div className={styles.statCard}>
-          <div className={styles.statLabel}>Online</div>
+          <div className={styles.statLabel}>{t('reliability.online')}</div>
           <div className={styles.statValueRow}>
             <span className={styles.statValue}>{s.online}</span>
           </div>
         </div>
         <div className={styles.statCard}>
-          <div className={styles.statLabel}>Stale</div>
+          <div className={styles.statLabel}>{t('reliability.stale')}</div>
           <div className={styles.statValueRow}>
             <span className={styles.statValue}>{s.stale}</span>
           </div>
         </div>
         <div className={styles.statCard}>
-          <div className={styles.statLabel}>Offline</div>
+          <div className={styles.statLabel}>{t('reliability.offline')}</div>
           <div className={styles.statValueRow}>
             <span className={styles.statValue}>{s.offline}</span>
           </div>
@@ -169,18 +186,24 @@ export function ReliabilityView({
       </div>
 
       <p className={styles.muted} style={{ marginBottom: 12 }}>
-        {s.withDevice} with device · {s.withoutDevice} without · {s.staleOrOffline} need attention
+        {t('reliability.summaryLine', {
+          withDevice: s.withDevice,
+          withoutDevice: s.withoutDevice,
+          attention: s.staleOrOffline,
+        })}
       </p>
 
       {loading ? (
-        <p className={styles.muted}>Loading…</p>
+        <p className={styles.muted}>{t('common.loading')}</p>
       ) : rows.length === 0 ? (
         <EmptyState
-          title={presenceFilter === 'all' ? 'No vehicles yet' : 'Nothing in this filter'}
+          title={
+            presenceFilter === 'all' ? t('reliability.emptyAll') : t('reliability.emptyFilter')
+          }
           hint={
             presenceFilter === 'all'
-              ? 'Add vehicles and assign devices to start monitoring health.'
-              : 'Try another presence filter.'
+              ? t('reliability.emptyAllHint')
+              : t('reliability.emptyFilterHint')
           }
         />
       ) : (
@@ -188,15 +211,14 @@ export function ReliabilityView({
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Vehicle</th>
-                <th>Presence</th>
-                <th>Status</th>
-                <th>Device</th>
-                <th>Last position</th>
-                <th>Last message</th>
-                <th>Ignition</th>
-                <th>Power / battery</th>
-                <th>GSM / sats</th>
+                <th>{t('reliability.vehicle')}</th>
+                <th>{t('reliability.presence')}</th>
+                <th>{t('reliability.status')}</th>
+                <th>{t('reliability.device')}</th>
+                <th>{t('reliability.recommendations')}</th>
+                <th>{t('reliability.lastPosition')}</th>
+                <th>{t('reliability.powerBattery')}</th>
+                <th>{t('reliability.gsmSats')}</th>
               </tr>
             </thead>
             <tbody>
@@ -205,13 +227,27 @@ export function ReliabilityView({
                 const sm = statusMeta(r.status);
                 const dm = r.deviceState ? deviceMeta(r.deviceState) : null;
                 return (
-                  <tr key={r.vehicleId}>
+                  <tr
+                    key={r.vehicleId}
+                    style={
+                      selected === r.vehicleId
+                        ? { background: 'var(--surface-2)' }
+                        : undefined
+                    }
+                    onClick={() => {
+                      setLocalSelected(r.vehicleId);
+                      onSelectVehicle?.(r.vehicleId);
+                    }}
+                  >
                     <td>
                       {onOpenVehicle ? (
                         <button
                           type="button"
                           className={styles.linkBtn}
-                          onClick={() => onOpenVehicle(r.vehicleId)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onOpenVehicle(r.vehicleId);
+                          }}
                         >
                           {r.plate || r.vehicleId}
                         </button>
@@ -228,13 +264,18 @@ export function ReliabilityView({
                     <td>
                       <div>{r.deviceId || '—'}</div>
                       <div className={styles.muted}>
-                        {dm ? dm[0] : 'Unassigned'}
+                        {dm ? dm[0] : t('reliability.unassigned')}
                         {r.firmware ? ` · ${r.firmware}` : ''}
                       </div>
                     </td>
+                    <td className={styles.muted}>
+                      {(r.recommendations || []).length === 0
+                        ? '—'
+                        : (r.recommendations || [])
+                            .map((c) => t(`reliability.rec.${c}`, { defaultValue: c }))
+                            .join(' · ')}
+                    </td>
                     <td className={styles.muted}>{fmtTime(r.lastPositionAt)}</td>
-                    <td className={styles.muted}>{fmtTime(r.lastMessageAt)}</td>
-                    <td>{fmtOptBool(r.ignition)}</td>
                     <td className={styles.muted}>
                       {fmtOptBool(r.extPower)} / {fmtOptNum(r.batteryPct, '%')}
                     </td>
@@ -248,6 +289,27 @@ export function ReliabilityView({
           </table>
         </div>
       )}
+
+      {selected ? (
+        <section className={styles.panel} style={{ marginTop: 20 }}>
+          <h2 className={styles.panelTitle}>{t('reliability.timeline')}</h2>
+          {timelineLoading ? (
+            <p className={styles.muted}>{t('common.loading')}</p>
+          ) : timelineEvents.length === 0 ? (
+            <p className={styles.muted}>{t('reliability.timelineEmpty')}</p>
+          ) : (
+            <ul className={styles.timeline}>
+              {timelineEvents.map((e) => (
+                <li key={e.id}>
+                  <span className={styles.muted}>{fmtTime(e.at)}</span>{' '}
+                  {e.kind || e.message || e.id}
+                  {e.message && e.kind ? ` — ${e.message}` : ''}
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      ) : null}
     </div>
   );
 }

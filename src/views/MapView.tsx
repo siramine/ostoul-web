@@ -1,4 +1,5 @@
 import { useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Vehicle, VehicleStatus } from '../data/types';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
@@ -76,6 +77,7 @@ export function MapView({
   legend,
   jobOverlay = null,
 }: MapViewProps) {
+  const { t } = useTranslation();
   const mapRef = useRef<FleetMapHandle>(null);
   const mapVehicles = vehicles.map((r) => r.vehicle);
   const activeChip = statusChips.find((c) => c.active)?.id ?? statusChips[0]?.id ?? 'all';
@@ -123,15 +125,15 @@ export function MapView({
           {timeLabel}
         </Button>
         <div style={{ flex: 1 }} />
-        <LivePulse label={`Live · ${mapCount} shown`} />
+        <LivePulse label={t('map.live', { count: mapCount })} />
       </div>
 
       <div className={styles.mapSplit}>
         {listOpen ? (
           <div className={styles.mapList}>
             <div className={styles.mapListHead}>
-              <span className={styles.sectionTitle}>Vehicles · {mapCount}</span>
-              <IconButton label="Collapse list" onClick={onToggleList}>
+              <span className={styles.sectionTitle}>{t('map.vehicles', { count: mapCount })}</span>
+              <IconButton label={t('map.collapseList')} onClick={onToggleList}>
                 <Icon name="panel-left" size={16} />
               </IconButton>
             </div>
@@ -145,7 +147,7 @@ export function MapView({
                     color: 'var(--muted)',
                   }}
                 >
-                  No vehicles match this filter.
+                  {t('map.emptyFilter')}
                 </div>
               ) : (
                 vehicles.map(({ vehicle: v, selected, onSelect }) => {
@@ -257,7 +259,7 @@ export function MapView({
                 }}
               >
                 <Icon name="panel-left" size={15} />
-                Vehicles · {mapCount}
+                {t('map.vehicles', { count: mapCount })}
               </button>
             ) : null}
 

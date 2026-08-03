@@ -42,7 +42,6 @@ function fmt(iso?: string) {
 export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<PublicView | null>(null);
-  const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -52,12 +51,12 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
         const data = (await api.publicTrack(token)) as unknown as PublicView;
         if (!cancelled) {
           setView(data);
-          setError(false);
+          setLoading(false);
         }
       } catch {
-        if (!cancelled) setError(true);
-      } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled) {
+          setLoading(false);
+        }
       }
     };
     void load();
@@ -76,7 +75,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
     );
   }
 
-  if (error || !view) {
+  if (!view) {
     return (
       <div className={styles.loginPage}>
         <div className={styles.loginPanel}>

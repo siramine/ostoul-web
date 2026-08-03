@@ -24,7 +24,8 @@ export function validateForm(
   values: FormValues,
 ): string | null {
   for (const f of spec.fields) {
-    if (f.required === false) continue;
+    // Notes are always optional across forms.
+    if (f.required === false || f.key === 'notes') continue;
     if (f.type === 'image' || f.type === 'file' || f.type === 'signature') {
       if (!formFile(values, f.key)) return `${f.label} is required.`;
       continue;

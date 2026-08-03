@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
 import { api } from '../lib/api/client';
+import { formatDateTime } from '../i18n/format';
 import { LocationMap, type LocationMapPoint } from './LocationMap';
 import styles from './views.module.css';
 
@@ -69,6 +71,18 @@ export interface JobDetailViewProps {
   onOpenVehicle?: () => void;
   onOpenDriver?: () => void;
   onOpenAsset?: () => void;
+  onTrackingLinksChanged?: () => void;
+  trackingLinks?: Array<{
+    id: string;
+    label?: string;
+    expiresAt?: string;
+    revokedAt?: string;
+    locationPrecisionM?: number;
+    visibilityHours?: number;
+    urlPath?: string;
+  }>;
+  onRevokeTrackingLink?: (id: string) => void;
+  onCopyTrackingLink?: (url: string) => void;
   blockers?: Array<{ code: string; message: string; severity: string }>;
 }
 
@@ -142,8 +156,12 @@ export function JobDetailView({
   onOpenVehicle,
   onOpenDriver,
   onOpenAsset,
+  trackingLinks,
+  onRevokeTrackingLink,
+  onCopyTrackingLink,
   blockers,
 }: JobDetailViewProps) {
+  const { t, i18n } = useTranslation();
   const mapPoints = useMemo(() => {
     const points: Array<LocationMapPoint & { kind: string; seq: number; label: string }> =
       [];
@@ -191,7 +209,7 @@ export function JobDetailView({
       <div className={styles.pageHead}>
         <div>
           <button type="button" className={styles.linkBack} onClick={onBack}>
-            ← Jobs
+            ← {t('jobs.back')}
           </button>
           <h1 className={styles.pageTitle}>{job.reference}</h1>
           <p className={styles.pageSub}>
@@ -232,7 +250,7 @@ export function JobDetailView({
           ) : null}
           {allowWrite && !isDriver && onShareTracking ? (
             <Button variant="ghost" onClick={onShareTracking}>
-              Share tracking link
+              {t('tracking.share')}
             </Button>
           ) : null}
           {allowWrite && onSubmitDvir ? (
@@ -455,6 +473,77 @@ export function JobDetailView({
                 </li>
               ))}
             </ol>
+          )}
+        </section>
+
+        <section className={styles.panel}>
+          <h2 className={styles.panelTitle}>{t('tracking.links')}</h2>
+          {(trackingLinks?.length ?? 0) === 0 ? (
+            <p className={styles.muted}>{t('tracking.empty')}</p>
+          ) : (
+            <ul className={styles.exceptionList}>
+              {(trackingLinks || []).map((link) => {
+                const revoked = Boolean(link.revokedAt);
+                const expired =
+                  link.expiresAt && new Date(link.expiresAt).getTime() < Date.now();
+                const url = link.urlPath
+                  ? `${window.location.origin}${link.urlPath}`
+                  : undefined;
+                return (
+                  <li key={link.id} className={styles.exceptionItem}>
+                    <div>
+                      <strong>{link.label || link.id}</strong>
+                      <div className={styles.muted}>
+                        {revoked
+                          ? t('tracking.revoked')
+                          : expired
+                            ? t('tracking.expiredStatus')
+                            : t('tracking.activeMeta', {
+                                m: link.locationPrecisionM ?? 200,
+                                h: link.visibilityHours ?? '—',
+                              })}
+                        {link.expiresAt && !revoked
+                          ? ` · ${t('tracking.expires', {
+                              when: formatDateTime(link.expiresAt, i18n.language),
+                            })}`
+                          : ''}
+                      </div>
+                      {url && !revoked && !expired ? (
+                        <div className={styles.muted} style={{ marginTop: 4, wordBreak: 'break-all' }}>
+                          {url}
+                        </div>
+                      ) : null}
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                      {url && !revoked && !expired ? (
+                        <>
+                          <Button
+                            variant="ghost"
+                            onClick={() => {
+                              void navigator.clipboard?.writeText(url).catch(() => undefined);
+                              onCopyTrackingLink?.(url);
+                            }}
+                          >
+                            {t('tracking.copy')}
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
+                          >
+                            {t('tracking.open')}
+                          </Button>
+                        </>
+                      ) : null}
+                      {allowWrite && !revoked && !expired && onRevokeTrackingLink ? (
+                        <Button variant="ghost" onClick={() => onRevokeTrackingLink(link.id)}>
+                          {t('tracking.revoke')}
+                        </Button>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </section>
 

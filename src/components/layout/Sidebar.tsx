@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { NAV_GROUPS } from '../../data/nav';
 import type { AppView } from '../../data/types';
 import { Icon } from '../../lib/icons';
@@ -39,6 +40,7 @@ export function Sidebar({
   userInitials = 'IR',
   badges,
 }: SidebarProps) {
+  const { t } = useTranslation();
   const roles = userRoles?.length ? userRoles : userRole ? [userRole] : [];
   return (
     <aside className={styles.sidebar}>
@@ -53,7 +55,7 @@ export function Sidebar({
           </div>
           <div>
             <div className={styles.brandTitle}>Ostoul</div>
-            <div className={styles.brandSub}>Fleet Control</div>
+            <div className={styles.brandSub}>{t('nav.brandSub', { defaultValue: 'Fleet Control' })}</div>
           </div>
         </div>
         <button type="button" className={styles.orgBtn} onClick={onOrgClick}>
@@ -71,9 +73,12 @@ export function Sidebar({
             canAccessNavItem(roles, group.group, item.id),
           );
           if (items.length === 0) return null;
+          const groupKey = group.group.toLowerCase().replace(/[^a-z0-9]+/g, '');
           return (
             <div key={group.group} className={styles.navGroup}>
-              <div className={styles.navGroupLabel}>{group.group}</div>
+              <div className={styles.navGroupLabel}>
+                {t(`nav.section.${groupKey}`, { defaultValue: group.group })}
+              </div>
               {items.map((item) => {
                 const active = item.id === activeView;
                 const live = badges?.[item.id];
@@ -90,7 +95,9 @@ export function Sidebar({
                   >
                     {active ? <span className={styles.navItemActiveBar} aria-hidden /> : null}
                     <Icon name={item.icon} size={17} />
-                    <span className={styles.navItemLabel}>{item.label}</span>
+                    <span className={styles.navItemLabel}>
+                      {t(`nav.${item.id}`, { defaultValue: item.label })}
+                    </span>
                     {badgeLabel ? (
                       <span className={navBadgeClass(badgeTone)}>{badgeLabel}</span>
                     ) : null}

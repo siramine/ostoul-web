@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { AlertRule, AlertSeverity, AlertStatus } from '../data/types';
 import type { AlertTab, AlertViewMode } from '../app/state';
 import { Icon } from '../lib/icons';
@@ -145,7 +146,8 @@ export function AlertsView({
   total = 0,
   onPageChange,
 }: AlertsViewProps) {
-  const isRules = tabs.find((t) => t.active)?.id === 'rules';
+  const { t } = useTranslation();
+  const isRules = tabs.find((tb) => tb.active)?.id === 'rules';
   const showTable = !isRules && alertView === 'table';
   const showTimeline = !isRules && alertView === 'timeline';
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
@@ -165,21 +167,21 @@ export function AlertsView({
           }}
         >
           <div>
-            <h1 className={styles.pageTitleSm}>Alerts</h1>
-            <p className={styles.subtitleSm}>Live alert feed · acknowledge and resolve</p>
+            <h1 className={styles.pageTitleSm}>{t('alerts.title')}</h1>
+            <p className={styles.subtitleSm}>{t('alerts.subtitle')}</p>
           </div>
           <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <SegmentedControl
               value={alertView}
               onChange={onAlertViewChange}
               options={[
-                { value: 'table', label: 'Table' },
-                { value: 'timeline', label: 'Timeline' },
+                { value: 'table', label: t('alerts.table') },
+                { value: 'timeline', label: t('alerts.timeline') },
               ]}
             />
             <Button variant="secondary" onClick={onExport}>
               <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
-              Export
+              {t('alerts.export')}
             </Button>
           </div>
         </div>

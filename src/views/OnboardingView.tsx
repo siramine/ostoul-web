@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/ui/EmptyState';
 import { StatusPill } from '../components/ui/Badge';
@@ -19,6 +20,27 @@ export interface OnboardingViewProps {
   steps: OnboardingStepRow[];
   onComplete?: (id: string) => void;
   onDismiss?: (id: string) => void;
+  onGoTo?: (id: string) => void;
+  onDownloadTemplate?: (entity: 'vehicles' | 'drivers') => void;
+  onImportCSV?: (entity: 'vehicles' | 'drivers', file: File) => void;
+}
+
+const STEP_VIEWS: Record<string, string> = {
+  org_profile: 'settings',
+  add_vehicles: 'vehicles',
+  add_drivers: 'drivers',
+  register_devices: 'devices',
+  assign_devices: 'devices',
+  verify_positions: 'map',
+  alert_rules: 'alerts',
+  sites_geofences: 'sites',
+  invite_users: 'users',
+  configure_reports: 'reports',
+  go_live: 'overview',
+};
+
+export function onboardingStepTargetView(stepId: string): string | null {
+  return STEP_VIEWS[stepId] || null;
 }
 
 export function OnboardingView({
@@ -29,8 +51,14 @@ export function OnboardingView({
   steps,
   onComplete,
   onDismiss,
+  onGoTo,
+  onDownloadTemplate,
+  onImportCSV,
 }: OnboardingViewProps) {
   const { t } = useTranslation();
+  const vehicleInput = useRef<HTMLInputElement>(null);
+  const driverInput = useRef<HTMLInputElement>(null);
+
   return (
     <div className={styles.page}>
       <div className={styles.pageHead}>
@@ -44,36 +72,97 @@ export function OnboardingView({
           background={ready ? 'var(--green-subtle)' : 'var(--amber-subtle)'}
         />
       </div>
+
+      <div className={styles.pageActions} style={{ marginBottom: 16, gap: 8, flexWrap: 'wrap' }}>
+        {onDownloadTemplate ? (
+          <>
+            <button type="button" className={styles.linkBtn} onClick={() => onDownloadTemplate('vehicles')}>
+              {t('onboarding.templateVehicles')}
+            </button>
+            <button type="button" className={styles.linkBtn} onClick={() => onDownloadTemplate('drivers')}>
+              {t('onboarding.templateDrivers')}
+            </button>
+          </>
+        ) : null}
+        {onImportCSV ? (
+          <>
+            <button type="button" className={styles.linkBtn} onClick={() => vehicleInput.current?.click()}>
+              {t('onboarding.importVehicles')}
+            </button>
+            <button type="button" className={styles.linkBtn} onClick={() => driverInput.current?.click()}>
+              {t('onboarding.importDrivers')}
+            </button>
+            <input
+              ref={vehicleInput}
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onImportCSV('vehicles', f);
+                e.target.value = '';
+              }}
+            />
+            <input
+              ref={driverInput}
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) onImportCSV('drivers', f);
+                e.target.value = '';
+              }}
+            />
+          </>
+        ) : null}
+      </div>
+
       {loading ? (
         <p className={styles.muted}>{t('common.loading')}</p>
       ) : steps.length === 0 ? (
-        <EmptyState title="No onboarding steps" />
+        <EmptyState title={t('onboarding.empty')} />
       ) : (
         <ul className={styles.exceptionList}>
-          {steps.map((s) => (
-            <li key={s.id} className={styles.exceptionItem} data-severity={s.status === 'blocked' ? 'warning' : undefined}>
-              <div>
-                <strong>{s.title}</strong>
-                <div className={styles.muted}>
-                  {s.status}
-                  {s.optional ? ' · optional' : ''}
-                  {s.blockedReason ? ` · ${s.blockedReason}` : ''}
+          {steps.map((s) => {
+            const title = t(`onboarding.steps.${s.id}`, { defaultValue: s.title });
+            return (
+              <li
+                key={s.id}
+                className={styles.exceptionItem}
+                data-severity={s.status === 'blocked' ? 'warning' : undefined}
+              >
+                <div>
+                  <strong>{title}</strong>
+                  <div className={styles.muted}>
+                    {t(`onboarding.status.${s.status}`, { defaultValue: s.status })}
+                    {s.optional ? ` · ${t('onboarding.optional')}` : ''}
+                    {s.blockedReason ? ` · ${s.blockedReason}` : ''}
+                  </div>
                 </div>
-              </div>
-              <div className={styles.stopActions}>
-                {s.status !== 'complete' && s.status !== 'dismissed' && s.status !== 'blocked' && onComplete ? (
-                  <button type="button" className={styles.linkBtn} onClick={() => onComplete(s.id)}>
-                    {t('onboarding.complete')}
-                  </button>
-                ) : null}
-                {s.optional && s.status !== 'dismissed' && s.status !== 'complete' && onDismiss ? (
-                  <button type="button" className={styles.linkBtn} onClick={() => onDismiss(s.id)}>
-                    {t('onboarding.dismiss')}
-                  </button>
-                ) : null}
-              </div>
-            </li>
-          ))}
+                <div className={styles.stopActions}>
+                  {onGoTo && onboardingStepTargetView(s.id) ? (
+                    <button type="button" className={styles.linkBtn} onClick={() => onGoTo(s.id)}>
+                      {t('onboarding.goTo')}
+                    </button>
+                  ) : null}
+                  {s.status !== 'complete' &&
+                  s.status !== 'dismissed' &&
+                  s.status !== 'blocked' &&
+                  onComplete ? (
+                    <button type="button" className={styles.linkBtn} onClick={() => onComplete(s.id)}>
+                      {t('onboarding.complete')}
+                    </button>
+                  ) : null}
+                  {s.optional && s.status !== 'dismissed' && s.status !== 'complete' && onDismiss ? (
+                    <button type="button" className={styles.linkBtn} onClick={() => onDismiss(s.id)}>
+                      {t('onboarding.dismiss')}
+                    </button>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
         </ul>
       )}
     </div>

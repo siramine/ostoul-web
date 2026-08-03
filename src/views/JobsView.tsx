@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
 import styles from './views.module.css';
 
@@ -67,7 +68,7 @@ function statusColor(s: string): string {
 }
 
 export function JobsView({
-  title = 'Jobs',
+  title,
   rows,
   loading,
   statusFilter,
@@ -78,17 +79,19 @@ export function JobsView({
   onCreate,
   allowWrite,
 }: JobsViewProps) {
+  const { t } = useTranslation();
+  const pageTitle = title || t('jobs.title');
   return (
     <div className={styles.page}>
       <div className={styles.pageHead}>
         <div>
-          <h1 className={styles.pageTitle}>{title}</h1>
-          <p className={styles.pageSub}>Dispatch work for today and upcoming shifts</p>
+          <h1 className={styles.pageTitle}>{pageTitle}</h1>
+          <p className={styles.pageSub}>{t('jobs.subtitle')}</p>
         </div>
         <div className={styles.pageActions}>
           {allowWrite && onCreate ? (
             <Button variant="primary" onClick={onCreate}>
-              New job
+              {t('jobs.new')}
             </Button>
           ) : null}
         </div>
@@ -123,14 +126,14 @@ export function JobsView({
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>Reference</th>
-                <th>Customer</th>
-                <th>Status</th>
+                <th>{t('overview.col.reference')}</th>
+                <th>{t('overview.col.customer')}</th>
+                <th>{t('overview.col.status')}</th>
                 <th>Priority</th>
-                <th>Vehicle</th>
-                <th>Driver</th>
+                <th>{t('overview.col.vehicle')}</th>
+                <th>{t('jobs.driver')}</th>
                 <th>Stops</th>
-                <th>ETA</th>
+                <th>{t('overview.col.eta')}</th>
               </tr>
             </thead>
             <tbody>

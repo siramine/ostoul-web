@@ -1,4 +1,5 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ApiError, api } from '../lib/api/client';
 import { Button } from '../components/ui/Button';
 import styles from './views.module.css';
@@ -9,6 +10,7 @@ export interface LoginViewProps {
 }
 
 export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
+  const { t } = useTranslation();
   const emailId = useId();
   const passwordId = useId();
   const [email, setEmail] = useState('');
@@ -41,7 +43,7 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
             ? err.message
             : err instanceof Error
               ? err.message
-              : 'SSO sign-in failed';
+              : t('auth.failed');
         setError(msg);
       } finally {
         if (!cancelled) setSsoBusy(false);
@@ -64,7 +66,7 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
           ? err.message
           : err instanceof Error
             ? err.message
-            : 'Sign-in failed';
+            : t('auth.failed');
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -75,14 +77,14 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
     setError(null);
     const trimmed = email.trim();
     if (!trimmed) {
-      setError('Enter your work email to continue with SSO');
+      setError(t('auth.ssoNeedEmail'));
       return;
     }
     setSsoBusy(true);
     try {
       const disc = await api.ssoDiscover(trimmed);
       if (!disc.found) {
-        setError('No SSO connection for that email domain');
+        setError(t('auth.ssoNotFound'));
         return;
       }
       const redirectUri = `${window.location.origin}/`;
@@ -119,13 +121,13 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
           </div>
           <div>
             <h1 className={styles.loginTitle}>Ostoul</h1>
-            <p className={styles.loginSubtitle}>Fleet Control</p>
+            <p className={styles.loginSubtitle}>{t('auth.subtitle')}</p>
           </div>
         </div>
-        <p className={styles.loginLead}>Sign in to continue</p>
+        <p className={styles.loginLead}>{t('auth.lead')}</p>
         <form className={styles.loginForm} onSubmit={(e) => void handleSubmit(e)}>
           <label className={styles.loginLabel} htmlFor={emailId}>
-            Email
+            {t('auth.email')}
           </label>
           <input
             id={emailId}
@@ -138,7 +140,7 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
             disabled={busy}
           />
           <label className={styles.loginLabel} htmlFor={passwordId}>
-            Password
+            {t('auth.password')}
           </label>
           <input
             id={passwordId}
@@ -161,7 +163,7 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
             className={styles.loginSubmit}
             disabled={busy}
           >
-            {submitting ? 'Signing in…' : 'Sign in'}
+            {submitting ? t('auth.signingIn') : t('auth.login')}
           </Button>
           <Button
             type="button"
@@ -170,7 +172,7 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
             disabled={busy}
             onClick={() => void handleSso()}
           >
-            {ssoBusy ? 'Continuing with SSO…' : 'Continue with SSO'}
+            {ssoBusy ? t('auth.ssoBusy') : t('auth.sso')}
           </Button>
         </form>
       </div>

@@ -940,6 +940,12 @@ export const api = {
     const qs = sp.toString();
     return request<Page<Record<string, unknown>>>(`/reliability/vehicles${qs ? `?${qs}` : ''}`);
   },
+  reliabilityVehicleTimeline(id: string) {
+    return request<{
+      vehicle: Record<string, unknown>;
+      events: Array<Record<string, unknown>>;
+    }>(`/reliability/vehicles/${encodeURIComponent(id)}`);
+  },
   createTrackingLink(
     jobId: string,
     body?: {
@@ -987,6 +993,35 @@ export const api = {
       body: '{}',
     });
   },
+  onboardingTemplateURL(entity: 'vehicles' | 'drivers') {
+    return `${apiBase()}/onboarding/templates/${entity}`;
+  },
+  async downloadOnboardingTemplate(entity: 'vehicles' | 'drivers') {
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    const res = await fetch(`${apiBase()}/onboarding/templates/${entity}`, { headers });
+    if (!res.ok) throw new ApiError(res.status, 'template download failed');
+    const text = await res.text();
+    const blob = new Blob([text], { type: 'text/csv' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ostoul-${entity}-template.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+  importOnboardingCSV(entity: 'vehicles' | 'drivers', file: File) {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<{
+      created: number;
+      skipped: number;
+      errors?: Array<{ line?: number; message?: string }>;
+    }>(`/onboarding/import/${entity}`, { method: 'POST', body: fd });
+  },
   listReportSchedules() {
     return request<{ items: Record<string, unknown>[] }>('/report-schedules');
   },
@@ -994,6 +1029,12 @@ export const api = {
     return request<Record<string, unknown>>('/report-schedules', {
       method: 'POST',
       body: JSON.stringify(body),
+    });
+  },
+  previewReportSchedule(locale?: string) {
+    return request<{ subject: string; html: string }>('/report-schedules/preview', {
+      method: 'POST',
+      body: JSON.stringify({ locale: locale || 'en' }),
     });
   },
   deleteReportSchedule(id: string) {
@@ -1007,6 +1048,11 @@ export const api = {
   },
   listReportRuns() {
     return request<{ items: Record<string, unknown>[] }>('/report-runs');
+  },
+  getReportRunHTML(id: string) {
+    return request<{ subject: string; html: string }>(
+      `/report-runs/${encodeURIComponent(id)}/html`,
+    );
   },
   fuelAnalyticsSummary(from?: string, to?: string) {
     const sp = new URLSearchParams();

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/ui/EmptyState';
 import styles from './views.module.css';
@@ -26,9 +27,14 @@ export interface ReportsViewProps {
   runs: ReportRunRow[];
   loading?: boolean;
   planRequired?: boolean;
+  previewHtml?: string | null;
+  previewSubject?: string | null;
   onCreate?: () => void;
+  onPreview?: () => void;
   onRun?: (id: string) => void;
   onDelete?: (id: string) => void;
+  onViewRun?: (id: string) => void;
+  onClosePreview?: () => void;
   onOpenBilling?: () => void;
 }
 
@@ -37,25 +43,38 @@ export function ReportsView({
   runs,
   loading,
   planRequired,
+  previewHtml,
+  previewSubject,
   onCreate,
+  onPreview,
   onRun,
   onDelete,
+  onViewRun,
+  onClosePreview,
   onOpenBilling,
 }: ReportsViewProps) {
   const { t } = useTranslation();
+  const [showPreview, setShowPreview] = useState(false);
+
   if (planRequired) {
     return (
       <div className={styles.page}>
         <h1 className={styles.pageTitle}>{t('reports.title')}</h1>
-        <EmptyState title="Professional plan required" hint="Scheduled reports are on Professional and Enterprise." />
+        <EmptyState
+          title={t('reports.planRequired')}
+          hint={t('reports.planHint')}
+        />
         {onOpenBilling ? (
           <button type="button" className={styles.linkBtn} onClick={onOpenBilling}>
-            Open Billing
+            {t('reports.openBilling')}
           </button>
         ) : null}
       </div>
     );
   }
+
+  const previewOpen = showPreview || Boolean(previewHtml);
+
   return (
     <div className={styles.page}>
       <div className={styles.pageHead}>
@@ -63,16 +82,56 @@ export function ReportsView({
           <h1 className={styles.pageTitle}>{t('reports.title')}</h1>
           <p className={styles.pageSub}>{t('reports.subtitle')}</p>
         </div>
-        {onCreate ? (
-          <button type="button" className={styles.linkBtn} onClick={onCreate}>
-            {t('reports.create')}
-          </button>
-        ) : null}
+        <div className={styles.pageActions}>
+          {onPreview ? (
+            <button
+              type="button"
+              className={styles.linkBtn}
+              onClick={() => {
+                setShowPreview(true);
+                onPreview();
+              }}
+            >
+              {t('reports.preview')}
+            </button>
+          ) : null}
+          {onCreate ? (
+            <button type="button" className={styles.linkBtn} onClick={onCreate}>
+              {t('reports.create')}
+            </button>
+          ) : null}
+        </div>
       </div>
       {loading ? <p className={styles.muted}>{t('common.loading')}</p> : null}
-      <h2 className={styles.sectionTitle}>Schedules</h2>
+
+      {previewOpen && previewHtml ? (
+        <section className={styles.panel} style={{ marginBottom: 20 }}>
+          <div className={styles.pageHead}>
+            <h2 className={styles.panelTitle}>{previewSubject || t('reports.preview')}</h2>
+            {onClosePreview ? (
+              <button
+                type="button"
+                className={styles.linkBtn}
+                onClick={() => {
+                  setShowPreview(false);
+                  onClosePreview();
+                }}
+              >
+                {t('common.cancel')}
+              </button>
+            ) : null}
+          </div>
+          <iframe
+            title={t('reports.preview')}
+            srcDoc={previewHtml}
+            style={{ width: '100%', minHeight: 360, border: '1px solid var(--border)', background: '#fff' }}
+          />
+        </section>
+      ) : null}
+
+      <h2 className={styles.sectionTitle}>{t('reports.schedules')}</h2>
       {schedules.length === 0 ? (
-        <EmptyState title="No schedules yet" hint="Create a weekly executive report for your ops team." />
+        <EmptyState title={t('reports.emptySchedules')} hint={t('reports.emptySchedulesHint')} />
       ) : (
         <ul className={styles.exceptionList}>
           {schedules.map((s) => (
@@ -81,7 +140,7 @@ export function ReportsView({
                 <strong>{s.name}</strong>
                 <div className={styles.muted}>
                   {s.cadence} · {s.locale} · {(s.recipients || []).join(', ')}
-                  {s.nextRunAt ? ` · next ${new Date(s.nextRunAt).toLocaleString()}` : ''}
+                  {s.nextRunAt ? ` · ${t('reports.next')} ${new Date(s.nextRunAt).toLocaleString()}` : ''}
                 </div>
               </div>
               <div className={styles.stopActions}>
@@ -92,7 +151,7 @@ export function ReportsView({
                 ) : null}
                 {onDelete ? (
                   <button type="button" className={styles.linkBtn} onClick={() => onDelete(s.id)}>
-                    Delete
+                    {t('common.delete')}
                   </button>
                 ) : null}
               </div>
@@ -101,10 +160,10 @@ export function ReportsView({
         </ul>
       )}
       <h2 className={styles.sectionTitle} style={{ marginTop: 24 }}>
-        Recent runs
+        {t('reports.recentRuns')}
       </h2>
       {runs.length === 0 ? (
-        <p className={styles.muted}>No runs yet.</p>
+        <p className={styles.muted}>{t('reports.emptyRuns')}</p>
       ) : (
         <ul className={styles.exceptionList}>
           {runs.map((r) => (
@@ -117,6 +176,18 @@ export function ReportsView({
                   {r.error ? ` · ${r.error}` : ''}
                 </div>
               </div>
+              {onViewRun && r.status === 'ready' ? (
+                <button
+                  type="button"
+                  className={styles.linkBtn}
+                  onClick={() => {
+                    setShowPreview(true);
+                    onViewRun(r.id);
+                  }}
+                >
+                  {t('reports.viewHtml')}
+                </button>
+              ) : null}
             </li>
           ))}
         </ul>

@@ -1,29 +1,157 @@
 {
   "nav": {
+    "brandSub": "Fleet Control",
+    "section": {
+      "operations": "Operations",
+      "fleet": "Fleet",
+      "drivers": "Drivers",
+      "locations": "Locations",
+      "integrations": "Integrations",
+      "devices": "Devices",
+      "administration": "Administration"
+    },
     "overview": "Overview",
     "map": "Live Map",
     "jobs": "Jobs",
     "inbox": "Inbox",
     "exceptions": "Exceptions",
     "reliability": "Reliability",
+    "onboarding": "Onboarding",
     "trips": "Trips",
     "alerts": "Alerts",
     "vehicles": "Vehicles",
+    "assets": "Assets",
+    "classes": "Vehicle Classes",
+    "groups": "Vehicle Groups",
+    "maintenance": "Maintenance",
     "fuelLogs": "Fuel Logs",
-    "onboarding": "Onboarding",
+    "drivers": "Driver Roster",
+    "copairs": "Co-driver Pairs",
+    "compliance": "Compliance",
+    "sites": "Sites",
+    "geofences": "Geofences",
+    "webhooks": "Webhooks",
+    "devices": "Devices",
+    "models": "Device Models",
+    "firmware": "Firmware",
+    "ota": "OTA Campaigns",
+    "users": "Users & Roles",
+    "billing": "Billing",
     "reports": "Reports",
-    "billing": "Billing"
+    "sso": "SSO & SCIM",
+    "apikeys": "API Keys",
+    "audit": "Audit Log",
+    "flags": "Feature Flags",
+    "gdpr": "GDPR",
+    "dlq": "Dead Letter Queue"
   },
   "auth": {
-    "signIn": "Sign in",
+    "subtitle": "Fleet Control",
+    "lead": "Sign in to continue",
     "email": "Email",
-    "password": "Password"
+    "password": "Password",
+    "login": "Sign in",
+    "signingIn": "Signing in…",
+    "sso": "Continue with SSO",
+    "ssoBusy": "Continuing with SSO…",
+    "ssoNeedEmail": "Enter your work email to continue with SSO",
+    "ssoNotFound": "No SSO connection for that email domain",
+    "failed": "Sign-in failed"
+  },
+  "overview": {
+    "title": "Fleet Overview",
+    "onboarding": "Onboarding",
+    "stepsComplete": "{{completed}}/{{total}} steps complete",
+    "continueSetup": "Continue setup",
+    "openLiveMap": "Open Live Map",
+    "activeJobs": "Active Jobs",
+    "allJobs": "All jobs",
+    "activeTrips": "Active Trips",
+    "allTrips": "All trips",
+    "recentAlerts": "Recent Alerts",
+    "viewAll": "View all",
+    "trendCaption": "Trips completed · last 14 days",
+    "col": {
+      "reference": "Reference",
+      "customer": "Customer",
+      "vehicle": "Vehicle",
+      "driver": "Driver",
+      "eta": "ETA",
+      "status": "Status",
+      "route": "Route",
+      "distance": "Distance",
+      "duration": "Duration"
+    }
+  },
+  "map": {
+    "vehicles": "Vehicles · {{count}}",
+    "live": "Live · {{count}} shown",
+    "emptyFilter": "No vehicles match this filter.",
+    "collapseList": "Collapse list"
+  },
+  "jobs": {
+    "title": "Jobs",
+    "subtitle": "Dispatch work for today and upcoming shifts",
+    "new": "New job",
+    "driver": "Driver",
+    "back": "Jobs"
+  },
+  "alerts": {
+    "title": "Alerts",
+    "subtitle": "Live alert feed · acknowledge and resolve",
+    "table": "Table",
+    "timeline": "Timeline",
+    "export": "Export"
+  },
+  "trips": {
+    "title": "Trips",
+    "back": "Trips"
+  },
+  "vehicles": {
+    "title": "Vehicles",
+    "add": "Add vehicle"
+  },
+  "maintenance": {
+    "title": "Maintenance",
+    "new": "New work order"
+  },
+  "drivers": {
+    "title": "Driver Roster",
+    "add": "Add driver"
   },
   "reliability": {
     "title": "Fleet Reliability",
-    "subtitle": "Last GPS, device communication, and online / stale / offline presence",
+    "subtitle": "Device and position health for your fleet",
     "planRequired": "Professional plan required",
-    "planHint": "Fleet Reliability is included on Professional and Enterprise."
+    "planHint": "Fleet Reliability is included on Professional and Enterprise.",
+    "openBilling": "Open Billing",
+    "filter": "Presence filter",
+    "all": "All",
+    "online": "Online",
+    "stale": "Stale",
+    "offline": "Offline",
+    "total": "Total",
+    "summaryLine": "{{withDevice}} with device · {{withoutDevice}} without · {{attention}} need attention",
+    "emptyAll": "No vehicles yet",
+    "emptyAllHint": "Add vehicles and assign devices to start monitoring health.",
+    "emptyFilter": "Nothing in this filter",
+    "emptyFilterHint": "Try another presence filter.",
+    "vehicle": "Vehicle",
+    "presence": "Presence",
+    "status": "Status",
+    "device": "Device",
+    "recommendations": "Recommendations",
+    "lastPosition": "Last position",
+    "powerBattery": "Power / battery",
+    "gsmSats": "GSM / sats",
+    "unassigned": "Unassigned",
+    "timeline": "Diagnostic timeline",
+    "timelineEmpty": "No diagnostic events yet.",
+    "rec": {
+      "stale_device": "Check device connectivity",
+      "check_power": "Check external power",
+      "await_signal": "Await GSM signal"
+    }
   },
   "tracking": {
     "title": "Delivery tracking",
@@ -34,31 +162,96 @@
     "locationUpdated": "Updated {{time}}",
     "expired": "This tracking link is unavailable.",
     "share": "Share tracking link",
-    "copied": "Tracking link copied"
+    "copied": "Tracking link copied",
+    "copy": "Copy",
+    "open": "Open",
+    "links": "Tracking links",
+    "empty": "No tracking links yet.",
+    "revoked": "Revoked",
+    "expiredStatus": "Expired",
+    "activeMeta": "Active · ~{{m}}m · {{h}}h",
+    "expires": "expires {{when}}",
+    "revoke": "Revoke"
   },
   "onboarding": {
     "title": "Get started",
     "subtitle": "Complete these steps to go live with Ostoul",
     "complete": "Mark complete",
     "dismiss": "Dismiss",
-    "ready": "Ready to go live"
+    "ready": "Ready to go live",
+    "empty": "No onboarding steps",
+    "optional": "optional",
+    "goTo": "Go to…",
+    "templateVehicles": "Vehicles CSV template",
+    "templateDrivers": "Drivers CSV template",
+    "importVehicles": "Import vehicles CSV",
+    "importDrivers": "Import drivers CSV",
+    "status": {
+      "pending": "pending",
+      "complete": "complete",
+      "dismissed": "dismissed",
+      "blocked": "blocked"
+    },
+    "steps": {
+      "org_profile": "Organization profile",
+      "add_vehicles": "Add vehicles",
+      "add_drivers": "Add drivers",
+      "register_devices": "Register devices",
+      "assign_devices": "Assign devices to vehicles",
+      "verify_positions": "Verify incoming positions",
+      "alert_rules": "Configure alert rules",
+      "sites_geofences": "Add sites and geofences",
+      "invite_users": "Invite users",
+      "configure_reports": "Configure reports",
+      "go_live": "Validate go-live readiness"
+    }
   },
   "reports": {
     "title": "Executive reports",
     "subtitle": "Scheduled daily or weekly operations summaries",
     "runNow": "Run now",
-    "create": "Create schedule"
+    "create": "Create schedule",
+    "preview": "Preview",
+    "viewHtml": "View HTML",
+    "schedules": "Schedules",
+    "recentRuns": "Recent runs",
+    "next": "next",
+    "emptySchedules": "No schedules yet",
+    "emptySchedulesHint": "Create a weekly executive report for your ops team.",
+    "emptyRuns": "No runs yet.",
+    "planRequired": "Professional plan required",
+    "planHint": "Scheduled reports are on Professional and Enterprise.",
+    "openBilling": "Open Billing"
   },
   "fuel": {
+    "title": "Fuel logs",
+    "subtitle": "Refills, cost, and efficiency across the fleet",
     "analyticsTitle": "Fuel efficiency",
     "l100": "L/100 km",
     "costPerKm": "MAD / km",
+    "liters": "Liters",
+    "distance": "Distance",
+    "trend": "L/100 km trend",
+    "byVehicle": "By vehicle",
+    "vehicle": "Vehicle",
+    "when": "When",
+    "cost": "Cost",
+    "odometer": "Odometer",
+    "job": "Job",
+    "notes": "Notes",
+    "variance": "Variance",
+    "search": "Search plate, job, notes…",
+    "empty": "No fuel logs yet.",
+    "logFuel": "Log fuel",
     "planRequired": "Fuel analytics requires Professional or Enterprise"
   },
   "common": {
     "loading": "Loading…",
     "save": "Save",
     "cancel": "Cancel",
+    "delete": "Delete",
+    "export": "Export",
+    "search": "Search…",
     "language": "Language"
   }
 }

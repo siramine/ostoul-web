@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { IconName } from '../lib/icons';
 import type {
   ActiveTrip,
@@ -62,6 +63,12 @@ export interface OverviewViewProps {
   onOpenAlerts?: () => void;
   onOpenAlert?: (a: OverviewAlert) => void;
   onVehicleSelect?: (v: Vehicle) => void;
+  onboardingBanner?: {
+    completed: number;
+    total: number;
+    ready: boolean;
+  } | null;
+  onOpenOnboarding?: () => void;
 }
 
 function deltaColor(tone: StatCard['tone']): string {
@@ -92,7 +99,10 @@ export function OverviewView({
   onOpenAlerts,
   onOpenAlert,
   onVehicleSelect,
+  onboardingBanner,
+  onOpenOnboarding,
 }: OverviewViewProps) {
+  const { t: tr } = useTranslation();
   const distTotal = statusSegments.reduce((a, s) => a + s.count, 0);
   const tracked = vehicles.slice(0, 10);
   const activeTotal = statusSegments
@@ -103,7 +113,7 @@ export function OverviewView({
     <div className={styles.page}>
       <div className={styles.pageHeader}>
         <div>
-          <h1 className={styles.pageTitle}>Fleet Overview</h1>
+          <h1 className={styles.pageTitle}>{tr('overview.title')}</h1>
           <p className={styles.pageSubtitle}>
             {subtitle}
           </p>
@@ -119,6 +129,21 @@ export function OverviewView({
           </div>
         ) : null}
       </div>
+
+      {onboardingBanner && !onboardingBanner.ready && onOpenOnboarding ? (
+        <div className={styles.bannerWarn} style={{ marginBottom: 16 }}>
+          <strong>{tr('overview.onboarding')}</strong>
+          <span className={styles.muted} style={{ marginLeft: 8 }}>
+            {tr('overview.stepsComplete', {
+              completed: onboardingBanner.completed,
+              total: onboardingBanner.total,
+            })}
+          </span>
+          <Button variant="secondary" onClick={onOpenOnboarding} style={{ marginLeft: 12 }}>
+            {tr('overview.continueSetup')}
+          </Button>
+        </div>
+      ) : null}
 
       <div className={styles.statsGrid}>
         {stats.map((s) => (
@@ -173,7 +198,7 @@ export function OverviewView({
                     {tracked.length} tracked
                   </span>
                 </div>
-                <SectionLink onClick={onOpenMap}>Open Live Map</SectionLink>
+                <SectionLink onClick={onOpenMap}>{tr('overview.openLiveMap')}</SectionLink>
               </div>
             }
           >
@@ -232,14 +257,21 @@ export function OverviewView({
 
           <Panel
             noBodyPadding
-            title="Active Jobs"
-            action={<SectionLink onClick={onOpenJobs}>All jobs</SectionLink>}
+            title={tr('overview.activeJobs')}
+            action={<SectionLink onClick={onOpenJobs}>{tr('overview.allJobs')}</SectionLink>}
           >
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
                 <thead>
                   <tr>
-                    {['Reference', 'Customer', 'Vehicle', 'Driver', 'ETA', 'Status'].map((h) => (
+                    {[
+                      tr('overview.col.reference'),
+                      tr('overview.col.customer'),
+                      tr('overview.col.vehicle'),
+                      tr('overview.col.driver'),
+                      tr('overview.col.eta'),
+                      tr('overview.col.status'),
+                    ].map((h) => (
                       <th
                         key={h}
                         style={{
@@ -353,14 +385,21 @@ export function OverviewView({
 
           <Panel
             noBodyPadding
-            title="Active Trips"
-            action={<SectionLink onClick={onOpenTrips}>All trips</SectionLink>}
+            title={tr('overview.activeTrips')}
+            action={<SectionLink onClick={onOpenTrips}>{tr('overview.allTrips')}</SectionLink>}
           >
             <div style={{ overflowX: 'auto' }}>
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
                 <thead>
                   <tr>
-                    {['Vehicle', 'Driver', 'Route', 'Distance', 'Duration', 'Status'].map(
+                    {[
+                      tr('overview.col.vehicle'),
+                      tr('overview.col.driver'),
+                      tr('overview.col.route'),
+                      tr('overview.col.distance'),
+                      tr('overview.col.duration'),
+                      tr('overview.col.status'),
+                    ].map(
                       (h, i) => (
                         <th
                           key={h}
@@ -533,8 +572,8 @@ export function OverviewView({
 
           <Panel
             noBodyPadding
-            title="Recent Alerts"
-            action={<SectionLink onClick={onOpenAlerts}>View all</SectionLink>}
+            title={tr('overview.recentAlerts')}
+            action={<SectionLink onClick={onOpenAlerts}>{tr('overview.viewAll')}</SectionLink>}
           >
             {recentAlerts.map((a, i) => {
               const sm = sevMeta(a.sev);
