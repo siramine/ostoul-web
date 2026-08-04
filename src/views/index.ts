@@ -47,10 +47,11 @@ export type {
   TripDetailViewProps,
   TripMetric,
   TripEvent,
+  TripEventMarker,
 } from './TripDetailView';
 
 export { TripRouteMap } from './TripRouteMap';
-export type { TripRouteMapProps, TripRoutePoint } from './TripRouteMap';
+export type { TripRouteMapProps, TripRoutePoint, TripRouteEventMarker } from './TripRouteMap';
 
 export { OtaDetailView } from './OtaDetailView';
 export type {

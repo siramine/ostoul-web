@@ -310,7 +310,7 @@ export function buildTripModel(app: OstoulContextValue) {
   const routePoints = d.routePoints || [];
 
   const tm = tripMeta(d.status || 'completed');
-  const apiEvents = (d.tripEvents || []).map((e) => {
+  const apiEvents = (d.tripEvents || []).map((e, i) => {
     const typ = e.type || '';
     let icon: IconName = 'triangle-alert';
     let dotColor = 'var(--amber)';
@@ -333,29 +333,59 @@ export function buildTripModel(app: OstoulContextValue) {
       icon = 'hexagon';
       dotColor = 'var(--amber)';
     }
-    return { time: e.time, label: e.label, icon, dotColor };
+    return {
+      id: `evt-${i}`,
+      time: e.time,
+      label: e.label,
+      icon,
+      dotColor,
+      lat: e.lat,
+      lng: e.lng,
+      type: typ,
+    };
   });
   const events =
     apiEvents.length > 0
       ? apiEvents
       : [
           {
+            id: 'evt-start',
             time: d.start || '—',
             label: 'Trip started',
             icon: 'play' as IconName,
             dotColor: 'var(--green)',
+            type: 'trip_started',
           },
           ...(d.status === 'completed'
             ? [
                 {
+                  id: 'evt-end',
                   time: d.endedAt ? relativeClock(d.endedAt) : '—',
                   label: 'Trip ended',
                   icon: 'circle' as IconName,
                   dotColor: 'var(--red)',
+                  type: 'trip_ended',
                 },
               ]
             : []),
         ];
+
+  const eventMarkers = apiEvents
+    .filter(
+      (e) =>
+        Number.isFinite(e.lat) &&
+        Number.isFinite(e.lng) &&
+        e.type !== 'trip_started' &&
+        e.type !== 'trip_ended',
+    )
+    .map((e) => ({
+      id: e.id,
+      lat: e.lat as number,
+      lng: e.lng as number,
+      label: e.label,
+      color: e.dotColor,
+      type: e.type,
+    }));
 
   return {
     tripId: d.id || 'Trip',
@@ -366,6 +396,7 @@ export function buildTripModel(app: OstoulContextValue) {
     statusColor: tm[1],
     statusBackground: tm[2],
     routePoints,
+    eventMarkers,
     metrics: [
       { label: 'Distance', value: d.dist || '—', unit: '' },
       { label: 'Duration', value: d.dur || '—', unit: '' },

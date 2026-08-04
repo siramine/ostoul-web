@@ -24,10 +24,28 @@ export interface TripRoutePoint {
   lng: number;
 }
 
+export interface TripRouteEventMarker {
+  id: string;
+  lat: number;
+  lng: number;
+  label: string;
+  color: string;
+  type?: string;
+}
+
 export interface TripRouteMapProps {
   points: TripRoutePoint[];
   /** Playback progress 0–100. */
   playProgress: number;
+  /** Alert / geofence pins along the route. */
+  eventMarkers?: TripRouteEventMarker[];
+  /** Shared id with timeline — flashes matching marker. */
+  activeEventId?: string | null;
+  /** Bumps to re-trigger flash animation on the same id. */
+  flashKey?: number;
+  startEventId?: string | null;
+  endEventId?: string | null;
+  onEventMarkerClick?: (eventId: string) => void;
   height?: number | string;
 }
 
@@ -134,12 +152,15 @@ function MapToolBtn({
 function EndpointMarker({
   label,
   color,
+  flashing,
 }: {
   label: string;
   color: string;
+  flashing?: boolean;
 }) {
   return (
     <span
+      className={flashing ? styles.mapMarkerFlash : undefined}
       style={{
         width: 20,
         height: 20,
@@ -158,9 +179,51 @@ function EndpointMarker({
   );
 }
 
+function EventMarker({
+  label,
+  color,
+  flashing,
+  onClick,
+}: {
+  label: string;
+  color: string;
+  flashing?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      title={label}
+      aria-label={label}
+      onClick={(e) => {
+        e.stopPropagation();
+        onClick?.();
+      }}
+      className={flashing ? styles.mapMarkerFlash : undefined}
+      style={{
+        width: 14,
+        height: 14,
+        borderRadius: '50%',
+        background: color,
+        border: 'none',
+        padding: 0,
+        boxShadow: '0 0 0 2px var(--surface), 0 1px 4px rgba(0,0,0,.35)',
+        display: 'block',
+        cursor: onClick ? 'pointer' : 'default',
+      }}
+    />
+  );
+}
+
 export function TripRouteMap({
   points,
   playProgress,
+  eventMarkers = [],
+  activeEventId = null,
+  flashKey = 0,
+  startEventId = null,
+  endEventId = null,
+  onEventMarkerClick,
   height = '100%',
 }: TripRouteMapProps) {
   ensureMapRtlTextPlugin();
@@ -209,6 +272,37 @@ export function TripRouteMap({
     fitKeyRef.current = routeKey;
     fitToRoute(map, points);
   }, [routeKey, points]);
+
+  useEffect(() => {
+    if (!activeEventId || flashKey < 1) return;
+    const map = mapRef.current;
+    if (!map) return;
+    let target: TripRoutePoint | null = null;
+    if (activeEventId === startEventId && start) target = start;
+    else if (activeEventId === endEventId && end) target = end;
+    else {
+      const m = eventMarkers.find((x) => x.id === activeEventId);
+      if (m) target = { lat: m.lat, lng: m.lng };
+    }
+    if (!target) return;
+    const instance = getMapInstance(map);
+    instance?.easeTo({
+      center: [target.lng, target.lat],
+      duration: 450,
+      padding: { top: 60, bottom: 60, left: 60, right: 60 },
+    });
+  }, [
+    activeEventId,
+    flashKey,
+    startEventId,
+    endEventId,
+    start,
+    end,
+    eventMarkers,
+  ]);
+
+  const flashStart = Boolean(activeEventId && activeEventId === startEventId);
+  const flashEnd = Boolean(activeEventId && activeEventId === endEventId);
 
   return (
     <div className={styles.mapCanvas} style={{ height, position: 'relative' }}>
@@ -269,15 +363,99 @@ export function TripRouteMap({
 
         {start ? (
           <Marker longitude={start.lng} latitude={start.lat} anchor="center">
-            <EndpointMarker label="S" color="var(--green)" />
+            {startEventId && onEventMarkerClick ? (
+              <button
+                type="button"
+                title="Trip started"
+                aria-label="Trip started"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEventMarkerClick(startEventId);
+                }}
+                style={{
+                  border: 'none',
+                  padding: 0,
+                  background: 'transparent',
+                  cursor: 'pointer',
+                  display: 'block',
+                }}
+              >
+                <EndpointMarker
+                  key={flashStart ? `s-${flashKey}` : 's'}
+                  label="S"
+                  color="var(--green)"
+                  flashing={flashStart}
+                />
+              </button>
+            ) : (
+              <EndpointMarker
+                key={flashStart ? `s-${flashKey}` : 's'}
+                label="S"
+                color="var(--green)"
+                flashing={flashStart}
+              />
+            )}
           </Marker>
         ) : null}
 
         {end ? (
           <Marker longitude={end.lng} latitude={end.lat} anchor="center">
-            <EndpointMarker label="E" color="var(--red)" />
+            {endEventId && onEventMarkerClick ? (
+              <button
+                type="button"
+                title="Trip ended"
+                aria-label="Trip ended"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onEventMarkerClick(endEventId);
+                }}
+                style={{
+                  border: 'none',
+                  padding: 0,
+                  background: 'transparent',
+                  cursor: 'pointer',
+                  display: 'block',
+                }}
+              >
+                <EndpointMarker
+                  key={flashEnd ? `e-${flashKey}` : 'e'}
+                  label="E"
+                  color="var(--red)"
+                  flashing={flashEnd}
+                />
+              </button>
+            ) : (
+              <EndpointMarker
+                key={flashEnd ? `e-${flashKey}` : 'e'}
+                label="E"
+                color="var(--red)"
+                flashing={flashEnd}
+              />
+            )}
           </Marker>
         ) : null}
+
+        {eventMarkers.map((m) => {
+          const flashing = activeEventId === m.id;
+          return (
+            <Marker
+              key={m.id}
+              longitude={m.lng}
+              latitude={m.lat}
+              anchor="center"
+            >
+              <EventMarker
+                key={flashing ? `${m.id}-${flashKey}` : m.id}
+                label={m.label}
+                color={m.color}
+                flashing={flashing}
+                onClick={
+                  onEventMarkerClick ? () => onEventMarkerClick(m.id) : undefined
+                }
+              />
+            </Marker>
+          );
+        })}
 
         {car ? (
           <Marker longitude={car.lng} latitude={car.lat} anchor="center">

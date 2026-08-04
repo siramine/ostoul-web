@@ -162,7 +162,7 @@ export interface Trip {
   routePoints?: Array<{ lat: number; lng: number }>;
   speedSeries?: number[];
   fuelSeries?: number[];
-  tripEvents?: Array<{ time: string; label: string; type: string }>;
+  tripEvents?: Array<{ time: string; label: string; type: string; lat?: number; lng?: number }>;
 }
 
 export interface Alert extends OverviewAlert {

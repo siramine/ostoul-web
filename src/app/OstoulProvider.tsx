@@ -91,7 +91,7 @@ async function fetchTripPlayback(tripId: string, plates: Record<string, string>)
     api.getTrip(tripId),
     api.getTripRoute(tripId).catch(() => ({ tripId, points: [] as Array<{ lat: number; lng: number; t: string }> })),
     api.getTripSeries(tripId).catch(() => ({ speed: [] as number[], fuel: [] as number[] })),
-    api.listTripEvents(tripId).catch(() => ({ items: [] as Array<{ type: string; at: string; label?: string }> })),
+    api.listTripEvents(tripId).catch(() => ({ items: [] as Array<{ type: string; at: string; label?: string; lat?: number; lng?: number }> })),
   ]);
   const mapped = mapTrip(raw, plates);
   const routePoints = (route.points || [])
@@ -101,6 +101,8 @@ async function fetchTripPlayback(tripId: string, plates: Record<string, string>)
     time: relativeFromIso(e.at),
     label: e.label || e.type,
     type: e.type,
+    lat: e.lat != null && Number.isFinite(e.lat) ? e.lat : undefined,
+    lng: e.lng != null && Number.isFinite(e.lng) ? e.lng : undefined,
   }));
   return {
     ...mapped,

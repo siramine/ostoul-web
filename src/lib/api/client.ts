@@ -196,6 +196,8 @@ export interface ApiAlert {
   acknowledgedBy?: string | null;
   resolvedBy?: string | null;
   notes?: string;
+  lat?: number | null;
+  lng?: number | null;
 }
 
 export interface ApiAlertRule {

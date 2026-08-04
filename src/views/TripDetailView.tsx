@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
 import { Sparkline } from '../lib/charts';
@@ -15,10 +16,23 @@ export interface TripMetric {
 }
 
 export interface TripEvent {
+  id?: string;
   time: string;
   label: string;
   icon: IconName;
   dotColor: string;
+  lat?: number;
+  lng?: number;
+  type?: string;
+}
+
+export interface TripEventMarker {
+  id: string;
+  lat: number;
+  lng: number;
+  label: string;
+  color: string;
+  type?: string;
 }
 
 export interface TripDetailViewProps {
@@ -30,6 +44,7 @@ export interface TripDetailViewProps {
   statusColor: string;
   statusBackground: string;
   routePoints?: TripRoutePoint[];
+  eventMarkers?: TripEventMarker[];
   metrics: TripMetric[];
   events: TripEvent[];
   speedSeries: number[];
@@ -48,6 +63,12 @@ export interface TripDetailViewProps {
   onMore?: () => void;
 }
 
+const FLASH_MS = 1400;
+
+function eventKey(e: TripEvent, index: number) {
+  return e.id || `evt-${index}`;
+}
+
 export function TripDetailView({
   tripId,
   driver,
@@ -57,6 +78,7 @@ export function TripDetailView({
   statusColor,
   statusBackground,
   routePoints = [],
+  eventMarkers = [],
   metrics,
   events,
   speedSeries,
@@ -74,6 +96,29 @@ export function TripDetailView({
   moreActions,
   onMore,
 }: TripDetailViewProps) {
+  const [activeEventId, setActiveEventId] = useState<string | null>(null);
+  const [flashKey, setFlashKey] = useState(0);
+  const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
+
+  const flashEvent = (id: string | null, opts?: { scrollTimeline?: boolean }) => {
+    if (!id) return;
+    setActiveEventId(id);
+    setFlashKey((k) => k + 1);
+    if (opts?.scrollTimeline) {
+      const el = itemRefs.current.get(id);
+      el?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+  };
+
+  useEffect(() => {
+    if (!activeEventId) return;
+    const t = window.setTimeout(() => setActiveEventId(null), FLASH_MS);
+    return () => window.clearTimeout(t);
+  }, [activeEventId, flashKey]);
+
+  const startEventId = events.find((e) => e.type === 'trip_started')?.id ?? null;
+  const endEventId = events.find((e) => e.type === 'trip_ended')?.id ?? null;
+
   return (
     <div className={styles.pageFull}>
       <div className={styles.detailShellHeaderFlat}>
@@ -133,7 +178,16 @@ export function TripDetailView({
           <div className={styles.colStack}>
             <Panel title="Route playback" noBodyPadding>
               <div className={styles.playback}>
-                <TripRouteMap points={routePoints} playProgress={playProgress} />
+                <TripRouteMap
+                  points={routePoints}
+                  playProgress={playProgress}
+                  eventMarkers={eventMarkers}
+                  activeEventId={activeEventId}
+                  flashKey={flashKey}
+                  startEventId={startEventId}
+                  endEventId={endEventId}
+                  onEventMarkerClick={(id) => flashEvent(id, { scrollTimeline: true })}
+                />
               </div>
               <div className={styles.playbackBar} style={{ flexWrap: 'wrap' }}>
                 <button
@@ -171,29 +225,54 @@ export function TripDetailView({
             <Panel title="Event timeline">
               <div className={styles.timeline}>
                 <div className={styles.timelineLine} aria-hidden />
-                {events.map((e) => (
-                  <div key={e.time + e.label} className={styles.timelineItem}>
-                    <span
-                      className={styles.timelineDot}
-                      style={{ background: e.dotColor }}
-                      aria-hidden
-                    />
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                      <Icon name={e.icon} size={13} style={{ color: 'var(--text-2)' }} />
-                      <span style={{ fontSize: '12.5px', fontWeight: 600 }}>{e.label}</span>
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        color: 'var(--muted)',
-                        fontVariantNumeric: 'tabular-nums',
-                        marginLeft: 20,
+                {events.map((e, i) => {
+                  const id = eventKey(e, i);
+                  const hasMapTarget =
+                    (Number.isFinite(e.lat) && Number.isFinite(e.lng)) ||
+                    e.type === 'trip_started' ||
+                    e.type === 'trip_ended';
+                  const flashing = activeEventId === id;
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      ref={(el) => {
+                        if (el) itemRefs.current.set(id, el);
+                        else itemRefs.current.delete(id);
                       }}
+                      className={`${styles.timelineItem} ${styles.timelineItemBtn}`}
+                      onClick={() => {
+                        if (!hasMapTarget) return;
+                        flashEvent(id);
+                      }}
+                      disabled={!hasMapTarget}
+                      aria-pressed={flashing}
                     >
-                      {e.time}
-                    </div>
-                  </div>
-                ))}
+                      {flashing ? (
+                        <span key={flashKey} className={styles.timelineItemFlash} aria-hidden />
+                      ) : null}
+                      <span
+                        className={styles.timelineDot}
+                        style={{ background: e.dotColor }}
+                        aria-hidden
+                      />
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                        <Icon name={e.icon} size={13} style={{ color: 'var(--text-2)' }} />
+                        <span style={{ fontSize: '12.5px', fontWeight: 600 }}>{e.label}</span>
+                      </div>
+                      <div
+                        style={{
+                          fontSize: 11,
+                          color: 'var(--muted)',
+                          fontVariantNumeric: 'tabular-nums',
+                          marginLeft: 20,
+                        }}
+                      >
+                        {e.time}
+                      </div>
+                    </button>
+                  );
+                })}
               </div>
             </Panel>
           </div>

@@ -737,6 +737,74 @@
   padding-bottom: 15px;
 }
 
+.timelineItemBtn {
+  display: block;
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  margin: 0;
+  padding: 2px 8px 15px 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  position: relative;
+}
+
+.timelineItemBtn:disabled {
+  cursor: default;
+  opacity: 0.85;
+}
+
+.timelineItemBtn:not(:disabled):hover {
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+}
+
+.timelineItemFlash {
+  pointer-events: none;
+  position: absolute;
+  inset: -2px -4px -2px -22px;
+  border-radius: 8px;
+  animation: timelineFlash 1.4s ease-out;
+}
+
+@keyframes timelineFlash {
+  0% {
+    background: color-mix(in srgb, var(--accent) 28%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 35%, transparent);
+  }
+  40% {
+    background: color-mix(in srgb, var(--accent) 16%, transparent);
+  }
+  100% {
+    background: transparent;
+    box-shadow: none;
+  }
+}
+
+.mapMarkerFlash {
+  animation: mapMarkerPulse 1.4s ease-out;
+}
+
+@keyframes mapMarkerPulse {
+  0%,
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+  25% {
+    transform: scale(1.55);
+    filter: brightness(1.25);
+    box-shadow:
+      0 0 0 3px var(--surface),
+      0 0 0 8px color-mix(in srgb, var(--accent) 45%, transparent) !important;
+  }
+  55% {
+    transform: scale(1.2);
+  }
+}
+
 .timelineDot {
   position: absolute;
   left: -18px;
