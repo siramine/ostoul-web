@@ -808,7 +808,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
     id: 'report-schedule',
     title: 'Executive report schedule',
     description:
-      'Email a daily or weekly operations summary. Day of week applies to weekly only. Language is the default; override per recipient with |en or |fr.',
+      'Email a daily or weekly operations summary. Day of week applies to weekly only. Language is the default; override per recipient with |en, |fr, or |ar.',
     submitLabel: 'Save schedule',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, defaultValue: 'Weekly executive report' },
@@ -871,6 +871,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
         options: [
           { value: 'en', label: 'English' },
           { value: 'fr', label: 'Français' },
+          { value: 'ar', label: 'العربية' },
         ],
       },
       {
@@ -879,7 +880,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
         type: 'textarea',
         required: true,
         wide: true,
-        placeholder: 'ops@example.com\nmanager@example.com|fr\ncfo@example.com|en|pdf',
+        placeholder: 'ops@example.com\nmanager@example.com|fr\ncfo@example.com|ar|pdf',
       },
     ],
   },
@@ -1909,6 +1910,7 @@ export const editFormSpecs = {
         options: [
           { value: 'en', label: 'English' },
           { value: 'fr', label: 'Français' },
+          { value: 'ar', label: 'العربية' },
         ],
         defaultValue: defaults.locale ?? 'en',
         required: true,

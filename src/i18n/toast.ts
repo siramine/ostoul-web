@@ -199,7 +199,7 @@ const MSG_KEYS: Record<string, string> = {
   "{{id}} resolved.": "toast.resolvedOne",
   "{{msg}}. Start the API and run make seed.": "toast.fleetLoadFailedMsg",
   "{{type}} download started.": "toast.exportReadyMsg",
-  "Add at least one recipient email (one per line; optional |fr or |pdf).": "toast.recipientsRequired",
+  "Add at least one recipient email (one per line; optional |fr, |ar, or |pdf).": "toast.recipientsRequired",
   "Assign a driver before messaging.": "toast.noDriverMsg",
   "Building {{type}} file…": "toast.exportQueuedMsg",
   "Choose a valid year and quarter.": "toast.invalidQuarterMsg",

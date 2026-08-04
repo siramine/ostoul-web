@@ -1,7 +1,9 @@
-/** Locale-aware formatting helpers for Morocco (MAD, fr-MA / en-MA). */
+/** Locale-aware formatting helpers for Morocco (MAD, ar-MA / fr-MA / en-MA). */
 
 export function localeTag(lang: string): string {
-  return lang === 'fr' ? 'fr-MA' : 'en-MA';
+  if (lang === 'fr' || lang.startsWith('fr')) return 'fr-MA';
+  if (lang === 'ar' || lang.startsWith('ar')) return 'ar-MA';
+  return 'en-MA';
 }
 
 export function formatDateTime(iso: string | Date | undefined, lang = 'en'): string {

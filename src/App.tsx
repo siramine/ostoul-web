@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import i18n, { setAppLocale } from './i18n';
+import i18n, { getStoredLocale, isAppLocale, setAppLocale } from './i18n';
 import { OstoulProvider, useOstoul } from './app/OstoulProvider';
 import { buildListModel, isListView } from './app/listModel';
 import {
@@ -107,7 +107,7 @@ function userInitials(user: { name?: string; email: string } | null): string {
   return user.email.slice(0, 2).toUpperCase();
 }
 
-/** Parse report recipient lines: `email`, `email|fr`, `email|en|pdf`. */
+/** Parse report recipient lines: `email`, `email|fr`, `email|ar`, `email|en|pdf`. */
 function parseReportRecipientLines(text: string): ReportRecipient[] {
   const chunks = text
     .split(/[\r\n]+/)
@@ -127,7 +127,7 @@ function parseReportRecipientLines(text: string): ReportRecipient[] {
     let includePdf = false;
     for (const p of parts.slice(1)) {
       const low = p.toLowerCase();
-      if (low === 'en' || low === 'fr') locale = low;
+      if (isAppLocale(low)) locale = low;
       else if (low === 'pdf') includePdf = true;
     }
     const row: ReportRecipient = { email };
@@ -153,7 +153,7 @@ function mapReportRecipients(raw: unknown): ReportRecipient[] {
       if (!email) continue;
       const locale = String(o.locale || '').toLowerCase();
       const row: ReportRecipient = { email };
-      if (locale === 'en' || locale === 'fr') row.locale = locale;
+      if (isAppLocale(locale)) row.locale = locale;
       if (o.includePdf) row.includePdf = true;
       out.push(row);
     }
@@ -1734,7 +1734,7 @@ function AuthenticatedApp() {
         account: app.apiUserEmail || app.apiUser?.name || undefined,
         notifyEmail: app.notificationPrefs.email,
         emailProvider: app.notifyProviders.email,
-        locale: localStorage.getItem('ostoul_locale') === 'fr' ? 'fr' : 'en',
+        locale: getStoredLocale(),
       }),
     );
     if (!values) return;
@@ -1747,7 +1747,7 @@ function AuthenticatedApp() {
     if (density === 'calm' || density === 'operational') {
       app.setDensity(density);
     }
-    if (locale === 'en' || locale === 'fr') {
+    if (isAppLocale(locale)) {
       try {
         await setAppLocale(locale);
         await api.patchLocale(locale).catch(() => undefined);
@@ -3390,7 +3390,7 @@ function AuthenticatedApp() {
         }}
         onOpenBilling={() => app.navigate('billing')}
         onPreview={() => {
-          const locale = localStorage.getItem('ostoul_locale') === 'fr' ? 'fr' : 'en';
+          const locale = getStoredLocale();
           void api
             .previewReportSchedule(locale)
             .then((res) => {
@@ -3424,8 +3424,7 @@ function AuthenticatedApp() {
                   : f.key === 'locale'
                     ? {
                         ...f,
-                        defaultValue:
-                          localStorage.getItem('ostoul_locale') === 'fr' ? 'fr' : 'en',
+                        defaultValue: getStoredLocale(),
                       }
                     : f,
               ),
@@ -3436,7 +3435,7 @@ function AuthenticatedApp() {
               app.pushToast({
                 tone: 'danger',
                 title: 'Create failed',
-                msg: 'Add at least one recipient email (one per line; optional |fr or |pdf).',
+                msg: 'Add at least one recipient email (one per line; optional |fr, |ar, or |pdf).',
               });
               return;
             }

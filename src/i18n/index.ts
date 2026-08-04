@@ -1,36 +1,52 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
+import ar from './locales/ar.json';
 import en from './locales/en.json';
 import fr from './locales/fr.json';
 
-const stored = (() => {
+export type AppLocale = 'en' | 'fr' | 'ar';
+
+export function isAppLocale(value: string): value is AppLocale {
+  return value === 'en' || value === 'fr' || value === 'ar';
+}
+
+export function getStoredLocale(): AppLocale {
   try {
-    return localStorage.getItem('ostoul_locale') || 'en';
+    const stored = localStorage.getItem('ostoul_locale') || 'en';
+    return isAppLocale(stored) ? stored : 'en';
   } catch {
     return 'en';
   }
-})();
+}
+
+function applyDocumentLocale(locale: AppLocale) {
+  document.documentElement.lang = locale;
+  document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';
+}
+
+const initial = getStoredLocale();
 
 void i18n.use(initReactI18next).init({
   resources: {
     en: { translation: en },
     fr: { translation: fr },
+    ar: { translation: ar },
   },
-  lng: stored === 'fr' ? 'fr' : 'en',
+  lng: initial,
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 });
 
-export async function setAppLocale(locale: 'en' | 'fr') {
+export async function setAppLocale(locale: AppLocale) {
   try {
     localStorage.setItem('ostoul_locale', locale);
   } catch {
     /* ignore */
   }
-  document.documentElement.lang = locale;
+  applyDocumentLocale(locale);
   await i18n.changeLanguage(locale);
 }
 
-document.documentElement.lang = i18n.language;
+applyDocumentLocale(initial);
 
 export default i18n;

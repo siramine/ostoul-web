@@ -1,0 +1,2694 @@
+{
+  "nav": {
+    "brandSub": "التحكم في الأسطول",
+    "section": {
+      "operations": "العمليات",
+      "fleet": "الأسطول",
+      "drivers": "السائقون",
+      "locations": "المواقع",
+      "integrations": "عمليات التكامل",
+      "devices": "الأجهزة",
+      "administration": "الإدارة"
+    },
+    "overview": "نظرة عامة",
+    "map": "الخريطة",
+    "jobs": "المهام",
+    "inbox": "صندوق الوارد",
+    "exceptions": "الاستثناءات",
+    "reliability": "الموثوقية",
+    "onboarding": "الإعداد الأولي",
+    "trips": "الرحلات",
+    "alerts": "التنبيهات",
+    "vehicles": "المركبات",
+    "assets": "الأصول",
+    "classes": "فئات المركبات",
+    "groups": "مجموعات المركبات",
+    "maintenance": "الصيانة",
+    "fuelLogs": "سجلات الوقود",
+    "drivers": "قائمة السائقين",
+    "copairs": "السائقين المساعدين",
+    "compliance": "الامتثال",
+    "sites": "المواقع",
+    "geofences": "الأسوار الجغرافية",
+    "webhooks": "خطافات الويب",
+    "devices": "الأجهزة",
+    "install": "التثبيت",
+    "models": "طُرز الأجهزة",
+    "firmware": "البرنامج الثابت",
+    "ota": "حملات OTA",
+    "users": "المستخدمون والأدوار",
+    "billing": "الفوترة",
+    "reports": "التقارير",
+    "sso": "SSO وSCIM",
+    "apikeys": "مفاتيح API",
+    "audit": "سجل التدقيق",
+    "flags": "أعلام الميزات",
+    "gdpr": "GDPR",
+    "dlq": "قائمة الرسائل الميتة",
+    "mainAria": "الرئيسي"
+  },
+  "auth": {
+    "subtitle": "التحكم في الأسطول",
+    "lead": "سجّل الدخول للمتابعة",
+    "email": "البريد الإلكتروني",
+    "password": "كلمة المرور",
+    "login": "تسجيل الدخول",
+    "signingIn": "جارٍ تسجيل الدخول…",
+    "sso": "المتابعة باستخدام SSO",
+    "ssoBusy": "جارٍ المتابعة باستخدام SSO…",
+    "ssoNeedEmail": "أدخل بريد العمل الإلكتروني للمتابعة باستخدام SSO",
+    "ssoNotFound": "لا يوجد اتصال SSO لنطاق البريد الإلكتروني هذا",
+    "ssoStartFailed": "فشل بدء SSO",
+    "failed": "فشل تسجيل الدخول"
+  },
+  "overview": {
+    "title": "نظرة عامة على الأسطول",
+    "subtitle": "ملخص تشغيلي مباشر · Africa/Casablanca · تم التحديث الآن",
+    "onboarding": "الإعداد الأولي",
+    "stepsComplete": "اكتملت {{completed}} من {{total}} خطوة",
+    "continueSetup": "متابعة الإعداد",
+    "openLiveMap": "فتح الخريطة المباشرة",
+    "activeJobs": "المهام النشطة",
+    "allJobs": "جميع المهام",
+    "activeTrips": "الرحلات النشطة",
+    "allTrips": "جميع الرحلات",
+    "recentAlerts": "التنبيهات الأخيرة",
+    "viewAll": "عرض الكل",
+    "trendCaption": "الرحلات المكتملة · آخر 14 يومًا",
+    "livePositions": "المواقع المباشرة",
+    "tracked": "{{count}} قيد التتبع",
+    "mapFooter": "لوحة أسطول مبسطة · المواقع محاكية",
+    "trendTitle": "الاتجاه التشغيلي",
+    "trendDelta": "▲ 11% مقارنة بالسابق",
+    "trendAxisPast": "قبل 14 يومًا",
+    "trendAxisMid": "قبل 7 أيام",
+    "trendAxisToday": "اليوم",
+    "vehicleStatus": "حالة المركبة",
+    "active": "نشط",
+    "noActiveJobs": "لا توجد مهام نشطة",
+    "exportReport": "تصدير تقرير النظرة العامة",
+    "col": {
+      "reference": "المرجع",
+      "customer": "العميل",
+      "vehicle": "المركبة",
+      "driver": "السائق",
+      "eta": "وقت الوصول المتوقع",
+      "status": "الحالة",
+      "route": "المسار",
+      "distance": "المسافة",
+      "duration": "المدة"
+    },
+    "subtitleDefault": "ملخص تشغيلي مباشر · Africa/Casablanca · تم التحديث الآن",
+    "trackedCount": "{{count}} قيد التتبع",
+    "donutActive": "نشط",
+    "tripStatusActive": "نشط",
+    "subtitleLive": "مباشر من Ostoul API · {{account}} · {{count}} مركبة",
+    "subtitleOffline": "API غير متاح — لم تُحمّل بيانات الأسطول",
+    "mapFooterLive": "علامات الخريطة من مواقع API",
+    "mapFooterOffline": "لا توجد بيانات مواقع — اتصل بـ API",
+    "trendTitleDistance": "اتجاه المسافة",
+    "trendCaptionDistance": "مسافة الرحلات · آخر 14 يومًا",
+    "signedIn": "تم تسجيل الدخول",
+    "qa": {
+      "addVehicle": "إضافة مركبة",
+      "createGeofence": "إنشاء سياج جغرافي",
+      "newJob": "مهمة جديدة",
+      "scheduleMaintenance": "جدولة الصيانة",
+      "exportReport": "تصدير التقرير"
+    }
+  },
+  "map": {
+    "vehicles": "المركبات · {{count}}",
+    "live": "مباشر · المعروض {{count}}",
+    "emptyFilter": "لا توجد مركبات تطابق عامل التصفية هذا.",
+    "collapseList": "طي القائمة",
+    "searchPlaceholder": "اللوحة، السائق، الجهاز…",
+    "group": "المجموعة",
+    "anyTime": "أي وقت",
+    "status": "الحالة",
+    "fitToFleet": "ملاءمة العرض للأسطول",
+    "streetView": "عرض الشارع",
+    "toggleHeatmap": "تبديل الخريطة الحرارية",
+    "followSelected": "متابعة المحدد",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير",
+    "search": "اللوحة، السائق، الجهاز…",
+    "groupDefault": "المجموعة",
+    "timeDefault": "أي وقت",
+    "legendStatus": "الحالة",
+    "speedKmh": "{{speed}} كم/س",
+    "groupAll": "جميع المجموعات",
+    "time15m": "آخر 15 دقيقة"
+  },
+  "jobs": {
+    "title": "المهام",
+    "subtitle": "إدارة مهام اليوم والورديات القادمة",
+    "new": "مهمة جديدة",
+    "driver": "السائق",
+    "back": "المهام",
+    "priority": "الأولوية",
+    "stops": "التوقفات",
+    "search": "ابحث بالمرجع أو العميل أو اللوحة…",
+    "allStatuses": "جميع الحالات",
+    "empty": "لا توجد مهام تطابق عامل التصفية هذا",
+    "emptyHint": "جرّب حالة مختلفة أو امسح البحث.",
+    "edit": "تعديل",
+    "assign": "تعيين",
+    "start": "بدء",
+    "complete": "إكمال",
+    "logFuel": "تسجيل الوقود",
+    "showOnMap": "إظهار على الخريطة",
+    "dvir": "فحص DVIR قبل الرحلة",
+    "noCustomer": "لا يوجد عميل",
+    "assignmentNotes": "ملاحظات التعيين",
+    "routeMap": "خريطة المسار",
+    "pickup": "الاستلام",
+    "delivery": "التسليم",
+    "assignee": "المكلّف",
+    "noMapPositions": "لا توجد مواقع على الخريطة بعد. أضف إحداثيات الاستلام/التسليم إلى المهمة، أو عيّن مركبة ذات موقع مباشر.",
+    "stopCount": "{{count}} توقف",
+    "stopCount_plural": "{{count}} توقفات",
+    "assigneeLive": "المكلّف مباشر",
+    "assigneeUpdated": "تم تحديث المكلّف {{when}}",
+    "assigneeNoPosition": "لا يوجد موقع حديث للمكلّف",
+    "noVehicleAssigned": "لم تُعيّن مركبة",
+    "assignment": "التعيين",
+    "vehicle": "المركبة",
+    "trailer": "مقطورة / أصل",
+    "notes": "ملاحظات",
+    "stopsTitle": "التوقفات",
+    "noStops": "لا توجد توقفات بعد",
+    "noAddress": "لا يوجد عنوان",
+    "eta": "· الوصول المتوقع {{when}}",
+    "window": "· النافذة {{when}}",
+    "podOnFile": "· إثبات التسليم محفوظ",
+    "photo": "صورة",
+    "signature": "توقيع",
+    "arrive": "وصول",
+    "pod": "إثبات التسليم",
+    "completeStop": "إكمال",
+    "timeline": "المخطط الزمني",
+    "noEvents": "لا توجد أحداث",
+    "messages": "الرسائل",
+    "noMessages": "لا توجد رسائل",
+    "messagePlaceholder": "مراسلة السائق…",
+    "send": "إرسال",
+    "completeJob": "إكمال المهمة",
+    "preTripDvir": "فحص DVIR قبل الرحلة",
+    "legendPickup": "الاستلام",
+    "legendDelivery": "التسليم",
+    "legendAssignee": "المكلّف",
+    "mapEmpty": "لا توجد مواقع على الخريطة بعد. أضف إحداثيات الاستلام/التسليم إلى المهمة، أو عيّن مركبة ذات موقع مباشر.",
+    "mapFootAssigneeLive": "· المكلّف مباشر",
+    "mapFootAssigneeUpdated": "· تم تحديث المكلّف {{when}}",
+    "mapFootNoPosition": "· لا يوجد موقع حديث للمكلّف",
+    "mapFootNoVehicle": "· لم تُعيّن مركبة",
+    "fieldVehicle": "المركبة",
+    "fieldDriver": "السائق",
+    "fieldTrailer": "مقطورة / أصل",
+    "fieldNotes": "ملاحظات"
+  },
+  "alerts": {
+    "title": "التنبيهات",
+    "subtitle": "موجز تنبيهات مباشر · إقرار وحل",
+    "table": "جدول",
+    "timeline": "المخطط الزمني",
+    "export": "تصدير",
+    "filtersAria": "عوامل تصفية التنبيهات",
+    "selectedCount": "تم تحديد {{count}}",
+    "acknowledge": "إقرار",
+    "resolve": "حل",
+    "clear": "مسح",
+    "search": "ابحث بالتنبيه أو اللوحة أو السائق…",
+    "filter": {
+      "severity": "الخطورة",
+      "type": "النوع"
+    },
+    "autoRefresh": "تحديث تلقائي",
+    "autoRefreshAria": "تحديث التنبيهات تلقائيًا",
+    "resultsCount": "{{total}} نتيجة",
+    "prev": "السابق",
+    "next": "التالي",
+    "pageOf": "الصفحة {{page}} من {{pageCount}}",
+    "col": {
+      "sev": "الخطورة",
+      "alert": "التنبيه",
+      "vehicle": "المركبة",
+      "driver": "السائق",
+      "location": "الموقع",
+      "triggered": "تم التشغيل",
+      "assigned": "مُعيّن",
+      "status": "الحالة"
+    },
+    "empty": "لا توجد تنبيهات في علامة التبويب هذه.",
+    "rules": "قواعد التنبيه",
+    "newRule": "قاعدة جديدة",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "editAria": "تعديل {{name}}",
+    "deleteAria": "حذف {{name}}",
+    "filterSeverity": "الخطورة",
+    "filterType": "النوع"
+  },
+  "trips": {
+    "title": "الرحلات",
+    "back": "الرحلات",
+    "export": "تصدير",
+    "more": "المزيد",
+    "routePlayback": "إعادة تشغيل المسار",
+    "eventTimeline": "المخطط الزمني للأحداث",
+    "tripMetrics": "مقاييس الرحلة",
+    "speedProfile": "ملف السرعة",
+    "fuelLevel": "مستوى الوقود",
+    "play": "تشغيل",
+    "pause": "إيقاف مؤقت",
+    "playbackPosition": "موضع التشغيل",
+    "noBreadcrumbs": "لا توجد نقاط تتبع GPS لهذه الرحلة",
+    "fitRoute": "ملاءمة عرض المسار",
+    "zoomIn": "تكبير",
+    "zoomOut": "تصغير",
+    "tripStarted": "بدأت الرحلة",
+    "tripEnded": "انتهت الرحلة",
+    "metric": {
+      "distance": "المسافة",
+      "duration": "المدة",
+      "started": "بدأت",
+      "maxSpeed": "السرعة القصوى",
+      "harsh": "الأحداث العنيفة",
+      "status": "الحالة"
+    },
+    "metrics": "مقاييس الرحلة",
+    "mapStarted": "بدأت الرحلة",
+    "mapEnded": "انتهت الرحلة"
+  },
+  "vehicles": {
+    "title": "المركبات",
+    "add": "إضافة مركبة"
+  },
+  "maintenance": {
+    "title": "الصيانة",
+    "new": "أمر عمل جديد"
+  },
+  "drivers": {
+    "title": "قائمة السائقين",
+    "add": "إضافة سائق"
+  },
+  "reliability": {
+    "title": "موثوقية الأسطول",
+    "subtitle": "سلامة الأجهزة والمواقع لأسطولك",
+    "planRequired": "يلزم اشتراك Professional",
+    "planHint": "ميزة موثوقية الأسطول مضمنة في خطتي Professional وEnterprise.",
+    "openBilling": "فتح الفوترة",
+    "filter": "عامل تصفية التواجد",
+    "all": "الكل",
+    "online": "متصل",
+    "stale": "قديم",
+    "offline": "غير متصل",
+    "total": "الإجمالي",
+    "summaryLine": "{{withDevice}} بجهاز · {{withoutDevice}} من دون جهاز · {{attention}} تحتاج إلى انتباه",
+    "emptyAll": "لا توجد مركبات بعد",
+    "emptyAllHint": "أضف مركبات وعيّن أجهزة لبدء مراقبة السلامة.",
+    "emptyFilter": "لا توجد نتائج في عامل التصفية هذا",
+    "emptyFilterHint": "جرّب عامل تصفية تواجد آخر.",
+    "vehicle": "المركبة",
+    "presence": "التواجد",
+    "status": "الحالة",
+    "device": "الجهاز",
+    "recommendations": "التوصيات",
+    "lastPosition": "آخر موقع",
+    "powerBattery": "الطاقة / البطارية",
+    "gsmSats": "GSM / الأقمار",
+    "unassigned": "غير مُعيّن",
+    "timeline": "المخطط الزمني للتشخيص",
+    "timelineHint": "تُسجّل انتقالات التواجد من اتصال الجهاز أو انقطاعه واكتشاف البيانات القديمة.",
+    "timelineEmpty": "لا توجد أحداث تشخيصية بعد.",
+    "timelineSelect": "حدد مركبة لعرض مخططها الزمني التشخيصي.",
+    "rec": {
+      "stale_device": "تحقق من اتصال الجهاز",
+      "check_power": "تحقق من مصدر الطاقة الخارجي",
+      "await_signal": "انتظار إشارة GSM"
+    },
+    "event": {
+      "presence_online": "أصبح متصلًا",
+      "presence_offline": "أصبح غير متصل",
+      "presence_stale": "أصبحت بياناته قديمة"
+    }
+  },
+  "install": {
+    "title": "تثبيت الجهاز",
+    "subtitle": "قائمة تحقق إرشادية لعمليات التثبيت الميدانية",
+    "sessionTitle": "جلسة التثبيت",
+    "planRequired": "يلزم اشتراك Professional",
+    "planHint": "سير عمل تثبيت الأجهزة مضمن في خطتي Professional وEnterprise.",
+    "openBilling": "فتح الفوترة",
+    "back": "← جميع الجلسات",
+    "create": "بدء تثبيت جديد",
+    "selectDevice": "حدد جهازًا",
+    "selectVehicle": "حدد مركبة",
+    "selectVehicleOptional": "المركبة (اختياري)",
+    "loading": "جارٍ التحميل…",
+    "empty": "لا توجد عمليات تثبيت بعد",
+    "emptyHint": "أنشئ جلسة باستخدام IMEI الجهاز لبدء قائمة التحقق.",
+    "start": "بدء قائمة التحقق",
+    "confirm": "تأكيد الخطوة",
+    "manualConfirm": "تأكيد يدوي",
+    "addPhoto": "إضافة صورة إثبات",
+    "photoCount": "{{count}} صورة",
+    "refreshSignals": "تحديث الإشارات",
+    "presence": "التواجد",
+    "extPower": "الطاقة الخارجية",
+    "ignition": "الإشعال",
+    "gps": "GPS",
+    "pass": "وضع علامة ناجح",
+    "fail": "وضع علامة فاشل",
+    "openReport": "فتح تقرير التثبيت"
+  },
+  "tracking": {
+    "title": "تتبع التسليم",
+    "eta": "الوصول المتوقع",
+    "delay": "إشعار التأخير",
+    "stops": "التوقفات",
+    "location": "الموقع التقريبي",
+    "locationUpdated": "تم التحديث {{time}}",
+    "expired": "رابط التتبع هذا غير متاح.",
+    "share": "مشاركة رابط التتبع",
+    "copied": "تم نسخ رابط التتبع",
+    "copy": "نسخ",
+    "open": "فتح",
+    "links": "روابط التتبع",
+    "empty": "لا توجد روابط تتبع بعد.",
+    "revoked": "ملغى",
+    "expiredStatus": "منتهي الصلاحية",
+    "activeMeta": "نشط · نحو {{m}} د · {{h}} س",
+    "expires": "تنتهي الصلاحية {{when}}",
+    "revoke": "إلغاء"
+  },
+  "onboarding": {
+    "title": "ابدأ الآن",
+    "subtitle": "أكمل هذه الخطوات لبدء التشغيل الفعلي مع Ostoul",
+    "complete": "وضع علامة مكتمل",
+    "dismiss": "تجاهل",
+    "ready": "جاهز للتشغيل الفعلي",
+    "empty": "لا توجد خطوات إعداد أولي",
+    "optional": "اختياري",
+    "goTo": "الانتقال إلى…",
+    "templateVehicles": "قالب CSV للمركبات",
+    "templateDrivers": "قالب CSV للسائقين",
+    "importVehicles": "استيراد CSV للمركبات",
+    "importDrivers": "استيراد CSV للسائقين",
+    "status": {
+      "pending": "قيد الانتظار",
+      "complete": "مكتمل",
+      "dismissed": "تم تجاهله",
+      "blocked": "محظور"
+    },
+    "steps": {
+      "org_profile": "ملف المؤسسة",
+      "add_vehicles": "إضافة مركبات",
+      "add_drivers": "إضافة سائقين",
+      "register_devices": "تسجيل الأجهزة",
+      "assign_devices": "تعيين الأجهزة للمركبات",
+      "verify_positions": "التحقق من المواقع الواردة",
+      "alert_rules": "تهيئة قواعد التنبيه",
+      "sites_geofences": "إضافة مواقع وأسوار جغرافية",
+      "invite_users": "دعوة المستخدمين",
+      "configure_reports": "تهيئة التقارير",
+      "go_live": "التحقق من الجاهزية للتشغيل الفعلي"
+    }
+  },
+  "reports": {
+    "title": "التقارير التنفيذية",
+    "subtitle": "ملخصات تشغيلية يومية أو أسبوعية مجدولة",
+    "runNow": "تشغيل الآن",
+    "create": "إنشاء جدول",
+    "preview": "معاينة",
+    "viewHtml": "عرض HTML",
+    "schedules": "الجداول",
+    "recentRuns": "عمليات التشغيل الأخيرة",
+    "next": "التالي",
+    "cadenceDaily": "يومي",
+    "cadenceWeekly": "أسبوعي",
+    "emptySchedules": "لا توجد جداول بعد",
+    "emptySchedulesHint": "أنشئ تقريرًا تنفيذيًا يوميًا أو أسبوعيًا. حدّد اللغة لكل مستلم باستخدام email|fr أو email|ar.",
+    "emptyRuns": "لا توجد عمليات تشغيل بعد.",
+    "planRequired": "يلزم اشتراك Professional",
+    "planHint": "التقارير المجدولة متاحة في خطتي Professional وEnterprise.",
+    "openBilling": "فتح الفوترة"
+  },
+  "fuel": {
+    "title": "سجلات الوقود",
+    "subtitle": "عمليات التعبئة والتكلفة والكفاءة عبر الأسطول",
+    "analyticsTitle": "كفاءة الوقود",
+    "l100": "لتر/100 كم",
+    "costPerKm": "درهم / كم",
+    "liters": "لترات",
+    "distance": "المسافة",
+    "trend": "اتجاه لتر/100 كم",
+    "byVehicle": "حسب المركبة",
+    "vehicle": "المركبة",
+    "when": "الوقت",
+    "cost": "التكلفة",
+    "odometer": "عداد المسافة",
+    "job": "المهمة",
+    "notes": "ملاحظات",
+    "variance": "التباين",
+    "search": "ابحث باللوحة أو المهمة أو الملاحظات…",
+    "empty": "لا توجد سجلات وقود بعد.",
+    "logFuel": "تسجيل الوقود",
+    "planRequired": "تحليلات الوقود تتطلب Professional أو Enterprise",
+    "importTitle": "استيراد CSV لبطاقة الوقود",
+    "importHelp": "ارفع ملف CSV لبطاقة وقود مغربية. عاينه أولًا، ثم أكّد لإنشاء سجلات الوقود.",
+    "downloadTemplate": "تنزيل القالب",
+    "createMapping": "حفظ تعيين Ostoul للمغرب",
+    "mapping": "تعيين المورّد",
+    "defaultMapping": "أعمدة القالب الافتراضية",
+    "importCsv": "استيراد CSV (تشغيل تجريبي)",
+    "previewStats": "المعاينة: {{rows}} صفًا، تم تخطي {{skipped}}، {{warnings}} تحذيرًا",
+    "confirmImport": "تأكيد الاستيراد",
+    "line": "السطر",
+    "message": "الرسالة"
+  },
+  "common": {
+    "loading": "جارٍ التحميل…",
+    "save": "حفظ",
+    "cancel": "إلغاء",
+    "close": "إغلاق",
+    "delete": "حذف",
+    "export": "تصدير",
+    "search": "بحث…",
+    "language": "اللغة",
+    "confirm": "تأكيد",
+    "done": "تم",
+    "name": "الاسم",
+    "copy": "نسخ",
+    "copied": "تم النسخ",
+    "refresh": "تحديث",
+    "edit": "تعديل",
+    "prev": "السابق",
+    "next": "التالي",
+    "pageOf": "الصفحة {{page}} من {{pageCount}}",
+    "resultsCount": "{{count}} نتيجة",
+    "selectedCount": "تم تحديد {{count}}",
+    "optional": "اختياري",
+    "clear": "مسح",
+    "none": "— لا شيء —",
+    "na": "غير متاح",
+    "emDash": "—",
+    "requestFailed": "فشل الطلب",
+    "notConnected": "غير متصل بـ API.",
+    "notAllowed": "لا يسمح دورك بإنشاء هذا المورد أو تعديله.",
+    "unavailable": "غير متاح",
+    "created": "تم الإنشاء",
+    "updated": "تم التحديث",
+    "deleted": "تم الحذف",
+    "saved": "تم الحفظ.",
+    "yes": "نعم",
+    "no": "لا",
+    "more": "المزيد",
+    "back": "رجوع",
+    "open": "فتح",
+    "apply": "تطبيق",
+    "send": "إرسال",
+    "add": "إضافة",
+    "retry": "إعادة المحاولة",
+    "undo": "تراجع",
+    "assign": "تعيين",
+    "download": "تنزيل",
+    "all": "الكل",
+    "status": "الحالة",
+    "start": "بدء",
+    "complete": "إكمال",
+    "view": "عرض",
+    "actions": "الإجراءات",
+    "create": "إنشاء",
+    "acknowledge": "إقرار",
+    "resolve": "حل",
+    "discard": "تجاهل",
+    "replay": "إعادة التشغيل",
+    "revoke": "إلغاء",
+    "test": "اختبار",
+    "sync": "مزامنة",
+    "manage": "إدارة",
+    "upgrade": "ترقية",
+    "draw": "رسم",
+    "continue": "متابعة",
+    "placeOnMap": "نقل على الخريطة",
+    "restoringSession": "جارٍ استعادة الجلسة…"
+  },
+  "topbar": {
+    "density": {
+      "calm": "هادئ",
+      "operational": "تشغيلي"
+    },
+    "searchPlaceholder": "ابحث في الأسطول والسائقين والأجهزة…",
+    "openNav": "فتح التنقل",
+    "toggleDensity": "تبديل الكثافة",
+    "themeToLight": "التبديل إلى السمة الفاتحة",
+    "themeToDark": "التبديل إلى السمة الداكنة",
+    "connected": "متصل",
+    "notifications": "الإشعارات",
+    "help": "المساعدة",
+    "account": "الحساب",
+    "switchToLight": "التبديل إلى السمة الفاتحة",
+    "switchToDark": "التبديل إلى السمة الداكنة"
+  },
+  "notifications": {
+    "justNow": "الآن",
+    "minutesAgo": "قبل {{count}} د",
+    "hoursAgo": "قبل {{count}} س",
+    "title": "الإشعارات",
+    "unreadCount": "{{count}} غير مقروء",
+    "allCaughtUp": "لا توجد إشعارات جديدة",
+    "markAllRead": "وضع علامة مقروء على الكل",
+    "empty": "لا توجد إشعارات بعد",
+    "unread": "{{count}} غير مقروء"
+  },
+  "cmdk": {
+    "ariaLabel": "لوحة الأوامر",
+    "placeholder": "ابحث في الشاشات والمركبات والإجراءات…",
+    "noMatches": "لا توجد نتائج مطابقة لـ “{{query}}”",
+    "label": "لوحة الأوامر",
+    "empty": "لا توجد نتائج مطابقة لـ “{{query}}”",
+    "esc": "Esc"
+  },
+  "dialog": {
+    "confirm": "تأكيد",
+    "nameLabel": "الاسم",
+    "shareUrlAria": "مشاركة عنوان URL",
+    "done": "تم",
+    "name": "الاسم",
+    "shareUrl": "مشاركة عنوان URL",
+    "copied": "تم النسخ",
+    "copy": "نسخ"
+  },
+  "list": {
+    "saveCurrentView": "حفظ العرض الحالي…",
+    "deleteView": "حذف “{{name}}”",
+    "savedViews": "العروض المحفوظة",
+    "columns": "الأعمدة",
+    "resultsCount": "{{count}} نتيجة",
+    "prev": "السابق",
+    "next": "التالي",
+    "pageOf": "الصفحة {{page}} من {{pageCount}}",
+    "noResults": "لا توجد نتائج تطابق “{{query}}”.",
+    "searchDefault": "بحث…",
+    "apiUnavailable": "API غير متاح — لم يتم تحميل {{noun}}",
+    "fromApi": "{{count}} {{noun}} من API",
+    "filter": {
+      "dateRange": "نطاق التاريخ",
+      "status": "الحالة",
+      "vehicle": "المركبة",
+      "group": "المجموعة",
+      "class": "الفئة",
+      "state": "الحالة",
+      "model": "الطراز",
+      "signal": "الإشارة",
+      "license": "الرخصة",
+      "role": "الدور",
+      "actor": "المنفّذ",
+      "action": "الإجراء",
+      "priority": "الأولوية",
+      "type": "النوع",
+      "site": "الموقع",
+      "fuel": "الوقود",
+      "region": "المنطقة",
+      "event": "الحدث",
+      "manufacturer": "الشركة المصنّعة",
+      "protocol": "البروتوكول",
+      "rollout": "الطرح",
+      "env": "البيئة"
+    },
+    "date": {
+      "7d": "آخر 7 أيام",
+      "30d": "آخر 30 يومًا",
+      "90d": "آخر 90 يومًا"
+    },
+    "signal": {
+      "strong": "قوية",
+      "fair": "متوسطة",
+      "weak": "ضعيفة"
+    },
+    "mfa": {
+      "on": "تشغيل",
+      "off": "إيقاف"
+    },
+    "device": {
+      "mapped": "مربوط",
+      "unmapped": "غير مربوط"
+    },
+    "apikey": {
+      "active": "نشط",
+      "revoked": "ملغى"
+    },
+    "webhook": {
+      "active": "نشط",
+      "paused": "متوقف مؤقتًا"
+    },
+    "gdpr": {
+      "title": "GDPR",
+      "primary": "طلب جديد",
+      "search": "ابحث بالموضوع أو النوع…",
+      "col": {
+        "request": "الطلب",
+        "subject": "الموضوع",
+        "type": "النوع",
+        "requested": "تاريخ الطلب",
+        "due": "الاستحقاق",
+        "status": "الحالة",
+        "export": "تصدير"
+      },
+      "export": "تصدير",
+      "deletion": "الحذف",
+      "download": "تنزيل",
+      "na": "غير متاح"
+    },
+    "noun": {
+      "trips": "رحلات",
+      "vehicles": "مركبات",
+      "devices": "أجهزة",
+      "drivers": "سائقون",
+      "users": "مستخدمون",
+      "auditEntries": "إدخالات التدقيق",
+      "apiKeys": "مفاتيح API",
+      "workOrders": "أوامر عمل",
+      "campaigns": "حملات",
+      "assets": "أصول",
+      "classes": "فئات",
+      "groups": "مجموعات",
+      "pairings": "أزواج",
+      "webhooks": "خطافات ويب",
+      "models": "طُرز",
+      "releases": "إصدارات",
+      "flags": "أعلام",
+      "requests": "طلبات"
+    },
+    "trips": {
+      "title": "الرحلات",
+      "search": "ابحث بالرحلة أو اللوحة أو السائق أو المدينة…",
+      "col": {
+        "vehicle": "المركبة",
+        "driver": "السائق",
+        "route": "المسار",
+        "start": "بدء",
+        "distance": "المسافة (كم)",
+        "duration": "المدة",
+        "maxSpeed": "الحد الأقصى (كم/س)",
+        "harsh": "عنيف",
+        "status": "الحالة",
+        "max": "الحد الأقصى (كم/س)"
+      }
+    },
+    "vehicles": {
+      "title": "المركبات",
+      "primary": "إضافة مركبة",
+      "search": "ابحث باللوحة أو VIN أو السائق أو الجهاز…",
+      "col": {
+        "vehicle": "المركبة",
+        "class": "الفئة",
+        "group": "المجموعة",
+        "driver": "السائق",
+        "device": "الجهاز",
+        "status": "الحالة",
+        "odometer": "عداد المسافة (كم)",
+        "fuel": "الوقود",
+        "updated": "تم التحديث"
+      }
+    },
+    "devices": {
+      "title": "الأجهزة",
+      "primary": "تجهيز جهاز",
+      "search": "ابحث بـ IMEI أو الرقم التسلسلي أو المركبة…",
+      "col": {
+        "device": "الجهاز",
+        "ostoulId": "معرّف Ostoul",
+        "model": "الطراز",
+        "vehicle": "المركبة",
+        "mapping": "الربط",
+        "state": "الحالة",
+        "firmware": "البرنامج الثابت",
+        "lastMessage": "آخر رسالة"
+      }
+    },
+    "drivers": {
+      "title": "قائمة السائقين",
+      "primary": "إضافة سائق",
+      "search": "ابحث بالسائق أو المركبة أو الهاتف…",
+      "col": {
+        "driver": "السائق",
+        "status": "الحالة",
+        "vehicle": "المركبة",
+        "license": "الرخصة",
+        "safety": "السلامة",
+        "lastTrip": "آخر رحلة"
+      }
+    },
+    "users": {
+      "title": "المستخدمون والأدوار",
+      "primary": "دعوة مستخدم",
+      "search": "ابحث بالاسم أو البريد الإلكتروني أو الدور…",
+      "col": {
+        "user": "المستخدم",
+        "role": "الدور",
+        "status": "الحالة",
+        "mfa": "MFA",
+        "lastActive": "آخر نشاط"
+      }
+    },
+    "audit": {
+      "title": "سجل التدقيق",
+      "search": "ابحث بالمنفّذ أو الإجراء أو الكيان…",
+      "col": {
+        "actor": "المنفّذ",
+        "action": "الإجراء",
+        "entity": "الكيان",
+        "time": "الوقت",
+        "ip": "عنوان IP"
+      }
+    },
+    "apikeys": {
+      "title": "مفاتيح API",
+      "primary": "إنشاء مفتاح",
+      "search": "ابحث باسم المفتاح…",
+      "col": {
+        "name": "الاسم",
+        "key": "المفتاح",
+        "scopes": "النطاقات",
+        "created": "تم الإنشاء",
+        "lastUsed": "آخر استخدام",
+        "status": "الحالة"
+      }
+    },
+    "maintenance": {
+      "title": "الصيانة",
+      "primary": "أمر عمل جديد",
+      "search": "ابحث بأمر العمل أو المركبة أو الخدمة…",
+      "col": {
+        "workOrder": "أمر العمل",
+        "vehicle": "المركبة",
+        "service": "الخدمة",
+        "priority": "الأولوية",
+        "due": "الاستحقاق",
+        "assignee": "المكلّف",
+        "cost": "التكلفة (درهم)",
+        "status": "الحالة"
+      }
+    },
+    "ota": {
+      "title": "حملات OTA",
+      "primary": "حملة جديدة",
+      "search": "ابحث بالحملة أو الطراز…",
+      "col": {
+        "campaign": "الحملة",
+        "model": "الطراز",
+        "firmware": "البرنامج الثابت",
+        "progress": "التقدم",
+        "success": "نجاح",
+        "failed": "فشل",
+        "status": "الحالة",
+        "createdBy": "أنشأه"
+      }
+    },
+    "assets": {
+      "title": "الأصول",
+      "primary": "إضافة أصل",
+      "search": "ابحث بالأصل أو النوع أو الموقع…",
+      "col": {
+        "asset": "الأصل",
+        "type": "النوع",
+        "linkedVehicle": "المركبة المرتبطة",
+        "site": "الموقع",
+        "plate": "اللوحة",
+        "status": "الحالة"
+      }
+    },
+    "classes": {
+      "title": "فئات المركبات",
+      "primary": "إضافة فئة",
+      "search": "ابحث بالفئة أو الوقود أو السعة…",
+      "col": {
+        "class": "الفئة",
+        "capacity": "السعة",
+        "fuel": "الوقود",
+        "vehicles": "المركبات",
+        "marker": "العلامة"
+      }
+    },
+    "groups": {
+      "title": "مجموعات المركبات",
+      "primary": "إنشاء مجموعة",
+      "search": "ابحث بالمجموعة أو المنطقة…",
+      "col": {
+        "group": "المجموعة",
+        "region": "المنطقة",
+        "parent": "الأصل",
+        "vehicles": "المركبات",
+        "manager": "المدير"
+      }
+    },
+    "copairs": {
+      "title": "أزواج السائقين المساعدين",
+      "primary": "زوج جديد",
+      "search": "ابحث بالسائقين أو المركبة…",
+      "col": {
+        "pair": "الزوج",
+        "primary": "الأساسي",
+        "coDriver": "السائق المساعد",
+        "vehicle": "المركبة",
+        "effective": "ساري",
+        "status": "الحالة"
+      }
+    },
+    "webhooks": {
+      "title": "خطافات الويب",
+      "primary": "إضافة خطاف ويب",
+      "search": "ابحث بنقطة النهاية أو الحدث…",
+      "col": {
+        "endpoint": "نقطة النهاية",
+        "events": "الأحداث",
+        "successRate": "معدل النجاح",
+        "deliveries": "عمليات التسليم",
+        "lastDelivery": "آخر تسليم",
+        "status": "الحالة"
+      }
+    },
+    "models": {
+      "title": "طُرز الأجهزة",
+      "primary": "إضافة طراز",
+      "search": "ابحث بالطراز أو الشركة المصنّعة…",
+      "col": {
+        "model": "الطراز",
+        "manufacturer": "الشركة المصنّعة",
+        "protocol": "البروتوكول",
+        "decoder": "وحدة فك الترميز",
+        "capabilities": "الإمكانات",
+        "firmware": "البرنامج الثابت"
+      }
+    },
+    "firmware": {
+      "title": "البرنامج الثابت",
+      "primary": "رفع حزمة",
+      "search": "ابحث بالإصدار أو الطراز…",
+      "col": {
+        "version": "الإصدار",
+        "model": "الطراز",
+        "size": "الحجم",
+        "released": "تاريخ الإصدار",
+        "notes": "ملاحظات",
+        "rollout": "الطرح"
+      }
+    },
+    "flags": {
+      "title": "أعلام الميزات",
+      "primary": "إنشاء علم",
+      "search": "ابحث بالعلم أو المالك…",
+      "col": {
+        "flag": "العلم",
+        "environment": "البيئة",
+        "owner": "المالك",
+        "rollout": "الطرح",
+        "updated": "تم التحديث",
+        "state": "الحالة"
+      }
+    },
+    "gdprView": {
+      "title": "GDPR",
+      "primary": "طلب جديد",
+      "search": "ابحث بالموضوع أو النوع…",
+      "col": {
+        "request": "الطلب",
+        "subject": "الموضوع",
+        "type": "النوع",
+        "requested": "تاريخ الطلب",
+        "due": "الاستحقاق",
+        "status": "الحالة",
+        "export": "تصدير"
+      }
+    },
+    "results": "{{count}} نتيجة"
+  },
+  "status": {
+    "vehicle": {
+      "moving": "متحركة",
+      "idling": "في وضع الخمول",
+      "parked": "متوقفة",
+      "offline": "غير متصل",
+      "maintenance": "الصيانة",
+      "critical": "حرجة"
+    },
+    "severity": {
+      "critical": "حرجة",
+      "warning": "تحذير",
+      "info": "معلومات"
+    },
+    "compass": {
+      "N": "ش",
+      "NE": "ش ق",
+      "E": "ق",
+      "SE": "ج ق",
+      "S": "ج",
+      "SW": "ج غ",
+      "W": "غ",
+      "NW": "ش غ"
+    },
+    "trip": {
+      "completed": "مكتمل",
+      "active": "نشط",
+      "interrupted": "متقطعة",
+      "invalid": "غير صالحة"
+    },
+    "driver": {
+      "driving": "يقود",
+      "onDuty": "على رأس العمل",
+      "rest": "راحة",
+      "offDuty": "خارج العمل"
+    },
+    "device": {
+      "online": "متصل",
+      "delayed": "متأخر",
+      "offline": "غير متصل",
+      "unassigned": "غير مُعيّن",
+      "updating": "جارٍ التحديث",
+      "failed": "فشل"
+    },
+    "workOrder": {
+      "scheduled": "مجدول",
+      "dueSoon": "مستحق قريبًا",
+      "overdue": "متأخر عن الموعد",
+      "inProgress": "قيد التنفيذ",
+      "completed": "مكتمل",
+      "cancelled": "ملغى"
+    },
+    "job": {
+      "draft": "مسودة",
+      "unassigned": "غير مُعيّن",
+      "assigned": "مُعيّن",
+      "inProgress": "قيد التنفيذ",
+      "completed": "مكتمل",
+      "cancelled": "ملغى",
+      "failed": "فشل",
+      "unknown": "غير معروف"
+    },
+    "ota": {
+      "scheduled": "مجدول",
+      "running": "قيد التشغيل",
+      "paused": "متوقف مؤقتًا",
+      "completed": "مكتمل",
+      "failed": "فشل",
+      "cancelled": "ملغى"
+    },
+    "user": {
+      "active": "نشط",
+      "invited": "تمت دعوته",
+      "suspended": "موقوف"
+    },
+    "license": {
+      "valid": "صالحة",
+      "expiring": "قاربت على الانتهاء",
+      "expired": "منتهي الصلاحية"
+    },
+    "alert": {
+      "active": "نشط",
+      "acknowledged": "تم الإقرار",
+      "resolved": "تم الحل"
+    },
+    "asset": {
+      "active": "نشط",
+      "idle": "خامل",
+      "maintenance": "الصيانة",
+      "retired": "خارج الخدمة"
+    },
+    "pair": {
+      "active": "نشط",
+      "scheduled": "مجدول",
+      "ended": "منتهي"
+    },
+    "firmware": {
+      "draft": "مسودة",
+      "staged": "مرحلي",
+      "rolling": "قيد الطرح",
+      "stable": "مستقر",
+      "deprecated": "مهمل"
+    },
+    "gdpr": {
+      "queued": "في قائمة الانتظار",
+      "processing": "قيد المعالجة",
+      "completed": "مكتمل",
+      "held": "معلّق"
+    },
+    "doc": {
+      "valid": "صالحة",
+      "expiring": "قاربت على الانتهاء",
+      "expired": "منتهي الصلاحية",
+      "missing": "مفقود"
+    },
+    "sso": {
+      "connected": "متصل",
+      "error": "خطأ",
+      "draft": "مسودة"
+    },
+    "dlq": {
+      "pending": "قيد الانتظار",
+      "replayed": "أُعيد تشغيله",
+      "discarded": "تم تجاهله"
+    }
+  },
+  "subs": {
+    "overview": "ملخص تشغيلي مباشر",
+    "map": "مواقع الأسطول في الوقت الفعلي",
+    "trips": "الرحلات المكتملة والنشطة",
+    "jobs": "إدارة المهام والتعيينات",
+    "inbox": "رسائل السائقين المرتبطة بالمهام",
+    "exceptions": "توقفات متأخرة ووحدات غير متصلة وعوائق امتثال",
+    "reliability": "سلامة الأجهزة والمواقع",
+    "onboarding": "قائمة تحقق التشغيل الفعلي",
+    "install": "قائمة تحقق تثبيت الأجهزة",
+    "reports": "تقارير تنفيذية مجدولة",
+    "alerts": "موجز التنبيهات المباشر والقواعد",
+    "vehicles": "سجل مركبات الأسطول",
+    "maintenance": "أوامر العمل والجداول",
+    "fuelLogs": "سجلات التعبئة ومؤشرات التباين وعداد المسافة",
+    "drivers": "قائمة السائقين والمهام والسلامة",
+    "devices": "أسطول أجهزة التليماتية",
+    "ota": "عمليات طرح البرنامج الثابت عبر الهواء",
+    "users": "المستخدمون والأدوار والوصول",
+    "audit": "سجل نشاط النظام",
+    "apikeys": "مفاتيح الوصول البرمجي",
+    "assets": "المقطورات والمعدات والأصول المتتبعة",
+    "classes": "تعريفات فئات المركبات",
+    "groups": "مجموعات المركبات التشغيلية",
+    "copairs": "أزواج السائقين المساعدين والسجل",
+    "compliance": "IFTA والمستندات والامتثال",
+    "sites": "المستودعات والمراكز والساحات",
+    "geofences": "المناطق والقواعد ومحرر الخريطة",
+    "webhooks": "تكاملات الأحداث الصادرة",
+    "models": "دليل طُرز الأجهزة",
+    "firmware": "إصدارات البرنامج الثابت وعمليات طرحه",
+    "sso": "مزامنة دليل SSO وSAML وSCIM",
+    "billing": "الخطة والاستحقاقات",
+    "flags": "أعلام الميزات والاستهداف",
+    "gdpr": "التصدير والحذف والاحتفاظ"
+  },
+  "inbox": {
+    "title": "صندوق الوارد",
+    "subtitle": "رسائل السائقين المرتبطة بالمهام",
+    "refresh": "تحديث",
+    "loadingAria": "جارٍ تحميل الرسائل",
+    "empty": "لا توجد رسائل بعد",
+    "emptyHint": "ستظهر هنا رسائل السائقين المرتبطة بالمهام.",
+    "fromDriver": "من السائق",
+    "toDriver": "إلى السائق",
+    "inbound": "وارد",
+    "outbound": "صادر",
+    "unread": "غير مقروء",
+    "read": "مقروء",
+    "openJob": "فتح المهمة"
+  },
+  "exceptions": {
+    "title": "الاستثناءات",
+    "subtitle": "مشكلات اليوم التي تتطلب قرارًا من مسؤول التوزيع",
+    "loadingAria": "جارٍ تحميل الاستثناءات",
+    "empty": "لا توجد استثناءات حاليًا",
+    "emptyHint": "ستظهر هنا التوقفات المتأخرة والوحدات غير المتصلة وعوائق الامتثال.",
+    "job": "المهمة",
+    "vehicle": "المركبة",
+    "alert": "التنبيه",
+    "info": "معلومات",
+    "openJob": "المهمة",
+    "openVehicle": "المركبة",
+    "openAlert": "التنبيه"
+  },
+  "billing": {
+    "title": "الفوترة",
+    "subtitle": "استحقاقات الخطة لهذه المؤسسة",
+    "upgrade": "ترقية",
+    "manage": "إدارة الفوترة",
+    "cancelsAtPeriodEnd": "سيُلغى في نهاية الفترة",
+    "periodEnds": "تنتهي الفترة الحالية {{when}}",
+    "notConfigured": "لم تتم تهيئة الفوترة الذاتية لهذه المؤسسة. تواصل مع مسؤول لتغيير الخطة.",
+    "entitlements": "الاستحقاقات",
+    "emptyEntitlements": "لا توجد استحقاقات مدرجة",
+    "emptyEntitlementsHint": "ستظهر ميزات الخطة هنا بعد تهيئة الاشتراك.",
+    "loadFailed": "فشل تحميل الاشتراك",
+    "checkoutFailed": "فشلت عملية الدفع",
+    "checkoutMissingUrl": "عنوان URL لجلسة الدفع مفقود",
+    "portalFailed": "فشلت البوابة",
+    "portalMissingUrl": "عنوان URL لجلسة البوابة مفقود",
+    "empty": "لا توجد استحقاقات مدرجة",
+    "emptyHint": "ستظهر ميزات الخطة هنا بعد تهيئة الاشتراك."
+  },
+  "compliance": {
+    "title": "الامتثال",
+    "subtitle": "مسافات IFTA · انتهاء المستندات · امتثال الأسطول",
+    "sectionAria": "قسم الامتثال",
+    "tab": {
+      "ifta": "IFTA",
+      "docs": "انتهاء صلاحية المستند",
+      "driver": "امتثال السائق",
+      "vehicle": "امتثال المركبة"
+    },
+    "searchIfta": "ابحث باللوحة أو الاختصاص القضائي أو التاريخ…",
+    "searchDocs": "ابحث بالكيان أو المستند أو الحالة…",
+    "fileQuarter": "تقديم الربع",
+    "addDocument": "إضافة مستند",
+    "uploadDocument": "رفع مستند",
+    "quarterFiling": "تقديم ربع IFTA",
+    "export": "تصدير",
+    "exportStarted": "بدأ التصدير — تحقق من التنزيلات",
+    "downloadFailed": "فشل التنزيل",
+    "col": {
+      "plate": "اللوحة",
+      "from": "من",
+      "to": "إلى",
+      "date": "التاريخ",
+      "distance": "المسافة (كم)",
+      "entity": "الكيان",
+      "driver": "السائق",
+      "vehicle": "المركبة",
+      "document": "المستند",
+      "expiry": "انتهاء الصلاحية",
+      "status": "الحالة"
+    },
+    "entity": {
+      "driver": "السائق",
+      "vehicle": "المركبة",
+      "asset": "الأصل"
+    },
+    "emptyIfta": "لا توجد معابر IFTA تطابق هذا البحث",
+    "emptyDocs": "لا توجد سجلات امتثال تطابق عامل التصفية هذا",
+    "tabs": {
+      "ifta": "IFTA",
+      "docs": "انتهاء صلاحية المستند",
+      "driver": "امتثال السائق",
+      "vehicle": "امتثال المركبة"
+    },
+    "entityType": {
+      "driver": "السائق",
+      "asset": "الأصل",
+      "vehicle": "المركبة"
+    }
+  },
+  "sso": {
+    "title": "SSO وSCIM",
+    "subtitle": "موفرو الهوية · التوفير عبر JIT وSCIM",
+    "addConnection": "إضافة اتصال",
+    "empty": "لا توجد اتصالات SSO",
+    "emptyHint": "أضف موفر هوية لتمكين SSO والتوفير عبر SCIM.",
+    "lastSync": "آخر مزامنة",
+    "usersProvisioned": "المستخدمون الذين تم توفيرهم",
+    "scimBaseUrl": "عنوان URL الأساسي لـ SCIM",
+    "notConfigured": "غير مهيأ",
+    "scimToken": "رمز SCIM",
+    "configured": "مهيأ",
+    "notIssued": "لم يُصدر",
+    "jitDefaultRole": "دور JIT الافتراضي",
+    "testConnection": "اختبار الاتصال",
+    "syncNow": "المزامنة الآن",
+    "rotateScimToken": "تدوير رمز SCIM",
+    "generateScimToken": "إنشاء رمز SCIM",
+    "delete": "حذف",
+    "wizard": "معالج اتصال SSO جديد",
+    "testing": "جارٍ اختبار {{name}}…",
+    "syncStarted": "بدأت المزامنة · {{name}}",
+    "roleViewer": "مشاهد",
+    "rotateToken": "تدوير رمز SCIM",
+    "generateToken": "إنشاء رمز SCIM"
+  },
+  "dlq": {
+    "title": "قائمة الرسائل الميتة",
+    "subtitle": "أحداث صندوق صادر فاشلة · إعادة تشغيل أو تجاهل",
+    "refresh": "تحديث",
+    "statusFilter": "الحالة",
+    "entriesCount": "{{count}} إدخال",
+    "empty": "لا توجد إدخالات DLQ لعامل التصفية هذا.",
+    "replay": "إعادة التشغيل",
+    "discard": "تجاهل",
+    "noReason": "لا يوجد سبب",
+    "col": {
+      "id": "المعرّف",
+      "consumer": "المستهلك",
+      "reason": "السبب",
+      "attempts": "المحاولات",
+      "status": "الحالة",
+      "created": "تم الإنشاء"
+    },
+    "status": {
+      "pending": "قيد الانتظار",
+      "replayed": "أُعيد تشغيله",
+      "discarded": "تم تجاهله",
+      "all": "الكل"
+    },
+    "filterStatus": "الحالة",
+    "adminRequired": "يلزم دور المسؤول لعرض أحداث صندوق الصادر الفاشلة وإدارتها."
+  },
+  "sites": {
+    "title": "المواقع",
+    "subtitle": "{{count}} موقعًا · مستودعات ومراكز وموانئ",
+    "add": "إضافة موقع",
+    "search": "ابحث بالموقع أو المدينة أو النوع…",
+    "locations": "المواقع · {{count}}",
+    "empty": "لا توجد مواقع تطابق هذا البحث.",
+    "hintPlace": "انقر على الخريطة لتحديد الموقع",
+    "hintPlacedCreate": "تم وضع الدبوس — انقر مجددًا للنقل، أو تابع إلى التفاصيل",
+    "hintPlacedRelocate": "تم وضع الدبوس — انقر مجددًا للنقل، أو أكّد للحفظ",
+    "saveLocation": "حفظ الموقع",
+    "continue": "متابعة",
+    "cancel": "إلغاء",
+    "moveOnMap": "نقل على الخريطة",
+    "edit": "تعديل",
+    "delete": "حذف",
+    "address": "العنوان",
+    "city": "المدينة",
+    "contact": "جهة الاتصال",
+    "hours": "الساعات",
+    "vehiclesOnSite": "المركبات في الموقع",
+    "coordinates": "الإحداثيات",
+    "vehicleCount": "{{count}} مركبة",
+    "type": {
+      "depot": "مستودع",
+      "hub": "مركز",
+      "port": "ميناء",
+      "yard": "ساحة",
+      "office": "مكتب",
+      "warehouse": "مخزن",
+      "customer": "العميل",
+      "other": "الموقع",
+      "fallback": "الموقع"
+    },
+    "vehiclesCount": "{{city}} · {{count}} مركبة",
+    "hintClick": "انقر على الخريطة لتحديد الموقع",
+    "hintPinCreate": "تم وضع الدبوس — انقر مجددًا للنقل، أو تابع إلى التفاصيل",
+    "hintPinRelocate": "تم وضع الدبوس — انقر مجددًا للنقل، أو أكّد للحفظ",
+    "field": {
+      "address": "العنوان",
+      "city": "المدينة",
+      "contact": "جهة الاتصال",
+      "hours": "الساعات",
+      "vehiclesOnSite": "المركبات في الموقع",
+      "coordinates": "الإحداثيات"
+    }
+  },
+  "geofences": {
+    "title": "الأسوار الجغرافية",
+    "subtitle": "{{count}} منطقة · ارسم على الخريطة لتحديد منطقة",
+    "new": "سياج جغرافي جديد",
+    "placing": "جارٍ التحديد على الخريطة…",
+    "search": "ابحث بالسياج الجغرافي أو الفئة…",
+    "draw": "رسم",
+    "polygon": "مضلع",
+    "circle": "دائرة",
+    "undo": "تراجع",
+    "cancel": "إلغاء",
+    "save": "حفظ",
+    "saveAndName": "حفظ وتسمية",
+    "zones": "المناطق · {{count}}",
+    "placingNew": "· جارٍ تحديد جديد",
+    "activeAria": "{{name}} نشط",
+    "deleteAria": "حذف {{name}}",
+    "entry": "دخول",
+    "exit": "خروج",
+    "shape": "الشكل",
+    "groups": "المجموعات",
+    "newTitle": "سياج جغرافي جديد",
+    "newHint": "انقر على الخريطة لتحديد المنطقة، ثم اختر حفظ وتسمية.",
+    "hintChooseTool": "منطقة جديدة — اختر مضلعًا أو دائرة، ثم انقر على الخريطة",
+    "hintPolygonMin": "رسم مضلع — انقر لإضافة رؤوس ({{n}}/3 كحد أدنى)",
+    "hintPolygonReadyCreate": "رسم مضلع — {{count}} رأسًا · احفظ للتسمية والإنشاء",
+    "hintPolygonReadyEdit": "رسم مضلع — {{count}} رأسًا · احفظ للتطبيق",
+    "hintCircleCenterCreate": "دائرة جديدة — انقر على الخريطة لتحديد المركز",
+    "hintCircleCenterEdit": "رسم دائرة — انقر على الخريطة لتحديد المركز",
+    "hintCircleRadiusCreate": "رسم دائرة — انقر لتحديد نصف القطر ({{radius}} م) · احفظ للتسمية والإنشاء",
+    "hintCircleRadiusEdit": "رسم دائرة — انقر لتحديد نصف القطر ({{radius}} م) · احفظ للتطبيق",
+    "field": {
+      "entry": "دخول",
+      "exit": "خروج",
+      "shape": "الشكل",
+      "groups": "المجموعات"
+    },
+    "hintPolygonReady": "رسم مضلع — {{n}} رأسًا · احفظ من أجل {{action}}",
+    "hintCircleCenterNew": "دائرة جديدة — انقر على الخريطة لتحديد المركز",
+    "hintCircleCenter": "رسم دائرة — انقر على الخريطة لتحديد المركز",
+    "hintCircleRadius": "رسم دائرة — انقر لتحديد نصف القطر ({{m}} م) · احفظ من أجل {{action}}",
+    "actionNameCreate": "التسمية والإنشاء",
+    "actionApply": "التطبيق"
+  },
+  "ota": {
+    "back": "الحملات",
+    "complete": "إكمال",
+    "deviceRollout": "طرح الأجهزة",
+    "retryFailed": "إعادة محاولة الفاشل",
+    "retryFailedCount": "إعادة محاولة الفاشل ({{count}})",
+    "emptyRows": "لا توجد صفوف أجهزة بعد",
+    "emptyRowsHint": "لا توجد أجهزة تطابق طراز هذه الحملة بعد — أنشئ/ابدأ البذور من جدول الأجهزة.",
+    "timeline": "المخطط الزمني للحملة",
+    "stat": {
+      "targets": "الأهداف",
+      "succeeded": "نجح",
+      "failed": "فشل",
+      "pending": "قيد الانتظار"
+    },
+    "action": {
+      "pause": "إيقاف مؤقت",
+      "resume": "استئناف",
+      "cancel": "إلغاء",
+      "duplicate": "تكرار",
+      "export": "تصدير"
+    },
+    "event": {
+      "created": "تم الإنشاء",
+      "scheduled": "مجدول",
+      "cancelled": "ملغى",
+      "completed": "مكتمل"
+    }
+  },
+  "entity": {
+    "back": "رجوع",
+    "details": "التفاصيل",
+    "location": "الموقع",
+    "noPosition": "لا يوجد موقع حديث",
+    "liveTelemetry": "القياس عن بُعد المباشر",
+    "records": "السجلات",
+    "nothingHere": "لا يوجد ما يُعرض هنا بعد.",
+    "moreActions": "إجراءات إضافية",
+    "mapped": "مربوط",
+    "unmapped": "غير مربوط",
+    "tab": {
+      "overview": "نظرة عامة"
+    },
+    "field": {
+      "plate": "اللوحة",
+      "vin": "VIN",
+      "class": "الفئة",
+      "group": "المجموعة",
+      "fuelType": "نوع الوقود",
+      "driverId": "معرّف السائق",
+      "phone": "الهاتف",
+      "license": "الرخصة",
+      "licenseClass": "فئة الرخصة",
+      "licenseExpiry": "انتهاء صلاحية الرخصة",
+      "hireDate": "تاريخ التوظيف",
+      "ostoulId": "معرّف Ostoul",
+      "serial": "الرقم التسلسلي",
+      "imei": "IMEI",
+      "model": "الطراز",
+      "mapping": "الربط",
+      "firmware": "البرنامج الثابت",
+      "state": "الحالة",
+      "status": "الحالة",
+      "expiry": "انتهاء الصلاحية",
+      "jobsLoaded": "المهام المحمّلة"
+    },
+    "card": {
+      "license": "الرخصة",
+      "assignedVehicle": "المركبة المعيّنة",
+      "assignedDriver": "السائق المعيّن",
+      "ops": "العمليات",
+      "device": "الجهاز",
+      "hitchedAsset": "الأصل المقطور",
+      "assignment": "التعيين"
+    },
+    "nothingYet": "لا يوجد ما يُعرض هنا بعد."
+  },
+  "placeholder": {
+    "description": "هذه المنطقة غير متاحة بعد. استخدم النظرة العامة أو الخريطة المباشرة لمتابعة العمل.",
+    "backToOverview": "العودة إلى النظرة العامة",
+    "openLiveMap": "فتح الخريطة المباشرة"
+  },
+  "form": {
+    "clearFile": "مسح",
+    "noneOption": "— لا شيء —",
+    "selectField": "حدد {{field}}…",
+    "colorPickerAria": "منتقي {{field}}",
+    "loadingOptions": "جارٍ تحميل الخيارات…",
+    "optional": "اختياري",
+    "noRecords": "لم يتم العثور على سجلات {{field}}.",
+    "noEntitiesAvailable": "لا يتوفر {{field}} بعد. حمّل أو أنشئ بعضها أولًا.",
+    "saving": "جارٍ الحفظ…",
+    "none": "— لا شيء —"
+  },
+  "mapStops": {
+    "toolbarAria": "التوقف المطلوب تحديده",
+    "pickup": "الاستلام",
+    "delivery": "التسليم",
+    "hint": "انقر على الخريطة لتحديد توقف {{stop}}.",
+    "stop": {
+      "pickup": "الاستلام",
+      "delivery": "التسليم"
+    },
+    "notSet": "غير محدد — انقر على الخريطة",
+    "stopToPlaceAria": "التوقف المطلوب تحديده",
+    "clickHint": "انقر على الخريطة لتحديد توقف {{target}}.",
+    "targetPickup": "الاستلام",
+    "targetDelivery": "التسليم"
+  },
+  "signature": {
+    "padAria": "لوحة التوقيع",
+    "clear": "مسح التوقيع",
+    "ready": "{{name}} جاهز",
+    "draw": "ارسم التوقيع أعلاه",
+    "ariaLabel": "لوحة التوقيع",
+    "drawHint": "ارسم التوقيع أعلاه"
+  },
+  "alertDrawer": {
+    "ariaLabel": "تفاصيل التنبيه",
+    "meta": "{{id}} · {{severity}}",
+    "triggered": "تم التشغيل {{time}}",
+    "vehicle": "المركبة",
+    "driver": "السائق",
+    "location": "الموقع",
+    "assigned": "مُعيّن",
+    "unassigned": "غير مُعيّن",
+    "activity": "النشاط",
+    "addNote": "إضافة ملاحظة",
+    "notePlaceholder": "اكتب ملاحظة داخلية…",
+    "acknowledge": "إقرار",
+    "resolve": "حل",
+    "assignMe": "تعييني",
+    "event": {
+      "alertTriggered": "تم تشغيل التنبيه",
+      "ruleMatched": "تطابقت القاعدة",
+      "severity": "الخطورة: {{severity}}",
+      "assigned": "مُعيّن",
+      "acknowledged": "تم الإقرار",
+      "resolved": "تم الحل"
+    },
+    "title": "تفاصيل التنبيه"
+  },
+  "vehicleDrawer": {
+    "ariaLabel": "تفاصيل المركبة",
+    "updated": "تم التحديث {{time}}",
+    "currentLocation": "الموقع الحالي",
+    "deviceLine": "الجهاز {{device}} · {{city}}",
+    "recentAlerts": "التنبيهات الأخيرة",
+    "noAlerts": "لا توجد تنبيهات حديثة لهذه المركبة.",
+    "follow": "متابعة",
+    "openDetail": "فتح التفاصيل",
+    "title": "تفاصيل المركبة",
+    "device": "الجهاز {{device}} · {{city}}"
+  },
+  "forms": {
+    "opts": {
+      "valid": "صالحة",
+      "expiring": "قاربت على الانتهاء",
+      "expired": "منتهي الصلاحية",
+      "low": "منخفض",
+      "medium": "متوسط",
+      "high": "مرتفع",
+      "critical": "حرجة",
+      "depot": "مستودع",
+      "hub": "مركز",
+      "port": "ميناء",
+      "yard": "ساحة",
+      "office": "مكتب",
+      "oidc": "OIDC",
+      "saml": "SAML",
+      "vehicle": "المركبة",
+      "driver": "السائق",
+      "asset": "الأصل",
+      "export": "تصدير",
+      "delete": "حذف",
+      "rectify": "تصحيح",
+      "diesel": "ديزل",
+      "petrol": "بنزين",
+      "electric": "كهربائي",
+      "hybrid": "هجين",
+      "lng": "الغاز الطبيعي المسال",
+      "admin": "مسؤول",
+      "dispatcher": "مسؤول التوزيع",
+      "manager": "المدير",
+      "viewer": "مشاهد",
+      "trailer": "مقطورة",
+      "container": "حاوية",
+      "equipment": "معدات",
+      "other": "أخرى",
+      "prod": "الإنتاج",
+      "staging": "المرحلة التجريبية",
+      "dev": "التطوير",
+      "service": "الخدمة",
+      "inspection": "فحص",
+      "repair": "إصلاح",
+      "tire": "إطار",
+      "oil-change": "تغيير الزيت",
+      "overspeed": "تجاوز السرعة",
+      "geofence": "سياج جغرافي",
+      "idle": "خامل",
+      "harsh": "حدث عنيف",
+      "offline": "غير متصل",
+      "yes": "نعم",
+      "no": "لا",
+      "on": "تشغيل",
+      "off": "إيقاف",
+      "active": "نشط",
+      "paused": "متوقف مؤقتًا",
+      "scheduled": "مجدول",
+      "ended": "منتهي",
+      "invited": "تمت دعوته",
+      "suspended": "موقوف",
+      "due-soon": "مستحق قريبًا",
+      "overdue": "متأخر عن الموعد",
+      "in-progress": "قيد التنفيذ",
+      "completed": "مكتمل",
+      "cancelled": "ملغى",
+      "retired": "خارج الخدمة",
+      "maintenance": "الصيانة",
+      "passed": "ناجح",
+      "failed": "فشل",
+      "minor": "طفيف",
+      "major": "جسيم",
+      "out-of-service": "خارج الخدمة",
+      "none": "لا شيء",
+      "save-changes": "حفظ التغييرات",
+      "delete-asset": "حذف الأصل",
+      "delete-class": "حذف الفئة",
+      "delete-group": "حذف المجموعة",
+      "delete-webhook": "حذف خطاف الويب",
+      "delete-model": "حذف الطراز",
+      "delete-flag": "حذف العلم",
+      "rotate": "تدوير (إصدار سر جديد)",
+      "revoke": "إلغاء نهائيًا",
+      "light": "فاتح",
+      "dark": "داكن",
+      "operational": "تشغيلي",
+      "calm": "هادئ",
+      "en": "الإنجليزية",
+      "fr": "الفرنسية",
+      "ar": "العربية",
+      "keep-session": "الاحتفاظ بالجلسة",
+      "sign-out": "تسجيل الخروج",
+      "weekly": "أسبوعي",
+      "daily": "يومي",
+      "monday": "الاثنين",
+      "tuesday": "الثلاثاء",
+      "wednesday": "الأربعاء",
+      "thursday": "الخميس",
+      "friday": "الجمعة",
+      "saturday": "السبت",
+      "sunday": "الأحد",
+      "hours-24": "24 ساعة",
+      "hours-48": "48 ساعة",
+      "hours-72": "72 ساعة",
+      "days-7": "7 أيام",
+      "precision-50": "≈ 50 م",
+      "precision-200": "≈ 200 م",
+      "precision-500": "≈ 500 م",
+      "q1": "الربع 1 (يناير–مارس)",
+      "q2": "الربع 2 (أبريل–يونيو)",
+      "q3": "الربع 3 (يوليو–سبتمبر)",
+      "q4": "الربع 4 (أكتوبر–ديسمبر)",
+      "channel-log": "سجل داخل التطبيق",
+      "channel-sms": "SMS",
+      "email-on-alerts": "تشغيل (رسائل تنبيه بالبريد)",
+      "email-on-saved": "تشغيل (محفوظ؛ SMTP غير مهيأ)",
+      "all": "الكل",
+      "unknown": "غير معروف",
+      "Low": "منخفض",
+      "Medium": "متوسط",
+      "High": "مرتفع",
+      "Critical": "حرجة",
+      "OIDC": "OIDC",
+      "SAML": "SAML",
+      "Admin": "مسؤول",
+      "Dispatcher": "مسؤول التوزيع",
+      "Manager": "المدير",
+      "Viewer": "مشاهد",
+      "Service": "الخدمة",
+      "Inspection": "فحص",
+      "Repair": "إصلاح",
+      "Tire": "إطار",
+      "Oil change": "تغيير الزيت",
+      "outOfService": "خارج الخدمة"
+    },
+    "fields": {
+      "plate": "اللوحة",
+      "model": "الطراز",
+      "vin": "VIN",
+      "name": "الاسم",
+      "fullName": "الاسم الكامل",
+      "email": "البريد الإلكتروني",
+      "phone": "الهاتف",
+      "notes": "ملاحظات",
+      "photo": "الصورة",
+      "priority": "الأولوية",
+      "status": "الحالة",
+      "state": "الحالة",
+      "type": "النوع",
+      "site": "الموقع",
+      "vehicle": "المركبة",
+      "driver": "السائق",
+      "due": "تاريخ الاستحقاق",
+      "assignee": "المكلّف",
+      "action": "الإجراء",
+      "region": "المنطقة",
+      "manager": "المدير",
+      "capacity": "السعة",
+      "fuelType": "نوع الوقود",
+      "markerColor": "لون العلامة",
+      "endpoint": "عنوان URL لنقطة النهاية",
+      "events": "الأحداث",
+      "protocol": "البروتوكول",
+      "domain": "النطاق",
+      "version": "الإصدار",
+      "owner": "المالك",
+      "env": "البيئة",
+      "subject": "الموضوع",
+      "address": "العنوان",
+      "city": "المدينة",
+      "contact": "جهة الاتصال",
+      "hours": "الساعات",
+      "serial": "الرقم التسلسلي",
+      "imei": "IMEI",
+      "license": "حالة الرخصة",
+      "licenseClass": "فئة الرخصة",
+      "licenseNumber": "رقم الرخصة",
+      "licenseExpiry": "انتهاء صلاحية الرخصة",
+      "hireDate": "تاريخ التوظيف",
+      "year": "السنة",
+      "color": "اللون",
+      "scopes": "النطاقات",
+      "role": "الدور",
+      "fleet": "الأسطول",
+      "class": "الفئة",
+      "group": "المجموعة",
+      "device": "الجهاز",
+      "firmware": "البرنامج الثابت",
+      "manufacturer": "الشركة المصنّعة",
+      "reference": "المرجع",
+      "customerName": "العميل",
+      "liters": "لترات",
+      "costMad": "التكلفة (درهم)",
+      "odometer": "عداد المسافة",
+      "expiry": "انتهاء الصلاحية",
+      "file": "الملف",
+      "threshold": "الحد",
+      "label": "التسمية",
+      "signature": "التوقيع",
+      "signedBy": "وقّع بواسطة",
+      "fleetId": "الأسطول",
+      "classId": "الفئة",
+      "groupId": "المجموعة",
+      "deviceId": "الجهاز",
+      "licenseStatus": "حالة الرخصة",
+      "serviceType": "نوع الخدمة",
+      "dueDate": "تاريخ الاستحقاق",
+      "customer": "العميل",
+      "pickupAddress": "عنوان الاستلام",
+      "deliveryAddress": "عنوان التسليم",
+      "mapStops": "المسار على الخريطة",
+      "jobId": "المهمة",
+      "vehicleId": "المركبة",
+      "driverId": "السائق",
+      "siteId": "الموقع",
+      "cadence": "التكرار",
+      "timezone": "المنطقة الزمنية",
+      "recipients": "المستلمون",
+      "environment": "البيئة",
+      "documentName": "اسم المستند",
+      "ruleType": "نوع القاعدة"
+    },
+    "vehicles": {
+      "title": "إضافة مركبة",
+      "description": "سجّل مركبة في الأسطول.",
+      "submit": "إضافة مركبة",
+      "fields": {
+        "plate": "اللوحة",
+        "model": "الطراز",
+        "fleetId": "الأسطول",
+        "vin": "VIN",
+        "classId": "الفئة",
+        "groupId": "المجموعة",
+        "deviceId": "الجهاز",
+        "fuelType": "نوع الوقود",
+        "year": "السنة",
+        "color": "اللون",
+        "notes": "ملاحظات",
+        "photo": "الصورة"
+      },
+      "ph": {
+        "plate": "مثال: 12345-A-6",
+        "model": "مثال: Mercedes Actros",
+        "vin": "رقم VIN مكوّن من 17 حرفًا"
+      },
+      "hint": {
+        "fleetId": "اختياري — اتركه فارغًا للأسطول الافتراضي."
+      }
+    },
+    "devices": {
+      "title": "تجهيز جهاز",
+      "description": "سجّل جهاز تليماتية.",
+      "submit": "تجهيز",
+      "fields": {
+        "imei": "IMEI",
+        "serial": "الرقم التسلسلي",
+        "model": "الطراز"
+      }
+    },
+    "drivers": {
+      "title": "إضافة سائق",
+      "submit": "إضافة سائق",
+      "fields": {
+        "name": "الاسم الكامل",
+        "phone": "الهاتف",
+        "license": "حالة الرخصة",
+        "licenseClass": "فئة الرخصة",
+        "licenseNumber": "رقم الرخصة",
+        "licenseExpiry": "انتهاء صلاحية الرخصة",
+        "hireDate": "تاريخ التوظيف",
+        "notes": "ملاحظات",
+        "photo": "الصورة"
+      },
+      "ph": {
+        "licenseClass": "مثال: C، CE"
+      }
+    },
+    "users": {
+      "title": "دعوة مستخدم",
+      "submit": "إرسال الدعوة",
+      "fields": {
+        "name": "الاسم",
+        "email": "البريد الإلكتروني",
+        "role": "الدور"
+      }
+    },
+    "apikeys": {
+      "title": "إنشاء مفتاح API",
+      "submit": "إنشاء مفتاح",
+      "fields": {
+        "name": "الاسم",
+        "scopes": "النطاقات"
+      },
+      "hint": {
+        "scopes": "نطاقات مفصولة بفواصل."
+      }
+    },
+    "maintenance": {
+      "title": "أمر عمل جديد",
+      "submit": "إنشاء أمر عمل",
+      "fields": {
+        "vehicle": "المركبة",
+        "type": "نوع الخدمة",
+        "priority": "الأولوية",
+        "due": "تاريخ الاستحقاق",
+        "assignee": "المكلّف",
+        "blocksDispatch": "يمنع التوزيع"
+      }
+    },
+    "jobs": {
+      "title": "مهمة جديدة",
+      "description": "ثبّت موقعي الاستلام والتسليم على الخريطة، ثم أضف العناوين.",
+      "submit": "إنشاء مهمة",
+      "fields": {
+        "reference": "المرجع",
+        "customerName": "العميل",
+        "priority": "الأولوية",
+        "notes": "ملاحظات",
+        "stop1Address": "عنوان الاستلام",
+        "stop2Address": "عنوان التسليم",
+        "stopsMap": "المسار على الخريطة"
+      },
+      "hint": {
+        "reference": "يُنشأ تلقائيًا إذا كان فارغًا",
+        "stopsMap": "ضع دبوسي الاستلام (P) والتسليم (D)."
+      }
+    },
+    "job-assign": {
+      "title": "تعيين المهمة",
+      "submit": "تعيين",
+      "fields": {
+        "vehicleId": "المركبة",
+        "driverId": "السائق"
+      }
+    },
+    "job-pod": {
+      "title": "إثبات التسليم",
+      "submit": "إرسال إثبات التسليم",
+      "fields": {
+        "signedBy": "وقّع بواسطة",
+        "notes": "ملاحظات",
+        "photo": "الصورة",
+        "signature": "التوقيع"
+      }
+    },
+    "fuel-log": {
+      "title": "تسجيل الوقود",
+      "submit": "حفظ",
+      "fields": {
+        "vehicleId": "المركبة",
+        "liters": "لترات",
+        "costMad": "التكلفة (درهم)",
+        "odometer": "عداد المسافة",
+        "notes": "ملاحظات"
+      }
+    },
+    "ota": {
+      "title": "حملة OTA جديدة",
+      "submit": "إنشاء حملة",
+      "fields": {
+        "name": "اسم الحملة",
+        "model": "طراز الجهاز",
+        "firmware": "البرنامج الثابت"
+      }
+    },
+    "assets": {
+      "title": "إضافة أصل",
+      "submit": "إضافة أصل",
+      "fields": {
+        "name": "الاسم",
+        "type": "النوع",
+        "site": "الموقع",
+        "plate": "اللوحة",
+        "assignedVehicle": "المركبة المعيّنة",
+        "serial": "الرقم التسلسلي",
+        "notes": "ملاحظات",
+        "photo": "الصورة"
+      }
+    },
+    "classes": {
+      "title": "إضافة فئة مركبة",
+      "submit": "إضافة فئة",
+      "fields": {
+        "name": "الاسم",
+        "capacity": "السعة",
+        "fuelType": "نوع الوقود",
+        "markerColor": "لون العلامة"
+      }
+    },
+    "groups": {
+      "title": "إنشاء مجموعة",
+      "submit": "إنشاء مجموعة",
+      "fields": {
+        "name": "الاسم",
+        "manager": "المدير",
+        "region": "المنطقة"
+      }
+    },
+    "copairs": {
+      "title": "زوج سائقين مساعدين جديد",
+      "submit": "إنشاء زوج",
+      "fields": {
+        "primaryDriver": "السائق الأساسي",
+        "coDriver": "السائق المساعد",
+        "vehicle": "المركبة",
+        "effectiveFrom": "ساري من"
+      }
+    },
+    "webhooks": {
+      "title": "إضافة خطاف ويب",
+      "submit": "إضافة خطاف ويب",
+      "fields": {
+        "name": "الاسم",
+        "endpoint": "عنوان URL لنقطة النهاية",
+        "events": "الأحداث"
+      },
+      "hint": {
+        "events": "أسماء أحداث مفصولة بفواصل."
+      }
+    },
+    "models": {
+      "title": "إضافة طراز جهاز",
+      "submit": "إضافة طراز",
+      "fields": {
+        "name": "الاسم",
+        "manufacturer": "الشركة المصنّعة",
+        "protocol": "البروتوكول"
+      }
+    },
+    "firmware": {
+      "title": "رفع برنامج ثابت",
+      "description": "سجّل البيانات الوصفية لحزمة برنامج ثابت.",
+      "submit": "رفع",
+      "fields": {
+        "version": "الإصدار",
+        "model": "طراز الجهاز",
+        "notes": "ملاحظات الإصدار"
+      }
+    },
+    "flags": {
+      "title": "إنشاء علم ميزة",
+      "submit": "إنشاء علم",
+      "fields": {
+        "name": "الاسم",
+        "env": "البيئة",
+        "owner": "المالك"
+      }
+    },
+    "gdpr": {
+      "title": "طلب GDPR جديد",
+      "submit": "إرسال الطلب",
+      "fields": {
+        "type": "النوع",
+        "subject": "الموضوع",
+        "due": "تاريخ الاستحقاق"
+      }
+    },
+    "sites": {
+      "title": "إنشاء موقع",
+      "description": "تم تحديد الموقع على الخريطة. أضف تفاصيل الموقع.",
+      "submit": "إنشاء موقع",
+      "fields": {
+        "name": "الاسم",
+        "type": "النوع",
+        "address": "العنوان",
+        "city": "المدينة",
+        "contact": "جهة الاتصال"
+      }
+    },
+    "sso": {
+      "title": "إضافة اتصال SSO",
+      "submit": "إضافة اتصال",
+      "fields": {
+        "name": "الاسم",
+        "protocol": "البروتوكول",
+        "domain": "النطاق",
+        "metadataUrl": "عنوان URL للبيانات الوصفية لـ OIDC",
+        "clientId": "معرّف العميل",
+        "clientSecret": "سر العميل",
+        "redirectUri": "معرّف URI لإعادة التوجيه",
+        "scimBaseUrl": "عنوان URL الأساسي لـ SCIM",
+        "defaultRole": "دور JIT الافتراضي"
+      },
+      "ph": {
+        "domain": "example.com",
+        "metadataUrl": "https://…/.well-known/openid-configuration",
+        "redirectUri": "http://localhost:3000/",
+        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+      }
+    },
+    "compliance": {
+      "title": "رفع مستند",
+      "submit": "إضافة مستند",
+      "fields": {
+        "entityType": "نوع الكيان",
+        "entity": "الكيان",
+        "doc": "اسم المستند",
+        "expiry": "انتهاء الصلاحية",
+        "file": "الملف"
+      }
+    },
+    "alert-rule": {
+      "title": "قاعدة تنبيه جديدة",
+      "submit": "إنشاء قاعدة",
+      "fields": {
+        "name": "الاسم",
+        "ruleType": "نوع القاعدة",
+        "threshold": "الحد"
+      }
+    },
+    "tracking-link": {
+      "title": "مشاركة رابط التتبع",
+      "description": "يمكن للعملاء فتح هذا الرابط من دون تسجيل الدخول.",
+      "submit": "إنشاء رابط",
+      "fields": {
+        "visibilityHours": "مرئي لمدة (ساعات)",
+        "locationPrecisionM": "دقة الموقع",
+        "showVehicleApprox": "إظهار الموقع التقريبي للمركبة",
+        "showPod": "إظهار إثبات التسليم بعد التسليم",
+        "label": "التسمية (اختياري)"
+      },
+      "ph": {
+        "label": "مشاركة العميل"
+      }
+    },
+    "report-schedule": {
+      "title": "جدول التقرير التنفيذي",
+      "description": "أرسل بالبريد ملخصًا تشغيليًا يوميًا أو أسبوعيًا. ينطبق يوم الأسبوع على الجدول الأسبوعي فقط. اللغة هي الافتراضية؛ ويمكن تجاوزها لكل مستلم باستخدام |en أو |fr أو |ar.",
+      "submit": "حفظ الجدول",
+      "defaultName": "التقرير التنفيذي الأسبوعي",
+      "fields": {
+        "name": "الاسم",
+        "cadence": "التكرار",
+        "dayOfWeek": "يوم الأسبوع (للأسبوعي فقط)",
+        "hourLocal": "الساعة (محليًا)",
+        "timezone": "المنطقة الزمنية",
+        "locale": "اللغة الافتراضية",
+        "recipients": "المستلمون (بريد إلكتروني واحد في كل سطر)"
+      }
+    },
+    "edit-vehicle": {
+      "title": "تعديل المركبة",
+      "submit": "حفظ التغييرات",
+      "fields": {
+        "plate": "اللوحة",
+        "model": "الطراز",
+        "vin": "VIN",
+        "classId": "الفئة",
+        "groupId": "المجموعة",
+        "fuelType": "نوع الوقود",
+        "year": "السنة",
+        "color": "اللون",
+        "notes": "ملاحظات",
+        "photo": "الصورة"
+      }
+    },
+    "edit-job": {
+      "title": "تعديل المهمة",
+      "description": "حدّث التفاصيل وانقل موقعي الاستلام/التسليم على الخريطة.",
+      "submit": "حفظ التغييرات",
+      "fields": {
+        "reference": "المرجع",
+        "customerName": "العميل",
+        "priority": "الأولوية",
+        "notes": "ملاحظات",
+        "stop1Address": "عنوان الاستلام",
+        "stop2Address": "عنوان التسليم",
+        "stopsMap": "المسار على الخريطة"
+      },
+      "hint": {
+        "stopsMap": "أعد وضع دبوسي الاستلام (P) والتسليم (D) لنقل المواقع."
+      }
+    },
+    "assign-driver": {
+      "title": "تعيين سائق",
+      "submit": "تعيين",
+      "fields": {
+        "driverId": "السائق"
+      }
+    },
+    "schedule-service": {
+      "title": "جدولة الخدمة",
+      "description": "أمر عمل للمركبة {{plate}}",
+      "submit": "جدولة",
+      "fields": {
+        "type": "نوع الخدمة",
+        "priority": "الأولوية",
+        "due": "تاريخ الاستحقاق",
+        "assignee": "المكلّف",
+        "odometerDue": "استحقاق عداد المسافة (كم)",
+        "meterIntervalKm": "فاصل العداد (كم)",
+        "blocksDispatch": "يمنع التوزيع"
+      }
+    },
+    "hitch-asset": {
+      "title": "ربط مقطورة",
+      "submit": "ربط",
+      "fields": {
+        "vehicleId": "المركبة",
+        "assetId": "أصل / مقطورة"
+      }
+    },
+    "dvir": {
+      "title": "فحص DVIR قبل الرحلة",
+      "submit": "إرسال DVIR",
+      "fields": {
+        "vehicleId": "المركبة",
+        "templateId": "القالب",
+        "status": "النتيجة",
+        "defectSeverity": "أعلى درجة خطورة للعيب",
+        "defectItem": "عنصر العيب",
+        "notes": "ملاحظات"
+      },
+      "ph": {
+        "defectItem": "مثال: المكابح"
+      }
+    },
+    "edit-alert-rule": {
+      "title": "تعديل قاعدة التنبيه",
+      "submit": "حفظ التغييرات",
+      "fields": {
+        "name": "الاسم",
+        "ruleType": "نوع القاعدة",
+        "threshold": "الحد",
+        "active": "الحالة"
+      }
+    },
+    "edit-driver": {
+      "title": "تعديل السائق",
+      "submit": "حفظ التغييرات",
+      "fields": {
+        "name": "الاسم الكامل",
+        "phone": "الهاتف",
+        "license": "حالة الرخصة",
+        "licenseClass": "فئة الرخصة",
+        "licenseNumber": "رقم الرخصة",
+        "licenseExpiry": "انتهاء صلاحية الرخصة",
+        "hireDate": "تاريخ التوظيف",
+        "notes": "ملاحظات",
+        "photo": "الصورة"
+      }
+    },
+    "assign-vehicle": {
+      "title": "تعيين مركبة",
+      "submit": "تعيين",
+      "fields": {
+        "vehicleId": "المركبة"
+      }
+    },
+    "assign-device": {
+      "title": "تعيين إلى مركبة",
+      "submit": "تعيين",
+      "fields": {
+        "vehicleId": "المركبة"
+      }
+    },
+    "assign-alert": {
+      "title": "تعيين التنبيه",
+      "submit": "تعيين",
+      "fields": {
+        "assignee": "المكلّف"
+      }
+    },
+    "geofence-details": {
+      "title": "تسمية السياج الجغرافي",
+      "description": "تأتي الأبعاد الهندسية من الخريطة. أضف اسمًا لإكمال إنشاء المنطقة.",
+      "submit": "إنشاء سياج جغرافي",
+      "fields": {
+        "name": "الاسم"
+      },
+      "ph": {
+        "namePolygon": "محيط الساحة",
+        "nameCircle": "منطقة المستودع"
+      }
+    },
+    "edit-site": {
+      "title": "تعديل الموقع",
+      "submit": "حفظ التغييرات",
+      "fields": {
+        "name": "الاسم",
+        "type": "النوع",
+        "address": "العنوان",
+        "city": "المدينة",
+        "contact": "جهة الاتصال",
+        "hours": "الساعات"
+      }
+    },
+    "edit-sso": {
+      "title": "تعديل اتصال SSO",
+      "submit": "حفظ التغييرات",
+      "fields": {
+        "name": "الاسم",
+        "protocol": "البروتوكول",
+        "domain": "النطاق",
+        "scimBaseUrl": "عنوان URL الأساسي لـ SCIM",
+        "defaultRole": "دور JIT الافتراضي"
+      },
+      "ph": {
+        "domain": "example.com",
+        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+      }
+    },
+    "manage-api-key": {
+      "title": "إدارة مفتاح API",
+      "titleNamed": "مفتاح API · {{name}}",
+      "submit": "تطبيق",
+      "fields": {
+        "action": "الإجراء"
+      }
+    },
+    "edit-asset": {
+      "title": "تعديل الأصل",
+      "submit": "حفظ",
+      "fields": {
+        "name": "الاسم",
+        "type": "النوع",
+        "site": "الموقع",
+        "plate": "اللوحة",
+        "assignedVehicle": "المركبة المعيّنة",
+        "serial": "الرقم التسلسلي",
+        "notes": "ملاحظات",
+        "status": "الحالة",
+        "photo": "الصورة",
+        "action": "الإجراء"
+      }
+    },
+    "edit-class": {
+      "title": "تعديل فئة المركبة",
+      "submit": "حفظ",
+      "fields": {
+        "name": "الاسم",
+        "capacity": "السعة",
+        "fuelType": "نوع الوقود",
+        "markerColor": "لون العلامة",
+        "action": "الإجراء"
+      }
+    },
+    "edit-group": {
+      "title": "تعديل المجموعة",
+      "submit": "حفظ",
+      "fields": {
+        "name": "الاسم",
+        "manager": "المدير",
+        "region": "المنطقة",
+        "action": "الإجراء"
+      }
+    },
+    "edit-copair": {
+      "title": "تحديث الزوج",
+      "submit": "حفظ",
+      "fields": {
+        "status": "الحالة"
+      }
+    },
+    "edit-webhook": {
+      "title": "تعديل خطاف الويب",
+      "submit": "حفظ",
+      "fields": {
+        "name": "الاسم",
+        "endpoint": "عنوان URL لنقطة النهاية",
+        "events": "الأحداث",
+        "active": "الحالة",
+        "deliveries": "عمليات التسليم الأخيرة",
+        "action": "الإجراء"
+      },
+      "hint": {
+        "deliveries": "سجل تسليم للقراءة فقط من API"
+      },
+      "noDeliveries": "لا توجد عمليات تسليم حديثة."
+    },
+    "edit-model": {
+      "title": "تعديل طراز الجهاز",
+      "submit": "حفظ",
+      "fields": {
+        "name": "الاسم",
+        "manufacturer": "الشركة المصنّعة",
+        "protocol": "البروتوكول",
+        "action": "الإجراء"
+      }
+    },
+    "edit-flag": {
+      "title": "تعديل علم الميزة",
+      "submit": "حفظ",
+      "fields": {
+        "name": "الاسم",
+        "env": "البيئة",
+        "enabled": "الحالة",
+        "rolloutPct": "نسبة الطرح %",
+        "action": "الإجراء"
+      }
+    },
+    "edit-user": {
+      "title": "تعديل المستخدم",
+      "submit": "حفظ",
+      "fields": {
+        "name": "الاسم",
+        "role": "الدور",
+        "status": "الحالة"
+      }
+    },
+    "edit-work-order": {
+      "title": "تحديث أمر العمل",
+      "submit": "حفظ",
+      "fields": {
+        "status": "الحالة",
+        "priority": "الأولوية",
+        "assignee": "المكلّف"
+      }
+    },
+    "file-ifta-quarter": {
+      "title": "حزمة ربع IFTA",
+      "description": "اختر ربع تقديم لتصفية المعابر وتنزيل حزمة تصدير الامتثال. لم تتم أتمتة إرسال التقديم بعد.",
+      "submit": "تصدير الحزمة",
+      "fields": {
+        "year": "السنة",
+        "quarter": "الربع"
+      }
+    },
+    "app-settings": {
+      "title": "الإعدادات",
+      "description": "تفضيلات المظهر والجلسة.",
+      "descriptionSignedIn": "تم تسجيل الدخول باسم {{account}}",
+      "submit": "تطبيق",
+      "fields": {
+        "theme": "السمة",
+        "locale": "اللغة",
+        "density": "الكثافة",
+        "notifyEmail": "إشعارات البريد الإلكتروني",
+        "action": "بعد التطبيق"
+      },
+      "hint": {
+        "notifyEmailOn": "يرسل إشعارات تجاوز السرعة والتنبيهات إلى البريد الإلكتروني لحسابك.",
+        "notifyEmailOff": "يتم حفظ التفضيل؛ يتطلب البريد الصادر OSTOUL_EMAIL_* على API."
+      }
+    },
+    "switch-org": {
+      "title": "تبديل المؤسسة",
+      "description": "يغيّر المستأجر النشط لهذه الجلسة (X-Org-Id).",
+      "submit": "تبديل",
+      "fields": {
+        "orgId": "المؤسسة"
+      }
+    },
+    "message-driver": {
+      "title": "مراسلة السائق",
+      "titleNamed": "مراسلة {{name}}",
+      "description": "يسجّل ملاحظة لمسؤول التوزيع. تتطلب SMS خدمة Twilio ‏(OSTOUL_SMS_*) على API.",
+      "descriptionSms": "أرسل ملاحظة داخل التطبيق أو رسالة SMS إلى هاتف السائق المسجل.",
+      "submit": "إرسال",
+      "fields": {
+        "body": "الرسالة",
+        "channel": "القناة"
+      },
+      "hint": {
+        "channel": "خدمة SMS غير متاحة حتى تتم تهيئة Twilio ‏(OSTOUL_SMS_*) على API."
+      }
+    }
+  },
+  "confirm": {
+    "revokeApiKey": {
+      "title": "إلغاء مفتاح API",
+      "message": "إلغاء مفتاح API ‏“{{name}}”؟ لا يمكن التراجع عن ذلك.",
+      "confirm": "إلغاء"
+    },
+    "deleteAsset": {
+      "title": "حذف الأصل",
+      "message": "حذف الأصل “{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "deleteClass": {
+      "title": "حذف الفئة",
+      "message": "حذف الفئة “{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "deleteGroup": {
+      "title": "حذف المجموعة",
+      "message": "حذف المجموعة “{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "deleteWebhook": {
+      "title": "حذف خطاف الويب",
+      "message": "حذف خطاف الويب “{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "deleteModel": {
+      "title": "حذف الطراز",
+      "message": "حذف الطراز “{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "deleteFlag": {
+      "title": "حذف العلم",
+      "message": "حذف العلم “{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "deleteAlertRule": {
+      "title": "حذف قاعدة التنبيه",
+      "message": "حذف قاعدة التنبيه “{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "deleteSite": {
+      "title": "حذف الموقع",
+      "message": "حذف الموقع “{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "deleteGeofence": {
+      "title": "حذف السياج الجغرافي",
+      "message": "حذف السياج الجغرافي “{{name}}”؟ لا يمكن التراجع عن ذلك.",
+      "confirm": "حذف"
+    },
+    "deleteSso": {
+      "title": "حذف اتصال SSO",
+      "message": "حذف اتصال SSO ‏“{{name}}”؟",
+      "confirm": "حذف"
+    },
+    "replayDlq": {
+      "title": "إعادة تشغيل إدخال DLQ",
+      "message": "إعادة تشغيل إدخال DLQ ‏{{id}}؟",
+      "confirm": "إعادة التشغيل"
+    },
+    "discardDlq": {
+      "title": "تجاهل إدخال DLQ",
+      "message": "تجاهل إدخال DLQ ‏{{id}}؟",
+      "confirm": "تجاهل"
+    },
+    "installFail": {
+      "title": "وضع علامة فشل على التثبيت؟",
+      "message": "سيُنهي هذا الجلسة بحالة فشل.",
+      "confirm": "وضع علامة فاشل"
+    },
+    "installPass": {
+      "title": "وضع علامة نجاح على التثبيت؟",
+      "message": "يتطلب صورة إثبات واحدة على الأقل.",
+      "confirm": "وضع علامة ناجح"
+    },
+    "saveView": {
+      "title": "حفظ العرض",
+      "message": "سمِّ هذا العرض المحفوظ لتتمكن من فتحه لاحقًا.",
+      "confirm": "حفظ"
+    },
+    "shareTracking": {
+      "title": "تم إنشاء رابط التتبع",
+      "message": "انسخ عنوان URL هذا وشاركه مع عميلك."
+    }
+  },
+  "toast": {
+    "createFailed": "فشل الإنشاء",
+    "updateFailed": "فشل التحديث",
+    "deleteFailed": "فشل الحذف",
+    "saveFailed": "فشل الحفظ",
+    "loadFailed": "فشل التحميل",
+    "requestFailed": "فشل الطلب",
+    "notConnected": "غير متصل بـ API.",
+    "notAllowed": "غير مسموح",
+    "notAllowedMsg": "لا يسمح دورك بإنشاء هذا المورد أو تعديله.",
+    "unavailable": "غير متاح",
+    "saved": "تم الحفظ.",
+    "created": "تم الإنشاء",
+    "deleted": "تم الحذف",
+    "acknowledged": "تم الإقرار",
+    "resolved": "تم الحل",
+    "assigned": "مُعيّن",
+    "actionFailed": "فشل {{action}}",
+    "apiUnavailable": "API غير متاح",
+    "apiUnavailableMsg": "اتصل بـ API للمتابعة.",
+    "apiUnavailableKeysMsg": "اتصل بـ API لإدارة المفاتيح.",
+    "dlqLoadFailed": "فشل تحميل DLQ",
+    "jobsLoadFailed": "فشل تحميل المهام",
+    "jobLoadFailed": "فشل تحميل المهمة",
+    "exceptionsLoadFailed": "فشل تحميل الاستثناءات",
+    "reliabilityLoadFailed": "فشل تحميل الموثوقية",
+    "installationsLoadFailed": "فشل تحميل عمليات التثبيت",
+    "installSessionLoadFailed": "فشل تحميل جلسة التثبيت",
+    "onboardingLoadFailed": "فشل تحميل الإعداد الأولي",
+    "reportsLoadFailed": "فشل تحميل التقارير",
+    "inboxLoadFailed": "فشل تحميل صندوق الوارد",
+    "fuelLogsLoadFailed": "فشل تحميل سجلات الوقود",
+    "alertLoadFailed": "فشل تحميل التنبيه",
+    "exportQueued": "تمت إضافة التصدير إلى قائمة الانتظار",
+    "exportQueuedMsg": "جارٍ إنشاء ملف {{type}}…",
+    "exportReady": "التصدير جاهز",
+    "exportReadyMsg": "بدأ تنزيل {{type}}.",
+    "exportFailed": "فشل التصدير",
+    "overviewExportReadyMsg": "بدأ تنزيل النظرة العامة.",
+    "otaExportReadyMsg": "بدأ تنزيل OTA.",
+    "invalidQuarter": "ربع غير صالح",
+    "invalidQuarterMsg": "اختر سنة وربعًا صالحين.",
+    "quarterTitle": "الربع {{quarter}} {{year}}",
+    "quarterMsg": "{{count}} معبرًا ضمن النطاق — جارٍ تصدير حزمة الامتثال.",
+    "prefsNotSaved": "لم تُحفظ التفضيلات",
+    "settingsSaved": "تم حفظ الإعدادات",
+    "settingsSavedMsg": "تم تحديث التفضيلات.",
+    "noOrganizations": "لا توجد مؤسسات",
+    "noOrganizationsMsg": "لا توجد للمستخدم عضويات مستأجرين.",
+    "orgListFailed": "فشل تحميل قائمة المؤسسات",
+    "orgSwitched": "تم تبديل المؤسسة",
+    "switchFailed": "فشل التبديل",
+    "notSignedIn": "لم يتم تسجيل الدخول.",
+    "signedOut": "تم تسجيل الخروج",
+    "signedOutMsg": "تم مسح الجلسة.",
+    "connected": "تم الاتصال بـ Ostoul API",
+    "connectedMsg": "تم تسجيل الدخول باسم {{email}}",
+    "fleetLoadFailed": "فشل تحميل بيانات الأسطول",
+    "fleetLoadFailedMsg": "{{msg}}. ابدأ API وشغّل make seed.",
+    "vehiclesLoadFailed": "فشل تحميل المركبات",
+    "apiRefreshFailed": "فشل تحديث API",
+    "followOn": "وضع المتابعة مفعّل",
+    "followOnMsg": "ستُبقي الخريطة المركبة المحددة في المنتصف.",
+    "followOff": "وضع المتابعة متوقف",
+    "mapFitted": "تمت ملاءمة الخريطة",
+    "mapFittedMsg": "{{count}} مركبة في العرض",
+    "acknowledgeFailed": "فشل الإقرار",
+    "acknowledgedCount": "تم الإقرار بـ {{count}} تنبيه.",
+    "acknowledgedOne": "تم الإقرار بـ {{id}}.",
+    "resolveFailed": "فشل الحل",
+    "resolvedCount": "تم حل {{count}} تنبيه.",
+    "resolvedOne": "تم حل {{id}}.",
+    "assignFailed": "فشل التعيين",
+    "assignedMsg": "{{id}} ← {{assignee}}",
+    "toggleFailed": "فشل التبديل",
+    "ruleUpdated": "تم تحديث القاعدة",
+    "ruleDeleted": "تم حذف القاعدة",
+    "jobCreated": "تم إنشاء المهمة",
+    "jobCreatedMsg": "جاهزة للتعيين.",
+    "jobUpdated": "تم تحديث المهمة",
+    "jobAssigned": "تم تعيين المهمة",
+    "assignBlocked": "التعيين محظور",
+    "assignedWithWarning": "تم التعيين مع تحذير",
+    "statusUpdateFailed": "فشل تحديث الحالة",
+    "arriveFailed": "فشل تسجيل الوصول",
+    "completeFailed": "فشل الإكمال",
+    "podSubmitted": "تم إرسال إثبات التسليم",
+    "podFailed": "فشل إثبات التسليم",
+    "noDriver": "لا يوجد سائق",
+    "noDriverMsg": "عيّن سائقًا قبل المراسلة.",
+    "messageFailed": "فشل إرسال الرسالة",
+    "messageSent": "تم إرسال الرسالة",
+    "smsUnavailable": "SMS غير متاحة",
+    "smsUnavailableMsg": "لم تتم تهيئة Twilio على API.",
+    "workOrderCreated": "تم إنشاء أمر العمل",
+    "workOrderCreatedMsg": "تمت الجدولة بنجاح.",
+    "workOrderUpdated": "تم تحديث أمر العمل",
+    "workOrderUpdateFailed": "فشل تحديث أمر العمل",
+    "scheduleFailed": "فشلت الجدولة",
+    "serviceScheduled": "تمت جدولة الخدمة",
+    "planRequired": "يلزم اشتراك",
+    "trackingPlanMsg": "روابط التتبع تتطلب Professional أو Enterprise.",
+    "otaPlanMsg": "حملات OTA تتطلب استحقاق خطة Enterprise.",
+    "flagDisabled": "علم الميزة معطّل",
+    "flagDisabledMsg": "فعّل علم الميزة ota.enabled لبدء حملات OTA.",
+    "shareUnavailable": "المشاركة غير متاحة",
+    "shareUnavailableMsg": "نموذج رابط التتبع غير مهيأ.",
+    "trackingLinkCreated": "تم إنشاء رابط التتبع",
+    "shareFailed": "فشلت المشاركة",
+    "revokeFailed": "فشل الإلغاء",
+    "fuelLogged": "تم تسجيل الوقود",
+    "fuelLogFailed": "فشل تسجيل الوقود",
+    "dvirSubmitted": "تم إرسال DVIR",
+    "dvirFailed": "فشل DVIR",
+    "templateDownloadFailed": "فشل تنزيل القالب",
+    "mappingSaved": "تم حفظ الربط",
+    "mappingFailed": "فشل الربط",
+    "dryRunComplete": "اكتمل التشغيل التجريبي",
+    "dryRunCompleteMsg": "الصفوف {{rows}}، تم تخطي {{skipped}}",
+    "importPreviewFailed": "فشلت معاينة الاستيراد",
+    "importComplete": "اكتمل الاستيراد",
+    "importCompleteMsg": "تم إنشاء {{created}}، وتم تخطي {{skipped}}",
+    "importFailed": "فشل الاستيراد",
+    "dismissFailed": "فشل التجاهل",
+    "installationCreated": "تم إنشاء التثبيت",
+    "installationStarted": "بدأ التثبيت",
+    "startFailed": "فشل البدء",
+    "signalRefreshFailed": "فشل تحديث الإشارة",
+    "stepUpdateFailed": "فشل تحديث الخطوة",
+    "photoUploadFailed": "فشل رفع الصورة",
+    "reportUnavailable": "التقرير غير متاح",
+    "previewFailed": "فشلت المعاينة",
+    "scheduleUnavailable": "الجدولة غير متاحة",
+    "scheduleUnavailableMsg": "نموذج جدولة التقرير غير مهيأ.",
+    "recipientsRequired": "أضف بريدًا إلكترونيًا واحدًا على الأقل للمستلم (واحد في كل سطر؛ ويمكن إضافة |fr أو |ar أو |pdf اختياريًا).",
+    "scheduleCreated": "تم إنشاء الجدول",
+    "runFailed": "فشل التشغيل",
+    "viewSaved": "تم حفظ العرض",
+    "copied": "تم النسخ",
+    "retryingFailures": "جارٍ إعادة محاولة العمليات الفاشلة",
+    "retryingFailuresMsg": "أُعيدت إضافة {{count}} جهاز إلى قائمة الانتظار.",
+    "retryFailed": "إعادة محاولة الفاشل",
+    "downloadFailed": "فشل التنزيل",
+    "downloadDocFailedMsg": "تعذر تنزيل مستند الامتثال.",
+    "compliance": "الامتثال",
+    "billing": "الفوترة",
+    "sso": "SSO",
+    "placeSite": "تحديد الموقع",
+    "placeSiteMsg": "انقر على الخريطة لتحديد الموقع.",
+    "moveSite": "نقل الموقع",
+    "moveSiteMsg": "انقر على الخريطة لنقل “{{name}}”.",
+    "locationUpdated": "تم تحديث الموقع",
+    "siteCreated": "تم إنشاء الموقع",
+    "siteUpdated": "تم تحديث الموقع",
+    "siteDeleted": "تم حذف الموقع",
+    "undo": "تراجع",
+    "undoMsg": "تم تجاهل المسودة.",
+    "placeOnMap": "تحديد على الخريطة",
+    "placeOnMapMsg": "انقر لتحديد المركز، ثم انقر مجددًا لتحديد نصف القطر (أو بدّل إلى مضلع). بعد ذلك اختر حفظ وتسمية.",
+    "geofenceCreated": "تم إنشاء السياج الجغرافي",
+    "geofenceUpdated": "تم تحديث السياج الجغرافي",
+    "geofenceDeleted": "تم حذف السياج الجغرافي",
+    "polygonMin": "يحتاج المضلع إلى 3 نقاط على الأقل.",
+    "circleNeedsCenterMap": "تحتاج الدائرة إلى مركز ونصف قطر على الخريطة.",
+    "circleNeedsCenter": "تحتاج الدائرة إلى مركز ونصف قطر.",
+    "nameRequired": "الاسم مطلوب.",
+    "selectGeofence": "حدد سياجًا جغرافيًا لتحديثه، أو انقر على سياج جغرافي جديد.",
+    "testFailed": "فشل الاختبار",
+    "directorySync": "مزامنة الدليل",
+    "syncFailed": "فشلت المزامنة",
+    "scimTokenFailed": "فشل رمز SCIM",
+    "ssoUpdated": "تم تحديث اتصال SSO",
+    "ssoDeleted": "تم حذف اتصال SSO",
+    "replayQueued": "تمت إضافة إعادة التشغيل إلى قائمة الانتظار",
+    "replayFailed": "فشلت إعادة التشغيل",
+    "entryDiscarded": "تم تجاهل الإدخال",
+    "discardFailed": "فشل التجاهل",
+    "apiKeyRevoked": "تم إلغاء مفتاح API",
+    "apiKeyRotated": "تم تدوير مفتاح API",
+    "apiKeySecret": "السر الجديد (انسخه الآن): {{secret}}",
+    "apiKeySecretHidden": "تم إصدار سر جديد — انسخه من استجابة API إذا ظهر مرة واحدة.",
+    "apiKeyActionFailed": "فشل إجراء مفتاح API",
+    "vehicleCreated": "تم إنشاء المركبة",
+    "vehicleUpdated": "تم تحديث المركبة",
+    "vehicleAssigned": "تم تعيين المركبة",
+    "driverAssigned": "تم تعيين السائق",
+    "driverUpdated": "تم تحديث السائق",
+    "deviceAssigned": "تم تعيين الجهاز",
+    "deviceUnassigned": "تم إلغاء تعيين الجهاز",
+    "configureQueued": "تمت إضافة التهيئة إلى قائمة الانتظار",
+    "configureQueuedMsg": "{{id}} — تم إرسال أمر Traccar مخصص.",
+    "rebootQueued": "تمت إضافة إعادة التشغيل إلى قائمة الانتظار",
+    "rebootQueuedMsg": "{{id}} — تم إرسال Traccar deviceReboot.",
+    "trailerHitched": "تم ربط المقطورة",
+    "trailerUnhitched": "تم فك المقطورة",
+    "assetDeleted": "تم حذف الأصل",
+    "assetUpdated": "تم تحديث الأصل",
+    "assetActionFailed": "فشل إجراء الأصل",
+    "assetNotLoaded": "لم يتم تحميل الأصل",
+    "assetNotLoadedMsg": "افتح الأصول لتحميل الدليل، ثم أعد المحاولة ({{key}}).",
+    "classDeleted": "تم حذف الفئة",
+    "classUpdated": "تم تحديث الفئة",
+    "classActionFailed": "فشل إجراء الفئة",
+    "groupDeleted": "تم حذف المجموعة",
+    "groupUpdated": "تم تحديث المجموعة",
+    "groupActionFailed": "فشل إجراء المجموعة",
+    "pairingUpdated": "تم تحديث الزوج",
+    "pairingUpdateFailed": "فشل تحديث الزوج",
+    "webhookDeleted": "تم حذف خطاف الويب",
+    "webhookUpdated": "تم تحديث خطاف الويب",
+    "webhookActionFailed": "فشل إجراء خطاف الويب",
+    "modelDeleted": "تم حذف الطراز",
+    "modelUpdated": "تم تحديث الطراز",
+    "modelActionFailed": "فشل إجراء الطراز",
+    "flagDeleted": "تم حذف العلم",
+    "flagUpdated": "تم تحديث العلم",
+    "flagActionFailed": "فشل إجراء العلم",
+    "userUpdated": "تم تحديث المستخدم",
+    "userUpdateFailed": "فشل تحديث المستخدم",
+    "ackFailed": "فشل الإقرار",
+    "signedInAs": "تم تسجيل الدخول باسم {{email}}",
+    "sessionCleared": "تم مسح الجلسة.",
+    "loadFleetFailed": "فشل تحميل بيانات الأسطول",
+    "loadFleetHint": "{{msg}}. ابدأ API وشغّل make seed.",
+    "loadVehiclesFailed": "فشل تحميل المركبات",
+    "followOffMsg": "تم تعطيل متابعة الخريطة.",
+    "alertsAcked": "تم الإقرار بـ {{count}} تنبيه.",
+    "alertsResolved": "تم حل {{count}} تنبيه.",
+    "alertAcked": "تم الإقرار بـ {{id}}.",
+    "alertResolved": "تم حل {{id}}.",
+    "alertAssigned": "{{id}} ← {{assignee}}",
+    "ruleEnabled": "تم تفعيل القاعدة",
+    "ruleDisabled": "تم تعطيل القاعدة",
+    "noApiId": "لا تحتوي القاعدة على معرّف API."
+  },
+  "ssoPage": {
+    "title": "SSO وSCIM",
+    "subtitle": "موفرو الهوية · التوفير عبر JIT وSCIM",
+    "addConnection": "إضافة اتصال",
+    "empty": "لا توجد اتصالات SSO",
+    "emptyHint": "أضف موفر هوية لتمكين SSO والتوفير عبر SCIM.",
+    "lastSync": "آخر مزامنة",
+    "usersProvisioned": "المستخدمون الذين تم توفيرهم",
+    "scimBaseUrl": "عنوان URL الأساسي لـ SCIM",
+    "scimToken": "رمز SCIM",
+    "jitDefaultRole": "دور JIT الافتراضي",
+    "notConfigured": "غير مهيأ",
+    "configured": "مهيأ",
+    "notIssued": "لم يُصدر",
+    "roleViewer": "مشاهد",
+    "testConnection": "اختبار الاتصال",
+    "syncNow": "المزامنة الآن",
+    "rotateToken": "تدوير رمز SCIM",
+    "generateToken": "إنشاء رمز SCIM"
+  },
+  "otaDetail": {
+    "back": "الحملات",
+    "complete": "إكمال",
+    "deviceRollout": "طرح الأجهزة",
+    "retryFailed": "إعادة محاولة الفاشل",
+    "retryFailedCount": "إعادة محاولة الفاشل ({{count}})",
+    "emptyDevices": "لا توجد صفوف أجهزة بعد",
+    "emptyDevicesHint": "لا توجد أجهزة تطابق طراز هذه الحملة بعد — أنشئ/ابدأ البذور من جدول الأجهزة.",
+    "timeline": "المخطط الزمني للحملة"
+  }
+}
