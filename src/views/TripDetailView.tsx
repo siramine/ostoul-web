@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
 import { Sparkline } from '../lib/charts';
@@ -96,6 +97,7 @@ export function TripDetailView({
   moreActions,
   onMore,
 }: TripDetailViewProps) {
+  const { t } = useTranslation();
   const [activeEventId, setActiveEventId] = useState<string | null>(null);
   const [flashKey, setFlashKey] = useState(0);
   const itemRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
@@ -156,17 +158,17 @@ export function TripDetailView({
         <div style={{ display: 'flex', gap: 8 }}>
           <Button variant="secondary" onClick={onExport}>
             <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
-            Export
+            {t('trips.export')}
           </Button>
           {moreActions && moreActions.length > 0 ? (
             <ActionMenu
-              label="More"
+              label={t('trips.more')}
               trigger="icon"
               align="right"
               items={moreActions}
             />
           ) : onMore ? (
-            <IconButton label="More" onClick={onMore}>
+            <IconButton label={t('trips.more')} onClick={onMore}>
               <Icon name="ellipsis" size={16} />
             </IconButton>
           ) : null}
@@ -176,7 +178,7 @@ export function TripDetailView({
       <div className={styles.detailBody}>
         <div className={styles.detailGridTrip}>
           <div className={styles.colStack}>
-            <Panel title="Route playback" noBodyPadding>
+            <Panel title={t('trips.routePlayback')} noBodyPadding>
               <div className={styles.playback}>
                 <TripRouteMap
                   points={routePoints}
@@ -194,7 +196,7 @@ export function TripDetailView({
                   type="button"
                   className={styles.playBtn}
                   onClick={onTogglePlay}
-                  aria-label={playing ? 'Pause' : 'Play'}
+                  aria-label={playing ? t('trips.pause') : t('trips.play')}
                 >
                   <Icon name={playing ? 'pause' : 'play'} size={15} />
                 </button>
@@ -205,7 +207,7 @@ export function TripDetailView({
                   value={playProgress}
                   onChange={(e) => onSeek(Number(e.target.value))}
                   style={{ flex: 1, minWidth: 120 }}
-                  aria-label="Playback position"
+                  aria-label={t('trips.playbackPosition')}
                 />
                 <Button variant="secondary" onClick={onCycleSpeed}>
                   {playSpeedLabel}
@@ -222,7 +224,7 @@ export function TripDetailView({
               </div>
             </Panel>
 
-            <Panel title="Event timeline">
+            <Panel title={t('trips.eventTimeline')}>
               <div className={styles.timeline}>
                 <div className={styles.timelineLine} aria-hidden />
                 {events.map((e, i) => {
@@ -278,7 +280,7 @@ export function TripDetailView({
           </div>
 
           <div className={styles.colStack}>
-            <Panel title="Trip metrics" noBodyPadding>
+            <Panel title={t('trips.metrics')} noBodyPadding>
               <div className={styles.metricGrid2}>
                 {metrics.map((m) => (
                   <div key={m.label}>
@@ -302,10 +304,10 @@ export function TripDetailView({
                 ))}
               </div>
             </Panel>
-            <Panel title="Speed profile">
+            <Panel title={t('trips.speedProfile')}>
               <Sparkline data={speedSeries} color="var(--accent)" />
             </Panel>
-            <Panel title="Fuel level">
+            <Panel title={t('trips.fuelLevel')}>
               <Sparkline data={fuelSeries} color="var(--green)" fill />
             </Panel>
           </div>

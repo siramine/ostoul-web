@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '../lib/icons';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -29,27 +30,6 @@ export interface DlqViewProps {
   onDiscard?: (id: string) => void;
 }
 
-const STATUS_OPTS = [
-  { value: 'pending', label: 'Pending' },
-  { value: 'replayed', label: 'Replayed' },
-  { value: 'discarded', label: 'Discarded' },
-  { value: 'all', label: 'All' },
-];
-
-function statusBadge(status: string): {
-  label: string;
-  color: string;
-  background: string;
-} {
-  if (status === 'pending')
-    return { label: 'Pending', color: 'var(--amber)', background: 'var(--amber-subtle)' };
-  if (status === 'replayed')
-    return { label: 'Replayed', color: 'var(--green)', background: 'var(--green-subtle)' };
-  if (status === 'discarded')
-    return { label: 'Discarded', color: 'var(--muted)', background: 'var(--surface-2)' };
-  return { label: status, color: 'var(--text-2)', background: 'var(--surface-2)' };
-}
-
 function formatWhen(iso: string): string {
   const t = Date.parse(iso);
   if (!Number.isFinite(t)) return iso || '—';
@@ -69,6 +49,7 @@ export function DlqView({
   onReplay,
   onDiscard,
 }: DlqViewProps) {
+  const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = entries.find((e) => e.id === selectedId) ?? null;
 
@@ -78,13 +59,49 @@ export function DlqView({
     }
   }, [entries, selectedId]);
 
+  const statusOpts = useMemo(
+    () => [
+      { value: 'pending', label: t('dlq.status.pending') },
+      { value: 'replayed', label: t('dlq.status.replayed') },
+      { value: 'discarded', label: t('dlq.status.discarded') },
+      { value: 'all', label: t('dlq.status.all') },
+    ],
+    [t],
+  );
+
+  function statusBadge(status: string): {
+    label: string;
+    color: string;
+    background: string;
+  } {
+    if (status === 'pending')
+      return {
+        label: t('dlq.status.pending'),
+        color: 'var(--amber)',
+        background: 'var(--amber-subtle)',
+      };
+    if (status === 'replayed')
+      return {
+        label: t('dlq.status.replayed'),
+        color: 'var(--green)',
+        background: 'var(--green-subtle)',
+      };
+    if (status === 'discarded')
+      return {
+        label: t('dlq.status.discarded'),
+        color: 'var(--muted)',
+        background: 'var(--surface-2)',
+      };
+    return { label: status, color: 'var(--text-2)', background: 'var(--surface-2)' };
+  }
+
   const columns: DataTableColumn[] = [
-    { id: 'id', label: 'ID' },
-    { id: 'consumer', label: 'Consumer' },
-    { id: 'reason', label: 'Reason' },
-    { id: 'attempts', label: 'Attempts', align: 'right' },
-    { id: 'status', label: 'Status' },
-    { id: 'created', label: 'Created' },
+    { id: 'id', label: t('dlq.col.id') },
+    { id: 'consumer', label: t('dlq.col.consumer') },
+    { id: 'reason', label: t('dlq.col.reason') },
+    { id: 'attempts', label: t('dlq.col.attempts'), align: 'right' },
+    { id: 'status', label: t('dlq.col.status') },
+    { id: 'created', label: t('dlq.col.created') },
   ];
 
   const rows: DataTableRow[] = entries.map((e) => {
@@ -93,10 +110,14 @@ export function DlqView({
       id: e.id,
       cells: {
         id: { kind: 'text', value: e.id, mono: true, weight: 600 },
-        consumer: { kind: 'text', value: e.consumerName || '—', color: 'var(--text-2)' },
+        consumer: {
+          kind: 'text',
+          value: e.consumerName || t('common.emDash'),
+          color: 'var(--text-2)',
+        },
         reason: {
           kind: 'text',
-          value: e.reason || '—',
+          value: e.reason || t('common.emDash'),
           color: 'var(--text-2)',
         },
         attempts: { kind: 'text', value: String(e.attempts), mono: true },
@@ -133,24 +154,20 @@ export function DlqView({
           }}
         >
           <div>
-            <h1 className={styles.pageTitleSm}>Dead letter queue</h1>
-            <p className={styles.subtitleSm}>
-              Failed outbox events · replay or discard
-            </p>
+            <h1 className={styles.pageTitleSm}>{t('dlq.title')}</h1>
+            <p className={styles.subtitleSm}>{t('dlq.subtitle')}</p>
           </div>
           <Button variant="secondary" onClick={onRefresh}>
             <Icon name="rotate-cw" size={14} style={{ marginRight: 7 }} />
-            Refresh
+            {t('dlq.refresh')}
           </Button>
         </div>
         <div className={styles.listToolbar}>
           <FilterMenu
-            label="Status"
+            label={t('dlq.filterStatus')}
             value={statusFilter === 'all' ? null : statusFilter}
-            options={STATUS_OPTS.filter((o) => o.value !== 'all')}
-            onChange={(v) =>
-              onStatusFilterChange((v as DlqStatus | null) ?? 'all')
-            }
+            options={statusOpts.filter((o) => o.value !== 'all')}
+            onChange={(v) => onStatusFilterChange((v as DlqStatus | null) ?? 'all')}
           />
           <div style={{ flex: 1 }} />
           <span
@@ -160,7 +177,7 @@ export function DlqView({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {entries.length} entries
+            {t('dlq.entriesCount', { count: entries.length })}
           </span>
         </div>
       </div>
@@ -175,7 +192,7 @@ export function DlqView({
         />
         {!loading && entries.length === 0 ? (
           <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-2)' }}>
-            No DLQ entries for this filter.
+            {t('dlq.empty')}
           </div>
         ) : null}
         {selected ? (
@@ -193,7 +210,7 @@ export function DlqView({
             <div style={{ flex: 1, minWidth: 180 }}>
               <div style={{ fontSize: 13, fontWeight: 600 }}>{selected.id}</div>
               <div style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
-                {selected.consumerName} · {selected.reason || 'No reason'}
+                {selected.consumerName} · {selected.reason || t('dlq.noReason')}
               </div>
             </div>
             <Badge
@@ -206,13 +223,10 @@ export function DlqView({
             {pending ? (
               <>
                 <Button variant="primary" onClick={() => onReplay?.(selected.id)}>
-                  Replay
+                  {t('dlq.replay')}
                 </Button>
-                <Button
-                  variant="danger"
-                  onClick={() => onDiscard?.(selected.id)}
-                >
-                  Discard
+                <Button variant="danger" onClick={() => onDiscard?.(selected.id)}>
+                  {t('dlq.discard')}
                 </Button>
               </>
             ) : null}

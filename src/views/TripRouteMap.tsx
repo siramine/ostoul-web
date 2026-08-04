@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import Map, {
   Layer,
   Marker,
@@ -226,6 +227,7 @@ export function TripRouteMap({
   onEventMarkerClick,
   height = '100%',
 }: TripRouteMapProps) {
+  const { t } = useTranslation();
   ensureMapRtlTextPlugin();
   const mapRef = useRef<MapRef>(null);
   const fitKeyRef = useRef('');
@@ -366,8 +368,8 @@ export function TripRouteMap({
             {startEventId && onEventMarkerClick ? (
               <button
                 type="button"
-                title="Trip started"
-                aria-label="Trip started"
+                title={t('trips.mapStarted')}
+                aria-label={t('trips.mapStarted')}
                 onClick={(e) => {
                   e.stopPropagation();
                   onEventMarkerClick(startEventId);
@@ -403,8 +405,8 @@ export function TripRouteMap({
             {endEventId && onEventMarkerClick ? (
               <button
                 type="button"
-                title="Trip ended"
-                aria-label="Trip ended"
+                title={t('trips.mapEnded')}
+                aria-label={t('trips.mapEnded')}
                 onClick={(e) => {
                   e.stopPropagation();
                   onEventMarkerClick(endEventId);
@@ -503,7 +505,7 @@ export function TripRouteMap({
           }}
         >
           <MapToolBtn
-            title="Fit route"
+            title={t('trips.fitRoute')}
             icon="crosshair"
             onClick={() => {
               const map = mapRef.current;
@@ -511,12 +513,12 @@ export function TripRouteMap({
             }}
           />
           <MapToolBtn
-            title="Zoom in"
+            title={t('trips.zoomIn')}
             icon="plus"
             onClick={() => getMapInstance(mapRef.current)?.zoomIn({ duration: 250 })}
           />
           <MapToolBtn
-            title="Zoom out"
+            title={t('trips.zoomOut')}
             icon="minus"
             onClick={() => getMapInstance(mapRef.current)?.zoomOut({ duration: 250 })}
           />

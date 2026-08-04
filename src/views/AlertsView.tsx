@@ -185,11 +185,13 @@ export function AlertsView({
             </Button>
           </div>
         </div>
-        <div className={styles.alertTabBar}>
+        <div className={styles.alertTabBar} role="tablist" aria-label={t('alerts.filtersAria')}>
           {tabs.map((tb) => (
             <button
               key={tb.id}
               type="button"
+              role="tab"
+              aria-selected={tb.active}
               className={[styles.alertTab, tb.active ? styles.alertTabActive : '']
                 .filter(Boolean)
                 .join(' ')}
@@ -219,16 +221,18 @@ export function AlertsView({
         <div className={styles.alertsToolbar}>
           {bulkVisible ? (
             <>
-              <span style={{ fontSize: '12.5px', fontWeight: 600 }}>{selectedCount} selected</span>
+              <span style={{ fontSize: '12.5px', fontWeight: 600 }}>
+                {t('alerts.selectedCount', { count: selectedCount })}
+              </span>
               <Button variant="primary" onClick={onAckSelected}>
                 <Icon name="check" size={14} style={{ marginRight: 6 }} />
-                Acknowledge
+                {t('alerts.acknowledge')}
               </Button>
               <Button variant="secondary" onClick={onResolveSelected}>
-                Resolve
+                {t('alerts.resolve')}
               </Button>
               <Button variant="ghost" onClick={onClearSelection}>
-                Clear
+                {t('alerts.clear')}
               </Button>
             </>
           ) : (
@@ -236,11 +240,11 @@ export function AlertsView({
               <SearchInput
                 value={query}
                 onChange={(e) => onQueryChange(e.target.value)}
-                placeholder="Search alert, plate, driver…"
+                placeholder={t('alerts.search')}
                 wrapperClassName={styles.alertSearch}
               />
               <FilterMenu
-                label="Severity"
+                label={t('alerts.filterSeverity')}
                 value={severityFilter === 'all' ? null : severityFilter}
                 options={severityOptions}
                 onChange={(v) =>
@@ -248,7 +252,7 @@ export function AlertsView({
                 }
               />
               <FilterMenu
-                label="Type"
+                label={t('alerts.filterType')}
                 value={typeFilter === 'all' ? null : typeFilter}
                 options={typeOptions}
                 onChange={(v) => onTypeChange?.(v ?? 'all')}
@@ -285,11 +289,11 @@ export function AlertsView({
                     />
                   </span>
                 ) : null}
-                Auto-refresh
+                {t('alerts.autoRefresh')}
                 <ToggleSwitch
                   checked={autoRefresh}
                   onChange={(on) => onAutoRefreshChange?.(on)}
-                  aria-label="Auto-refresh alerts"
+                  aria-label={t('alerts.autoRefreshAria')}
                 />
               </span>
             </>
@@ -358,14 +362,14 @@ export function AlertsView({
                   />
                 </th>
                 {[
-                  'Sev',
-                  'Alert',
-                  'Vehicle',
-                  'Driver',
-                  'Location',
-                  'Triggered',
-                  'Assigned',
-                  'Status',
+                  t('alerts.col.sev'),
+                  t('alerts.col.alert'),
+                  t('alerts.col.vehicle'),
+                  t('alerts.col.driver'),
+                  t('alerts.col.location'),
+                  t('alerts.col.triggered'),
+                  t('alerts.col.assigned'),
+                  t('alerts.col.status'),
                 ].map((h) => (
                   <th
                     key={h}
@@ -629,11 +633,11 @@ export function AlertsView({
                 borderBottom: '1px solid var(--border)',
               }}
             >
-              <span className={styles.sectionTitle}>Alert rules</span>
+              <span className={styles.sectionTitle}>{t('alerts.rules')}</span>
               {onNewRule ? (
                 <Button variant="primary" onClick={onNewRule}>
                   <Icon name="plus" size={14} style={{ marginRight: 6 }} />
-                  New rule
+                  {t('alerts.newRule')}
                 </Button>
               ) : null}
             </div>
@@ -660,18 +664,22 @@ export function AlertsView({
                     {sm.label}
                   </Badge>
                   {onEdit ? (
-                    <Button variant="ghost" onClick={onEdit} aria-label={`Edit ${rule.name}`}>
-                      Edit
+                    <Button
+                      variant="ghost"
+                      onClick={onEdit}
+                      aria-label={t('alerts.editAria', { name: rule.name })}
+                    >
+                      {t('alerts.edit')}
                     </Button>
                   ) : null}
                   {onDelete ? (
                     <Button
                       variant="ghost"
                       onClick={onDelete}
-                      aria-label={`Delete ${rule.name}`}
+                      aria-label={t('alerts.deleteAria', { name: rule.name })}
                       style={{ color: 'var(--red)' }}
                     >
-                      Delete
+                      {t('alerts.delete')}
                     </Button>
                   ) : null}
                   <ToggleSwitch

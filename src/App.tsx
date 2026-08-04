@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { setAppLocale } from './i18n';
+import i18n, { setAppLocale } from './i18n';
 import { OstoulProvider, useOstoul } from './app/OstoulProvider';
 import { buildListModel, isListView } from './app/listModel';
 import {
@@ -21,6 +21,7 @@ import {
 import { AppShell } from './components/layout/AppShell';
 import { Sidebar } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
+import layoutStyles from './components/layout/layout.module.css';
 import {
   AlertDrawer,
   CommandPalette,
@@ -176,17 +177,8 @@ function AppContent() {
 
   if (app.authStatus === 'checking') {
     return (
-      <div
-        style={{
-          minHeight: '100vh',
-          display: 'grid',
-          placeItems: 'center',
-          background: 'var(--canvas)',
-          color: 'var(--text-2)',
-          fontSize: 13,
-        }}
-      >
-        Restoring session…
+      <div className={layoutStyles.sessionRestore}>
+        {i18n.t('common.restoringSession')}
       </div>
     );
   }
@@ -204,7 +196,7 @@ function AppContent() {
 }
 
 function AuthenticatedApp() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const app = useOstoul();
   const [complianceTab, setComplianceTab] = useState<ComplianceTab>('ifta');
   const [geoSel, setGeoSel] = useState<string | null>(null);
@@ -232,6 +224,7 @@ function AuthenticatedApp() {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [jobDetail, setJobDetail] = useState<Record<string, unknown> | null>(null);
   const [jobDetailLoading, setJobDetailLoading] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
   const alertNoteTimer = useRef<number | null>(null);
   const [jobTimeline, setJobTimeline] = useState<
     Array<{ id: string; type: string; at: string; actorId?: string }>
@@ -376,6 +369,15 @@ function AuthenticatedApp() {
       }
     };
   }, []);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setNavOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [navOpen]);
 
   useEffect(() => {
     if (!app.apiConnected || app.authStatus !== 'authenticated') {
@@ -1144,7 +1146,9 @@ function AuthenticatedApp() {
   const cmdkResults = useMemo(() => buildCmdkResults(app), [app]);
   const listModel = useMemo(
     () => buildListModel(app, app.vehicles),
-    [app],
+    // Recompute list chrome when locale changes
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [app, i18n.language],
   );
 
   const notifCount =
@@ -1928,16 +1932,19 @@ function AuthenticatedApp() {
         recentAlerts={recent}
         subtitle={
           app.apiConnected
-            ? `Live from Ostoul API · ${app.apiUserEmail || 'signed in'} · ${app.vehicles.length} vehicles`
-            : 'API unavailable — fleet data not loaded'
+            ? t('overview.subtitleLive', {
+                account: app.apiUserEmail || t('overview.signedIn'),
+                count: app.vehicles.length,
+              })
+            : t('overview.subtitleOffline')
         }
         mapFooter={
           app.apiConnected
-            ? 'Map markers from API positions'
-            : 'No position data — connect to the API'
+            ? t('overview.mapFooterLive')
+            : t('overview.mapFooterOffline')
         }
-        trendTitle="Distance trend"
-        trendCaption="Trip distance · last 14 days"
+        trendTitle={t('overview.trendTitleDistance')}
+        trendCaption={t('overview.trendCaptionDistance')}
         trendValue={trendSum > 0 ? trendSum.toFixed(0) : dist24.toFixed(0)}
         trendDelta="km"
         trendAxis={overviewCharts.trendAxis}
@@ -1945,7 +1952,7 @@ function AuthenticatedApp() {
           allowWrite
             ? [
                 {
-                  label: 'Add vehicle',
+                  label: t('overview.qa.addVehicle'),
                   icon: 'plus',
                   onSelect: () =>
                     void runMutation(
@@ -1955,12 +1962,12 @@ function AuthenticatedApp() {
                     ),
                 },
                 {
-                  label: 'Create geofence',
+                  label: t('overview.qa.createGeofence'),
                   icon: 'hexagon',
                   onSelect: () => app.navigate('geofences'),
                 },
                 {
-                  label: 'New job',
+                  label: t('overview.qa.newJob'),
                   icon: 'file-text',
                   onSelect: () =>
                     void (async () => {
@@ -1988,7 +1995,7 @@ function AuthenticatedApp() {
                     })(),
                 },
                 {
-                  label: 'Schedule maintenance',
+                  label: t('overview.qa.scheduleMaintenance'),
                   icon: 'wrench',
                   onSelect: () =>
                     void (async () => {
@@ -2017,14 +2024,14 @@ function AuthenticatedApp() {
                     })(),
                 },
                 {
-                  label: 'Export report',
+                  label: t('overview.qa.exportReport'),
                   icon: 'download',
                   onSelect: () => void handleExport('overview'),
                 },
               ]
             : [
                 {
-                  label: 'Export report',
+                  label: t('overview.qa.exportReport'),
                   icon: 'download',
                   onSelect: () => void handleExport('overview'),
                 },
@@ -2126,10 +2133,10 @@ function AuthenticatedApp() {
         onToggleHeatmap={app.toggleHeatmap}
         onToggleFollow={app.toggleFollow}
         groupLabel={
-          app.mapGroup === 'all' ? 'All groups' : app.mapGroup
+          app.mapGroup === 'all' ? t('map.groupAll') : app.mapGroup
         }
         timeLabel={
-          app.mapTimeWindow === '15m' ? 'Last 15 min' : 'Any time'
+          app.mapTimeWindow === '15m' ? t('map.time15m') : t('map.anyTime')
         }
         onGroupFilter={() => {
           const opts = mapGroupOptions;
@@ -4532,9 +4539,9 @@ function AuthenticatedApp() {
       />
     ) : (
       <PlaceholderView
-        title="Dead Letter Queue"
-        description="Admin role required to view and manage failed outbox events."
-        icon="octagon-alert"
+        title={t('dlq.title')}
+        description={t('dlq.adminRequired')}
+        icon="archive"
         onBackToOverview={() => app.navigate('overview')}
         onOpenMap={() => app.navigate('map')}
       />
@@ -4556,10 +4563,13 @@ function AuthenticatedApp() {
 
   return (
     <AppShell
+      navOpen={navOpen}
+      onNavClose={() => setNavOpen(false)}
       sidebar={
         <Sidebar
           activeView={PARENT_VIEW_LOOKUP[app.view] || app.view}
           onNavigate={(view) => app.navigate(view as AppView)}
+          onCloseNav={() => setNavOpen(false)}
           onOrgClick={() => void openOrgSwitcher()}
           onSettingsClick={() => void openSettings()}
           orgName={currentOrg?.name}
@@ -4593,6 +4603,7 @@ function AuthenticatedApp() {
           onOpenCommandPalette={app.openCmdk}
           onToggleDensity={app.toggleDensity}
           onToggleTheme={app.toggleTheme}
+          onNavToggle={() => setNavOpen((o) => !o)}
           onNotifications={() => {
             setNotifOpen((o) => !o);
             if (!notifOpen) void refreshNotifications();

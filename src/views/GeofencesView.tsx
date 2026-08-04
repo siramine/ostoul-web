@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type Geofence } from '../data/domains';
 import { Icon } from '../lib/icons';
 import { Button } from '../components/ui/Button';
@@ -58,6 +59,7 @@ export function GeofencesView({
   onDraftChange,
   creating = false,
 }: GeofencesViewProps) {
+  const { t } = useTranslation();
   const geofences = geofencesProp ?? items ?? [];
   const [selectedLocal, setSelectedLocal] = useState<string | null>(
     geofences[0]?.id ?? null,
@@ -155,23 +157,27 @@ export function GeofencesView({
 
   const hint = (() => {
     if (creating && !activeTool) {
-      return 'New zone — choose Polygon or Circle, then click the map';
+      return t('geofences.hintChooseTool');
     }
     if (!activeTool) return null;
+    const action = creating
+      ? t('geofences.actionNameCreate')
+      : t('geofences.actionApply');
     if (activeTool === 'polygon') {
       const n = draft?.shape === 'polygon' ? draft.points.length : 0;
       return n < 3
-        ? `Drawing polygon — click to add vertices (${n}/3 min)`
-        : `Drawing polygon — ${n} vertices · Save to ${creating ? 'name & create' : 'apply'}`;
+        ? t('geofences.hintPolygonMin', { n })
+        : t('geofences.hintPolygonReady', { n, action });
     }
     if (!draft?.points[0]) {
       return creating
-        ? 'New circle — click the map to place the center'
-        : 'Drawing circle — click map to place center';
+        ? t('geofences.hintCircleCenterCreate')
+        : t('geofences.hintCircleCenterEdit');
     }
-    return `Drawing circle — click to set radius (${Math.round(draft.radiusM ?? 0)} m) · Save to ${
-      creating ? 'name & create' : 'apply'
-    }`;
+    return t('geofences.hintCircleRadius', {
+      m: Math.round(draft.radiusM ?? 0),
+      action,
+    });
   })();
 
   return (
@@ -187,15 +193,15 @@ export function GeofencesView({
           }}
         >
           <div>
-            <h1 className={styles.pageTitleSm}>Geofences</h1>
+            <h1 className={styles.pageTitleSm}>{t('geofences.title')}</h1>
             <p className={styles.subtitleSm}>
-              {geofences.length} zones · draw on the map to place a zone
+              {t('geofences.subtitle', { count: geofences.length })}
             </p>
           </div>
           {onPrimary ? (
             <Button variant="primary" onClick={onPrimary} disabled={creating}>
               <Icon name="plus" size={14} style={{ marginRight: 7 }} />
-              {creating ? 'Placing on map…' : 'New geofence'}
+              {creating ? t('geofences.placing') : t('geofences.new')}
             </Button>
           ) : null}
         </div>
@@ -203,10 +209,10 @@ export function GeofencesView({
           <SearchInput
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search geofence, category…"
+            placeholder={t('geofences.search')}
             wrapperClassName={styles.listSearch}
           />
-          <span className={styles.geoToolLabel}>Draw</span>
+          <span className={styles.geoToolLabel}>{t('geofences.draw')}</span>
           <button
             type="button"
             className={[
@@ -218,7 +224,7 @@ export function GeofencesView({
             onClick={() => startTool('polygon')}
           >
             <Icon name="hexagon" size={15} />
-            Polygon
+            {t('geofences.polygon')}
           </button>
           <button
             type="button"
@@ -231,17 +237,17 @@ export function GeofencesView({
             onClick={() => startTool('circle')}
           >
             <Icon name="circle" size={15} />
-            Circle
+            {t('geofences.circle')}
           </button>
           <div className={styles.geoToolDivider} aria-hidden />
           <Button variant="ghost" onClick={onUndo} disabled={!dirty && !draft && !creating}>
-            Undo
+            {t('geofences.undo')}
           </Button>
           <Button variant="secondary" onClick={onCancel}>
-            Cancel
+            {t('geofences.cancel')}
           </Button>
           <Button variant="primary" onClick={onSave} disabled={!dirty || !draftReady}>
-            {creating ? 'Save & name' : 'Save'}
+            {creating ? t('geofences.saveAndName') : t('geofences.save')}
           </Button>
         </div>
       </div>
@@ -250,8 +256,8 @@ export function GeofencesView({
         <div className={styles.sitesList}>
           <div className={styles.sitesListHead}>
             <span className={styles.sectionTitle}>
-              Zones · {filtered.length}
-              {creating ? ' · placing new' : ''}
+              {t('geofences.zones', { count: filtered.length })}
+              {creating ? ` ${t('geofences.placingNew')}` : ''}
             </span>
           </div>
           <div className={styles.sitesListScroll}>
@@ -285,7 +291,7 @@ export function GeofencesView({
                   <ToggleSwitch
                     checked={g.active}
                     onChange={(v) => toggle(g.id, v)}
-                    aria-label={`${g.name} active`}
+                    aria-label={t('geofences.activeAria', { name: g.name })}
                   />
                 </div>
               );
@@ -326,29 +332,29 @@ export function GeofencesView({
                   <Button
                     variant="danger"
                     onClick={() => onDelete(selected.id)}
-                    aria-label={`Delete ${selected.name}`}
+                    aria-label={t('geofences.deleteAria', { name: selected.name })}
                   >
                     <Icon name="trash" size={14} style={{ marginRight: 6 }} />
-                    Delete
+                    {t('common.delete')}
                   </Button>
                 ) : null}
               </div>
               <div className={styles.geoDetailGrid}>
-                <span className={styles.geoDetailKey}>Entry</span>
+                <span className={styles.geoDetailKey}>{t('geofences.field.entry')}</span>
                 <span>{selected.entryRule}</span>
-                <span className={styles.geoDetailKey}>Exit</span>
+                <span className={styles.geoDetailKey}>{t('geofences.field.exit')}</span>
                 <span>{selected.exitRule}</span>
-                <span className={styles.geoDetailKey}>Shape</span>
+                <span className={styles.geoDetailKey}>{t('geofences.field.shape')}</span>
                 <span style={{ textTransform: 'capitalize' }}>{selected.shape}</span>
-                <span className={styles.geoDetailKey}>Groups</span>
+                <span className={styles.geoDetailKey}>{t('geofences.field.groups')}</span>
                 <span>{selected.groups}</span>
               </div>
             </div>
           ) : creating ? (
             <div className={styles.geoDetail}>
-              <div className={styles.geoDetailTitle}>New geofence</div>
+              <div className={styles.geoDetailTitle}>{t('geofences.newTitle')}</div>
               <p className={styles.subtitleSm} style={{ margin: 0 }}>
-                Click the map to place the zone, then Save &amp; name.
+                {t('geofences.newHint')}
               </p>
             </div>
           ) : null}

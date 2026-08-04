@@ -186,6 +186,18 @@ export function DataTable({
                   key={row.id}
                   className={row.onClick ? styles.trClickable : undefined}
                   onClick={row.onClick}
+                  tabIndex={row.onClick ? 0 : undefined}
+                  role={row.onClick ? 'button' : undefined}
+                  onKeyDown={
+                    row.onClick
+                      ? (e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault();
+                            row.onClick?.();
+                          }
+                        }
+                      : undefined
+                  }
                 >
                   {columns.map((col) => {
                     const cell = row.cells[col.id];

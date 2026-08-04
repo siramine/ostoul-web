@@ -100,7 +100,7 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
           ? err.message
           : err instanceof Error
             ? err.message
-            : 'SSO start failed';
+            : t('auth.ssoStartFailed');
       setError(msg);
       setSsoBusy(false);
     }

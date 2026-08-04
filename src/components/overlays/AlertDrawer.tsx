@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { Alert } from '../../data/types';
 import { Icon } from '../../lib/icons';
 import { alertStatusMeta, sevMeta } from '../../lib/meta';
@@ -33,12 +34,15 @@ export function AlertDrawer({
   note = '',
   onNoteChange,
 }: AlertDrawerProps) {
+  const { t } = useTranslation();
+
   if (!alert) return null;
 
   const sev = sevMeta(alert.sev);
   const st = alertStatusMeta(alert.status);
   const stop = (e: React.MouseEvent) => e.stopPropagation();
-  const assigned = alert.assigned ?? 'Unassigned';
+  const assigned =
+    alert.assigned ?? t('alertDrawer.unassigned', { defaultValue: 'Unassigned' });
 
   return (
     <div
@@ -49,7 +53,7 @@ export function AlertDrawer({
       <aside
         className={[styles.drawer, styles.drawerWide].join(' ')}
         onClick={stop}
-        aria-label="Alert details"
+        aria-label={t('alertDrawer.title', { defaultValue: 'Alert details' })}
       >
         <div className={styles.drawerHeader}>
           <span
@@ -64,16 +68,28 @@ export function AlertDrawer({
               {alert.id} · {sev.label}
             </div>
           </div>
-          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className={styles.closeBtn}
+            onClick={onClose}
+            aria-label={t('common.close', { defaultValue: 'Close' })}
+          >
             <Icon name="x" size={17} />
           </button>
         </div>
         <div className={styles.drawerStatusRow}>
           <StatusPill label={st[0]} color={st[1]} background={st[2]} />
-          <span style={{ fontSize: '11.5px', color: 'var(--muted)' }}>Triggered {alert.time}</span>
+          <span style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
+            {t('alertDrawer.triggered', {
+              defaultValue: 'Triggered {{time}}',
+              time: alert.time,
+            })}
+          </span>
         </div>
         <dl className={styles.detailGrid}>
-          <dt className={styles.detailKey}>Vehicle</dt>
+          <dt className={styles.detailKey}>
+            {t('alertDrawer.vehicle', { defaultValue: 'Vehicle' })}
+          </dt>
           <dd className={styles.detailValStrong}>
             {onOpenVehicle && alert.plate && alert.plate !== '—' ? (
               <button type="button" className={styles.linkBtn} onClick={onOpenVehicle}>
@@ -83,13 +99,17 @@ export function AlertDrawer({
               alert.plate
             )}
           </dd>
-          <dt className={styles.detailKey}>Driver</dt>
+          <dt className={styles.detailKey}>{t('alertDrawer.driver', { defaultValue: 'Driver' })}</dt>
           <dd className={styles.detailVal}>{alert.driver}</dd>
-          <dt className={styles.detailKey}>Location</dt>
+          <dt className={styles.detailKey}>
+            {t('alertDrawer.location', { defaultValue: 'Location' })}
+          </dt>
           <dd className={styles.detailVal}>
             {alert.city} · {alert.location}
           </dd>
-          <dt className={styles.detailKey}>Assigned</dt>
+          <dt className={styles.detailKey}>
+            {t('alertDrawer.assigned', { defaultValue: 'Assigned' })}
+          </dt>
           <dd className={styles.detailVal}>{assigned}</dd>
         </dl>
         <div className={styles.drawerScroll}>
@@ -103,7 +123,7 @@ export function AlertDrawer({
               marginBottom: 12,
             }}
           >
-            Activity
+            {t('alertDrawer.activity', { defaultValue: 'Activity' })}
           </div>
           <div className={styles.timeline}>
             <div className={styles.timelineLine} aria-hidden />
@@ -128,11 +148,13 @@ export function AlertDrawer({
                 marginBottom: 7,
               }}
             >
-              Add note
+              {t('alertDrawer.addNote', { defaultValue: 'Add note' })}
             </div>
             <textarea
               className={styles.noteArea}
-              placeholder="Write an internal note…"
+              placeholder={t('alertDrawer.notePlaceholder', {
+                defaultValue: 'Write an internal note…',
+              })}
               value={note}
               onChange={(e) => onNoteChange?.(e.target.value)}
             />
@@ -145,7 +167,7 @@ export function AlertDrawer({
             onClick={onAcknowledge}
           >
             <Icon name="check" size={15} />
-            Acknowledge
+            {t('alertDrawer.acknowledge', { defaultValue: 'Acknowledge' })}
           </button>
           <button
             type="button"
@@ -153,7 +175,7 @@ export function AlertDrawer({
             style={{ flex: 'none', padding: '0 14px' }}
             onClick={onResolve}
           >
-            Resolve
+            {t('alertDrawer.resolve', { defaultValue: 'Resolve' })}
           </button>
           <button
             type="button"
@@ -161,7 +183,7 @@ export function AlertDrawer({
             style={{ flex: 'none', padding: '0 14px' }}
             onClick={onAssign}
           >
-            Assign me
+            {t('alertDrawer.assignMe', { defaultValue: 'Assign me' })}
           </button>
         </div>
       </aside>

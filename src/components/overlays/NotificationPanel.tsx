@@ -1,4 +1,6 @@
+import type { TFunction } from 'i18next';
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '../../lib/icons';
 import { Button } from '../ui/Button';
 import styles from './NotificationPanel.module.css';
@@ -21,16 +23,16 @@ export interface NotificationPanelProps {
   onMarkAllRead: () => void;
 }
 
-function formatWhen(iso: string): string {
-  const t = Date.parse(iso);
-  if (Number.isNaN(t)) return iso;
-  const diff = Date.now() - t;
+function formatWhen(iso: string, t: TFunction): string {
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return iso;
+  const diff = Date.now() - ts;
   const m = Math.floor(diff / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return `${m}m ago`;
+  if (m < 1) return t('notifications.justNow', { defaultValue: 'just now' });
+  if (m < 60) return t('notifications.minutesAgo', { defaultValue: '{{count}}m ago', count: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h}h ago`;
-  return new Date(t).toLocaleString();
+  if (h < 24) return t('notifications.hoursAgo', { defaultValue: '{{count}}h ago', count: h });
+  return new Date(ts).toLocaleString();
 }
 
 export function NotificationPanel({
@@ -41,6 +43,7 @@ export function NotificationPanel({
   onMarkRead,
   onMarkAllRead,
 }: NotificationPanelProps) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -66,29 +69,47 @@ export function NotificationPanel({
   const unread = items.filter((n) => !n.readAt).length;
 
   return (
-    <div className={styles.wrap} ref={ref} role="dialog" aria-label="Notifications">
+    <div
+      className={styles.wrap}
+      ref={ref}
+      role="dialog"
+      aria-label={t('notifications.title', { defaultValue: 'Notifications' })}
+    >
       <div className={styles.header}>
         <div>
-          <h2 className={styles.title}>Notifications</h2>
+          <h2 className={styles.title}>
+            {t('notifications.title', { defaultValue: 'Notifications' })}
+          </h2>
           <p className={styles.sub}>
-            {unread > 0 ? `${unread} unread` : 'All caught up'}
+            {unread > 0
+              ? t('notifications.unread', { defaultValue: '{{count}} unread', count: unread })
+              : t('notifications.allCaughtUp', { defaultValue: 'All caught up' })}
           </p>
         </div>
         <div className={styles.actions}>
           {unread > 0 ? (
             <Button variant="ghost" onClick={onMarkAllRead}>
-              Mark all read
+              {t('notifications.markAllRead', { defaultValue: 'Mark all read' })}
             </Button>
           ) : null}
-          <button type="button" className={styles.close} onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className={styles.close}
+            onClick={onClose}
+            aria-label={t('common.close', { defaultValue: 'Close' })}
+          >
             <Icon name="x" size={16} />
           </button>
         </div>
       </div>
       <div className={styles.list}>
-        {loading ? <p className={styles.empty}>Loading…</p> : null}
+        {loading ? (
+          <p className={styles.empty}>{t('common.loading', { defaultValue: 'Loading…' })}</p>
+        ) : null}
         {!loading && items.length === 0 ? (
-          <p className={styles.empty}>No notifications yet</p>
+          <p className={styles.empty}>
+            {t('notifications.empty', { defaultValue: 'No notifications yet' })}
+          </p>
         ) : null}
         {!loading
           ? items.map((n) => (
@@ -102,7 +123,7 @@ export function NotificationPanel({
               >
                 <div className={styles.itemTop}>
                   <span className={styles.itemTitle}>{n.title}</span>
-                  <span className={styles.when}>{formatWhen(n.createdAt)}</span>
+                  <span className={styles.when}>{formatWhen(n.createdAt, t)}</span>
                 </div>
                 {n.body ? <p className={styles.body}>{n.body}</p> : null}
                 {n.sourceType ? <span className={styles.source}>{n.sourceType}</span> : null}

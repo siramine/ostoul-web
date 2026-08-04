@@ -1,5 +1,13 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
+import { DataTable } from '../components/ui/DataTable';
+import type { DataTableColumn, DataTableRow } from '../components/ui/DataTable';
+import { EmptyState } from '../components/ui/EmptyState';
+import { FilterMenu } from '../components/ui/FilterMenu';
+import { PageHeader } from '../components/ui/PageHeader';
+import { SearchInput } from '../components/ui/SearchInput';
+import { jobMeta } from '../lib/meta';
 import styles from './views.module.css';
 
 export type JobStatus =
@@ -39,7 +47,6 @@ export interface JobsViewProps {
 }
 
 const STATUS_OPTS = [
-  '',
   'draft',
   'unassigned',
   'assigned',
@@ -47,25 +54,7 @@ const STATUS_OPTS = [
   'completed',
   'cancelled',
   'failed',
-];
-
-function statusColor(s: string): string {
-  switch (s) {
-    case 'in_progress':
-      return 'var(--blue)';
-    case 'assigned':
-      return 'var(--violet)';
-    case 'completed':
-      return 'var(--green)';
-    case 'failed':
-    case 'cancelled':
-      return 'var(--red)';
-    case 'unassigned':
-      return 'var(--amber)';
-    default:
-      return 'var(--muted)';
-  }
-}
+] as const;
 
 export function JobsView({
   title,
@@ -81,90 +70,95 @@ export function JobsView({
 }: JobsViewProps) {
   const { t } = useTranslation();
   const pageTitle = title || t('jobs.title');
+
+  const columns: DataTableColumn[] = useMemo(
+    () => [
+      { id: 'reference', label: t('overview.col.reference') },
+      { id: 'customer', label: t('overview.col.customer') },
+      { id: 'status', label: t('overview.col.status') },
+      { id: 'priority', label: t('jobs.priority') },
+      { id: 'vehicle', label: t('overview.col.vehicle') },
+      { id: 'driver', label: t('jobs.driver') },
+      { id: 'stops', label: t('jobs.stops'), align: 'right' },
+      { id: 'eta', label: t('overview.col.eta') },
+    ],
+    [t],
+  );
+
+  const tableRows: DataTableRow[] = useMemo(
+    () =>
+      rows.map((j) => {
+        const [label, color, bg] = jobMeta(j.status);
+        return {
+          id: j.id,
+          onClick: () => onOpenJob(j.id),
+          cells: {
+            reference: { kind: 'text', value: j.reference, weight: 600 },
+            customer: { kind: 'text', value: j.customerName || '—' },
+            status: { kind: 'badge', label, color, background: bg, dot: true },
+            priority: { kind: 'text', value: j.priority || '—' },
+            vehicle: { kind: 'text', value: j.vehiclePlate || j.vehicleId || '—' },
+            driver: { kind: 'text', value: j.driverName || j.driverId || '—' },
+            stops: {
+              kind: 'text',
+              value: j.stopCount != null ? String(j.stopCount) : '—',
+              mono: true,
+            },
+            eta: { kind: 'text', value: j.nextEta || '—', mono: true },
+          },
+        };
+      }),
+    [rows, onOpenJob],
+  );
+
+  const statusOptions = STATUS_OPTS.map((s) => ({
+    value: s,
+    label: s.replace(/_/g, ' '),
+  }));
+
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHead}>
-        <div>
-          <h1 className={styles.pageTitle}>{pageTitle}</h1>
-          <p className={styles.pageSub}>{t('jobs.subtitle')}</p>
-        </div>
-        <div className={styles.pageActions}>
-          {allowWrite && onCreate ? (
+    <div className={styles.pageFull}>
+      <PageHeader
+        title={pageTitle}
+        subtitle={t('jobs.subtitle')}
+        actions={
+          allowWrite && onCreate ? (
             <Button variant="primary" onClick={onCreate}>
               {t('jobs.new')}
             </Button>
-          ) : null}
+          ) : null
+        }
+      />
+      <div className={styles.jobsBody}>
+        <div className={styles.listToolbar}>
+          <SearchInput
+            value={query}
+            onChange={(e) => onQueryChange(e.target.value)}
+            placeholder={t('jobs.search')}
+            wrapperClassName={styles.listSearch}
+          />
+          <FilterMenu
+            label={t('overview.col.status')}
+            value={statusFilter || null}
+            options={statusOptions}
+            onChange={(v) => onStatusFilter(v ?? '')}
+            allLabel={t('jobs.allStatuses')}
+          />
         </div>
-      </div>
-
-      <div className={styles.toolbar}>
-        <input
-          className={styles.search}
-          placeholder="Search reference, customer, plate…"
-          value={query}
-          onChange={(e) => onQueryChange(e.target.value)}
+        <DataTable
+          columns={columns}
+          rows={tableRows}
+          loading={loading}
+          skeletonRows={8}
+          emptyState={
+            <EmptyState
+              title={t('jobs.empty')}
+              hint={t('jobs.emptyHint')}
+              icon="file-text"
+            />
+          }
         />
-        <select
-          className={styles.select}
-          value={statusFilter}
-          onChange={(e) => onStatusFilter(e.target.value)}
-        >
-          {STATUS_OPTS.map((s) => (
-            <option key={s || 'all'} value={s}>
-              {s ? s.replace('_', ' ') : 'All statuses'}
-            </option>
-          ))}
-        </select>
       </div>
-
-      {loading ? (
-        <p className={styles.muted}>Loading jobs…</p>
-      ) : rows.length === 0 ? (
-        <p className={styles.muted}>No jobs match this filter.</p>
-      ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>{t('overview.col.reference')}</th>
-                <th>{t('overview.col.customer')}</th>
-                <th>{t('overview.col.status')}</th>
-                <th>Priority</th>
-                <th>{t('overview.col.vehicle')}</th>
-                <th>{t('jobs.driver')}</th>
-                <th>Stops</th>
-                <th>{t('overview.col.eta')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((j) => (
-                <tr key={j.id} className={styles.clickRow} onClick={() => onOpenJob(j.id)}>
-                  <td>
-                    <strong>{j.reference}</strong>
-                  </td>
-                  <td>{j.customerName || '—'}</td>
-                  <td>
-                    <span
-                      className={styles.pill}
-                      style={{
-                        color: statusColor(j.status),
-                        background: 'var(--surface-2)',
-                      }}
-                    >
-                      {String(j.status).replace('_', ' ')}
-                    </span>
-                  </td>
-                  <td>{j.priority || '—'}</td>
-                  <td>{j.vehiclePlate || j.vehicleId || '—'}</td>
-                  <td>{j.driverName || j.driverId || '—'}</td>
-                  <td>{j.stopCount ?? '—'}</td>
-                  <td>{j.nextEta || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
     </div>
   );
 }

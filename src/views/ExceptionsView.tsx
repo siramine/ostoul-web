@@ -1,3 +1,8 @@
+import { useTranslation } from 'react-i18next';
+import { Badge } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
 import styles from './views.module.css';
 
 export interface ExceptionRow {
@@ -20,6 +25,17 @@ export interface ExceptionsViewProps {
   onOpenAlert?: (alertId: string) => void;
 }
 
+function severityMeta(sev: string): { color: string; bg: string; label: string } {
+  const s = sev.toLowerCase();
+  if (s === 'critical' || s === 'high') {
+    return { color: 'var(--red)', bg: 'var(--red-subtle)', label: sev };
+  }
+  if (s === 'warn' || s === 'warning' || s === 'medium') {
+    return { color: 'var(--amber)', bg: 'var(--amber-subtle)', label: sev };
+  }
+  return { color: 'var(--blue)', bg: 'var(--blue-subtle)', label: sev || 'info' };
+}
+
 export function ExceptionsView({
   rows,
   loading,
@@ -27,59 +43,71 @@ export function ExceptionsView({
   onOpenVehicle,
   onOpenAlert,
 }: ExceptionsViewProps) {
+  const { t } = useTranslation();
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHead}>
-        <div>
-          <h1 className={styles.pageTitle}>Exceptions</h1>
-          <p className={styles.pageSub}>Today’s problems that need a dispatcher decision</p>
-        </div>
+    <div className={styles.pageFull}>
+      <PageHeader title={t('exceptions.title')} subtitle={t('exceptions.subtitle')} />
+      <div className={styles.jobsBody}>
+        {loading ? (
+          <ul
+            className={styles.skeletonList}
+            aria-busy="true"
+            aria-label={t('exceptions.loadingAria')}
+          >
+            {Array.from({ length: 4 }, (_, i) => (
+              <li key={i} className={styles.skeletonListItem}>
+                <div className={styles.skeletonLine} style={{ width: '45%' }} />
+                <div className={styles.skeletonLine} style={{ width: '80%' }} />
+              </li>
+            ))}
+          </ul>
+        ) : rows.length === 0 ? (
+          <EmptyState
+            title={t('exceptions.empty')}
+            hint={t('exceptions.emptyHint')}
+            icon="octagon-alert"
+          />
+        ) : (
+          <ul className={styles.exceptionList}>
+            {rows.map((r) => {
+              const sev = severityMeta(r.severity);
+              return (
+                <li key={r.id} className={styles.exceptionItem} data-severity={r.severity}>
+                  <div>
+                    <div className={styles.inboxItemTop}>
+                      <strong>{r.title}</strong>
+                      <Badge color={sev.color} background={sev.bg} dot>
+                        {sev.label}
+                      </Badge>
+                    </div>
+                    <div className={styles.muted}>
+                      {r.kind} · {r.detail}
+                      {r.occurredAt ? ` · ${new Date(r.occurredAt).toLocaleString()}` : ''}
+                    </div>
+                  </div>
+                  <div className={styles.stopActions}>
+                    {r.jobId && onOpenJob ? (
+                      <Button variant="ghost" onClick={() => onOpenJob(r.jobId!)}>
+                        {t('exceptions.openJob')}
+                      </Button>
+                    ) : null}
+                    {r.vehicleId && onOpenVehicle ? (
+                      <Button variant="ghost" onClick={() => onOpenVehicle(r.vehicleId!)}>
+                        {t('exceptions.openVehicle')}
+                      </Button>
+                    ) : null}
+                    {r.alertId && onOpenAlert ? (
+                      <Button variant="ghost" onClick={() => onOpenAlert(r.alertId!)}>
+                        {t('exceptions.openAlert')}
+                      </Button>
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
       </div>
-
-      {loading ? (
-        <p className={styles.muted}>Loading…</p>
-      ) : rows.length === 0 ? (
-        <p className={styles.muted}>No exceptions right now.</p>
-      ) : (
-        <ul className={styles.exceptionList}>
-          {rows.map((r) => (
-            <li key={r.id} className={styles.exceptionItem} data-severity={r.severity}>
-              <div>
-                <strong>{r.title}</strong>
-                <div className={styles.muted}>
-                  {r.kind} · {r.detail}
-                  {r.occurredAt ? ` · ${new Date(r.occurredAt).toLocaleString()}` : ''}
-                </div>
-              </div>
-              <div className={styles.stopActions}>
-                {r.jobId && onOpenJob ? (
-                  <button type="button" className={styles.linkBtn} onClick={() => onOpenJob(r.jobId!)}>
-                    Job
-                  </button>
-                ) : null}
-                {r.vehicleId && onOpenVehicle ? (
-                  <button
-                    type="button"
-                    className={styles.linkBtn}
-                    onClick={() => onOpenVehicle(r.vehicleId!)}
-                  >
-                    Vehicle
-                  </button>
-                ) : null}
-                {r.alertId && onOpenAlert ? (
-                  <button
-                    type="button"
-                    className={styles.linkBtn}
-                    onClick={() => onOpenAlert(r.alertId!)}
-                  >
-                    Alert
-                  </button>
-                ) : null}
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }

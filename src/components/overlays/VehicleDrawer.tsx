@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { OverviewAlert, Vehicle } from '../../data/types';
 import type { IconName } from '../../lib/icons';
 import { Icon } from '../../lib/icons';
@@ -28,6 +29,8 @@ export function VehicleDrawer({
   onFollow,
   onOpenDetail,
 }: VehicleDrawerProps) {
+  const { t } = useTranslation();
+
   if (!vehicle) return null;
 
   const st = statusMeta(vehicle.status);
@@ -35,7 +38,11 @@ export function VehicleDrawer({
 
   return (
     <div className={styles.drawerBackdrop} onClick={onClose} role="presentation">
-      <aside className={styles.drawer} onClick={stop} aria-label="Vehicle details">
+      <aside
+        className={styles.drawer}
+        onClick={stop}
+        aria-label={t('vehicleDrawer.title', { defaultValue: 'Vehicle details' })}
+      >
         <div className={styles.drawerHeader}>
           <div className={styles.drawerIconBox}>
             <Icon name="truck" size={22} />
@@ -47,7 +54,12 @@ export function VehicleDrawer({
             </div>
             <div className={styles.drawerMeta}>{vehicle.group}</div>
           </div>
-          <button type="button" className={styles.closeBtn} onClick={onClose} aria-label="Close">
+          <button
+            type="button"
+            className={styles.closeBtn}
+            onClick={onClose}
+            aria-label={t('common.close', { defaultValue: 'Close' })}
+          >
             <Icon name="x" size={17} />
           </button>
         </div>
@@ -70,7 +82,10 @@ export function VehicleDrawer({
             {st.label}
           </span>
           <span style={{ fontSize: '11.5px', color: 'var(--muted)' }}>
-            Updated {vehicle.updated}
+            {t('vehicleDrawer.updated', {
+              defaultValue: 'Updated {{time}}',
+              time: vehicle.updated,
+            })}
           </span>
         </div>
         <div className={styles.metricsGrid}>
@@ -97,7 +112,7 @@ export function VehicleDrawer({
               color: 'var(--muted)',
             }}
           >
-            Current location
+            {t('vehicleDrawer.currentLocation', { defaultValue: 'Current location' })}
           </div>
           <div style={{ fontSize: '13px', color: 'var(--text)', marginTop: 5 }}>{vehicle.addr}</div>
           <div
@@ -108,7 +123,11 @@ export function VehicleDrawer({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            Device {vehicle.device} · {vehicle.city}
+            {t('vehicleDrawer.device', {
+              defaultValue: 'Device {{device}} · {{city}}',
+              device: vehicle.device,
+              city: vehicle.city,
+            })}
           </div>
         </div>
         <div className={styles.drawerScroll}>
@@ -122,11 +141,13 @@ export function VehicleDrawer({
               marginBottom: 8,
             }}
           >
-            Recent alerts
+            {t('vehicleDrawer.recentAlerts', { defaultValue: 'Recent alerts' })}
           </div>
           {alerts.length === 0 ? (
             <div style={{ padding: '14px 0', fontSize: '12.5px', color: 'var(--muted)' }}>
-              No recent alerts for this vehicle.
+              {t('vehicleDrawer.noAlerts', {
+                defaultValue: 'No recent alerts for this vehicle.',
+              })}
             </div>
           ) : (
             alerts.map((a, i) => {
@@ -163,14 +184,14 @@ export function VehicleDrawer({
             onClick={onFollow}
           >
             <Icon name="pin" size={15} />
-            Follow
+            {t('vehicleDrawer.follow', { defaultValue: 'Follow' })}
           </button>
           <button
             type="button"
             className={[styles.drawerFooterBtn, styles.drawerSecondary].join(' ')}
             onClick={onOpenDetail}
           >
-            Open detail
+            {t('vehicleDrawer.openDetail', { defaultValue: 'Open detail' })}
           </button>
         </div>
       </aside>

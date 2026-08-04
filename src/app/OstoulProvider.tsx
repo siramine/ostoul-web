@@ -31,6 +31,12 @@ import type {
   ShareDialogOptions,
 } from '../components/overlays/AppDialog';
 import { FormModal } from '../components/overlays/FormModal';
+import { localizeToastMsg, localizeToastTitle } from '../i18n/toast';
+import {
+  localizeDialogLabel,
+  localizeDialogMessage,
+  localizeDialogTitle,
+} from '../i18n/dialog';
 import type { FormSpec, FormValues } from '../lib/forms/types';
 import { formString } from '../lib/forms/types';
 import { editFormSpecs } from '../lib/forms/specs';
@@ -333,7 +339,23 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         else pending.resolve();
       }
       dialogResolveRef.current = { kind: 'confirm', resolve };
-      setDialogOptions({ kind: 'confirm', ...options });
+      const title = localizeDialogTitle(options.title);
+      setDialogOptions({
+        kind: 'confirm',
+        ...options,
+        title,
+        message: localizeDialogMessage(options.title, options.message),
+        confirmLabel: localizeDialogLabel(
+          options.title,
+          options.confirmLabel,
+          'confirm',
+        ),
+        cancelLabel: localizeDialogLabel(
+          options.title,
+          options.cancelLabel,
+          'cancel',
+        ),
+      });
     });
   }, []);
 
@@ -346,7 +368,25 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         else pending.resolve();
       }
       dialogResolveRef.current = { kind: 'prompt', resolve };
-      setDialogOptions({ kind: 'prompt', ...options });
+      const title = localizeDialogTitle(options.title);
+      setDialogOptions({
+        kind: 'prompt',
+        ...options,
+        title,
+        message: options.message
+          ? localizeDialogMessage(options.title, options.message)
+          : options.message,
+        confirmLabel: localizeDialogLabel(
+          options.title,
+          options.confirmLabel,
+          'confirm',
+        ),
+        cancelLabel: localizeDialogLabel(
+          options.title,
+          options.cancelLabel,
+          'cancel',
+        ),
+      });
     });
   }, []);
 
@@ -360,7 +400,14 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           else pending.resolve();
         }
         dialogResolveRef.current = { kind: 'share', resolve };
-        setDialogOptions({ kind: 'share', ...options });
+        setDialogOptions({
+          kind: 'share',
+          ...options,
+          title: localizeDialogTitle(options.title),
+          message: options.message
+            ? localizeDialogMessage(options.title, options.message)
+            : options.message,
+        });
       });
     },
     [],
@@ -380,9 +427,14 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     if (pending?.kind === 'prompt') pending.resolve(value);
   }, []);
 
-  const pushToast = useCallback<PushToast>((t) => {
+  const pushToast = useCallback<PushToast>((toast) => {
     const id = Date.now() + Math.random();
-    setState((s) => ({ ...s, toasts: [...s.toasts, { id, ...t }] }));
+    const localized = {
+      ...toast,
+      title: localizeToastTitle(toast.title),
+      msg: localizeToastMsg(toast.msg),
+    };
+    setState((s) => ({ ...s, toasts: [...s.toasts, { id, ...localized }] }));
     const timer = window.setTimeout(() => {
       setState((s) => ({ ...s, toasts: s.toasts.filter((x) => x.id !== id) }));
       toastTimers.current.delete(id);

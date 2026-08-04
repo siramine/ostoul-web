@@ -21,6 +21,7 @@ import {
   tripMeta,
   userMeta,
 } from '../lib/meta';
+import i18n from '../i18n';
 import type { OstoulContextValue } from './OstoulProvider';
 import { linkDriver, linkVehicle } from './entityLinks';
 import { api } from '../lib/api/client';
@@ -37,6 +38,10 @@ import {
   manageWebhook,
   manageWorkOrder,
 } from './catalogActions';
+
+function tt(key: string, fallback: string, opts?: Record<string, unknown>): string {
+  return String(i18n.t(key, { defaultValue: fallback, ...opts }));
+}
 
 const LIST_VIEWS: AppView[] = [
   'trips',
@@ -155,9 +160,10 @@ function bar(pct: number, label: string, color: string): DataTableCell {
   return { kind: 'bar', pct, label, color };
 }
 
-function apiSubtitle(connected: boolean, count: number, noun: string): string {
-  if (!connected) return `API unavailable — no ${noun} loaded`;
-  return `${count} ${noun} from API`;
+function apiSubtitle(connected: boolean, count: number, nounKey: string, nounFallback: string): string {
+  const noun = tt(`list.noun.${nounKey}`, nounFallback);
+  if (!connected) return tt('list.apiUnavailable', 'API unavailable — no {{noun}} loaded', { noun });
+  return tt('list.fromApi', '{{count}} {{noun}} from API', { count, noun });
 }
 
 export interface ListFilterDef {
@@ -182,17 +188,21 @@ function optsFrom(values: Iterable<string>): FilterMenuOption[] {
     .map((value) => ({ value, label: humanize(value) }));
 }
 
-const DATE_RANGE_OPTS: FilterMenuOption[] = [
-  { value: '7d', label: 'Last 7 days' },
-  { value: '30d', label: 'Last 30 days' },
-  { value: '90d', label: 'Last 90 days' },
-];
+function dateRangeOpts(): FilterMenuOption[] {
+  return [
+    { value: '7d', label: tt('list.date.7d', 'Last 7 days') },
+    { value: '30d', label: tt('list.date.30d', 'Last 30 days') },
+    { value: '90d', label: tt('list.date.90d', 'Last 90 days') },
+  ];
+}
 
-const SIGNAL_OPTS: FilterMenuOption[] = [
-  { value: 'strong', label: 'Strong' },
-  { value: 'fair', label: 'Fair' },
-  { value: 'weak', label: 'Weak' },
-];
+function signalOpts(): FilterMenuOption[] {
+  return [
+    { value: 'strong', label: tt('list.signal.strong', 'Strong') },
+    { value: 'fair', label: tt('list.signal.fair', 'Fair') },
+    { value: 'weak', label: tt('list.signal.weak', 'Weak') },
+  ];
+}
 
 function signalBucket(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return 'weak';
@@ -250,7 +260,7 @@ export function buildListModel(
   let title = '';
   let subtitle = '';
   let primaryLabel: string | null = null;
-  let ph = 'Search…';
+  let ph = tt('list.searchDefault', 'Search…');
   let filterDefs: ListFilterDef[] = [];
   let columns: DataTableColumn[] = [];
   const rows: DataTableRow[] = [];
@@ -284,13 +294,13 @@ export function buildListModel(
   };
 
   if (view === 'trips') {
-    title = 'Trips';
-    subtitle = apiSubtitle(app.apiConnected, app.trips.length, 'trips');
-    ph = 'Search trip, plate, driver, city…';
+    title = tt('list.trips.title', 'Trips');
+    subtitle = apiSubtitle(app.apiConnected, app.trips.length, 'trips', 'trips');
+    ph = tt('list.trips.search', 'Search trip, plate, driver, city…');
     filterDefs = [
-      { id: 'dateRange', label: 'Date range', options: DATE_RANGE_OPTS },
-      { id: 'vehicle', label: 'Vehicle', options: optsFrom(app.trips.map((t) => t.plate)) },
-      { id: 'status', label: 'Status', options: optsFrom(app.trips.map((t) => t.status)) },
+      { id: 'dateRange', label: tt('list.filter.dateRange', 'Date range'), options: dateRangeOpts() },
+      { id: 'vehicle', label: tt('list.filter.vehicle', 'Vehicle'), options: optsFrom(app.trips.map((t) => t.plate)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(app.trips.map((t) => t.status)) },
     ];
     columns = cols(
       'Vehicle',
@@ -332,25 +342,25 @@ export function buildListModel(
       );
     });
   } else if (view === 'vehicles') {
-    title = 'Vehicles';
-    subtitle = apiSubtitle(app.apiConnected, vehicles.length, 'vehicles');
-    primaryLabel = 'Add vehicle';
-    ph = 'Search plate, VIN, driver, device…';
+    title = tt('list.vehicles.title', 'Vehicles');
+    subtitle = apiSubtitle(app.apiConnected, vehicles.length, 'vehicles', 'vehicles');
+    primaryLabel = tt('list.vehicles.primary', 'Add vehicle');
+    ph = tt('list.vehicles.search', 'Search plate, VIN, driver, device…');
     filterDefs = [
-      { id: 'status', label: 'Status', options: optsFrom(vehicles.map((v) => v.status)) },
-      { id: 'group', label: 'Group', options: optsFrom(vehicles.map((v) => v.group)) },
-      { id: 'class', label: 'Class', options: optsFrom(vehicles.map((v) => v.cls)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(vehicles.map((v) => v.status)) },
+      { id: 'group', label: tt('list.filter.group', 'Group'), options: optsFrom(vehicles.map((v) => v.group)) },
+      { id: 'class', label: tt('list.filter.class', 'Class'), options: optsFrom(vehicles.map((v) => v.cls)) },
     ];
     columns = cols(
-      'Vehicle',
-      'Class',
-      'Group',
-      'Driver',
-      'Device',
-      'Status',
-      ['Odometer (km)', 'right'],
-      'Fuel',
-      'Updated',
+      tt('list.vehicles.col.vehicle', 'Vehicle'),
+      tt('list.vehicles.col.class', 'Class'),
+      tt('list.vehicles.col.group', 'Group'),
+      tt('list.vehicles.col.driver', 'Driver'),
+      tt('list.vehicles.col.device', 'Device'),
+      tt('list.vehicles.col.status', 'Status'),
+      [tt('list.vehicles.col.odometer', 'Odometer (km)'), 'right'],
+      tt('list.vehicles.col.fuel', 'Fuel'),
+      tt('list.vehicles.col.updated', 'Updated'),
     );
     vehicles.forEach((v) => {
       const m = statusMeta(v.status);
@@ -380,24 +390,24 @@ export function buildListModel(
       );
     });
   } else if (view === 'devices') {
-    title = 'Devices';
-    subtitle = apiSubtitle(app.apiConnected, app.devices.length, 'devices');
-    primaryLabel = 'Provision device';
-    ph = 'Search IMEI, serial, vehicle…';
+    title = tt('list.devices.title', 'Devices');
+    subtitle = apiSubtitle(app.apiConnected, app.devices.length, 'devices', 'devices');
+    primaryLabel = tt('list.devices.primary', 'Provision device');
+    ph = tt('list.devices.search', 'Search IMEI, serial, vehicle…');
     filterDefs = [
-      { id: 'state', label: 'State', options: optsFrom(app.devices.map((d) => d.state)) },
-      { id: 'model', label: 'Model', options: optsFrom(app.devices.map((d) => d.model)) },
-      { id: 'signal', label: 'Signal', options: SIGNAL_OPTS },
+      { id: 'state', label: tt('list.filter.state', 'State'), options: optsFrom(app.devices.map((d) => d.state)) },
+      { id: 'model', label: tt('list.filter.model', 'Model'), options: optsFrom(app.devices.map((d) => d.model)) },
+      { id: 'signal', label: tt('list.filter.signal', 'Signal'), options: signalOpts() },
     ];
     columns = cols(
-      'Device',
-      'Ostoul ID',
-      'Model',
-      'Vehicle',
-      'Mapping',
-      'State',
-      'Firmware',
-      'Last message',
+      tt('list.devices.col.device', 'Device'),
+      tt('list.devices.col.ostoulId', 'Ostoul ID'),
+      tt('list.devices.col.model', 'Model'),
+      tt('list.devices.col.vehicle', 'Vehicle'),
+      tt('list.devices.col.mapping', 'Mapping'),
+      tt('list.devices.col.state', 'State'),
+      tt('list.devices.col.firmware', 'Firmware'),
+      tt('list.devices.col.lastMessage', 'Last message'),
     );
     app.devices.forEach((d) => {
       const openVeh = linkVehicle(app, d.vehicleId || d.vehicle);
@@ -411,7 +421,7 @@ export function buildListModel(
           openVeh && d.vehicle && d.vehicle !== '—'
             ? link(d.vehicle, openVeh, { mono: true })
             : text(d.vehicle || '—', { mono: true }),
-          text(d.mapped ? 'Mapped' : 'Unmapped', {
+          text(d.mapped ? tt('list.device.mapped', 'Mapped') : tt('list.device.unmapped', 'Unmapped'), {
             color: d.mapped ? 'var(--green)' : 'var(--muted)',
           }),
           badge(deviceMeta(d.state)),
@@ -423,15 +433,22 @@ export function buildListModel(
       );
     });
   } else if (view === 'drivers') {
-    title = 'Driver Roster';
-    subtitle = apiSubtitle(app.apiConnected, cat.drivers.length, 'drivers');
-    primaryLabel = 'Add driver';
-    ph = 'Search driver, vehicle, phone…';
+    title = tt('list.drivers.title', 'Driver Roster');
+    subtitle = apiSubtitle(app.apiConnected, cat.drivers.length, 'drivers', 'drivers');
+    primaryLabel = tt('list.drivers.primary', 'Add driver');
+    ph = tt('list.drivers.search', 'Search driver, vehicle, phone…');
     filterDefs = [
-      { id: 'status', label: 'Status', options: optsFrom(cat.drivers.map((d) => d.status)) },
-      { id: 'license', label: 'License', options: optsFrom(cat.drivers.map((d) => d.license)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.drivers.map((d) => d.status)) },
+      { id: 'license', label: tt('list.filter.license', 'License'), options: optsFrom(cat.drivers.map((d) => d.license)) },
     ];
-    columns = cols('Driver', 'Status', 'Vehicle', 'License', 'Safety', 'Last trip');
+    columns = cols(
+      tt('list.drivers.col.driver', 'Driver'),
+      tt('list.drivers.col.status', 'Status'),
+      tt('list.drivers.col.vehicle', 'Vehicle'),
+      tt('list.drivers.col.license', 'License'),
+      tt('list.drivers.col.safety', 'Safety'),
+      tt('list.drivers.col.lastTrip', 'Last trip'),
+    );
     cat.drivers.forEach((d) => {
       const openVeh = linkVehicle(app, d.vehicle);
       add(
@@ -458,13 +475,13 @@ export function buildListModel(
       );
     });
   } else if (view === 'users') {
-    title = 'Users & Roles';
-    subtitle = apiSubtitle(app.apiConnected, cat.users.length, 'users');
-    primaryLabel = 'Invite user';
-    ph = 'Search name, email, role…';
+    title = tt('list.users.title', 'Users & Roles');
+    subtitle = apiSubtitle(app.apiConnected, cat.users.length, 'users', 'users');
+    primaryLabel = tt('list.users.primary', 'Invite user');
+    ph = tt('list.users.search', 'Search name, email, role…');
     filterDefs = [
-      { id: 'role', label: 'Role', options: optsFrom(cat.users.map((u) => u.role)) },
-      { id: 'status', label: 'Status', options: optsFrom(cat.users.map((u) => u.status)) },
+      { id: 'role', label: tt('list.filter.role', 'Role'), options: optsFrom(cat.users.map((u) => u.role)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.users.map((u) => u.status)) },
     ];
     columns = cols('User', 'Role', 'Status', 'MFA', 'Last active');
     cat.users.forEach((u) => {
@@ -485,13 +502,13 @@ export function buildListModel(
       );
     });
   } else if (view === 'audit') {
-    title = 'Audit Log';
-    subtitle = apiSubtitle(app.apiConnected, cat.audit.length, 'audit entries');
-    ph = 'Search actor, action, entity…';
+    title = tt('list.audit.title', 'Audit Log');
+    subtitle = apiSubtitle(app.apiConnected, cat.audit.length, 'auditEntries', 'audit entries');
+    ph = tt('list.audit.search', 'Search actor, action, entity…');
     filterDefs = [
-      { id: 'dateRange', label: 'Date range', options: DATE_RANGE_OPTS },
-      { id: 'actor', label: 'Actor', options: optsFrom(cat.audit.map((a) => a.actor)) },
-      { id: 'action', label: 'Action', options: optsFrom(cat.audit.map((a) => a.action)) },
+      { id: 'dateRange', label: tt('list.filter.dateRange', 'Date range'), options: dateRangeOpts() },
+      { id: 'actor', label: tt('list.filter.actor', 'Actor'), options: optsFrom(cat.audit.map((a) => a.actor)) },
+      { id: 'action', label: tt('list.filter.action', 'Action'), options: optsFrom(cat.audit.map((a) => a.action)) },
     ];
     columns = cols('Actor', 'Action', 'Entity', 'Time', 'IP address');
     cat.audit.forEach((a, i) => {
@@ -514,12 +531,12 @@ export function buildListModel(
       );
     });
   } else if (view === 'apikeys') {
-    title = 'API Keys';
-    subtitle = apiSubtitle(app.apiConnected, cat.apiKeys.length, 'API keys');
-    primaryLabel = 'Create key';
-    ph = 'Search key name…';
+    title = tt('list.apikeys.title', 'API Keys');
+    subtitle = apiSubtitle(app.apiConnected, cat.apiKeys.length, 'apiKeys', 'API keys');
+    primaryLabel = tt('list.apikeys.primary', 'Create key');
+    ph = tt('list.apikeys.search', 'Search key name…');
     filterDefs = [
-      { id: 'status', label: 'Status', options: optsFrom(cat.apiKeys.map((k) => k.status)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.apiKeys.map((k) => k.status)) },
     ];
     columns = cols('Name', 'Key', 'Scopes', 'Created', 'Last used', 'Status');
     cat.apiKeys.forEach((k) => {
@@ -543,14 +560,14 @@ export function buildListModel(
       );
     });
   } else if (view === 'maintenance') {
-    title = 'Maintenance';
-    subtitle = apiSubtitle(app.apiConnected, cat.maintenance.length, 'work orders');
-    primaryLabel = 'New work order';
-    ph = 'Search work order, vehicle, service…';
+    title = tt('list.maintenance.title', 'Maintenance');
+    subtitle = apiSubtitle(app.apiConnected, cat.maintenance.length, 'workOrders', 'work orders');
+    primaryLabel = tt('list.maintenance.primary', 'New work order');
+    ph = tt('list.maintenance.search', 'Search work order, vehicle, service…');
     filterDefs = [
-      { id: 'status', label: 'Status', options: optsFrom(cat.maintenance.map((w) => w.status)) },
-      { id: 'priority', label: 'Priority', options: optsFrom(cat.maintenance.map((w) => w.priority)) },
-      { id: 'vehicle', label: 'Vehicle', options: optsFrom(cat.maintenance.map((w) => w.vehicle)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.maintenance.map((w) => w.status)) },
+      { id: 'priority', label: tt('list.filter.priority', 'Priority'), options: optsFrom(cat.maintenance.map((w) => w.priority)) },
+      { id: 'vehicle', label: tt('list.filter.vehicle', 'Vehicle'), options: optsFrom(cat.maintenance.map((w) => w.vehicle)) },
     ];
     columns = cols(
       'Work order',
@@ -590,13 +607,13 @@ export function buildListModel(
       );
     });
   } else if (view === 'ota') {
-    title = 'OTA Campaigns';
-    subtitle = apiSubtitle(app.apiConnected, cat.ota.length, 'campaigns');
-    primaryLabel = 'New campaign';
-    ph = 'Search campaign, model…';
+    title = tt('list.ota.title', 'OTA Campaigns');
+    subtitle = apiSubtitle(app.apiConnected, cat.ota.length, 'campaigns', 'campaigns');
+    primaryLabel = tt('list.ota.primary', 'New campaign');
+    ph = tt('list.ota.search', 'Search campaign, model…');
     filterDefs = [
-      { id: 'status', label: 'Status', options: optsFrom(cat.ota.map((c) => c.status)) },
-      { id: 'model', label: 'Model', options: optsFrom(cat.ota.map((c) => c.model)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.ota.map((c) => c.status)) },
+      { id: 'model', label: tt('list.filter.model', 'Model'), options: optsFrom(cat.ota.map((c) => c.model)) },
     ];
     columns = cols(
       'Campaign',
@@ -630,14 +647,14 @@ export function buildListModel(
       );
     });
   } else if (view === 'assets') {
-    title = 'Assets';
-    subtitle = apiSubtitle(app.apiConnected, cat.assets.length, 'assets');
-    primaryLabel = 'Add asset';
-    ph = 'Search asset, type, site…';
+    title = tt('list.assets.title', 'Assets');
+    subtitle = apiSubtitle(app.apiConnected, cat.assets.length, 'assets', 'assets');
+    primaryLabel = tt('list.assets.primary', 'Add asset');
+    ph = tt('list.assets.search', 'Search asset, type, site…');
     filterDefs = [
-      { id: 'type', label: 'Type', options: optsFrom(cat.assets.map((a) => a.type)) },
-      { id: 'status', label: 'Status', options: optsFrom(cat.assets.map((a) => a.status)) },
-      { id: 'site', label: 'Site', options: optsFrom(cat.assets.map((a) => a.site)) },
+      { id: 'type', label: tt('list.filter.type', 'Type'), options: optsFrom(cat.assets.map((a) => a.type)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.assets.map((a) => a.status)) },
+      { id: 'site', label: tt('list.filter.site', 'Site'), options: optsFrom(cat.assets.map((a) => a.site)) },
     ];
     columns = cols('Asset', 'Type', 'Linked vehicle', 'Site', 'Plate', 'Status');
     cat.assets.forEach((a) => {
@@ -662,12 +679,12 @@ export function buildListModel(
       );
     });
   } else if (view === 'classes') {
-    title = 'Vehicle Classes';
-    subtitle = apiSubtitle(app.apiConnected, cat.classes.length, 'classes');
-    primaryLabel = 'Add class';
-    ph = 'Search class, fuel, capacity…';
+    title = tt('list.classes.title', 'Vehicle Classes');
+    subtitle = apiSubtitle(app.apiConnected, cat.classes.length, 'classes', 'classes');
+    primaryLabel = tt('list.classes.primary', 'Add class');
+    ph = tt('list.classes.search', 'Search class, fuel, capacity…');
     filterDefs = [
-      { id: 'fuel', label: 'Fuel', options: optsFrom(cat.classes.map((c) => c.fuelType)) },
+      { id: 'fuel', label: tt('list.filter.fuel', 'Fuel'), options: optsFrom(cat.classes.map((c) => c.fuelType)) },
     ];
     columns = cols('Class', 'Capacity', 'Fuel', ['Vehicles', 'right'], 'Marker');
     cat.classes.forEach((c) => {
@@ -686,12 +703,12 @@ export function buildListModel(
       );
     });
   } else if (view === 'groups') {
-    title = 'Vehicle Groups';
-    subtitle = apiSubtitle(app.apiConnected, cat.groups.length, 'groups');
-    primaryLabel = 'Create group';
-    ph = 'Search group, region…';
+    title = tt('list.groups.title', 'Vehicle Groups');
+    subtitle = apiSubtitle(app.apiConnected, cat.groups.length, 'groups', 'groups');
+    primaryLabel = tt('list.groups.primary', 'Create group');
+    ph = tt('list.groups.search', 'Search group, region…');
     filterDefs = [
-      { id: 'region', label: 'Region', options: optsFrom(cat.groups.map((g) => g.region)) },
+      { id: 'region', label: tt('list.filter.region', 'Region'), options: optsFrom(cat.groups.map((g) => g.region)) },
     ];
     columns = cols('Group', 'Region', 'Parent', ['Vehicles', 'right'], 'Manager');
     cat.groups.forEach((g) => {
@@ -712,12 +729,12 @@ export function buildListModel(
       );
     });
   } else if (view === 'copairs') {
-    title = 'Co-driver Pairs';
-    subtitle = apiSubtitle(app.apiConnected, cat.coPairs.length, 'pairings');
-    primaryLabel = 'New pairing';
-    ph = 'Search drivers, vehicle…';
+    title = tt('list.copairs.title', 'Co-driver Pairs');
+    subtitle = apiSubtitle(app.apiConnected, cat.coPairs.length, 'pairings', 'pairings');
+    primaryLabel = tt('list.copairs.primary', 'New pairing');
+    ph = tt('list.copairs.search', 'Search drivers, vehicle…');
     filterDefs = [
-      { id: 'status', label: 'Status', options: optsFrom(cat.coPairs.map((p) => p.status)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.coPairs.map((p) => p.status)) },
     ];
     columns = cols('Pair', 'Primary', 'Co-driver', 'Vehicle', 'Effective', 'Status');
     cat.coPairs.forEach((p) => {
@@ -751,20 +768,20 @@ export function buildListModel(
       );
     });
   } else if (view === 'webhooks') {
-    title = 'Webhooks';
-    subtitle = apiSubtitle(app.apiConnected, cat.webhooks.length, 'webhooks');
-    primaryLabel = 'Add webhook';
-    ph = 'Search endpoint, event…';
+    title = tt('list.webhooks.title', 'Webhooks');
+    subtitle = apiSubtitle(app.apiConnected, cat.webhooks.length, 'webhooks', 'webhooks');
+    primaryLabel = tt('list.webhooks.primary', 'Add webhook');
+    ph = tt('list.webhooks.search', 'Search endpoint, event…');
     filterDefs = [
       {
         id: 'status',
-        label: 'Status',
+        label: tt('list.filter.status', 'Status'),
         options: [
           { value: 'active', label: 'Active' },
           { value: 'paused', label: 'Paused' },
         ],
       },
-      { id: 'event', label: 'Event', options: optsFrom(cat.webhooks.flatMap((w) => w.events.split(/[,\s]+/).filter(Boolean))) },
+      { id: 'event', label: tt('list.filter.event', 'Event'), options: optsFrom(cat.webhooks.flatMap((w) => w.events.split(/[,\s]+/).filter(Boolean))) },
     ];
     columns = cols(
       'Endpoint',
@@ -798,13 +815,13 @@ export function buildListModel(
       );
     });
   } else if (view === 'models') {
-    title = 'Device Models';
-    subtitle = apiSubtitle(app.apiConnected, cat.deviceModels.length, 'models');
-    primaryLabel = 'Add model';
-    ph = 'Search model, manufacturer…';
+    title = tt('list.models.title', 'Device Models');
+    subtitle = apiSubtitle(app.apiConnected, cat.deviceModels.length, 'models', 'models');
+    primaryLabel = tt('list.models.primary', 'Add model');
+    ph = tt('list.models.search', 'Search model, manufacturer…');
     filterDefs = [
-      { id: 'manufacturer', label: 'Manufacturer', options: optsFrom(cat.deviceModels.map((m) => m.manufacturer)) },
-      { id: 'protocol', label: 'Protocol', options: optsFrom(cat.deviceModels.map((m) => m.protocol)) },
+      { id: 'manufacturer', label: tt('list.filter.manufacturer', 'Manufacturer'), options: optsFrom(cat.deviceModels.map((m) => m.manufacturer)) },
+      { id: 'protocol', label: tt('list.filter.protocol', 'Protocol'), options: optsFrom(cat.deviceModels.map((m) => m.protocol)) },
     ];
     columns = cols(
       'Model',
@@ -831,13 +848,13 @@ export function buildListModel(
       );
     });
   } else if (view === 'firmware') {
-    title = 'Firmware';
-    subtitle = apiSubtitle(app.apiConnected, cat.firmware.length, 'releases');
-    primaryLabel = 'Upload package';
-    ph = 'Search version, model…';
+    title = tt('list.firmware.title', 'Firmware');
+    subtitle = apiSubtitle(app.apiConnected, cat.firmware.length, 'releases', 'releases');
+    primaryLabel = tt('list.firmware.primary', 'Upload package');
+    ph = tt('list.firmware.search', 'Search version, model…');
     filterDefs = [
-      { id: 'rollout', label: 'Rollout', options: optsFrom(cat.firmware.map((f) => f.rollout)) },
-      { id: 'model', label: 'Model', options: optsFrom(cat.firmware.map((f) => f.model)) },
+      { id: 'rollout', label: tt('list.filter.rollout', 'Rollout'), options: optsFrom(cat.firmware.map((f) => f.rollout)) },
+      { id: 'model', label: tt('list.filter.model', 'Model'), options: optsFrom(cat.firmware.map((f) => f.model)) },
     ];
     columns = cols('Version', 'Model', 'Size', 'Released', 'Notes', 'Rollout');
     cat.firmware.forEach((f) => {
@@ -857,15 +874,15 @@ export function buildListModel(
       );
     });
   } else if (view === 'flags') {
-    title = 'Feature Flags';
-    subtitle = apiSubtitle(app.apiConnected, cat.flags.length, 'flags');
-    primaryLabel = 'Create flag';
-    ph = 'Search flag, owner…';
+    title = tt('list.flags.title', 'Feature Flags');
+    subtitle = apiSubtitle(app.apiConnected, cat.flags.length, 'flags', 'flags');
+    primaryLabel = tt('list.flags.primary', 'Create flag');
+    ph = tt('list.flags.search', 'Search flag, owner…');
     filterDefs = [
-      { id: 'env', label: 'Env', options: optsFrom(cat.flags.map((f) => f.env)) },
+      { id: 'env', label: tt('list.filter.env', 'Env'), options: optsFrom(cat.flags.map((f) => f.env)) },
       {
         id: 'state',
-        label: 'State',
+        label: tt('list.filter.state', 'State'),
         options: [
           { value: 'on', label: 'On' },
           { value: 'off', label: 'Off' },
@@ -901,13 +918,13 @@ export function buildListModel(
       );
     });
   } else if (view === 'gdpr') {
-    title = 'GDPR';
-    subtitle = apiSubtitle(app.apiConnected, cat.gdpr.length, 'requests');
-    primaryLabel = 'New request';
-    ph = 'Search subject, type…';
+    title = tt('list.gdprView.title', 'GDPR');
+    subtitle = apiSubtitle(app.apiConnected, cat.gdpr.length, 'requests', 'requests');
+    primaryLabel = tt('list.gdprView.primary', 'New request');
+    ph = tt('list.gdprView.search', 'Search subject, type…');
     filterDefs = [
-      { id: 'type', label: 'Type', options: optsFrom(cat.gdpr.map((r) => r.type)) },
-      { id: 'status', label: 'Status', options: optsFrom(cat.gdpr.map((r) => r.status)) },
+      { id: 'type', label: tt('list.filter.type', 'Type'), options: optsFrom(cat.gdpr.map((r) => r.type)) },
+      { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.gdpr.map((r) => r.status)) },
     ];
     columns = cols('Request', 'Subject', 'Type', 'Requested', 'Due', 'Status', 'Export');
     cat.gdpr.forEach((r) => {

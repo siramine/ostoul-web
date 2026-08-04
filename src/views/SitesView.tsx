@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { type Site } from '../data/domains';
 import { Icon } from '../lib/icons';
 import { Badge } from '../components/ui/Badge';
@@ -7,16 +8,6 @@ import { Panel } from '../components/ui/Panel';
 import { SearchInput } from '../components/ui/SearchInput';
 import { LocationMap, type LocationMapDraft } from './LocationMap';
 import styles from './views.module.css';
-
-const SITE_TYPE_LABEL: Record<string, string> = {
-  depot: 'Depot',
-  hub: 'Hub',
-  port: 'Port',
-  yard: 'Yard',
-  office: 'Office',
-  warehouse: 'Warehouse',
-  customer: 'Customer',
-};
 
 const SITE_TYPE_COLOR: Record<string, [string, string]> = {
   depot: ['var(--accent-hover)', 'var(--accent-subtle)'],
@@ -33,14 +24,19 @@ const DEFAULT_SITE_COLOR: [string, string] = [
   'var(--surface-2)',
 ];
 
-function siteTypeMeta(type: string): {
+function siteTypeMeta(
+  type: string,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): {
   label: string;
   color: string;
   background: string;
 } {
   const [color, background] = SITE_TYPE_COLOR[type] ?? DEFAULT_SITE_COLOR;
   return {
-    label: SITE_TYPE_LABEL[type] ?? (type || 'Site'),
+    label: t(`sites.type.${type || 'fallback'}`, {
+      defaultValue: t('sites.type.fallback'),
+    }),
     color,
     background,
   };
@@ -85,6 +81,7 @@ export function SitesView({
   onPlaceConfirm,
   onPlaceCancel,
 }: SitesViewProps) {
+  const { t } = useTranslation();
   const [selectedLocal, setSelectedLocal] = useState<string | null>(
     sites[0]?.id ?? null,
   );
@@ -103,7 +100,7 @@ export function SitesView({
   const selected = placing
     ? null
     : (sites.find((s) => s.id === selectedId) ?? filtered[0] ?? null);
-  const selectedMeta = selected ? siteTypeMeta(selected.type) : null;
+  const selectedMeta = selected ? siteTypeMeta(selected.type, t) : null;
 
   const pick = (id: string) => {
     if (placing) return;
@@ -120,9 +117,9 @@ export function SitesView({
   const hint = placing
     ? pinReady
       ? placingMode === 'relocate'
-        ? 'Pin placed — click again to move, or confirm to save'
-        : 'Pin placed — click again to move, or continue to details'
-      : 'Click the map to place the site'
+        ? t('sites.hintPinRelocate')
+        : t('sites.hintPinCreate')
+      : t('sites.hintClick')
     : null;
 
   return (
@@ -138,9 +135,9 @@ export function SitesView({
           }}
         >
           <div>
-            <h1 className={styles.pageTitleSm}>Sites</h1>
+            <h1 className={styles.pageTitleSm}>{t('sites.title')}</h1>
             <p className={styles.subtitleSm}>
-              {sites.length} locations · depots, hubs, and ports
+              {t('sites.subtitle', { count: sites.length })}
             </p>
           </div>
           {onCreate || onPrimary ? (
@@ -150,7 +147,7 @@ export function SitesView({
               disabled={placing}
             >
               <Icon name="plus" size={14} style={{ marginRight: 7 }} />
-              Add site
+              {t('sites.add')}
             </Button>
           ) : null}
         </div>
@@ -158,7 +155,7 @@ export function SitesView({
           <SearchInput
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search site, city, type…"
+            placeholder={t('sites.search')}
             wrapperClassName={styles.listSearch}
           />
         </div>
@@ -167,15 +164,17 @@ export function SitesView({
       <div className={styles.sitesLayout}>
         <div className={styles.sitesList}>
           <div className={styles.sitesListHead}>
-            <span className={styles.sectionTitle}>Locations · {filtered.length}</span>
+            <span className={styles.sectionTitle}>
+              {t('sites.locations', { count: filtered.length })}
+            </span>
           </div>
           <div className={styles.sitesListScroll}>
             {filtered.length === 0 ? (
-              <div className={styles.sitesListEmpty}>No sites match this search.</div>
+              <div className={styles.sitesListEmpty}>{t('sites.empty')}</div>
             ) : (
               filtered.map((s) => {
                 const active = !placing && s.id === selectedId;
-                const meta = siteTypeMeta(s.type);
+                const meta = siteTypeMeta(s.type, t);
                 return (
                   <button
                     key={s.id}
@@ -195,7 +194,10 @@ export function SitesView({
                     <div className={styles.sitesListBody}>
                       <div className={styles.sitesListTitle}>{s.name}</div>
                       <div className={styles.sitesListSub}>
-                        {s.city} · {s.vehiclesPresent} vehicles
+                        {t('sites.vehiclesCount', {
+                          city: s.city,
+                          count: s.vehiclesPresent,
+                        })}
                       </div>
                     </div>
                     <Badge
@@ -219,12 +221,14 @@ export function SitesView({
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                 {pinReady && onPlaceConfirm ? (
                   <Button variant="primary" onClick={onPlaceConfirm}>
-                    {placingMode === 'relocate' ? 'Save location' : 'Continue'}
+                    {placingMode === 'relocate'
+                      ? t('sites.saveLocation')
+                      : t('sites.continue')}
                   </Button>
                 ) : null}
                 {onPlaceCancel ? (
                   <Button variant="secondary" onClick={onPlaceCancel}>
-                    Cancel
+                    {t('sites.cancel')}
                   </Button>
                 ) : null}
               </div>
@@ -279,17 +283,17 @@ export function SitesView({
                   </Badge>
                   {onRelocate ? (
                     <Button variant="secondary" onClick={() => onRelocate(selected)}>
-                      Move on map
+                      {t('sites.moveOnMap')}
                     </Button>
                   ) : null}
                   {onEdit ? (
                     <Button variant="secondary" onClick={() => onEdit(selected)}>
-                      Edit
+                      {t('sites.edit')}
                     </Button>
                   ) : null}
                   {onDelete ? (
                     <Button variant="danger" onClick={() => onDelete(selected)}>
-                      Delete
+                      {t('sites.delete')}
                     </Button>
                   ) : null}
                 </div>
@@ -298,31 +302,31 @@ export function SitesView({
             >
               <dl className={styles.sitesKv}>
                 <div className={styles.sitesKvRow}>
-                  <dt>Address</dt>
+                  <dt>{t('sites.field.address')}</dt>
                   <dd>{selected.address}</dd>
                 </div>
                 <div className={styles.sitesKvRow}>
-                  <dt>City</dt>
+                  <dt>{t('sites.field.city')}</dt>
                   <dd>{selected.city}</dd>
                 </div>
                 <div className={styles.sitesKvRow}>
-                  <dt>Contact</dt>
+                  <dt>{t('sites.field.contact')}</dt>
                   <dd>{selected.contact}</dd>
                 </div>
                 <div className={styles.sitesKvRow}>
-                  <dt>Hours</dt>
+                  <dt>{t('sites.field.hours')}</dt>
                   <dd>{selected.hours}</dd>
                 </div>
                 <div className={styles.sitesKvRow}>
-                  <dt>Vehicles on site</dt>
+                  <dt>{t('sites.field.vehiclesOnSite')}</dt>
                   <dd className={styles.serifNum}>{selected.vehiclesPresent}</dd>
                 </div>
                 <div className={styles.sitesKvRow}>
-                  <dt>Coordinates</dt>
+                  <dt>{t('sites.field.coordinates')}</dt>
                   <dd className={styles.serifNum}>
                     {Number.isFinite(selected.lat) && Number.isFinite(selected.lng)
                       ? `${selected.lat.toFixed(5)}, ${selected.lng.toFixed(5)}`
-                      : '—'}
+                      : t('common.emDash')}
                   </dd>
                 </div>
               </dl>

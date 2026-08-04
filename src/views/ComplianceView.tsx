@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { ComplianceDoc, IftaCrossing } from '../data/domains';
 import { docMeta } from '../data/domains';
 import { api } from '../lib/api/client';
@@ -6,17 +7,13 @@ import { Icon } from '../lib/icons';
 import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
 import type { DataTableColumn, DataTableRow } from '../components/ui/DataTable';
+import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import styles from './views.module.css';
 
 export type ComplianceTab = 'ifta' | 'docs' | 'driver' | 'vehicle';
-
-const TABS: { id: ComplianceTab; label: string }[] = [
-  { id: 'ifta', label: 'IFTA' },
-  { id: 'docs', label: 'Document expiry' },
-  { id: 'driver', label: 'Driver compliance' },
-  { id: 'vehicle', label: 'Vehicle compliance' },
-];
 
 export interface ComplianceViewProps {
   tab?: ComplianceTab;
@@ -47,12 +44,23 @@ export function ComplianceView({
   onSelectDoc,
   onSelectCrossing,
 }: ComplianceViewProps) {
+  const { t } = useTranslation();
   const [tabLocal, setTabLocal] = useState<ComplianceTab>('ifta');
   const [queryLocal, setQueryLocal] = useState('');
   const tab = tabProp ?? tabLocal;
   const setTab = onTabChange ?? setTabLocal;
   const query = queryProp ?? queryLocal;
   const setQuery = onQueryChange ?? setQueryLocal;
+
+  const tabs = useMemo(
+    () => [
+      { value: 'ifta' as const, label: t('compliance.tabs.ifta') },
+      { value: 'docs' as const, label: t('compliance.tabs.docs') },
+      { value: 'driver' as const, label: t('compliance.tabs.driver') },
+      { value: 'vehicle' as const, label: t('compliance.tabs.vehicle') },
+    ],
+    [t],
+  );
 
   const q = query.toLowerCase().trim();
 
@@ -71,11 +79,11 @@ export function ComplianceView({
   });
 
   const iftaColumns: DataTableColumn[] = [
-    { id: 'plate', label: 'Plate' },
-    { id: 'from', label: 'From' },
-    { id: 'to', label: 'To' },
-    { id: 'date', label: 'Date' },
-    { id: 'dist', label: 'Distance (km)', align: 'right' },
+    { id: 'plate', label: t('compliance.col.plate') },
+    { id: 'from', label: t('compliance.col.from') },
+    { id: 'to', label: t('compliance.col.to') },
+    { id: 'date', label: t('compliance.col.date') },
+    { id: 'dist', label: t('compliance.col.distance'), align: 'right' },
   ];
 
   const iftaRows: DataTableRow[] = filteredCrossings.map((c) => ({
@@ -91,20 +99,28 @@ export function ComplianceView({
   }));
 
   const docColumns: DataTableColumn[] = [
-    { id: 'entity', label: tab === 'docs' ? 'Entity' : tab === 'driver' ? 'Driver' : 'Vehicle' },
-    { id: 'doc', label: 'Document' },
-    { id: 'expiry', label: 'Expiry' },
-    { id: 'status', label: 'Status' },
+    {
+      id: 'entity',
+      label:
+        tab === 'docs'
+          ? t('compliance.col.entity')
+          : tab === 'driver'
+            ? t('compliance.col.driver')
+            : t('compliance.col.vehicle'),
+    },
+    { id: 'doc', label: t('compliance.col.document') },
+    { id: 'expiry', label: t('compliance.col.expiry') },
+    { id: 'status', label: t('compliance.col.status') },
   ];
 
   const docRows: DataTableRow[] = filteredDocs.map((d) => {
     const st = docMeta(d.status);
     const typeLabel =
       d.entityType === 'driver'
-        ? 'Driver'
+        ? t('compliance.entityType.driver')
         : d.entityType === 'asset'
-          ? 'Asset'
-          : 'Vehicle';
+          ? t('compliance.entityType.asset')
+          : t('compliance.entityType.vehicle');
     return {
       id: d.id,
       cells: {
@@ -134,7 +150,7 @@ export function ComplianceView({
         if (d.downloadUrl) {
           void api
             .downloadComplianceDocument(d.id, d.originalName || d.doc)
-            .catch(() => onToast?.('Download failed'));
+            .catch(() => onToast?.(t('common.requestFailed')));
           return;
         }
         onSelectDoc?.(d);
@@ -145,16 +161,14 @@ export function ComplianceView({
 
   const showDocsTable = tab === 'docs' || tab === 'driver' || tab === 'vehicle';
   const searchPh =
-    tab === 'ifta'
-      ? 'Search plate, jurisdiction, date…'
-      : 'Search entity, document, status…';
+    tab === 'ifta' ? t('compliance.searchIfta') : t('compliance.searchDocs');
 
   const handleExport = () => {
     if (onExport) {
       onExport();
       return;
     }
-    onToast?.('Export started — check your downloads');
+    onToast?.(t('compliance.export'));
   };
 
   const handlePrimary = () => {
@@ -162,100 +176,87 @@ export function ComplianceView({
       onPrimary();
       return;
     }
-    onToast?.('Upload document');
+    onToast?.(t('compliance.addDocument'));
   };
 
   return (
     <div className={styles.pageFull}>
-      <div className={[styles.alertsHeader, styles.complianceHeader].join(' ')}>
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'flex-start',
-            justifyContent: 'space-between',
-            gap: 16,
-            flexWrap: 'wrap',
-          }}
-        >
-          <div>
-            <h1 className={styles.pageTitleSm}>Compliance</h1>
-            <p className={styles.subtitleSm}>
-              IFTA mileage · document expiry · fleet compliance
-            </p>
-          </div>
+      <PageHeader
+        title={t('compliance.title')}
+        subtitle={t('compliance.subtitle')}
+        actions={
           <Button variant="secondary" onClick={handleExport}>
             <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
-            Export
+            {t('compliance.export')}
           </Button>
+        }
+      />
+      <div className={styles.complianceBody}>
+        <div className={styles.complianceTabs}>
+          <SegmentedControl
+            aria-label={t('compliance.sectionAria')}
+            value={tab}
+            onChange={setTab}
+            options={tabs}
+          />
         </div>
-        <div className={[styles.alertTabBar, styles.complianceTabBar].join(' ')}>
-          {TABS.map((tb) => (
-            <button
-              key={tb.id}
-              type="button"
-              className={[
-                styles.alertTab,
-                styles.complianceTab,
-                tab === tb.id ? styles.alertTabActive : '',
-              ]
-                .filter(Boolean)
-                .join(' ')}
-              onClick={() => setTab(tb.id)}
+        <div className={styles.alertsToolbar}>
+          <SearchInput
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder={searchPh}
+            wrapperClassName={styles.alertSearch}
+          />
+          <div style={{ flex: 1 }} />
+          {tab === 'ifta' ? (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                if (onFileQuarter) {
+                  onFileQuarter();
+                  return;
+                }
+                onToast?.(t('compliance.fileQuarter'));
+              }}
             >
-              {tb.label}
-            </button>
-          ))}
+              {t('compliance.fileQuarter')}
+            </Button>
+          ) : onPrimary ? (
+            <Button variant="secondary" onClick={handlePrimary}>
+              <Icon name="plus" size={14} style={{ marginRight: 6 }} />
+              {t('compliance.addDocument')}
+            </Button>
+          ) : null}
         </div>
-      </div>
 
-      <div className={styles.alertsToolbar}>
-        <SearchInput
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder={searchPh}
-          wrapperClassName={styles.alertSearch}
-        />
-        <div style={{ flex: 1 }} />
-        {tab === 'ifta' ? (
-          <Button
-            variant="secondary"
-            onClick={() => {
-              if (onFileQuarter) {
-                onFileQuarter();
-                return;
+        <div className={styles.complianceTableArea}>
+          {tab === 'ifta' ? (
+            <DataTable
+              columns={iftaColumns}
+              rows={iftaRows}
+              emptyState={
+                <EmptyState
+                  title={t('compliance.emptyIfta')}
+                  icon="route"
+                  className={styles.sectionEmpty}
+                />
               }
-              onToast?.('IFTA quarter filing');
-            }}
-          >
-            File quarter
-          </Button>
-        ) : onPrimary ? (
-          <Button variant="secondary" onClick={handlePrimary}>
-            <Icon name="plus" size={14} style={{ marginRight: 6 }} />
-            Add document
-          </Button>
-        ) : null}
-      </div>
-
-      <div style={{ flex: 1, overflow: 'auto' }}>
-        {tab === 'ifta' ? (
-          <DataTable
-            columns={iftaColumns}
-            rows={iftaRows}
-            emptyState={
-              <div className={styles.tableEmpty}>No IFTA crossings match this search.</div>
-            }
-          />
-        ) : null}
-        {showDocsTable ? (
-          <DataTable
-            columns={docColumns}
-            rows={docRows}
-            emptyState={
-              <div className={styles.tableEmpty}>No compliance records match this filter.</div>
-            }
-          />
-        ) : null}
+            />
+          ) : null}
+          {showDocsTable ? (
+            <DataTable
+              columns={docColumns}
+              rows={docRows}
+              emptyState={
+                <EmptyState
+                  title={t('compliance.emptyDocs')}
+                  icon="shield-check"
+                  className={styles.sectionEmpty}
+                />
+              }
+            />
+          ) : null}
+        </div>
       </div>
     </div>
   );

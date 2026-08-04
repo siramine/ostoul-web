@@ -24,7 +24,7 @@
 
 .primary {
   background: var(--accent);
-  color: #fff;
+  color: var(--brand-on-accent);
 }
 
 .primary:hover:not(:disabled) {
@@ -265,20 +265,46 @@
 }
 
 .empty {
-  padding: 60px 20px;
+  padding: 48px 20px;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.emptyIcon {
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  display: grid;
+  place-items: center;
+  margin-bottom: 14px;
+  border: 1px solid var(--border);
 }
 
 .emptyTitle {
-  font-size: 13.5px;
-  color: var(--text-2);
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text);
   margin: 0 0 6px;
 }
 
 .emptyHint {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--muted);
   margin: 0;
+  max-width: 360px;
+  line-height: 1.45;
+}
+
+.emptyAction {
+  display: flex;
+  gap: 8px;
+  margin-top: 16px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
 
 .toggle {

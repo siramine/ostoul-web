@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useMemo, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { Density, ThemeMode } from '../../data/types';
 import { Icon } from '../../lib/icons';
 import { IconButton } from '../ui/IconButton';
@@ -21,6 +22,7 @@ export interface TopbarProps {
   onNotifications?: () => void;
   onHelp?: () => void;
   onAvatarClick?: () => void;
+  onNavToggle?: () => void;
   notificationCount?: number;
   notificationPanel?: ReactNode;
   avatarInitials?: string;
@@ -28,10 +30,17 @@ export interface TopbarProps {
   searchPlaceholder?: string;
 }
 
-const DENSITY_LABEL: Record<Density, string> = {
+const DENSITY_LABEL_EN: Record<Density, string> = {
   calm: 'Calm',
   operational: 'Operational',
 };
+
+function isApplePlatform(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const uaData = (navigator as Navigator & { userAgentData?: { platform?: string } }).userAgentData;
+  const platform = uaData?.platform || navigator.platform || '';
+  return /Mac|iPhone|iPad|iPod/i.test(platform);
+}
 
 export function Topbar({
   breadcrumbs,
@@ -43,14 +52,31 @@ export function Topbar({
   onNotifications,
   onHelp,
   onAvatarClick,
+  onNavToggle,
   notificationCount = 0,
   notificationPanel,
   avatarInitials = 'IR',
   connected = true,
-  searchPlaceholder = 'Search fleet, drivers, devices…',
+  searchPlaceholder,
 }: TopbarProps) {
+  const { t } = useTranslation();
+  const shortcutLabel = useMemo(() => (isApplePlatform() ? '⌘K' : 'Ctrl+K'), []);
+  const placeholder =
+    searchPlaceholder ??
+    t('topbar.searchPlaceholder', { defaultValue: 'Search fleet, drivers, devices…' });
+
   return (
     <header className={styles.topbar}>
+      {onNavToggle ? (
+        <button
+          type="button"
+          className={styles.navMenuBtn}
+          onClick={onNavToggle}
+          aria-label={t('topbar.openNav', { defaultValue: 'Open navigation' })}
+        >
+          <Icon name="panel-left" size={17} />
+        </button>
+      ) : null}
       <div className={styles.crumbs}>
         {breadcrumbs.map((cr, i) => (
           <span key={`${cr.label}-${i}`} style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
@@ -71,21 +97,28 @@ export function Topbar({
       </div>
       <button type="button" className={styles.cmdkTrigger} onClick={onOpenCommandPalette}>
         <Icon name="search" size={15} />
-        <span className={styles.cmdkPlaceholder}>{searchPlaceholder}</span>
-        <Kbd>⌘K</Kbd>
+        <span className={styles.cmdkPlaceholder}>{placeholder}</span>
+        <Kbd>{shortcutLabel}</Kbd>
       </button>
       <div className={styles.topbarSpacer} />
       <button
         type="button"
         className={styles.densityBtn}
         onClick={onToggleDensity}
-        title="Toggle density"
+        title={t('topbar.toggleDensity', { defaultValue: 'Toggle density' })}
+        aria-label={t('topbar.toggleDensity', { defaultValue: 'Toggle density' })}
       >
         <Icon name="sliders-horizontal" size={15} />
-        <span className={styles.hideMd}>{DENSITY_LABEL[density]}</span>
+        <span className={styles.hideMd}>
+          {t(`topbar.density.${density}`, { defaultValue: DENSITY_LABEL_EN[density] })}
+        </span>
       </button>
       <IconButton
-        label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+        label={
+          theme === 'dark'
+            ? t('topbar.switchToLight', { defaultValue: 'Switch to light theme' })
+            : t('topbar.switchToDark', { defaultValue: 'Switch to dark theme' })
+        }
         onClick={onToggleTheme}
       >
         <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={17} />
@@ -96,11 +129,17 @@ export function Topbar({
             <span className={styles.statusDot} />
             <span className={styles.statusPing} />
           </span>
-          <span className={[styles.connectedLabel, styles.hideMd].join(' ')}>Connected</span>
+          <span className={[styles.connectedLabel, styles.hideMd].join(' ')}>
+            {t('topbar.connected', { defaultValue: 'Connected' })}
+          </span>
         </div>
       ) : null}
       <div className={styles.notifAnchor}>
-        <IconButton label="Notifications" className={styles.notifBtn} onClick={onNotifications}>
+        <IconButton
+          label={t('topbar.notifications', { defaultValue: 'Notifications' })}
+          className={styles.notifBtn}
+          onClick={onNotifications}
+        >
           <Icon name="bell" size={17} />
           {notificationCount > 0 ? (
             <span className={styles.notifBadge}>{notificationCount}</span>
@@ -108,10 +147,16 @@ export function Topbar({
         </IconButton>
         {notificationPanel}
       </div>
-      <IconButton label="Help" onClick={onHelp}>
+      <IconButton label={t('topbar.help', { defaultValue: 'Help' })} onClick={onHelp}>
         <Icon name="circle-help" size={17} />
       </IconButton>
-      <button type="button" className={styles.avatarBtn} onClick={onAvatarClick} title="Account">
+      <button
+        type="button"
+        className={styles.avatarBtn}
+        onClick={onAvatarClick}
+        title={t('topbar.account', { defaultValue: 'Account' })}
+        aria-label={t('topbar.account', { defaultValue: 'Account' })}
+      >
         {avatarInitials}
       </button>
     </header>

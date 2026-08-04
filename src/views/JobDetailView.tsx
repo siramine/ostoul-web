@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
 import { api } from '../lib/api/client';
 import { formatDateTime } from '../i18n/format';
 import { LocationMap, type LocationMapPoint } from './LocationMap';
@@ -213,39 +214,39 @@ export function JobDetailView({
           </button>
           <h1 className={styles.pageTitle}>{job.reference}</h1>
           <p className={styles.pageSub}>
-            {job.customerName || 'No customer'} · {job.status.replace('_', ' ')} ·{' '}
+            {job.customerName || t('jobs.noCustomer')} · {job.status.replace('_', ' ')} ·{' '}
             {job.priority}
           </p>
         </div>
         <div className={styles.pageActions}>
           {allowWrite && !isDriver && onEdit ? (
             <Button variant="secondary" onClick={onEdit}>
-              Edit
+              {t('jobs.edit')}
             </Button>
           ) : null}
           {allowWrite && !isDriver && onAssign && job.status !== 'completed' ? (
             <Button variant="secondary" onClick={onAssign}>
-              Assign
+              {t('jobs.assign')}
             </Button>
           ) : null}
           {allowWrite && onStatus && job.status === 'assigned' ? (
             <Button variant="primary" onClick={() => onStatus('in_progress')}>
-              Start
+              {t('jobs.start')}
             </Button>
           ) : null}
           {allowWrite && onStatus && job.status === 'in_progress' ? (
             <Button variant="secondary" onClick={() => onStatus('completed')}>
-              Complete job
+              {t('jobs.completeJob')}
             </Button>
           ) : null}
           {allowWrite && onAddFuel ? (
             <Button variant="ghost" onClick={onAddFuel}>
-              Log fuel
+              {t('jobs.logFuel')}
             </Button>
           ) : null}
           {onShowOnMap ? (
             <Button variant="ghost" onClick={onShowOnMap}>
-              Show on map
+              {t('jobs.showOnMap')}
             </Button>
           ) : null}
           {allowWrite && !isDriver && onShareTracking ? (
@@ -255,7 +256,7 @@ export function JobDetailView({
           ) : null}
           {allowWrite && onSubmitDvir ? (
             <Button variant="ghost" onClick={onSubmitDvir}>
-              Pre-trip DVIR
+              {t('jobs.preTripDvir')}
             </Button>
           ) : null}
         </div>
@@ -263,7 +264,7 @@ export function JobDetailView({
 
       {(blockers?.length ?? 0) > 0 ? (
         <div className={styles.bannerWarn}>
-          <strong>Assignment notes</strong>
+          <strong>{t('jobs.assignmentNotes')}</strong>
           <ul>
             {blockers!.map((b) => (
               <li key={b.code}>
@@ -276,26 +277,26 @@ export function JobDetailView({
 
       <section className={`${styles.panel} ${styles.jobMapPanel}`}>
         <div className={styles.jobMapHead}>
-          <h2 className={styles.panelTitle}>Route map</h2>
+          <h2 className={styles.panelTitle}>{t('jobs.routeMap')}</h2>
           <div className={styles.jobMapLegend}>
             <span className={styles.jobMapLegendItem}>
               <span className={`${styles.jobMapPinPickup} ${styles.jobMapLegendPin}`}>
                 <span>P</span>
               </span>
-              Pickup
+              {t('jobs.pickup')}
             </span>
             <span className={styles.jobMapLegendItem}>
               <span className={`${styles.jobMapPinDelivery} ${styles.jobMapLegendPin}`}>
                 <span>D</span>
               </span>
-              Delivery
+              {t('jobs.delivery')}
             </span>
             <span className={styles.jobMapLegendItem}>
               <span
                 className={styles.jobMapAssigneeDot}
                 style={{ background: assigneeLocation?.color || 'var(--green)' }}
               />
-              Assignee
+              {t('jobs.legendAssignee')}
               {assigneeLocation?.plate ? ` · ${assigneeLocation.plate}` : ''}
             </span>
           </div>
@@ -318,8 +319,8 @@ export function JobDetailView({
                       }}
                       title={
                         assigneeLocation?.plate
-                          ? `Assignee · ${assigneeLocation.plate}`
-                          : 'Assignee'
+                          ? `${t('jobs.legendAssignee')} · ${assigneeLocation.plate}`
+                          : t('jobs.legendAssignee')
                       }
                       aria-hidden
                     />
@@ -340,29 +341,28 @@ export function JobDetailView({
             />
           </div>
         ) : (
-          <div className={styles.jobMapEmpty}>
-            No map positions yet. Add pickup/delivery coordinates on the job, or assign a
-            vehicle with a live fix.
-          </div>
+          <div className={styles.jobMapEmpty}>{t('jobs.noMapPositions')}</div>
         )}
         {mapPoints.length > 0 ? (
           <p className={styles.jobMapFoot}>
-            {stopCountOnMap} stop{stopCountOnMap === 1 ? '' : 's'}
+            {t('jobs.stopCount', { count: stopCountOnMap })}
             {hasAssigneeOnMap
-              ? ` · assignee ${assigneeLocation?.updated ? `updated ${assigneeLocation.updated}` : 'live'}`
+              ? assigneeLocation?.updated
+                ? t('jobs.mapFootAssigneeUpdated', { when: assigneeLocation.updated })
+                : t('jobs.mapFootAssigneeLive')
               : job.vehicleId
-                ? ' · assignee has no recent position'
-                : ' · no vehicle assigned'}
+                ? t('jobs.mapFootNoPosition')
+                : t('jobs.mapFootNoVehicle')}
           </p>
         ) : null}
       </section>
 
       <div className={styles.detailGrid}>
         <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Assignment</h2>
+          <h2 className={styles.panelTitle}>{t('jobs.assignment')}</h2>
           <dl className={styles.dl}>
             <div>
-              <dt>Vehicle</dt>
+              <dt>{t('jobs.fieldVehicle')}</dt>
               <dd>
                 {job.vehiclePlate || job.vehicleId ? (
                   onOpenVehicle ? (
@@ -373,12 +373,12 @@ export function JobDetailView({
                     job.vehiclePlate || job.vehicleId
                   )
                 ) : (
-                  '—'
+                  t('common.emDash')
                 )}
               </dd>
             </div>
             <div>
-              <dt>Driver</dt>
+              <dt>{t('jobs.fieldDriver')}</dt>
               <dd>
                 {job.driverName || job.driverId ? (
                   onOpenDriver ? (
@@ -389,12 +389,12 @@ export function JobDetailView({
                     job.driverName || job.driverId
                   )
                 ) : (
-                  '—'
+                  t('common.emDash')
                 )}
               </dd>
             </div>
             <div>
-              <dt>Trailer / asset</dt>
+              <dt>{t('jobs.fieldTrailer')}</dt>
               <dd>
                 {job.assetId ? (
                   onOpenAsset ? (
@@ -405,21 +405,21 @@ export function JobDetailView({
                     job.assetId
                   )
                 ) : (
-                  '—'
+                  t('common.emDash')
                 )}
               </dd>
             </div>
             <div>
-              <dt>Notes</dt>
-              <dd>{job.notes || '—'}</dd>
+              <dt>{t('jobs.fieldNotes')}</dt>
+              <dd>{job.notes || t('common.emDash')}</dd>
             </div>
           </dl>
         </section>
 
         <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Stops</h2>
+          <h2 className={styles.panelTitle}>{t('jobs.stops')}</h2>
           {stops.length === 0 ? (
-            <p className={styles.muted}>No stops yet.</p>
+            <EmptyState title={t('jobs.noStops')} icon="map-pin" className={styles.sectionEmpty} />
           ) : (
             <ol className={styles.stopList}>
               {stops.map((s) => (
@@ -428,20 +428,26 @@ export function JobDetailView({
                     <strong>
                       #{s.seq + 1} {s.kind}
                     </strong>
-                    <div className={styles.muted}>{s.address || 'No address'}</div>
+                    <div className={styles.muted}>{s.address || t('jobs.noAddress')}</div>
                     <div className={styles.muted}>
                       {s.status}
-                      {s.etaAt ? ` · ETA ${new Date(s.etaAt).toLocaleString()}` : ''}
-                      {s.windowEnd
-                        ? ` · window ${new Date(s.windowEnd).toLocaleString()}`
+                      {s.etaAt
+                        ? t('jobs.eta', { when: new Date(s.etaAt).toLocaleString() })
                         : ''}
-                      {s.hasPod ? ' · POD on file' : ''}
+                      {s.windowEnd
+                        ? t('jobs.window', {
+                            when: new Date(s.windowEnd).toLocaleString(),
+                          })
+                        : ''}
+                      {s.hasPod ? t('jobs.podOnFile') : ''}
                     </div>
                     {(s.photoUrl || s.signatureUrl) && (
                       <div className={styles.podGallery}>
-                        {s.photoUrl ? <PodThumb url={s.photoUrl} label="photo" /> : null}
+                        {s.photoUrl ? (
+                          <PodThumb url={s.photoUrl} label={t('jobs.photo')} />
+                        ) : null}
                         {s.signatureUrl ? (
-                          <PodThumb url={s.signatureUrl} label="signature" />
+                          <PodThumb url={s.signatureUrl} label={t('jobs.signature')} />
                         ) : null}
                       </div>
                     )}
@@ -479,7 +485,7 @@ export function JobDetailView({
         <section className={styles.panel}>
           <h2 className={styles.panelTitle}>{t('tracking.links')}</h2>
           {(trackingLinks?.length ?? 0) === 0 ? (
-            <p className={styles.muted}>{t('tracking.empty')}</p>
+            <EmptyState title={t('tracking.empty')} icon="map" className={styles.sectionEmpty} />
           ) : (
             <ul className={styles.exceptionList}>
               {(trackingLinks || []).map((link) => {
@@ -548,30 +554,36 @@ export function JobDetailView({
         </section>
 
         <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Timeline</h2>
-          <ul className={styles.timeline}>
-            {timeline.map((e) => (
-              <li key={e.id}>
-                <span className={styles.muted}>
-                  {e.at ? new Date(e.at).toLocaleString() : ''}
-                </span>{' '}
-                {e.type}
-              </li>
-            ))}
-            {timeline.length === 0 ? <li className={styles.muted}>No events</li> : null}
-          </ul>
+          <h2 className={styles.panelTitle}>{t('jobs.timeline')}</h2>
+          {timeline.length === 0 ? (
+            <EmptyState title={t('jobs.noEvents')} icon="activity" className={styles.sectionEmpty} />
+          ) : (
+            <ul className={styles.timeline}>
+              {timeline.map((e) => (
+                <li key={e.id}>
+                  <span className={styles.muted}>
+                    {e.at ? new Date(e.at).toLocaleString() : ''}
+                  </span>{' '}
+                  {e.type}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>Messages</h2>
-          <ul className={styles.timeline}>
-            {messages.map((m) => (
-              <li key={m.id}>
-                <span className={styles.muted}>{m.direction || 'to_driver'}</span> {m.body}
-              </li>
-            ))}
-            {messages.length === 0 ? <li className={styles.muted}>No messages</li> : null}
-          </ul>
+          <h2 className={styles.panelTitle}>{t('jobs.messages')}</h2>
+          {messages.length === 0 ? (
+            <EmptyState title={t('jobs.noMessages')} icon="bell" className={styles.sectionEmpty} />
+          ) : (
+            <ul className={styles.timeline}>
+              {messages.map((m) => (
+                <li key={m.id}>
+                  <span className={styles.muted}>{m.direction || 'to_driver'}</span> {m.body}
+                </li>
+              ))}
+            </ul>
+          )}
           {allowWrite && onSendMessage ? (
             <form
               className={styles.inlineForm}
@@ -585,7 +597,7 @@ export function JobDetailView({
                 }
               }}
             >
-              <input name="body" className={styles.search} placeholder="Message driver…" />
+              <input name="body" className={styles.search} placeholder={t('jobs.messagePlaceholder')} />
               <Button type="submit" variant="secondary">
                 Send
               </Button>

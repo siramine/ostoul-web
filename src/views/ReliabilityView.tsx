@@ -1,8 +1,10 @@
 import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { StatusPill } from '../components/ui/Badge';
+import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { StatusPill } from '../components/ui/Badge';
 import { Icon } from '../lib/icons';
 import { deviceMeta, statusMeta } from '../lib/meta';
 import overlayStyles from '../components/overlays/overlays.module.css';
@@ -83,14 +85,17 @@ function fmtOptNum(v: number | null | undefined, suffix = ''): string {
   return `${v}${suffix}`;
 }
 
-function presenceMeta(p: string) {
+function presenceMeta(
+  p: string,
+  t: (key: string) => string,
+) {
   if (p === 'online') {
-    return { label: 'Online', color: 'var(--green)', bg: 'var(--green-subtle)' };
+    return { label: t('reliability.online'), color: 'var(--green)', bg: 'var(--green-subtle)' };
   }
   if (p === 'stale') {
-    return { label: 'Stale', color: 'var(--amber)', bg: 'var(--amber-subtle)' };
+    return { label: t('reliability.stale'), color: 'var(--amber)', bg: 'var(--amber-subtle)' };
   }
-  return { label: 'Offline', color: 'var(--muted)', bg: 'var(--surface-2)' };
+  return { label: t('reliability.offline'), color: 'var(--muted)', bg: 'var(--surface-2)' };
 }
 
 export function ReliabilityView({
@@ -134,21 +139,22 @@ export function ReliabilityView({
 
   if (planRequired) {
     return (
-      <div className={styles.page}>
-        <div className={styles.pageHead}>
-          <div>
-            <h1 className={styles.pageTitle}>{t('reliability.title')}</h1>
-            <p className={styles.pageSub}>{t('reliability.subtitle')}</p>
-          </div>
+      <div className={styles.pageFull}>
+        <PageHeader title={t('reliability.title')} subtitle={t('reliability.subtitle')} />
+        <div className={styles.jobsBody}>
+          <EmptyState
+            title={t('reliability.planRequired')}
+            hint={t('reliability.planHint')}
+            icon="activity"
+            action={
+              onOpenBilling ? (
+                <Button variant="primary" onClick={onOpenBilling}>
+                  {t('reliability.openBilling')}
+                </Button>
+              ) : null
+            }
+          />
         </div>
-        <EmptyState title={t('reliability.planRequired')} hint={t('reliability.planHint')} />
-        {onOpenBilling ? (
-          <div style={{ marginTop: 12 }}>
-            <button type="button" className={styles.linkBtn} onClick={onOpenBilling}>
-              {t('reliability.openBilling')}
-            </button>
-          </div>
-        ) : null}
       </div>
     );
   }
@@ -164,25 +170,25 @@ export function ReliabilityView({
   };
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHead}>
-        <div>
-          <h1 className={styles.pageTitle}>{t('reliability.title')}</h1>
-          <p className={styles.pageSub}>{t('reliability.subtitle')}</p>
-        </div>
-        <SegmentedControl
-          aria-label={t('reliability.filter')}
-          value={presenceFilter}
-          onChange={onPresenceFilterChange}
-          options={[
-            { value: 'all', label: t('reliability.all') },
-            { value: 'stale', label: t('reliability.stale') },
-            { value: 'offline', label: t('reliability.offline') },
-            { value: 'online', label: t('reliability.online') },
-          ]}
-        />
-      </div>
-
+    <div className={styles.pageFull}>
+      <PageHeader
+        title={t('reliability.title')}
+        subtitle={t('reliability.subtitle')}
+        actions={
+          <SegmentedControl
+            aria-label={t('reliability.filter')}
+            value={presenceFilter}
+            onChange={onPresenceFilterChange}
+            options={[
+              { value: 'all', label: t('reliability.all') },
+              { value: 'stale', label: t('reliability.stale') },
+              { value: 'offline', label: t('reliability.offline') },
+              { value: 'online', label: t('reliability.online') },
+            ]}
+          />
+        }
+      />
+      <div className={styles.jobsBody}>
       <div className={styles.statsGrid}>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>{t('reliability.total')}</div>
@@ -219,7 +225,13 @@ export function ReliabilityView({
       </p>
 
       {loading ? (
-        <p className={styles.muted}>{t('common.loading')}</p>
+        <ul className={styles.skeletonList} aria-busy="true">
+          {Array.from({ length: 5 }, (_, i) => (
+            <li key={i} className={styles.skeletonListItem}>
+              <div className={styles.skeletonLine} style={{ width: '70%' }} />
+            </li>
+          ))}
+        </ul>
       ) : rows.length === 0 ? (
         <EmptyState
           title={
@@ -230,6 +242,7 @@ export function ReliabilityView({
               ? t('reliability.emptyAllHint')
               : t('reliability.emptyFilterHint')
           }
+          icon="activity"
         />
       ) : (
         <div className={styles.tableWrap}>
@@ -248,7 +261,7 @@ export function ReliabilityView({
             </thead>
             <tbody>
               {rows.map((r) => {
-                const pm = presenceMeta(r.presence);
+                const pm = presenceMeta(r.presence, t);
                 const sm = statusMeta(r.status);
                 const dm = r.deviceState ? deviceMeta(r.deviceState) : null;
                 return (
@@ -348,7 +361,11 @@ export function ReliabilityView({
               {timelineLoading ? (
                 <p className={styles.muted}>{t('common.loading')}</p>
               ) : timelineEvents.length === 0 ? (
-                <p className={styles.muted}>{t('reliability.timelineEmpty')}</p>
+                <EmptyState
+                  title={t('reliability.timelineEmpty')}
+                  icon="activity"
+                  className={styles.sectionEmpty}
+                />
               ) : (
                 <div className={styles.timelineWrap}>
                   <div className={styles.timelineRail} aria-hidden />
@@ -375,6 +392,7 @@ export function ReliabilityView({
           </div>
         </div>
       ) : null}
+      </div>
     </div>
   );
 }

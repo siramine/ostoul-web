@@ -88,7 +88,7 @@ export function MapView({
         <SearchInput
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder="Plate, driver, device…"
+          placeholder={t('map.search')}
           wrapperClassName={styles.mapSearch}
         />
         <SegmentedControl
@@ -275,7 +275,7 @@ export function MapView({
               }}
             >
               <MapToolBtn
-                title="Fit to fleet"
+                title={t('map.fitToFleet')}
                 onClick={() => {
                   mapRef.current?.fit();
                   onFit?.();
@@ -284,32 +284,32 @@ export function MapView({
                 active={false}
               />
               <MapToolBtn
-                title="Street view"
+                title={t('map.streetView')}
                 onClick={() => mapRef.current?.streetView()}
                 icon="navigation"
                 active={false}
               />
               <MapToolBtn
-                title="Toggle heatmap"
+                title={t('map.toggleHeatmap')}
                 onClick={onToggleHeatmap}
                 icon="activity"
                 active={heatmap}
               />
               <MapToolBtn
-                title="Follow selected"
+                title={t('map.followSelected')}
                 onClick={onToggleFollow}
                 icon="pin"
                 active={follow}
               />
               <div style={{ height: 1, background: 'var(--border)', margin: '1px 5px' }} />
               <MapToolBtn
-                title="Zoom in"
+                title={t('map.zoomIn')}
                 onClick={() => mapRef.current?.zoomIn()}
                 icon="plus"
                 active={false}
               />
               <MapToolBtn
-                title="Zoom out"
+                title={t('map.zoomOut')}
                 onClick={() => mapRef.current?.zoomOut()}
                 icon="minus"
                 active={false}

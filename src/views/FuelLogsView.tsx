@@ -1,6 +1,9 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
+import { SearchInput } from '../components/ui/SearchInput';
 import { TrendChart } from '../lib/charts';
 import { formatDateTime, formatMad, formatNumber } from '../i18n/format';
 import styles from './views.module.css';
@@ -123,23 +126,21 @@ export function FuelLogsView({
   const canImport = !planRequired && allowWrite && !!onImportDryRun;
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHead}>
-        <div>
-          <h1 className={styles.pageTitle}>{t('fuel.title')}</h1>
-          <p className={styles.pageSub}>{t('fuel.subtitle')}</p>
-        </div>
-        <div className={styles.pageActions}>
-          {allowWrite && onCreate ? (
+    <div className={styles.pageFull}>
+      <PageHeader
+        title={t('fuel.title')}
+        subtitle={t('fuel.subtitle')}
+        actions={
+          allowWrite && onCreate ? (
             <Button variant="primary" onClick={onCreate}>
               {t('fuel.logFuel')}
             </Button>
-          ) : null}
-        </div>
-      </div>
-
+          ) : null
+        }
+      />
+      <div className={styles.jobsBody}>
       {planRequired ? (
-        <p className={styles.muted}>{t('fuel.planRequired')}</p>
+        <EmptyState title={t('fuel.planRequired')} icon="fuel" />
       ) : null}
 
       {canImport ? (
@@ -333,19 +334,25 @@ export function FuelLogsView({
         </div>
       ) : null}
 
-      <div className={styles.toolbar}>
-        <input
-          className={styles.search}
-          placeholder={t('fuel.search')}
+      <div className={styles.listToolbar}>
+        <SearchInput
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
+          placeholder={t('fuel.search')}
+          wrapperClassName={styles.listSearch}
         />
       </div>
 
       {loading ? (
-        <p className={styles.muted}>{t('common.loading')}</p>
+        <ul className={styles.skeletonList} aria-busy="true">
+          {Array.from({ length: 5 }, (_, i) => (
+            <li key={i} className={styles.skeletonListItem}>
+              <div className={styles.skeletonLine} style={{ width: '60%' }} />
+            </li>
+          ))}
+        </ul>
       ) : rows.length === 0 ? (
-        <p className={styles.muted}>{t('fuel.empty')}</p>
+        <EmptyState title={t('fuel.empty')} icon="fuel" />
       ) : (
         <div className={styles.tableWrap}>
           <table className={styles.table}>
@@ -410,6 +417,7 @@ export function FuelLogsView({
           </table>
         </div>
       )}
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { EmptyState } from '../components/ui/EmptyState';
 import { api } from '../lib/api/client';
 import { LocationMap } from './LocationMap';
 import styles from './views.module.css';
@@ -39,6 +40,18 @@ function fmt(iso?: string) {
   return d.toLocaleString();
 }
 
+function OstoulMark() {
+  return (
+    <div className={styles.loginMark} aria-hidden>
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
+        <circle cx="12" cy="12" r="7" />
+        <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
+        <path d="M12 5V2.4" />
+      </svg>
+    </div>
+  );
+}
+
 export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<PublicView | null>(null);
@@ -69,39 +82,57 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
 
   if (loading) {
     return (
-      <div className={styles.loginPage}>
-        <p className={styles.muted}>{t('common.loading')}</p>
+      <div className={styles.publicTrackPage}>
+        <div className={styles.publicTrackPanel}>
+          <div className={styles.loginBrand}>
+            <OstoulMark />
+            <div>
+              <h1 className={styles.loginTitle}>Ostoul</h1>
+              <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
+            </div>
+          </div>
+          <EmptyState title={t('common.loading')} icon="map" />
+        </div>
       </div>
     );
   }
 
   if (!view) {
     return (
-      <div className={styles.loginPage}>
-        <div className={styles.loginPanel}>
-          <h1 className={styles.pageTitle}>{t('tracking.title')}</h1>
-          <p className={styles.pageSub}>{t('tracking.expired')}</p>
+      <div className={styles.publicTrackPage}>
+        <div className={styles.publicTrackPanel}>
+          <div className={styles.loginBrand}>
+            <OstoulMark />
+            <div>
+              <h1 className={styles.loginTitle}>Ostoul</h1>
+              <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
+            </div>
+          </div>
+          <EmptyState title={t('tracking.title')} hint={t('tracking.expired')} icon="map-pin" />
         </div>
       </div>
     );
   }
 
   return (
-    <div className={styles.loginPage}>
-      <div className={styles.loginPanel} style={{ maxWidth: 640, width: '100%' }}>
+    <div className={styles.publicTrackPage}>
+      <div className={styles.publicTrackPanel}>
         <div className={styles.loginBrand}>
-          <strong>{view.tenantName || 'Ostoul'}</strong>
-          <span>{t('tracking.title')}</span>
+          <OstoulMark />
+          <div>
+            <h1 className={styles.loginTitle}>{view.tenantName || 'Ostoul'}</h1>
+            <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
+          </div>
         </div>
-        <h1 className={styles.pageTitleSm}>{view.reference || view.customerName}</h1>
+        <h2 className={styles.pageTitleSm}>{view.reference || view.customerName}</h2>
         <p className={styles.pageSub}>
           {view.customerName} · {view.status}
         </p>
         {view.delayNotice ? (
-          <p style={{ color: 'var(--amber)', marginTop: 8 }}>{view.delayNotice}</p>
+          <p className={styles.publicTrackDelay}>{view.delayNotice}</p>
         ) : null}
         {(view.etaEarliest || view.etaLatest) && (
-          <p className={styles.muted} style={{ marginTop: 8 }}>
+          <p className={styles.muted}>
             {t('tracking.eta')}: {fmt(view.etaEarliest)} – {fmt(view.etaLatest)}
           </p>
         )}
@@ -109,7 +140,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
         Number.isFinite(view.vehicle.lat) &&
         Number.isFinite(view.vehicle.lng) ? (
           <div className={styles.publicTrackMapBlock}>
-            <p className={styles.muted} style={{ marginBottom: 8 }}>
+            <p className={styles.muted}>
               {t('tracking.location')}
               {view.vehicle.updatedAt
                 ? ` · ${t('tracking.locationUpdated', { time: fmt(view.vehicle.updatedAt) })}`
@@ -146,9 +177,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             />
           </div>
         ) : null}
-        <h2 className={styles.sectionTitle} style={{ marginTop: 20 }}>
-          {t('tracking.stops')}
-        </h2>
+        <h3 className={styles.sectionTitle}>{t('tracking.stops')}</h3>
         <ul className={styles.exceptionList}>
           {(view.stops || []).map((s) => (
             <li key={s.seq} className={styles.exceptionItem}>
@@ -165,7 +194,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
           ))}
         </ul>
         {view.podAvailable ? (
-          <div style={{ marginTop: 16, display: 'flex', gap: 8 }}>
+          <div className={styles.publicTrackPodLinks}>
             <a className={styles.linkBtn} href={api.publicTrackPodURL(token, 'photo')}>
               POD photo
             </a>

@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import i18n from '../i18n';
 import type {
   AlertSeverity,
   AlertStatus,
@@ -68,7 +69,7 @@ export const PARENT_VIEW: Partial<Record<AppView, AppView>> = {
   otaDetail: 'ota',
 };
 
-export const SUBS: Partial<Record<AppView, string>> = {
+const SUBS_EN: Partial<Record<AppView, string>> = {
   overview: 'Live operational summary',
   map: 'Real-time fleet positions',
   trips: 'Completed and active trips',
@@ -105,40 +106,58 @@ export const SUBS: Partial<Record<AppView, string>> = {
   gdpr: 'Export, deletion and retention',
 };
 
+export function viewSubtitle(view: AppView): string | undefined {
+  const fallback = SUBS_EN[view];
+  if (!fallback) return undefined;
+  return i18n.t(`subs.${view}`, { defaultValue: fallback });
+}
+
+/** Backward-compatible view: reads are translated through {@link viewSubtitle}. */
+export const SUBS: Partial<Record<AppView, string>> = new Proxy(SUBS_EN, {
+  get(target, prop) {
+    if (typeof prop !== 'string' || !(prop in target)) return undefined;
+    return viewSubtitle(prop as AppView);
+  },
+});
+
+function label(key: string, fallback: string): string {
+  return i18n.t(key, { defaultValue: fallback });
+}
+
 export function statusMeta(st: VehicleStatus | string): StatusMeta {
   const m: Record<VehicleStatus, StatusMeta> = {
     moving: {
-      label: 'Moving',
+      label: label('status.vehicle.moving', 'Moving'),
       color: 'var(--green)',
       bg: 'var(--green-subtle)',
       icon: 'navigation',
     },
     idling: {
-      label: 'Idling',
+      label: label('status.vehicle.idling', 'Idling'),
       color: 'var(--amber)',
       bg: 'var(--amber-subtle)',
       icon: 'clock',
     },
     parked: {
-      label: 'Parked',
+      label: label('status.vehicle.parked', 'Parked'),
       color: 'var(--blue)',
       bg: 'var(--blue-subtle)',
       icon: 'parking',
     },
     offline: {
-      label: 'Offline',
+      label: label('status.vehicle.offline', 'Offline'),
       color: 'var(--muted)',
       bg: 'var(--surface-2)',
       icon: 'wifi-off',
     },
     maintenance: {
-      label: 'Maintenance',
+      label: label('status.vehicle.maintenance', 'Maintenance'),
       color: 'var(--violet)',
       bg: 'var(--violet-subtle)',
       icon: 'wrench',
     },
     critical: {
-      label: 'Critical',
+      label: label('status.vehicle.critical', 'Critical'),
       color: 'var(--red)',
       bg: 'var(--red-subtle)',
       icon: 'triangle-alert',
@@ -150,19 +169,19 @@ export function statusMeta(st: VehicleStatus | string): StatusMeta {
 export function sevMeta(sv: AlertSeverity | string): StatusMeta {
   const m: Record<AlertSeverity, StatusMeta> = {
     critical: {
-      label: 'Critical',
+      label: label('status.severity.critical', 'Critical'),
       color: 'var(--red)',
       bg: 'var(--red-subtle)',
       icon: 'octagon-alert',
     },
     warning: {
-      label: 'Warning',
+      label: label('status.severity.warning', 'Warning'),
       color: 'var(--amber)',
       bg: 'var(--amber-subtle)',
       icon: 'triangle-alert',
     },
     info: {
-      label: 'Info',
+      label: label('status.severity.info', 'Info'),
       color: 'var(--blue)',
       bg: 'var(--blue-subtle)',
       icon: 'info',
@@ -173,101 +192,114 @@ export function sevMeta(sv: AlertSeverity | string): StatusMeta {
 
 export function compass(deg: number): string {
   const d = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
-  return d[Math.round((deg % 360) / 45) % 8];
+  const point = d[Math.round((deg % 360) / 45) % 8];
+  return label(`status.compass.${point}`, point);
 }
 
 export function tripMeta(x: TripStatus | string): MetaTriple {
   const m: Record<TripStatus, MetaTriple> = {
-    completed: ['Completed', 'var(--green)', 'var(--green-subtle)'],
-    active: ['Active', 'var(--blue)', 'var(--blue-subtle)'],
-    interrupted: ['Interrupted', 'var(--amber)', 'var(--amber-subtle)'],
-    invalid: ['Invalid', 'var(--red)', 'var(--red-subtle)'],
+    completed: [label('status.trip.completed', 'Completed'), 'var(--green)', 'var(--green-subtle)'],
+    active: [label('status.trip.active', 'Active'), 'var(--blue)', 'var(--blue-subtle)'],
+    interrupted: [
+      label('status.trip.interrupted', 'Interrupted'),
+      'var(--amber)',
+      'var(--amber-subtle)',
+    ],
+    invalid: [label('status.trip.invalid', 'Invalid'), 'var(--red)', 'var(--red-subtle)'],
   };
   return m[x as TripStatus] ?? m.completed;
 }
 
 export function driverMeta(x: DriverStatus | string): MetaTriple {
   const m: Record<DriverStatus, MetaTriple> = {
-    driving: ['Driving', 'var(--green)', 'var(--green-subtle)'],
-    'on-duty': ['On duty', 'var(--blue)', 'var(--blue-subtle)'],
-    rest: ['Rest', 'var(--amber)', 'var(--amber-subtle)'],
-    'off-duty': ['Off duty', 'var(--muted)', 'var(--surface-2)'],
+    driving: [label('status.driver.driving', 'Driving'), 'var(--green)', 'var(--green-subtle)'],
+    'on-duty': [label('status.driver.onDuty', 'On duty'), 'var(--blue)', 'var(--blue-subtle)'],
+    rest: [label('status.driver.rest', 'Rest'), 'var(--amber)', 'var(--amber-subtle)'],
+    'off-duty': [label('status.driver.offDuty', 'Off duty'), 'var(--muted)', 'var(--surface-2)'],
   };
   return m[x as DriverStatus] ?? m['off-duty'];
 }
 
 export function deviceMeta(x: DeviceState | string): MetaTriple {
   const m: Record<DeviceState, MetaTriple> = {
-    online: ['Online', 'var(--green)', 'var(--green-subtle)'],
-    delayed: ['Delayed', 'var(--amber)', 'var(--amber-subtle)'],
-    offline: ['Offline', 'var(--muted)', 'var(--surface-2)'],
-    unassigned: ['Unassigned', 'var(--blue)', 'var(--blue-subtle)'],
-    updating: ['Updating', 'var(--violet)', 'var(--violet-subtle)'],
-    failed: ['Failed', 'var(--red)', 'var(--red-subtle)'],
+    online: [label('status.device.online', 'Online'), 'var(--green)', 'var(--green-subtle)'],
+    delayed: [label('status.device.delayed', 'Delayed'), 'var(--amber)', 'var(--amber-subtle)'],
+    offline: [label('status.device.offline', 'Offline'), 'var(--muted)', 'var(--surface-2)'],
+    unassigned: [label('status.device.unassigned', 'Unassigned'), 'var(--blue)', 'var(--blue-subtle)'],
+    updating: [label('status.device.updating', 'Updating'), 'var(--violet)', 'var(--violet-subtle)'],
+    failed: [label('status.device.failed', 'Failed'), 'var(--red)', 'var(--red-subtle)'],
   };
   return m[x as DeviceState] ?? m.offline;
 }
 
 export function mtMeta(x: WorkOrderStatus | string): MetaTriple {
   const m: Record<WorkOrderStatus, MetaTriple> = {
-    scheduled: ['Scheduled', 'var(--blue)', 'var(--blue-subtle)'],
-    'due-soon': ['Due soon', 'var(--amber)', 'var(--amber-subtle)'],
-    overdue: ['Overdue', 'var(--red)', 'var(--red-subtle)'],
-    'in-progress': ['In progress', 'var(--violet)', 'var(--violet-subtle)'],
-    completed: ['Completed', 'var(--green)', 'var(--green-subtle)'],
-    cancelled: ['Cancelled', 'var(--muted)', 'var(--surface-2)'],
+    scheduled: [label('status.workOrder.scheduled', 'Scheduled'), 'var(--blue)', 'var(--blue-subtle)'],
+    'due-soon': [label('status.workOrder.dueSoon', 'Due soon'), 'var(--amber)', 'var(--amber-subtle)'],
+    overdue: [label('status.workOrder.overdue', 'Overdue'), 'var(--red)', 'var(--red-subtle)'],
+    'in-progress': [
+      label('status.workOrder.inProgress', 'In progress'),
+      'var(--violet)',
+      'var(--violet-subtle)',
+    ],
+    completed: [label('status.workOrder.completed', 'Completed'), 'var(--green)', 'var(--green-subtle)'],
+    cancelled: [label('status.workOrder.cancelled', 'Cancelled'), 'var(--muted)', 'var(--surface-2)'],
   };
   return m[x as WorkOrderStatus] ?? m.scheduled;
 }
 
 export function jobMeta(x: string): MetaTriple {
   const m: Record<string, MetaTriple> = {
-    draft: ['Draft', 'var(--muted)', 'var(--surface-2)'],
-    unassigned: ['Unassigned', 'var(--amber)', 'var(--amber-subtle)'],
-    assigned: ['Assigned', 'var(--violet)', 'var(--violet-subtle)'],
-    in_progress: ['In progress', 'var(--blue)', 'var(--blue-subtle)'],
-    completed: ['Completed', 'var(--green)', 'var(--green-subtle)'],
-    cancelled: ['Cancelled', 'var(--muted)', 'var(--surface-2)'],
-    failed: ['Failed', 'var(--red)', 'var(--red-subtle)'],
+    draft: [label('status.job.draft', 'Draft'), 'var(--muted)', 'var(--surface-2)'],
+    unassigned: [label('status.job.unassigned', 'Unassigned'), 'var(--amber)', 'var(--amber-subtle)'],
+    assigned: [label('status.job.assigned', 'Assigned'), 'var(--violet)', 'var(--violet-subtle)'],
+    in_progress: [label('status.job.inProgress', 'In progress'), 'var(--blue)', 'var(--blue-subtle)'],
+    completed: [label('status.job.completed', 'Completed'), 'var(--green)', 'var(--green-subtle)'],
+    cancelled: [label('status.job.cancelled', 'Cancelled'), 'var(--muted)', 'var(--surface-2)'],
+    failed: [label('status.job.failed', 'Failed'), 'var(--red)', 'var(--red-subtle)'],
   };
-  return m[x] ?? ['Unknown', 'var(--muted)', 'var(--surface-2)'];
+  return m[x] ?? [label('status.job.unknown', 'Unknown'), 'var(--muted)', 'var(--surface-2)'];
 }
 
 export function otaMeta(x: OtaCampaignStatus | string): MetaTriple {
   const m: Record<OtaCampaignStatus, MetaTriple> = {
-    scheduled: ['Scheduled', 'var(--blue)', 'var(--blue-subtle)'],
-    running: ['Running', 'var(--green)', 'var(--green-subtle)'],
-    paused: ['Paused', 'var(--amber)', 'var(--amber-subtle)'],
-    completed: ['Completed', 'var(--green)', 'var(--green-subtle)'],
-    failed: ['Failed', 'var(--red)', 'var(--red-subtle)'],
-    cancelled: ['Cancelled', 'var(--muted)', 'var(--surface-2)'],
+    scheduled: [label('status.ota.scheduled', 'Scheduled'), 'var(--blue)', 'var(--blue-subtle)'],
+    running: [label('status.ota.running', 'Running'), 'var(--green)', 'var(--green-subtle)'],
+    paused: [label('status.ota.paused', 'Paused'), 'var(--amber)', 'var(--amber-subtle)'],
+    completed: [label('status.ota.completed', 'Completed'), 'var(--green)', 'var(--green-subtle)'],
+    failed: [label('status.ota.failed', 'Failed'), 'var(--red)', 'var(--red-subtle)'],
+    cancelled: [label('status.ota.cancelled', 'Cancelled'), 'var(--muted)', 'var(--surface-2)'],
   };
   return m[x as OtaCampaignStatus] ?? m.scheduled;
 }
 
 export function userMeta(x: UserStatus | string): MetaTriple {
   const m: Record<UserStatus, MetaTriple> = {
-    active: ['Active', 'var(--green)', 'var(--green-subtle)'],
-    invited: ['Invited', 'var(--blue)', 'var(--blue-subtle)'],
-    suspended: ['Suspended', 'var(--red)', 'var(--red-subtle)'],
+    active: [label('status.user.active', 'Active'), 'var(--green)', 'var(--green-subtle)'],
+    invited: [label('status.user.invited', 'Invited'), 'var(--blue)', 'var(--blue-subtle)'],
+    suspended: [label('status.user.suspended', 'Suspended'), 'var(--red)', 'var(--red-subtle)'],
   };
   return m[x as UserStatus] ?? m.active;
 }
 
 export function licenseMeta(x: LicenseStatus | string): MetaTriple {
   const m: Record<LicenseStatus, MetaTriple> = {
-    valid: ['Valid', 'var(--green)', 'var(--green-subtle)'],
-    expiring: ['Expiring', 'var(--amber)', 'var(--amber-subtle)'],
-    expired: ['Expired', 'var(--red)', 'var(--red-subtle)'],
+    valid: [label('status.license.valid', 'Valid'), 'var(--green)', 'var(--green-subtle)'],
+    expiring: [label('status.license.expiring', 'Expiring'), 'var(--amber)', 'var(--amber-subtle)'],
+    expired: [label('status.license.expired', 'Expired'), 'var(--red)', 'var(--red-subtle)'],
   };
   return m[x as LicenseStatus] ?? m.valid;
 }
 
 export function alertStatusMeta(x: AlertStatus | string): MetaTriple {
   const m: Record<AlertStatus, MetaTriple> = {
-    active: ['Active', 'var(--red)', 'var(--red-subtle)'],
-    acknowledged: ['Acknowledged', 'var(--amber)', 'var(--amber-subtle)'],
-    resolved: ['Resolved', 'var(--green)', 'var(--green-subtle)'],
+    active: [label('status.alert.active', 'Active'), 'var(--red)', 'var(--red-subtle)'],
+    acknowledged: [
+      label('status.alert.acknowledged', 'Acknowledged'),
+      'var(--amber)',
+      'var(--amber-subtle)',
+    ],
+    resolved: [label('status.alert.resolved', 'Resolved'), 'var(--green)', 'var(--green-subtle)'],
   };
   return m[x as AlertStatus] ?? m.active;
 }
@@ -288,20 +320,3 @@ export function pill(color: string, bg: string): CSSProperties {
   };
 }
 
-export function segStyle(active: boolean): CSSProperties {
-  return {
-    height: '26px',
-    padding: '0 11px',
-    borderRadius: '7px',
-    fontSize: '12px',
-    fontWeight: 600,
-    border: 'none',
-    cursor: 'pointer',
-    background: active ? 'var(--surface)' : 'transparent',
-    color: active ? 'var(--text)' : 'var(--text-2)',
-    boxShadow: active ? '0 1px 2px rgba(41,38,32,.1)' : 'none',
-    display: 'inline-flex',
-    alignItems: 'center',
-    gap: '6px',
-  };
-}

@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api/client';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import styles from './views.module.css';
 
@@ -21,6 +24,7 @@ type SubState = {
 };
 
 export function BillingView({ onToast }: BillingViewProps) {
+  const { t } = useTranslation();
   const [sub, setSub] = useState<SubState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -51,7 +55,7 @@ export function BillingView({ onToast }: BillingViewProps) {
             ? err.message
             : err instanceof Error
               ? err.message
-              : 'Failed to load subscription';
+              : t('billing.loadFailed');
         setError(msg);
         onToast?.(msg);
       } finally {
@@ -75,14 +79,14 @@ export function BillingView({ onToast }: BillingViewProps) {
         window.location.href = sess.url;
         return;
       }
-      onToast?.('Checkout session missing URL');
+      onToast?.(t('billing.checkoutMissingUrl'));
     } catch (err) {
       const msg =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
             ? err.message
-            : 'Checkout failed';
+            : t('billing.checkoutFailed');
       onToast?.(msg);
     } finally {
       setBusy(false);
@@ -99,98 +103,110 @@ export function BillingView({ onToast }: BillingViewProps) {
         window.location.href = sess.url;
         return;
       }
-      onToast?.('Portal session missing URL');
+      onToast?.(t('billing.portalMissingUrl'));
     } catch (err) {
       const msg =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
             ? err.message
-            : 'Portal failed';
+            : t('billing.portalFailed');
       onToast?.(msg);
     } finally {
       setBusy(false);
     }
   }
 
-  const plan = sub?.plan || '—';
-  const status = sub?.status || '—';
+  const plan = sub?.plan || t('common.emDash');
+  const status = sub?.status || t('common.emDash');
   const ents = sub?.ents || [];
 
   return (
     <div className={styles.pageFull}>
-      <div className={styles.listPageHeader}>
-        <div>
-          <h1 className={styles.pageTitle}>Billing</h1>
-          <p className={styles.pageSub}>Plan entitlements for this organization</p>
-        </div>
-        {sub?.providerConfigured ? (
-          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-            {sub.checkoutAvailable && plan !== 'enterprise' ? (
-              <Button
-                variant="primary"
-                disabled={busy}
-                onClick={() =>
-                  void upgrade(plan === 'starter' ? 'professional' : 'enterprise')
-                }
-              >
-                Upgrade
-              </Button>
-            ) : null}
-            {sub.portalAvailable ? (
-              <Button variant="secondary" disabled={busy} onClick={() => void manageBilling()}>
-                Manage billing
-              </Button>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-      <Panel>
-        {loading ? (
-          <p className={styles.pageSub}>Loading subscription…</p>
-        ) : error ? (
-          <p className={styles.loginError} role="alert">
-            {error}
-          </p>
-        ) : (
-          <div style={{ display: 'grid', gap: 16 }}>
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Badge color="var(--text-1)" background="var(--surface-2)">
-                {plan}
-              </Badge>
-              <Badge color="var(--green)" background="var(--green-subtle)">
-                {status}
-              </Badge>
-              {sub?.cancelAtPeriodEnd ? (
-                <Badge color="var(--amber)" background="var(--amber-subtle)">
-                  Cancels at period end
-                </Badge>
+      <PageHeader
+        title={t('billing.title')}
+        subtitle={t('billing.subtitle')}
+        actions={
+          sub?.providerConfigured ? (
+            <div className={styles.pageActions}>
+              {sub.checkoutAvailable && plan !== 'enterprise' ? (
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() =>
+                    void upgrade(plan === 'starter' ? 'professional' : 'enterprise')
+                  }
+                >
+                  {t('billing.upgrade')}
+                </Button>
+              ) : null}
+              {sub.portalAvailable ? (
+                <Button variant="secondary" disabled={busy} onClick={() => void manageBilling()}>
+                  {t('billing.manage')}
+                </Button>
               ) : null}
             </div>
-            {sub?.periodEnd ? (
-              <p className={styles.pageSub} style={{ margin: 0 }}>
-                Current period ends {new Date(sub.periodEnd).toLocaleString()}
-              </p>
-            ) : null}
-            {!sub?.providerConfigured ? (
-              <p className={styles.pageSub} style={{ margin: 0 }}>
-                Self-serve billing is not configured. An admin can set the plan via the API
-                (`PATCH /billing/plan`).
-              </p>
-            ) : null}
-            <div>
-              <h2 style={{ fontSize: 14, margin: '0 0 8px' }}>Entitlements</h2>
-              <ul style={{ margin: 0, paddingLeft: 18, color: 'var(--text-2)', fontSize: 13 }}>
-                {ents.map((e) => (
-                  <li key={e} style={{ fontFamily: 'var(--mono, ui-monospace)' }}>
-                    {e}
-                  </li>
-                ))}
-              </ul>
+          ) : null
+        }
+      />
+      <div className={styles.jobsBody}>
+        <Panel>
+          {loading ? (
+            <div className={styles.billingLoading} aria-busy="true">
+              <div className={styles.skeletonLine} style={{ width: '30%' }} />
+              <div className={styles.skeletonLine} style={{ width: '50%' }} />
+              <div className={styles.skeletonLine} style={{ width: '40%' }} />
             </div>
-          </div>
-        )}
-      </Panel>
+          ) : error ? (
+            <p className={styles.loginError} role="alert">
+              {error}
+            </p>
+          ) : (
+            <div className={styles.billingGrid}>
+              <div className={styles.billingBadges}>
+                <Badge color="var(--text)" background="var(--surface-2)">
+                  {plan}
+                </Badge>
+                <Badge color="var(--green)" background="var(--green-subtle)">
+                  {status}
+                </Badge>
+                {sub?.cancelAtPeriodEnd ? (
+                  <Badge color="var(--amber)" background="var(--amber-subtle)">
+                    {t('billing.cancelsAtPeriodEnd')}
+                  </Badge>
+                ) : null}
+              </div>
+              {sub?.periodEnd ? (
+                <p className={styles.pageSub}>
+                  {t('billing.periodEnds', {
+                    when: new Date(sub.periodEnd).toLocaleString(),
+                  })}
+                </p>
+              ) : null}
+              {!sub?.providerConfigured ? (
+                <p className={styles.pageSub}>{t('billing.notConfigured')}</p>
+              ) : null}
+              <div>
+                <h2 className={styles.billingEntTitle}>{t('billing.entitlements')}</h2>
+                {ents.length === 0 ? (
+                  <EmptyState
+                    title={t('billing.empty')}
+                    hint={t('billing.emptyHint')}
+                    icon="credit-card"
+                    className={styles.sectionEmpty}
+                  />
+                ) : (
+                  <ul className={styles.billingEntList}>
+                    {ents.map((e) => (
+                      <li key={e}>{e}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </Panel>
+      </div>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Trans, useTranslation } from 'react-i18next';
 import { LocationMap, type LocationMapPoint } from '../../views/LocationMap';
 import styles from './overlays.module.css';
 
@@ -48,6 +49,7 @@ export function MapStopsField({
   disabled?: boolean;
   onChange: (next: string) => void;
 }) {
+  const { t } = useTranslation();
   const parsed = useMemo(() => parseMapStopsValue(value), [value]);
   const [target, setTarget] = useState<PlaceTarget>(
     parsed.pickup ? 'delivery' : 'pickup',
@@ -81,11 +83,17 @@ export function MapStopsField({
   };
 
   const fmt = (p?: MapStopPoint) =>
-    p ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}` : 'Not set — click the map';
+    p
+      ? `${p.lat.toFixed(5)}, ${p.lng.toFixed(5)}`
+      : t('mapStops.notSet', { defaultValue: 'Not set — click the map' });
 
   return (
     <div className={styles.mapStopsField}>
-      <div className={styles.mapStopsToolbar} role="group" aria-label="Stop to place">
+      <div
+        className={styles.mapStopsToolbar}
+        role="group"
+        aria-label={t('mapStops.stopToPlaceAria', { defaultValue: 'Stop to place' })}
+      >
         <button
           type="button"
           className={
@@ -96,7 +104,7 @@ export function MapStopsField({
           disabled={disabled}
           onClick={() => setTarget('pickup')}
         >
-          Pickup {parsed.pickup ? '✓' : ''}
+          {t('mapStops.pickup', { defaultValue: 'Pickup' })} {parsed.pickup ? '✓' : ''}
         </button>
         <button
           type="button"
@@ -108,12 +116,21 @@ export function MapStopsField({
           disabled={disabled}
           onClick={() => setTarget('delivery')}
         >
-          Delivery {parsed.delivery ? '✓' : ''}
+          {t('mapStops.delivery', { defaultValue: 'Delivery' })} {parsed.delivery ? '✓' : ''}
         </button>
       </div>
       <p className={styles.mapStopsHint}>
-        Click the map to place the{' '}
-        <strong>{target === 'pickup' ? 'pickup' : 'delivery'}</strong> stop.
+        <Trans
+          i18nKey="mapStops.hint"
+          defaults="Click the map to place the <strong>{{stop}}</strong> stop."
+          components={{ strong: <strong /> }}
+          values={{
+            stop:
+              target === 'pickup'
+                ? t('mapStops.targetPickup', { defaultValue: 'pickup' })
+                : t('mapStops.targetDelivery', { defaultValue: 'delivery' }),
+          }}
+        />
       </p>
       <div className={styles.mapStopsCanvas}>
         <LocationMap
@@ -138,11 +155,15 @@ export function MapStopsField({
       </div>
       <div className={styles.mapStopsMeta}>
         <div>
-          <span className={styles.mapStopsMetaLabel}>Pickup</span>
+          <span className={styles.mapStopsMetaLabel}>
+            {t('mapStops.pickup', { defaultValue: 'Pickup' })}
+          </span>
           <span>{fmt(parsed.pickup)}</span>
         </div>
         <div>
-          <span className={styles.mapStopsMetaLabel}>Delivery</span>
+          <span className={styles.mapStopsMetaLabel}>
+            {t('mapStops.delivery', { defaultValue: 'Delivery' })}
+          </span>
           <span>{fmt(parsed.delivery)}</span>
         </div>
       </div>

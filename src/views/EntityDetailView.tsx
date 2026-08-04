@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
 import { api } from '../lib/api/client';
@@ -113,6 +114,7 @@ export function EntityDetailView({
   moreActions,
   onMore,
 }: EntityDetailViewProps) {
+  const { t } = useTranslation();
   const isOverview = activeTab === 'overview';
   const [photoSrc, setPhotoSrc] = useState<string | null>(null);
 
@@ -201,13 +203,13 @@ export function EntityDetailView({
             ))}
             {moreActions && moreActions.length > 0 ? (
               <ActionMenu
-                label="More actions"
+                label={t('entity.moreActions')}
                 trigger="icon"
                 align="right"
                 items={moreActions}
               />
             ) : onMore ? (
-              <IconButton label="More actions" onClick={onMore}>
+              <IconButton label={t('entity.moreActions')} onClick={onMore}>
                 <Icon name="ellipsis" size={16} />
               </IconButton>
             ) : null}
@@ -238,7 +240,7 @@ export function EntityDetailView({
         {isOverview ? (
           <div className={styles.detailGrid2}>
             <div className={styles.colStack}>
-              <Panel title="Details" noBodyPadding>
+              <Panel title={t('entity.details')} noBodyPadding>
                 <div className={styles.kvGrid}>
                   {details.map((d) => (
                     <div key={d.key} className={styles.kvRow}>
@@ -273,7 +275,7 @@ export function EntityDetailView({
                         borderBottom: '1px solid var(--border)',
                       }}
                     >
-                      <span className={styles.sectionTitle}>Location</span>
+                      <span className={styles.sectionTitle}>{t('entity.location')}</span>
                       {address ? (
                         <span
                           style={{
@@ -315,13 +317,13 @@ export function EntityDetailView({
                       )}
                     />
                   ) : (
-                    <div className={styles.entityLocationEmpty}>No recent position</div>
+                    <div className={styles.entityLocationEmpty}>{t('entity.noPosition')}</div>
                   )}
                 </Panel>
               ) : null}
             </div>
             <div className={styles.colStack}>
-              <Panel title="Live telemetry" noBodyPadding>
+              <Panel title={t('entity.liveTelemetry')} noBodyPadding>
                 <div className={styles.metricGrid2}>
                   {metrics.map((m) => (
                     <div key={m.label} className={styles.metricTile}>
@@ -390,7 +392,7 @@ export function EntityDetailView({
           </div>
         ) : (
           <div style={{ maxWidth: 1100, margin: '0 auto' }}>
-            <Panel title={recordTitle ?? 'Records'} noBodyPadding>
+            <Panel title={recordTitle ?? t('entity.records')} noBodyPadding>
               <DataTable
                 columns={recordColumns ?? []}
                 rows={recordRows ?? []}
@@ -404,7 +406,7 @@ export function EntityDetailView({
                         color: 'var(--text-2)',
                       }}
                     >
-                      Nothing to show here yet.
+                      {t('entity.nothingYet')}
                     </div>
                   )
                 }

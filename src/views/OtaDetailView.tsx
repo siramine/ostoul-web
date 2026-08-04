@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ProgressRing } from '../lib/charts';
 import { Icon } from '../lib/icons';
 import {
@@ -67,12 +68,13 @@ export function OtaDetailView({
   failedCount = 0,
   ringCenter,
 }: OtaDetailViewProps) {
+  const { t } = useTranslation();
   return (
     <div className={styles.pageFull}>
       <div className={styles.detailShellHeaderFlat}>
         <button type="button" className={styles.backBtn} onClick={onBack}>
           <Icon name="chevron-left" size={15} />
-          Campaigns
+          {t('otaDetail.back')}
         </button>
         <div style={{ minWidth: 0, flex: 1 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -219,11 +221,13 @@ export function OtaDetailView({
                     borderBottom: '1px solid var(--border)',
                   }}
                 >
-                  <span className={styles.sectionTitle}>Device rollout</span>
+                  <span className={styles.sectionTitle}>{t('otaDetail.deviceRollout')}</span>
                   {onRetryFailed ? (
                     <Button variant="secondary" onClick={onRetryFailed}>
                       <Icon name="rotate-cw" size={13} style={{ marginRight: 6 }} />
-                      Retry failed{failedCount > 0 ? ` (${failedCount})` : ''}
+                      {failedCount > 0
+                        ? t('otaDetail.retryFailedCount', { count: failedCount })
+                        : t('otaDetail.retryFailed')}
                     </Button>
                   ) : null}
                 </div>
@@ -234,14 +238,14 @@ export function OtaDetailView({
                 rows={rows}
                 emptyState={
                   <EmptyState
-                    title="No device rows yet"
-                    hint="No devices matched this campaign model yet — create/start seeds from the devices table."
+                    title={t('otaDetail.emptyDevices')}
+                    hint={t('otaDetail.emptyDevicesHint')}
                   />
                 }
               />
             </Panel>
 
-            <Panel title="Campaign timeline">
+            <Panel title={t('otaDetail.timeline')}>
               <div className={styles.timeline}>
                 <div className={styles.timelineLine} aria-hidden />
                 {timeline.map((e, i) => (

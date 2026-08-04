@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Icon } from '../../lib/icons';
 import { Button } from '../ui/Button';
 import styles from './overlays.module.css';
@@ -47,6 +48,7 @@ export function AppDialog({
   onConfirm,
   onPromptSubmit,
 }: AppDialogProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const [promptValue, setPromptValue] = useState('');
@@ -114,7 +116,7 @@ export function AppDialog({
             type="button"
             className={styles.closeBtn}
             onClick={onClose}
-            aria-label="Close"
+            aria-label={t('common.close', { defaultValue: 'Close' })}
           >
             <Icon name="x" size={16} />
           </button>
@@ -124,7 +126,7 @@ export function AppDialog({
           <div className={styles.dialogBody}>
             <footer className={styles.formFooter}>
               <Button type="button" variant="secondary" onClick={onClose}>
-                {options.cancelLabel || 'Cancel'}
+                {options.cancelLabel || t('common.cancel', { defaultValue: 'Cancel' })}
               </Button>
               <Button
                 type="button"
@@ -132,7 +134,7 @@ export function AppDialog({
                 onClick={onConfirm}
                 autoFocus
               >
-                {options.confirmLabel || 'Confirm'}
+                {options.confirmLabel || t('common.confirm', { defaultValue: 'Confirm' })}
               </Button>
             </footer>
           </div>
@@ -141,7 +143,7 @@ export function AppDialog({
         {options.kind === 'prompt' ? (
           <form className={styles.dialogBody} onSubmit={handlePromptSubmit}>
             <label className={styles.formFieldWide}>
-              <span className={styles.formLabel}>Name</span>
+              <span className={styles.formLabel}>{t('dialog.name', { defaultValue: 'Name' })}</span>
               <input
                 ref={inputRef}
                 className={styles.formControl}
@@ -152,10 +154,10 @@ export function AppDialog({
             </label>
             <footer className={styles.formFooter}>
               <Button type="button" variant="secondary" onClick={onClose}>
-                {options.cancelLabel || 'Cancel'}
+                {options.cancelLabel || t('common.cancel', { defaultValue: 'Cancel' })}
               </Button>
               <Button type="submit" variant="primary">
-                {options.confirmLabel || 'Save'}
+                {options.confirmLabel || t('common.save', { defaultValue: 'Save' })}
               </Button>
             </footer>
           </form>
@@ -170,25 +172,25 @@ export function AppDialog({
                 value={options.url}
                 readOnly
                 onFocus={(e) => e.currentTarget.select()}
-                aria-label="Share URL"
+                aria-label={t('dialog.shareUrl', { defaultValue: 'Share URL' })}
               />
               <Button type="button" variant="secondary" onClick={() => void copyUrl()}>
                 {copied ? (
                   <>
                     <Icon name="check" size={14} />
-                    Copied
+                    {t('dialog.copied', { defaultValue: 'Copied' })}
                   </>
                 ) : (
                   <>
                     <Icon name="copy" size={14} />
-                    Copy
+                    {t('dialog.copy', { defaultValue: 'Copy' })}
                   </>
                 )}
               </Button>
             </div>
             <footer className={styles.formFooter}>
               <Button type="button" variant="primary" onClick={onClose} autoFocus>
-                Done
+                {t('dialog.done', { defaultValue: 'Done' })}
               </Button>
             </footer>
           </div>

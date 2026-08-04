@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import styles from './overlays.module.css';
 
 export interface SignaturePadFieldProps {
@@ -13,6 +14,7 @@ export function SignaturePadField({
   disabled,
   onChange,
 }: SignaturePadFieldProps) {
+  const { t } = useTranslation();
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const hasInkRef = useRef(false);
@@ -55,7 +57,7 @@ export function SignaturePadField({
         width={480}
         height={160}
         className={styles.signatureCanvas}
-        aria-label="Signature pad"
+        aria-label={t('signature.ariaLabel', { defaultValue: 'Signature pad' })}
         onPointerDown={(e) => {
           if (disabled) return;
           const c = canvasRef.current;
@@ -108,12 +110,16 @@ export function SignaturePadField({
             setHasInk(false);
           }}
         >
-          Clear signature
+          {t('signature.clear', { defaultValue: 'Clear signature' })}
         </button>
         {value ? (
-          <span className={styles.formHint}>{value.name} ready</span>
+          <span className={styles.formHint}>
+            {t('signature.ready', { defaultValue: '{{name}} ready', name: value.name })}
+          </span>
         ) : (
-          <span className={styles.formHint}>Draw signature above</span>
+          <span className={styles.formHint}>
+            {t('signature.draw', { defaultValue: 'Draw signature above' })}
+          </span>
         )}
       </div>
     </div>

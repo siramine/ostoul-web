@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
 import styles from './views.module.css';
 
 export interface ReportRecipient {
@@ -72,17 +74,22 @@ export function ReportsView({
 
   if (planRequired) {
     return (
-      <div className={styles.page}>
-        <h1 className={styles.pageTitle}>{t('reports.title')}</h1>
-        <EmptyState
-          title={t('reports.planRequired')}
-          hint={t('reports.planHint')}
-        />
-        {onOpenBilling ? (
-          <button type="button" className={styles.linkBtn} onClick={onOpenBilling}>
-            {t('reports.openBilling')}
-          </button>
-        ) : null}
+      <div className={styles.pageFull}>
+        <PageHeader title={t('reports.title')} subtitle={t('reports.subtitle')} />
+        <div className={styles.jobsBody}>
+          <EmptyState
+            title={t('reports.planRequired')}
+            hint={t('reports.planHint')}
+            icon="scroll-text"
+            action={
+              onOpenBilling ? (
+                <Button variant="primary" onClick={onOpenBilling}>
+                  {t('reports.openBilling')}
+                </Button>
+              ) : null
+            }
+          />
+        </div>
       </div>
     );
   }
@@ -90,33 +97,41 @@ export function ReportsView({
   const previewOpen = showPreview || Boolean(previewHtml);
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHead}>
-        <div>
-          <h1 className={styles.pageTitle}>{t('reports.title')}</h1>
-          <p className={styles.pageSub}>{t('reports.subtitle')}</p>
-        </div>
-        <div className={styles.pageActions}>
-          {onPreview ? (
-            <button
-              type="button"
-              className={styles.linkBtn}
-              onClick={() => {
-                setShowPreview(true);
-                onPreview();
-              }}
-            >
-              {t('reports.preview')}
-            </button>
-          ) : null}
-          {onCreate ? (
-            <button type="button" className={styles.linkBtn} onClick={onCreate}>
-              {t('reports.create')}
-            </button>
-          ) : null}
-        </div>
-      </div>
-      {loading ? <p className={styles.muted}>{t('common.loading')}</p> : null}
+    <div className={styles.pageFull}>
+      <PageHeader
+        title={t('reports.title')}
+        subtitle={t('reports.subtitle')}
+        actions={
+          <div className={styles.pageActions}>
+            {onPreview ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setShowPreview(true);
+                  onPreview();
+                }}
+              >
+                {t('reports.preview')}
+              </Button>
+            ) : null}
+            {onCreate ? (
+              <Button variant="primary" onClick={onCreate}>
+                {t('reports.create')}
+              </Button>
+            ) : null}
+          </div>
+        }
+      />
+      <div className={styles.jobsBody}>
+      {loading ? (
+        <ul className={styles.skeletonList} aria-busy="true">
+          {Array.from({ length: 3 }, (_, i) => (
+            <li key={i} className={styles.skeletonListItem}>
+              <div className={styles.skeletonLine} style={{ width: '55%' }} />
+            </li>
+          ))}
+        </ul>
+      ) : null}
 
       {previewOpen && previewHtml ? (
         <section className={styles.panel} style={{ marginBottom: 20 }}>
@@ -181,7 +196,7 @@ export function ReportsView({
         {t('reports.recentRuns')}
       </h2>
       {runs.length === 0 ? (
-        <p className={styles.muted}>{t('reports.emptyRuns')}</p>
+        <EmptyState title={t('reports.emptyRuns')} icon="scroll-text" className={styles.sectionEmpty} />
       ) : (
         <ul className={styles.exceptionList}>
           {runs.map((r) => (
@@ -210,6 +225,7 @@ export function ReportsView({
           ))}
         </ul>
       )}
+      </div>
     </div>
   );
 }

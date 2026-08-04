@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { IconName } from '../../lib/icons';
 import { Icon } from '../../lib/icons';
 import { Kbd } from '../ui/Kbd';
@@ -28,6 +29,7 @@ export function CommandPalette({
   onClose,
   empty,
 }: CommandPaletteProps) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function CommandPalette({
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal
-        aria-label="Command palette"
+        aria-label={t('cmdk.label', { defaultValue: 'Command palette' })}
       >
         <div className={styles.paletteInputRow}>
           <Icon name="search" size={18} style={{ color: 'var(--muted)', flex: 'none' }} />
@@ -55,13 +57,17 @@ export function CommandPalette({
             className={styles.paletteInput}
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder="Search screens, vehicles, actions…"
+            placeholder={t('cmdk.placeholder', {
+              defaultValue: 'Search screens, vehicles, actions…',
+            })}
           />
-          <Kbd>Esc</Kbd>
+          <Kbd>{t('cmdk.esc', { defaultValue: 'Esc' })}</Kbd>
         </div>
         <div className={styles.paletteResults}>
           {empty || results.length === 0 ? (
-            <div className={styles.paletteEmpty}>No matches for “{query}”</div>
+            <div className={styles.paletteEmpty}>
+              {t('cmdk.empty', { defaultValue: 'No matches for “{{query}}”', query })}
+            </div>
           ) : (
             results.map((r) => (
               <button

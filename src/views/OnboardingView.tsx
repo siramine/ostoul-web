@@ -1,6 +1,8 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { PageHeader } from '../components/ui/PageHeader';
 import { StatusPill } from '../components/ui/Badge';
 import styles from './views.module.css';
 
@@ -60,19 +62,19 @@ export function OnboardingView({
   const driverInput = useRef<HTMLInputElement>(null);
 
   return (
-    <div className={styles.page}>
-      <div className={styles.pageHead}>
-        <div>
-          <h1 className={styles.pageTitle}>{t('onboarding.title')}</h1>
-          <p className={styles.pageSub}>{t('onboarding.subtitle')}</p>
-        </div>
-        <StatusPill
-          label={ready ? t('onboarding.ready') : `${completedCount}/${totalCount}`}
-          color={ready ? 'var(--green)' : 'var(--amber)'}
-          background={ready ? 'var(--green-subtle)' : 'var(--amber-subtle)'}
-        />
-      </div>
-
+    <div className={styles.pageFull}>
+      <PageHeader
+        title={t('onboarding.title')}
+        subtitle={t('onboarding.subtitle')}
+        actions={
+          <StatusPill
+            label={ready ? t('onboarding.ready') : `${completedCount}/${totalCount}`}
+            color={ready ? 'var(--green)' : 'var(--amber)'}
+            background={ready ? 'var(--green-subtle)' : 'var(--amber-subtle)'}
+          />
+        }
+      />
+      <div className={styles.jobsBody}>
       <div className={styles.pageActions} style={{ marginBottom: 16, gap: 8, flexWrap: 'wrap' }}>
         {onDownloadTemplate ? (
           <>
@@ -119,9 +121,16 @@ export function OnboardingView({
       </div>
 
       {loading ? (
-        <p className={styles.muted}>{t('common.loading')}</p>
+        <ul className={styles.skeletonList} aria-busy="true">
+          {Array.from({ length: 4 }, (_, i) => (
+            <li key={i} className={styles.skeletonListItem}>
+              <div className={styles.skeletonLine} style={{ width: '50%' }} />
+              <div className={styles.skeletonLine} style={{ width: '70%' }} />
+            </li>
+          ))}
+        </ul>
       ) : steps.length === 0 ? (
-        <EmptyState title={t('onboarding.empty')} />
+        <EmptyState title={t('onboarding.empty')} icon="list-checks" />
       ) : (
         <ul className={styles.exceptionList}>
           {steps.map((s) => {
@@ -142,22 +151,22 @@ export function OnboardingView({
                 </div>
                 <div className={styles.stopActions}>
                   {onGoTo && onboardingStepTargetView(s.id) ? (
-                    <button type="button" className={styles.linkBtn} onClick={() => onGoTo(s.id)}>
+                    <Button variant="ghost" onClick={() => onGoTo(s.id)}>
                       {t('onboarding.goTo')}
-                    </button>
+                    </Button>
                   ) : null}
                   {s.status !== 'complete' &&
                   s.status !== 'dismissed' &&
                   s.status !== 'blocked' &&
                   onComplete ? (
-                    <button type="button" className={styles.linkBtn} onClick={() => onComplete(s.id)}>
+                    <Button variant="ghost" onClick={() => onComplete(s.id)}>
                       {t('onboarding.complete')}
-                    </button>
+                    </Button>
                   ) : null}
                   {s.optional && s.status !== 'dismissed' && s.status !== 'complete' && onDismiss ? (
-                    <button type="button" className={styles.linkBtn} onClick={() => onDismiss(s.id)}>
+                    <Button variant="ghost" onClick={() => onDismiss(s.id)}>
                       {t('onboarding.dismiss')}
-                    </button>
+                    </Button>
                   ) : null}
                 </div>
               </li>
@@ -165,6 +174,7 @@ export function OnboardingView({
           })}
         </ul>
       )}
+      </div>
     </div>
   );
 }

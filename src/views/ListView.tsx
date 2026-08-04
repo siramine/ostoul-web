@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import type {
   DataTableColumn,
   DataTableRow,
@@ -69,6 +70,7 @@ export function ListView({
   total,
   onPageChange,
 }: ListViewProps) {
+  const { t } = useTranslation();
   const visibleColumns = useMemo(
     () => columns.filter((c) => !hiddenColumns.includes(c.id)),
     [columns, hiddenColumns],
@@ -103,7 +105,7 @@ export function ListView({
   const savedItems = [
     {
       id: '__save',
-      label: 'Save current view…',
+      label: t('list.saveCurrentView', { defaultValue: 'Save current view…' }),
       onSelect: () => onSaveSavedView?.(),
     },
     ...savedViews.map((v) => ({
@@ -113,7 +115,7 @@ export function ListView({
     })),
     ...savedViews.map((v) => ({
       id: `del-${v.id}`,
-      label: `Delete “${v.name}”`,
+      label: t('list.deleteView', { defaultValue: 'Delete “{{name}}”', name: v.name }),
       danger: true,
       onSelect: () => onDeleteSavedView?.(v.id),
     })),
@@ -138,7 +140,7 @@ export function ListView({
           <div className={styles.toolbar}>
             <Button variant="secondary" onClick={onExport}>
               <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
-              Export
+              {t('common.export', { defaultValue: 'Export' })}
             </Button>
             {primaryLabel ? (
               <Button variant="primary" onClick={onPrimary}>
@@ -166,13 +168,13 @@ export function ListView({
           ))}
           <div style={{ flex: 1 }} />
           <ActionMenu
-            label="Saved views"
+            label={t('list.savedViews', { defaultValue: 'Saved views' })}
             icon="star"
             align="right"
             items={savedItems}
           />
           <ActionMenu
-            label="Columns"
+            label={t('list.columns', { defaultValue: 'Columns' })}
             icon="sliders-horizontal"
             align="right"
             items={columnItems}
@@ -186,7 +188,7 @@ export function ListView({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {count} results
+            {t('list.resultsCount', { count })}
           </span>
           {showPager ? (
             <span
@@ -205,17 +207,21 @@ export function ListView({
                 disabled={page <= 1}
                 onClick={() => onPageChange(page - 1)}
               >
-                Prev
+                {t('list.prev', { defaultValue: 'Prev' })}
               </Button>
               <span>
-                Page {page} of {pageCount}
+                {t('list.pageOf', {
+                  defaultValue: 'Page {{page}} of {{pageCount}}',
+                  page,
+                  pageCount,
+                })}
               </span>
               <Button
                 variant="secondary"
                 disabled={page >= pageCount}
                 onClick={() => onPageChange(page + 1)}
               >
-                Next
+                {t('list.next', { defaultValue: 'Next' })}
               </Button>
             </span>
           ) : null}
@@ -232,7 +238,10 @@ export function ListView({
         {empty ? (
           <div style={{ padding: '60px 20px', textAlign: 'center' }}>
             <div style={{ fontSize: '13.5px', color: 'var(--text-2)' }}>
-              No results match “{listQuery}”.
+              {t('list.noResults', {
+                defaultValue: 'No results match “{{query}}”.',
+                query: listQuery,
+              })}
             </div>
           </div>
         ) : null}

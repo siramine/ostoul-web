@@ -44,7 +44,8 @@
     "audit": "Journal d'audit",
     "flags": "Feature flags",
     "gdpr": "RGPD",
-    "dlq": "File d'erreurs"
+    "dlq": "File d'erreurs",
+    "mainAria": "Principal"
   },
   "auth": {
     "subtitle": "Contrôle de flotte",
@@ -57,10 +58,12 @@
     "ssoBusy": "Connexion SSO…",
     "ssoNeedEmail": "Saisissez votre e-mail professionnel pour le SSO",
     "ssoNotFound": "Aucune connexion SSO pour ce domaine",
+    "ssoStartFailed": "Impossible de démarrer la connexion SSO",
     "failed": "Échec de la connexion"
   },
   "overview": {
     "title": "Vue d'ensemble",
+    "subtitle": "Résumé opérationnel en direct · Africa/Casablanca · mis à jour à l'instant",
     "onboarding": "Prise en main",
     "stepsComplete": "{{completed}}/{{total}} étapes terminées",
     "continueSetup": "Continuer la configuration",
@@ -72,6 +75,22 @@
     "recentAlerts": "Alertes récentes",
     "viewAll": "Tout voir",
     "trendCaption": "Trajets terminés · 14 derniers jours",
+    "livePositions": "Positions en direct",
+    "tracked": "{{count}} suivis",
+    "mapFooter": "Carte de flotte stylisée · positions simulées",
+    "trendTitle": "Tendance opérationnelle",
+    "trendDelta": "▲ 11 % vs préc.",
+    "trendAxisPast": "il y a 14 j",
+    "trendAxisMid": "il y a 7 j",
+    "trendAxisToday": "Aujourd'hui",
+    "vehicleStatus": "Statut des véhicules",
+    "active": "Actifs",
+    "noActiveJobs": "Aucune mission active",
+    "exportReport": "Exporter le rapport de synthèse",
+    "subtitleDefault": "Résumé opérationnel en direct · Africa/Casablanca · mis à jour à l'instant",
+    "trackedCount": "{{count}} suivis",
+    "donutActive": "Actifs",
+    "tripStatusActive": "En cours",
     "col": {
       "reference": "Référence",
       "customer": "Client",
@@ -82,31 +101,185 @@
       "route": "Itinéraire",
       "distance": "Distance",
       "duration": "Durée"
+    },
+    "subtitleLive": "En direct depuis l’API Ostoul · {{account}} · {{count}} véhicules",
+    "subtitleOffline": "API indisponible — données de flotte non chargées",
+    "mapFooterLive": "Marqueurs de carte depuis les positions API",
+    "mapFooterOffline": "Aucune position — connectez-vous à l’API",
+    "trendTitleDistance": "Tendance de distance",
+    "trendCaptionDistance": "Distance des trajets · 14 derniers jours",
+    "signedIn": "connecté",
+    "qa": {
+      "addVehicle": "Ajouter un véhicule",
+      "createGeofence": "Créer une géofence",
+      "newJob": "Nouvelle mission",
+      "scheduleMaintenance": "Planifier la maintenance",
+      "exportReport": "Exporter le rapport"
     }
   },
   "map": {
     "vehicles": "Véhicules · {{count}}",
     "live": "Live · {{count}} affichés",
     "emptyFilter": "Aucun véhicule ne correspond à ce filtre.",
-    "collapseList": "Réduire la liste"
+    "collapseList": "Réduire la liste",
+    "searchPlaceholder": "Plaque, conducteur, appareil…",
+    "group": "Groupe",
+    "anyTime": "Toute période",
+    "status": "Statut",
+    "fitToFleet": "Cadrer sur la flotte",
+    "streetView": "Vue rue",
+    "toggleHeatmap": "Afficher la carte de chaleur",
+    "followSelected": "Suivre la sélection",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "search": "Plaque, conducteur, appareil…",
+    "groupDefault": "Groupe",
+    "timeDefault": "Toute période",
+    "legendStatus": "Statut",
+    "speedKmh": "{{speed}} km/h",
+    "groupAll": "Tous les groupes",
+    "time15m": "15 dernières min"
   },
   "jobs": {
     "title": "Missions",
     "subtitle": "Dispatch du jour et des prochaines équipes",
     "new": "Nouvelle mission",
     "driver": "Conducteur",
-    "back": "Missions"
+    "back": "Missions",
+    "priority": "Priorité",
+    "stops": "Arrêts",
+    "search": "Rechercher référence, client, plaque…",
+    "allStatuses": "Tous les statuts",
+    "empty": "Aucune mission ne correspond",
+    "emptyHint": "Essayez un autre statut ou effacez la recherche.",
+    "edit": "Modifier",
+    "assign": "Assigner",
+    "start": "Démarrer",
+    "complete": "Terminer la mission",
+    "logFuel": "Enregistrer un plein",
+    "showOnMap": "Voir sur la carte",
+    "dvir": "DVIR avant départ",
+    "noCustomer": "Aucun client",
+    "assignmentNotes": "Notes d'affectation",
+    "routeMap": "Carte de l'itinéraire",
+    "pickup": "Enlèvement",
+    "delivery": "Livraison",
+    "assignee": "Affecté",
+    "noMapPositions": "Aucune position sur la carte. Ajoutez les coordonnées d'enlèvement/livraison, ou assignez un véhicule avec une position récente.",
+    "stopCount": "{{count}} arrêt",
+    "stopCount_plural": "{{count}} arrêts",
+    "assigneeLive": "affecté en direct",
+    "assigneeUpdated": "affecté mis à jour {{when}}",
+    "assigneeNoPosition": "aucune position récente pour l'affecté",
+    "noVehicleAssigned": "aucun véhicule assigné",
+    "assignment": "Affectation",
+    "vehicle": "Véhicule",
+    "trailer": "Remorque / actif",
+    "notes": "Notes",
+    "stopsTitle": "Arrêts",
+    "noStops": "Aucun arrêt",
+    "noAddress": "Aucune adresse",
+    "eta": "ETA {{when}}",
+    "window": "créneau {{when}}",
+    "podOnFile": "POD au dossier",
+    "photo": "photo",
+    "signature": "signature",
+    "arrive": "Arrivée",
+    "pod": "POD",
+    "completeStop": "Terminer",
+    "timeline": "Chronologie",
+    "noEvents": "Aucun événement",
+    "messages": "Messages",
+    "noMessages": "Aucun message",
+    "messagePlaceholder": "Message au conducteur…",
+    "send": "Envoyer",
+    "completeJob": "Terminer la mission",
+    "preTripDvir": "DVIR avant départ",
+    "legendPickup": "Enlèvement",
+    "legendDelivery": "Livraison",
+    "legendAssignee": "Affecté",
+    "mapEmpty": "Aucune position sur la carte. Ajoutez les coordonnées d'enlèvement/livraison, ou assignez un véhicule avec une position récente.",
+    "mapFootAssigneeLive": "· affecté en direct",
+    "mapFootAssigneeUpdated": "· affecté mis à jour {{when}}",
+    "mapFootNoPosition": "· aucune position récente pour l'affecté",
+    "mapFootNoVehicle": "· aucun véhicule assigné",
+    "fieldVehicle": "Véhicule",
+    "fieldDriver": "Conducteur",
+    "fieldTrailer": "Remorque / actif",
+    "fieldNotes": "Notes"
   },
   "alerts": {
     "title": "Alertes",
     "subtitle": "Fil d'alertes · acquitter et résoudre",
     "table": "Tableau",
     "timeline": "Chronologie",
-    "export": "Exporter"
+    "export": "Exporter",
+    "filtersAria": "Filtres d'alertes",
+    "selectedCount": "{{count}} sélectionnée(s)",
+    "acknowledge": "Acquitter",
+    "resolve": "Résoudre",
+    "clear": "Effacer",
+    "search": "Rechercher alerte, plaque, conducteur…",
+    "filter": {
+      "severity": "Gravité",
+      "type": "Type"
+    },
+    "autoRefresh": "Actualisation auto",
+    "autoRefreshAria": "Actualisation automatique des alertes",
+    "resultsCount": "{{count}} résultats",
+    "prev": "Préc.",
+    "next": "Suiv.",
+    "pageOf": "Page {{page}} sur {{pageCount}}",
+    "col": {
+      "sev": "Grav.",
+      "alert": "Alerte",
+      "vehicle": "Véhicule",
+      "driver": "Conducteur",
+      "location": "Lieu",
+      "triggered": "Déclenchée",
+      "assigned": "Assignée à",
+      "status": "Statut"
+    },
+    "empty": "Aucune alerte dans cet onglet.",
+    "rules": "Règles d'alerte",
+    "newRule": "Nouvelle règle",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "editAria": "Modifier {{name}}",
+    "deleteAria": "Supprimer {{name}}",
+    "filterSeverity": "Gravité",
+    "filterType": "Type"
   },
   "trips": {
     "title": "Trajets",
-    "back": "Trajets"
+    "back": "Trajets",
+    "export": "Exporter",
+    "more": "Plus",
+    "routePlayback": "Relecture de l'itinéraire",
+    "eventTimeline": "Chronologie des événements",
+    "tripMetrics": "Indicateurs du trajet",
+    "speedProfile": "Profil de vitesse",
+    "fuelLevel": "Niveau de carburant",
+    "play": "Lecture",
+    "pause": "Pause",
+    "playbackPosition": "Position de lecture",
+    "noBreadcrumbs": "Aucune trace GPS pour ce trajet",
+    "fitRoute": "Cadrer l'itinéraire",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "tripStarted": "Trajet démarré",
+    "tripEnded": "Trajet terminé",
+    "metrics": "Indicateurs du trajet",
+    "mapStarted": "Trajet démarré",
+    "mapEnded": "Trajet terminé",
+    "metric": {
+      "distance": "Distance",
+      "duration": "Durée",
+      "started": "Début",
+      "maxSpeed": "Vitesse max",
+      "harsh": "Événements brusques",
+      "status": "Statut"
+    }
   },
   "vehicles": {
     "title": "Véhicules",
@@ -303,6 +476,2218 @@
     "delete": "Supprimer",
     "export": "Exporter",
     "search": "Rechercher…",
-    "language": "Langue"
+    "language": "Langue",
+    "confirm": "Confirmer",
+    "done": "Terminé",
+    "name": "Nom",
+    "copy": "Copier",
+    "copied": "Copié",
+    "refresh": "Actualiser",
+    "edit": "Modifier",
+    "prev": "Préc.",
+    "next": "Suiv.",
+    "pageOf": "Page {{page}} sur {{pageCount}}",
+    "resultsCount": "{{count}} résultats",
+    "selectedCount": "{{count}} sélectionné(s)",
+    "optional": "Optionnel",
+    "clear": "Effacer",
+    "none": "— Aucun —",
+    "na": "n/d",
+    "emDash": "—",
+    "requestFailed": "Échec de la requête",
+    "notConnected": "Non connecté à l'API.",
+    "notAllowed": "Votre rôle ne permet pas de créer ou modifier cette ressource.",
+    "unavailable": "Indisponible",
+    "created": "Créé",
+    "updated": "Mis à jour",
+    "deleted": "Supprimé",
+    "saved": "Enregistré.",
+    "yes": "Oui",
+    "no": "Non",
+    "more": "Plus",
+    "back": "Retour",
+    "open": "Ouvrir",
+    "apply": "Appliquer",
+    "send": "Envoyer",
+    "add": "Ajouter",
+    "retry": "Réessayer",
+    "undo": "Annuler",
+    "assign": "Assigner",
+    "download": "Télécharger",
+    "all": "Tous",
+    "status": "Statut",
+    "start": "Démarrer",
+    "complete": "Terminer",
+    "view": "Voir",
+    "actions": "Actions",
+    "create": "Créer",
+    "acknowledge": "Acquitter",
+    "resolve": "Résoudre",
+    "discard": "Écarter",
+    "replay": "Rejouer",
+    "revoke": "Révoquer",
+    "test": "Tester",
+    "sync": "Synchroniser",
+    "manage": "Gérer",
+    "upgrade": "Passer à une offre supérieure",
+    "draw": "Dessiner",
+    "continue": "Continuer",
+    "placeOnMap": "Déplacer sur la carte",
+    "restoringSession": "Restauration de la session…"
+  },
+  "topbar": {
+    "density": {
+      "calm": "Calme",
+      "operational": "Opérationnel"
+    },
+    "searchPlaceholder": "Rechercher flotte, conducteurs, appareils…",
+    "openNav": "Ouvrir la navigation",
+    "toggleDensity": "Changer la densité",
+    "themeToLight": "Passer au thème clair",
+    "themeToDark": "Passer au thème sombre",
+    "connected": "Connecté",
+    "notifications": "Notifications",
+    "help": "Aide",
+    "account": "Compte",
+    "switchToLight": "Passer au thème clair",
+    "switchToDark": "Passer au thème sombre"
+  },
+  "notifications": {
+    "justNow": "à l'instant",
+    "minutesAgo": "il y a {{count}} min",
+    "hoursAgo": "il y a {{count}} h",
+    "title": "Notifications",
+    "unreadCount": "{{count}} non lue(s)",
+    "allCaughtUp": "Tout est à jour",
+    "markAllRead": "Tout marquer comme lu",
+    "empty": "Aucune notification",
+    "unread": "{{count}} non lue(s)"
+  },
+  "cmdk": {
+    "ariaLabel": "Palette de commandes",
+    "placeholder": "Rechercher écrans, véhicules, actions…",
+    "noMatches": "Aucun résultat pour « {{query}} »",
+    "label": "Palette de commandes",
+    "empty": "Aucun résultat pour « {{query}} »",
+    "esc": "Échap"
+  },
+  "dialog": {
+    "confirm": "Confirmer",
+    "nameLabel": "Nom",
+    "shareUrlAria": "URL de partage",
+    "done": "Terminé",
+    "copied": "Copié",
+    "copy": "Copier",
+    "name": "Nom",
+    "shareUrl": "URL de partage"
+  },
+  "list": {
+    "saveCurrentView": "Enregistrer la vue actuelle…",
+    "deleteView": "Supprimer « {{name}} »",
+    "savedViews": "Vues enregistrées",
+    "columns": "Colonnes",
+    "resultsCount": "{{count}} résultats",
+    "prev": "Préc.",
+    "next": "Suiv.",
+    "pageOf": "Page {{page}} sur {{pageCount}}",
+    "noResults": "Aucun résultat pour « {{query}} ».",
+    "searchDefault": "Rechercher…",
+    "apiUnavailable": "API indisponible — aucun élément ({{noun}}) chargé",
+    "fromApi": "{{count}} {{noun}} depuis l'API",
+    "filter": {
+      "dateRange": "Période",
+      "status": "Statut",
+      "vehicle": "Véhicule",
+      "group": "Groupe",
+      "class": "Classe",
+      "state": "État",
+      "model": "Modèle",
+      "signal": "Signal",
+      "license": "Permis",
+      "role": "Rôle",
+      "actor": "Acteur",
+      "action": "Action",
+      "priority": "Priorité",
+      "type": "Type",
+      "site": "Site",
+      "fuel": "Carburant",
+      "region": "Région",
+      "event": "Événement",
+      "manufacturer": "Fabricant",
+      "protocol": "Protocole",
+      "rollout": "Déploiement",
+      "env": "Env."
+    },
+    "date": {
+      "7d": "7 derniers jours",
+      "30d": "30 derniers jours",
+      "90d": "90 derniers jours"
+    },
+    "signal": {
+      "strong": "Fort",
+      "fair": "Moyen",
+      "weak": "Faible"
+    },
+    "mfa": {
+      "on": "Activé",
+      "off": "Désactivé"
+    },
+    "device": {
+      "mapped": "Mappé",
+      "unmapped": "Non mappé"
+    },
+    "apikey": {
+      "active": "Active",
+      "revoked": "Révoquée"
+    },
+    "webhook": {
+      "active": "Actif",
+      "paused": "En pause"
+    },
+    "gdpr": {
+      "title": "RGPD",
+      "primary": "Nouvelle demande",
+      "search": "Rechercher sujet, type…",
+      "col": {
+        "request": "Demande",
+        "subject": "Sujet",
+        "type": "Type",
+        "requested": "Demandée",
+        "due": "Échéance",
+        "status": "Statut",
+        "export": "Export"
+      },
+      "export": "Export",
+      "deletion": "Suppression",
+      "download": "Télécharger",
+      "na": "n/d"
+    },
+    "noun": {
+      "trips": "trajets",
+      "vehicles": "véhicules",
+      "devices": "appareils",
+      "drivers": "conducteurs",
+      "users": "utilisateurs",
+      "auditEntries": "entrées d'audit",
+      "apiKeys": "clés API",
+      "workOrders": "ordres de travail",
+      "campaigns": "campagnes",
+      "assets": "actifs",
+      "classes": "classes",
+      "groups": "groupes",
+      "pairings": "binômes",
+      "webhooks": "webhooks",
+      "models": "modèles",
+      "releases": "versions",
+      "flags": "flags",
+      "requests": "demandes"
+    },
+    "trips": {
+      "title": "Trajets",
+      "search": "Rechercher trajet, plaque, conducteur, ville…",
+      "col": {
+        "vehicle": "Véhicule",
+        "driver": "Conducteur",
+        "route": "Itinéraire",
+        "start": "Début",
+        "distance": "Distance (km)",
+        "duration": "Durée",
+        "maxSpeed": "Max (km/h)",
+        "max": "Max (km/h)",
+        "harsh": "Brusques",
+        "status": "Statut"
+      }
+    },
+    "vehicles": {
+      "title": "Véhicules",
+      "primary": "Ajouter un véhicule",
+      "search": "Rechercher plaque, VIN, conducteur, appareil…",
+      "col": {
+        "vehicle": "Véhicule",
+        "class": "Classe",
+        "group": "Groupe",
+        "driver": "Conducteur",
+        "device": "Appareil",
+        "status": "Statut",
+        "odometer": "Odomètre (km)",
+        "fuel": "Carburant",
+        "updated": "Mis à jour"
+      }
+    },
+    "devices": {
+      "title": "Appareils",
+      "primary": "Provisionner un appareil",
+      "search": "Rechercher IMEI, série, véhicule…",
+      "col": {
+        "device": "Appareil",
+        "ostoulId": "ID Ostoul",
+        "model": "Modèle",
+        "vehicle": "Véhicule",
+        "mapping": "Mappage",
+        "state": "État",
+        "firmware": "Firmware",
+        "lastMessage": "Dernier message"
+      }
+    },
+    "drivers": {
+      "title": "Conducteurs",
+      "primary": "Ajouter un conducteur",
+      "search": "Rechercher conducteur, véhicule, téléphone…",
+      "col": {
+        "driver": "Conducteur",
+        "status": "Statut",
+        "vehicle": "Véhicule",
+        "license": "Permis",
+        "safety": "Sécurité",
+        "lastTrip": "Dernier trajet"
+      }
+    },
+    "users": {
+      "title": "Utilisateurs & rôles",
+      "primary": "Inviter un utilisateur",
+      "search": "Rechercher nom, e-mail, rôle…",
+      "col": {
+        "user": "Utilisateur",
+        "role": "Rôle",
+        "status": "Statut",
+        "mfa": "MFA",
+        "lastActive": "Dernière activité"
+      }
+    },
+    "audit": {
+      "title": "Journal d'audit",
+      "search": "Rechercher acteur, action, entité…",
+      "col": {
+        "actor": "Acteur",
+        "action": "Action",
+        "entity": "Entité",
+        "time": "Heure",
+        "ip": "Adresse IP"
+      }
+    },
+    "apikeys": {
+      "title": "Clés API",
+      "primary": "Créer une clé",
+      "search": "Rechercher un nom de clé…",
+      "col": {
+        "name": "Nom",
+        "key": "Clé",
+        "scopes": "Portées",
+        "created": "Créée",
+        "lastUsed": "Dernière utilisation",
+        "status": "Statut"
+      }
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "primary": "Nouvel ordre de travail",
+      "search": "Rechercher ordre, véhicule, prestation…",
+      "col": {
+        "workOrder": "Ordre de travail",
+        "vehicle": "Véhicule",
+        "service": "Prestation",
+        "priority": "Priorité",
+        "due": "Échéance",
+        "assignee": "Assigné à",
+        "cost": "Coût (MAD)",
+        "status": "Statut"
+      }
+    },
+    "ota": {
+      "title": "Campagnes OTA",
+      "primary": "Nouvelle campagne",
+      "search": "Rechercher campagne, modèle…",
+      "col": {
+        "campaign": "Campagne",
+        "model": "Modèle",
+        "firmware": "Firmware",
+        "progress": "Progression",
+        "success": "Réussis",
+        "failed": "Échecs",
+        "status": "Statut",
+        "createdBy": "Créée par"
+      }
+    },
+    "assets": {
+      "title": "Actifs",
+      "primary": "Ajouter un actif",
+      "search": "Rechercher actif, type, site…",
+      "col": {
+        "asset": "Actif",
+        "type": "Type",
+        "linkedVehicle": "Véhicule lié",
+        "site": "Site",
+        "plate": "Plaque",
+        "status": "Statut"
+      }
+    },
+    "classes": {
+      "title": "Classes de véhicules",
+      "primary": "Ajouter une classe",
+      "search": "Rechercher classe, carburant, capacité…",
+      "col": {
+        "class": "Classe",
+        "capacity": "Capacité",
+        "fuel": "Carburant",
+        "vehicles": "Véhicules",
+        "marker": "Marqueur"
+      }
+    },
+    "groups": {
+      "title": "Groupes de véhicules",
+      "primary": "Créer un groupe",
+      "search": "Rechercher groupe, région…",
+      "col": {
+        "group": "Groupe",
+        "region": "Région",
+        "parent": "Parent",
+        "vehicles": "Véhicules",
+        "manager": "Responsable"
+      }
+    },
+    "copairs": {
+      "title": "Binômes de conducteurs",
+      "primary": "Nouveau binôme",
+      "search": "Rechercher conducteurs, véhicule…",
+      "col": {
+        "pair": "Binôme",
+        "primary": "Principal",
+        "coDriver": "Co-conducteur",
+        "vehicle": "Véhicule",
+        "effective": "Période",
+        "status": "Statut"
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "primary": "Ajouter un webhook",
+      "search": "Rechercher endpoint, événement…",
+      "col": {
+        "endpoint": "Endpoint",
+        "events": "Événements",
+        "successRate": "Taux de succès",
+        "deliveries": "Livraisons",
+        "lastDelivery": "Dernière livraison",
+        "status": "Statut"
+      }
+    },
+    "models": {
+      "title": "Modèles d'appareils",
+      "primary": "Ajouter un modèle",
+      "search": "Rechercher modèle, fabricant…",
+      "col": {
+        "model": "Modèle",
+        "manufacturer": "Fabricant",
+        "protocol": "Protocole",
+        "decoder": "Décodeur",
+        "capabilities": "Capacités",
+        "firmware": "Firmware"
+      }
+    },
+    "firmware": {
+      "title": "Firmware",
+      "primary": "Téléverser un paquet",
+      "search": "Rechercher version, modèle…",
+      "col": {
+        "version": "Version",
+        "model": "Modèle",
+        "size": "Taille",
+        "released": "Publié",
+        "notes": "Notes",
+        "rollout": "Déploiement"
+      }
+    },
+    "flags": {
+      "title": "Feature flags",
+      "primary": "Créer un flag",
+      "search": "Rechercher flag, responsable…",
+      "col": {
+        "flag": "Flag",
+        "environment": "Environnement",
+        "owner": "Responsable",
+        "rollout": "Déploiement",
+        "updated": "Mis à jour",
+        "state": "État"
+      }
+    },
+    "gdprView": {
+      "title": "RGPD",
+      "primary": "Nouvelle demande",
+      "search": "Rechercher sujet, type…",
+      "col": {
+        "request": "Demande",
+        "subject": "Sujet",
+        "type": "Type",
+        "requested": "Demandée",
+        "due": "Échéance",
+        "status": "Statut",
+        "export": "Export"
+      }
+    },
+    "results": "{{count}} résultats"
+  },
+  "status": {
+    "vehicle": {
+      "moving": "En mouvement",
+      "idling": "Au ralenti",
+      "parked": "Stationné",
+      "offline": "Hors ligne",
+      "maintenance": "Maintenance",
+      "critical": "Critique"
+    },
+    "severity": {
+      "critical": "Critique",
+      "warning": "Avertissement",
+      "info": "Info"
+    },
+    "compass": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SO",
+      "W": "O",
+      "NW": "NO"
+    },
+    "trip": {
+      "completed": "Terminé",
+      "active": "En cours",
+      "interrupted": "Interrompu",
+      "invalid": "Invalide"
+    },
+    "driver": {
+      "driving": "Au volant",
+      "onDuty": "En service",
+      "rest": "Repos",
+      "offDuty": "Hors service"
+    },
+    "device": {
+      "online": "En ligne",
+      "delayed": "Retardé",
+      "offline": "Hors ligne",
+      "unassigned": "Non assigné",
+      "updating": "Mise à jour",
+      "failed": "Échec"
+    },
+    "workOrder": {
+      "scheduled": "Planifié",
+      "dueSoon": "Échéance proche",
+      "overdue": "En retard",
+      "inProgress": "En cours",
+      "completed": "Terminé",
+      "cancelled": "Annulé"
+    },
+    "job": {
+      "draft": "Brouillon",
+      "unassigned": "Non assignée",
+      "assigned": "Assignée",
+      "inProgress": "En cours",
+      "completed": "Terminée",
+      "cancelled": "Annulée",
+      "failed": "Échec",
+      "unknown": "Inconnu"
+    },
+    "ota": {
+      "scheduled": "Planifiée",
+      "running": "En cours",
+      "paused": "En pause",
+      "completed": "Terminée",
+      "failed": "Échec",
+      "cancelled": "Annulée"
+    },
+    "user": {
+      "active": "Actif",
+      "invited": "Invité",
+      "suspended": "Suspendu"
+    },
+    "license": {
+      "valid": "Valide",
+      "expiring": "Bientôt expiré",
+      "expired": "Expiré"
+    },
+    "alert": {
+      "active": "Active",
+      "acknowledged": "Acquittée",
+      "resolved": "Résolue"
+    },
+    "asset": {
+      "active": "Actif",
+      "idle": "Inactif",
+      "maintenance": "Maintenance",
+      "retired": "Retiré"
+    },
+    "pair": {
+      "active": "Actif",
+      "scheduled": "Planifié",
+      "ended": "Terminé"
+    },
+    "firmware": {
+      "draft": "Brouillon",
+      "staged": "Préparé",
+      "rolling": "En déploiement",
+      "stable": "Stable",
+      "deprecated": "Déprécié"
+    },
+    "gdpr": {
+      "queued": "En file",
+      "processing": "En traitement",
+      "completed": "Terminée",
+      "held": "En attente"
+    },
+    "doc": {
+      "valid": "Valide",
+      "expiring": "Bientôt expiré",
+      "expired": "Expiré",
+      "missing": "Manquant"
+    },
+    "sso": {
+      "connected": "Connecté",
+      "error": "Erreur",
+      "draft": "Brouillon"
+    },
+    "dlq": {
+      "pending": "En attente",
+      "replayed": "Rejoué",
+      "discarded": "Écarté"
+    }
+  },
+  "subs": {
+    "overview": "Résumé opérationnel en direct",
+    "map": "Positions de la flotte en temps réel",
+    "trips": "Trajets terminés et en cours",
+    "jobs": "Missions et affectations",
+    "inbox": "Messages conducteurs liés aux missions",
+    "exceptions": "Arrêts en retard, unités hors ligne, blocages de conformité",
+    "reliability": "Santé des appareils et des positions",
+    "onboarding": "Checklist de mise en service",
+    "install": "Checklist d'installation des appareils",
+    "reports": "Rapports exécutifs planifiés",
+    "alerts": "Fil d'alertes et règles",
+    "vehicles": "Registre des véhicules de la flotte",
+    "maintenance": "Ordres de travail et plannings",
+    "fuelLogs": "Pleins, écarts et odomètre",
+    "drivers": "Effectif conducteurs, missions et sécurité",
+    "devices": "Parc d'appareils télématiques",
+    "ota": "Déploiements de firmware à distance",
+    "users": "Utilisateurs, rôles et accès",
+    "audit": "Journal d'activité système",
+    "apikeys": "Clés d'accès programmatique",
+    "assets": "Remorques, équipements et actifs suivis",
+    "classes": "Définitions des classes de véhicules",
+    "groups": "Groupes opérationnels de véhicules",
+    "copairs": "Binômes de conducteurs et historique",
+    "compliance": "IFTA, documents et conformité",
+    "sites": "Dépôts, hubs et parcs",
+    "geofences": "Zones, règles et éditeur cartographique",
+    "webhooks": "Intégrations d'événements sortants",
+    "models": "Catalogue de modèles d'appareils",
+    "firmware": "Versions de firmware et déploiements",
+    "sso": "SSO, SAML et synchronisation SCIM",
+    "billing": "Offre et droits",
+    "flags": "Feature flags et ciblage",
+    "gdpr": "Export, suppression et rétention"
+  },
+  "inbox": {
+    "title": "Boîte de réception",
+    "subtitle": "Messages conducteurs liés aux missions",
+    "refresh": "Actualiser",
+    "loadingAria": "Chargement des messages",
+    "empty": "Aucun message",
+    "emptyHint": "Les messages conducteurs liés aux missions apparaîtront ici.",
+    "fromDriver": "Du conducteur",
+    "toDriver": "Au conducteur",
+    "inbound": "Entrant",
+    "outbound": "Sortant",
+    "unread": "Non lu",
+    "read": "Lu",
+    "openJob": "Ouvrir la mission"
+  },
+  "exceptions": {
+    "title": "Exceptions",
+    "subtitle": "Les problèmes du jour nécessitant une décision du dispatcher",
+    "loadingAria": "Chargement des exceptions",
+    "empty": "Aucune exception pour le moment",
+    "emptyHint": "Les arrêts en retard, unités hors ligne et blocages de conformité apparaîtront ici.",
+    "job": "Mission",
+    "vehicle": "Véhicule",
+    "alert": "Alerte",
+    "info": "info",
+    "openJob": "Mission",
+    "openVehicle": "Véhicule",
+    "openAlert": "Alerte"
+  },
+  "billing": {
+    "title": "Facturation",
+    "subtitle": "Droits de l'offre pour cette organisation",
+    "upgrade": "Passer à une offre supérieure",
+    "manage": "Gérer la facturation",
+    "cancelsAtPeriodEnd": "Résiliation en fin de période",
+    "periodEnds": "La période en cours se termine le {{when}}",
+    "notConfigured": "La facturation en libre-service n'est pas configurée pour cette organisation. Contactez un administrateur pour changer d'offre.",
+    "entitlements": "Droits",
+    "emptyEntitlements": "Aucun droit listé",
+    "emptyEntitlementsHint": "Les fonctionnalités de l'offre apparaîtront ici une fois l'abonnement configuré.",
+    "loadFailed": "Échec du chargement de l'abonnement",
+    "checkoutFailed": "Échec du paiement",
+    "checkoutMissingUrl": "URL de session de paiement manquante",
+    "portalFailed": "Échec du portail",
+    "portalMissingUrl": "URL de session du portail manquante",
+    "empty": "Aucun droit listé",
+    "emptyHint": "Les fonctionnalités de l'offre apparaîtront ici une fois l'abonnement configuré."
+  },
+  "compliance": {
+    "title": "Conformité",
+    "subtitle": "Kilométrage IFTA · expiration des documents · conformité de la flotte",
+    "sectionAria": "Section conformité",
+    "tab": {
+      "ifta": "IFTA",
+      "docs": "Expiration des documents",
+      "driver": "Conformité conducteurs",
+      "vehicle": "Conformité véhicules"
+    },
+    "searchIfta": "Rechercher plaque, juridiction, date…",
+    "searchDocs": "Rechercher entité, document, statut…",
+    "fileQuarter": "Déclarer le trimestre",
+    "addDocument": "Ajouter un document",
+    "uploadDocument": "Téléverser un document",
+    "quarterFiling": "Déclaration trimestrielle IFTA",
+    "export": "Exporter",
+    "exportStarted": "Export lancé — vérifiez vos téléchargements",
+    "downloadFailed": "Échec du téléchargement",
+    "col": {
+      "plate": "Plaque",
+      "from": "De",
+      "to": "Vers",
+      "date": "Date",
+      "distance": "Distance (km)",
+      "entity": "Entité",
+      "driver": "Conducteur",
+      "vehicle": "Véhicule",
+      "document": "Document",
+      "expiry": "Expiration",
+      "status": "Statut"
+    },
+    "entity": {
+      "driver": "Conducteur",
+      "vehicle": "Véhicule",
+      "asset": "Actif"
+    },
+    "emptyIfta": "Aucun franchissement IFTA ne correspond à cette recherche",
+    "emptyDocs": "Aucun enregistrement de conformité ne correspond à ce filtre",
+    "tabs": {
+      "ifta": "IFTA",
+      "docs": "Expiration des documents",
+      "driver": "Conformité conducteurs",
+      "vehicle": "Conformité véhicules"
+    },
+    "entityType": {
+      "driver": "Conducteur",
+      "asset": "Actif",
+      "vehicle": "Véhicule"
+    }
+  },
+  "sso": {
+    "title": "SSO & SCIM",
+    "subtitle": "Fournisseurs d'identité · provisionnement JIT & SCIM",
+    "addConnection": "Ajouter une connexion",
+    "empty": "Aucune connexion SSO",
+    "emptyHint": "Ajoutez un fournisseur d'identité pour activer le SSO et le provisionnement SCIM.",
+    "lastSync": "Dernière synchro",
+    "usersProvisioned": "Utilisateurs provisionnés",
+    "scimBaseUrl": "URL de base SCIM",
+    "notConfigured": "Non configurée",
+    "scimToken": "Jeton SCIM",
+    "configured": "Configuré",
+    "notIssued": "Non émis",
+    "jitDefaultRole": "Rôle JIT par défaut",
+    "testConnection": "Tester la connexion",
+    "syncNow": "Synchroniser",
+    "rotateScimToken": "Renouveler le jeton SCIM",
+    "generateScimToken": "Générer un jeton SCIM",
+    "delete": "Supprimer",
+    "wizard": "Assistant de nouvelle connexion SSO",
+    "testing": "Test de {{name}}…",
+    "syncStarted": "Synchronisation lancée · {{name}}",
+    "roleViewer": "Lecteur",
+    "rotateToken": "Faire tourner le jeton SCIM",
+    "generateToken": "Générer un jeton SCIM"
+  },
+  "dlq": {
+    "title": "File d'erreurs",
+    "subtitle": "Événements sortants en échec · rejouer ou écarter",
+    "refresh": "Actualiser",
+    "statusFilter": "Statut",
+    "filterStatus": "Statut",
+    "entriesCount": "{{count}} entrées",
+    "empty": "Aucune entrée pour ce filtre.",
+    "replay": "Rejouer",
+    "discard": "Écarter",
+    "noReason": "Aucun motif",
+    "col": {
+      "id": "ID",
+      "consumer": "Consommateur",
+      "reason": "Motif",
+      "attempts": "Tentatives",
+      "status": "Statut",
+      "created": "Créée"
+    },
+    "status": {
+      "pending": "En attente",
+      "replayed": "Rejouée",
+      "discarded": "Écartée",
+      "all": "Toutes"
+    },
+    "adminRequired": "Rôle administrateur requis pour consulter et gérer les événements outbox en échec."
+  },
+  "sites": {
+    "title": "Sites",
+    "subtitle": "{{count}} emplacements · dépôts, hubs et ports",
+    "add": "Ajouter un site",
+    "search": "Rechercher site, ville, type…",
+    "locations": "Emplacements · {{count}}",
+    "empty": "Aucun site ne correspond à cette recherche.",
+    "hintPlace": "Cliquez sur la carte pour placer le site",
+    "hintPlacedCreate": "Repère placé — cliquez à nouveau pour déplacer, ou continuez vers les détails",
+    "hintPlacedRelocate": "Repère placé — cliquez à nouveau pour déplacer, ou confirmez pour enregistrer",
+    "saveLocation": "Enregistrer la position",
+    "continue": "Continuer",
+    "cancel": "Annuler",
+    "moveOnMap": "Déplacer sur la carte",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "address": "Adresse",
+    "city": "Ville",
+    "contact": "Contact",
+    "hours": "Horaires",
+    "vehiclesOnSite": "Véhicules sur site",
+    "coordinates": "Coordonnées",
+    "vehicleCount": "{{count}} véhicules",
+    "vehiclesCount": "{{city}} · {{count}} véhicules",
+    "hintClick": "Cliquez sur la carte pour placer le site",
+    "hintPinCreate": "Repère placé — cliquez à nouveau pour déplacer, ou continuez vers les détails",
+    "hintPinRelocate": "Repère placé — cliquez à nouveau pour déplacer, ou confirmez pour enregistrer",
+    "type": {
+      "depot": "Dépôt",
+      "hub": "Hub",
+      "port": "Port",
+      "yard": "Parc",
+      "office": "Bureau",
+      "warehouse": "Entrepôt",
+      "customer": "Client",
+      "other": "Site",
+      "fallback": "Site"
+    },
+    "field": {
+      "address": "Adresse",
+      "city": "Ville",
+      "contact": "Contact",
+      "hours": "Horaires",
+      "vehiclesOnSite": "Véhicules sur site",
+      "coordinates": "Coordonnées"
+    }
+  },
+  "geofences": {
+    "title": "Géo-zones",
+    "subtitle": "{{count}} zones · dessinez sur la carte pour placer une zone",
+    "new": "Nouvelle géo-zone",
+    "placing": "Placement sur la carte…",
+    "search": "Rechercher géo-zone, catégorie…",
+    "draw": "Dessiner",
+    "polygon": "Polygone",
+    "circle": "Cercle",
+    "undo": "Annuler",
+    "cancel": "Annuler",
+    "save": "Enregistrer",
+    "saveAndName": "Enregistrer & nommer",
+    "zones": "Zones · {{count}}",
+    "placingNew": " · placement en cours",
+    "activeAria": "{{name}} active",
+    "deleteAria": "Supprimer {{name}}",
+    "entry": "Entrée",
+    "exit": "Sortie",
+    "shape": "Forme",
+    "groups": "Groupes",
+    "newTitle": "Nouvelle géo-zone",
+    "newHint": "Cliquez sur la carte pour placer la zone, puis Enregistrer & nommer.",
+    "hintChooseTool": "Nouvelle zone — choisissez Polygone ou Cercle, puis cliquez sur la carte",
+    "hintPolygonMin": "Tracé du polygone — cliquez pour ajouter des sommets ({{count}}/3 min)",
+    "hintPolygonReadyCreate": "Tracé du polygone — {{count}} sommets · Enregistrer pour nommer & créer",
+    "hintPolygonReadyEdit": "Tracé du polygone — {{count}} sommets · Enregistrer pour appliquer",
+    "hintCircleCenterCreate": "Nouveau cercle — cliquez sur la carte pour placer le centre",
+    "hintCircleCenterEdit": "Tracé du cercle — cliquez sur la carte pour placer le centre",
+    "hintCircleRadiusCreate": "Tracé du cercle — cliquez pour définir le rayon ({{radius}} m) · Enregistrer pour nommer & créer",
+    "hintCircleRadiusEdit": "Tracé du cercle — cliquez pour définir le rayon ({{radius}} m) · Enregistrer pour appliquer",
+    "hintPolygonReady": "Tracé du polygone — {{n}} sommets · Enregistrer pour {{action}}",
+    "hintCircleCenterNew": "Nouveau cercle — cliquez sur la carte pour placer le centre",
+    "hintCircleCenter": "Tracé du cercle — cliquez sur la carte pour placer le centre",
+    "hintCircleRadius": "Tracé du cercle — cliquez pour définir le rayon ({{m}} m) · Enregistrer pour {{action}}",
+    "actionNameCreate": "nommer & créer",
+    "actionApply": "appliquer",
+    "field": {
+      "entry": "Entrée",
+      "exit": "Sortie",
+      "shape": "Forme",
+      "groups": "Groupes"
+    }
+  },
+  "ota": {
+    "back": "Campagnes",
+    "complete": "Terminé",
+    "deviceRollout": "Déploiement par appareil",
+    "retryFailed": "Relancer les échecs",
+    "retryFailedCount": "Relancer les échecs ({{count}})",
+    "emptyRows": "Aucun appareil pour l'instant",
+    "emptyRowsHint": "Aucun appareil ne correspond encore au modèle de cette campagne — la création/le démarrage s'appuie sur la table des appareils.",
+    "timeline": "Chronologie de la campagne",
+    "stat": {
+      "targets": "Cibles",
+      "succeeded": "Réussis",
+      "failed": "Échecs",
+      "pending": "En attente"
+    },
+    "action": {
+      "pause": "Mettre en pause",
+      "resume": "Reprendre",
+      "cancel": "Annuler",
+      "duplicate": "Dupliquer",
+      "export": "Exporter"
+    },
+    "event": {
+      "created": "Créée",
+      "scheduled": "Planifiée",
+      "cancelled": "Annulée",
+      "completed": "Terminée"
+    }
+  },
+  "entity": {
+    "back": "Retour",
+    "details": "Détails",
+    "location": "Position",
+    "noPosition": "Aucune position récente",
+    "liveTelemetry": "Télémétrie en direct",
+    "records": "Enregistrements",
+    "nothingHere": "Rien à afficher pour le moment.",
+    "nothingYet": "Rien à afficher pour le moment.",
+    "moreActions": "Plus d'actions",
+    "mapped": "Mappé",
+    "unmapped": "Non mappé",
+    "tab": {
+      "overview": "Vue d'ensemble"
+    },
+    "field": {
+      "plate": "Plaque",
+      "vin": "VIN",
+      "class": "Classe",
+      "group": "Groupe",
+      "fuelType": "Type de carburant",
+      "driverId": "ID conducteur",
+      "phone": "Téléphone",
+      "license": "Permis",
+      "licenseClass": "Catégorie de permis",
+      "licenseExpiry": "Expiration du permis",
+      "hireDate": "Date d'embauche",
+      "ostoulId": "ID Ostoul",
+      "serial": "Numéro de série",
+      "imei": "IMEI",
+      "model": "Modèle",
+      "mapping": "Mappage",
+      "firmware": "Firmware",
+      "state": "État",
+      "status": "Statut",
+      "expiry": "Expiration",
+      "jobsLoaded": "Missions chargées"
+    },
+    "card": {
+      "license": "Permis",
+      "assignedVehicle": "Véhicule assigné",
+      "assignedDriver": "Conducteur assigné",
+      "ops": "Exploitation",
+      "device": "Appareil",
+      "hitchedAsset": "Actif attelé",
+      "assignment": "Affectation"
+    }
+  },
+  "placeholder": {
+    "description": "Cette section n'est pas encore disponible. Utilisez la Vue d'ensemble ou la Carte live pour continuer.",
+    "backToOverview": "Retour à la vue d'ensemble",
+    "openLiveMap": "Ouvrir la carte live"
+  },
+  "form": {
+    "clearFile": "Effacer",
+    "noneOption": "— Aucun —",
+    "selectField": "Sélectionner {{label}}…",
+    "colorPickerAria": "Sélecteur de {{label}}",
+    "loadingOptions": "Chargement des options…",
+    "optional": "Optionnel",
+    "noRecords": "Aucun enregistrement trouvé pour {{label}}.",
+    "noEntitiesAvailable": "Aucun élément disponible pour {{label}}. Chargez-en ou créez-en d'abord.",
+    "saving": "Enregistrement…",
+    "none": "— Aucun —"
+  },
+  "mapStops": {
+    "toolbarAria": "Arrêt à placer",
+    "pickup": "Enlèvement",
+    "delivery": "Livraison",
+    "hint": "Cliquez sur la carte pour placer l'arrêt de {{stop}}.",
+    "stop": {
+      "pickup": "enlèvement",
+      "delivery": "livraison"
+    },
+    "notSet": "Non défini — cliquez sur la carte",
+    "stopToPlaceAria": "Arrêt à placer",
+    "clickHint": "Cliquez sur la carte pour placer l'arrêt de {{target}}.",
+    "targetPickup": "enlèvement",
+    "targetDelivery": "livraison"
+  },
+  "signature": {
+    "padAria": "Zone de signature",
+    "clear": "Effacer la signature",
+    "ready": "{{name}} prêt",
+    "draw": "Signez ci-dessus",
+    "ariaLabel": "Zone de signature",
+    "drawHint": "Signez ci-dessus"
+  },
+  "alertDrawer": {
+    "ariaLabel": "Détails de l'alerte",
+    "meta": "{{id}} · {{severity}}",
+    "triggered": "Déclenchée {{time}}",
+    "vehicle": "Véhicule",
+    "driver": "Conducteur",
+    "location": "Lieu",
+    "assigned": "Assignée à",
+    "unassigned": "Non assigné",
+    "activity": "Activité",
+    "addNote": "Ajouter une note",
+    "notePlaceholder": "Rédigez une note interne…",
+    "acknowledge": "Acquitter",
+    "resolve": "Résoudre",
+    "assignMe": "M'assigner",
+    "event": {
+      "alertTriggered": "Alerte déclenchée",
+      "ruleMatched": "Règle déclenchée",
+      "severity": "Gravité : {{severity}}",
+      "assigned": "Assignée",
+      "acknowledged": "Acquittée",
+      "resolved": "Résolue"
+    },
+    "title": "Détails de l'alerte"
+  },
+  "vehicleDrawer": {
+    "ariaLabel": "Détails du véhicule",
+    "updated": "Mis à jour {{time}}",
+    "currentLocation": "Position actuelle",
+    "deviceLine": "Appareil {{device}} · {{city}}",
+    "recentAlerts": "Alertes récentes",
+    "noAlerts": "Aucune alerte récente pour ce véhicule.",
+    "follow": "Suivre",
+    "openDetail": "Ouvrir la fiche",
+    "title": "Détails du véhicule",
+    "device": "Appareil {{device}} · {{city}}"
+  },
+  "forms": {
+    "opts": {
+      "valid": "Valide",
+      "expiring": "Bientôt expiré",
+      "expired": "Expiré",
+      "low": "Basse",
+      "medium": "Moyenne",
+      "high": "Haute",
+      "critical": "Critique",
+      "depot": "Dépôt",
+      "hub": "Hub",
+      "port": "Port",
+      "yard": "Parc",
+      "office": "Bureau",
+      "oidc": "OIDC",
+      "saml": "SAML",
+      "vehicle": "Véhicule",
+      "driver": "Conducteur",
+      "asset": "Actif",
+      "export": "Export",
+      "delete": "Suppression",
+      "rectify": "Rectification",
+      "diesel": "Diesel",
+      "petrol": "Essence",
+      "electric": "Électrique",
+      "hybrid": "Hybride",
+      "lng": "GNL",
+      "admin": "Administrateur",
+      "dispatcher": "Dispatcher",
+      "manager": "Responsable",
+      "viewer": "Lecteur",
+      "trailer": "Remorque",
+      "container": "Conteneur",
+      "equipment": "Équipement",
+      "other": "Autre",
+      "prod": "Production",
+      "staging": "Préproduction",
+      "dev": "Développement",
+      "service": "Entretien",
+      "inspection": "Inspection",
+      "repair": "Réparation",
+      "tire": "Pneumatiques",
+      "oil-change": "Vidange",
+      "overspeed": "Excès de vitesse",
+      "geofence": "Géo-zone",
+      "idle": "Ralenti",
+      "harsh": "Événement brusque",
+      "offline": "Hors ligne",
+      "yes": "Oui",
+      "no": "Non",
+      "on": "Activé",
+      "off": "Désactivé",
+      "active": "Actif",
+      "paused": "En pause",
+      "scheduled": "Planifié",
+      "ended": "Terminé",
+      "invited": "Invité",
+      "suspended": "Suspendu",
+      "due-soon": "Échéance proche",
+      "overdue": "En retard",
+      "in-progress": "En cours",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "retired": "Retiré",
+      "maintenance": "Maintenance",
+      "passed": "Conforme",
+      "failed": "Non conforme",
+      "minor": "Mineur",
+      "major": "Majeur",
+      "out-of-service": "Hors service",
+      "none": "Aucun",
+      "save-changes": "Enregistrer les modifications",
+      "delete-asset": "Supprimer l'actif",
+      "delete-class": "Supprimer la classe",
+      "delete-group": "Supprimer le groupe",
+      "delete-webhook": "Supprimer le webhook",
+      "delete-model": "Supprimer le modèle",
+      "delete-flag": "Supprimer le flag",
+      "rotate": "Renouveler (nouveau secret)",
+      "revoke": "Révoquer définitivement",
+      "light": "Clair",
+      "dark": "Sombre",
+      "operational": "Opérationnel",
+      "calm": "Calme",
+      "en": "English",
+      "fr": "Français",
+      "keep-session": "Garder la session",
+      "sign-out": "Se déconnecter",
+      "weekly": "Hebdomadaire",
+      "daily": "Quotidien",
+      "monday": "Lundi",
+      "tuesday": "Mardi",
+      "wednesday": "Mercredi",
+      "thursday": "Jeudi",
+      "friday": "Vendredi",
+      "saturday": "Samedi",
+      "sunday": "Dimanche",
+      "hours-24": "24 heures",
+      "hours-48": "48 heures",
+      "hours-72": "72 heures",
+      "days-7": "7 jours",
+      "precision-50": "≈ 50 m",
+      "precision-200": "≈ 200 m",
+      "precision-500": "≈ 500 m",
+      "q1": "T1 (jan.–mars)",
+      "q2": "T2 (avr.–juin)",
+      "q3": "T3 (juil.–sept.)",
+      "q4": "T4 (oct.–déc.)",
+      "channel-log": "Note dans l'app",
+      "channel-sms": "SMS",
+      "email-on-alerts": "Activé (e-mails d'alerte)",
+      "email-on-saved": "Activé (enregistré ; SMTP non configuré)",
+      "all": "Tous",
+      "unknown": "Inconnu",
+      "Low": "Basse",
+      "Medium": "Moyenne",
+      "High": "Haute",
+      "Critical": "Critique",
+      "OIDC": "OIDC",
+      "SAML": "SAML",
+      "Admin": "Administrateur",
+      "Dispatcher": "Dispatcher",
+      "Manager": "Responsable",
+      "Viewer": "Lecteur",
+      "Service": "Entretien",
+      "Inspection": "Inspection",
+      "Repair": "Réparation",
+      "Tire": "Pneumatiques",
+      "Oil change": "Vidange",
+      "outOfService": "Hors service"
+    },
+    "fields": {
+      "plate": "Plaque",
+      "model": "Modèle",
+      "vin": "VIN",
+      "name": "Nom",
+      "fullName": "Nom complet",
+      "email": "E-mail",
+      "phone": "Téléphone",
+      "notes": "Notes",
+      "photo": "Photo",
+      "priority": "Priorité",
+      "status": "Statut",
+      "state": "État",
+      "type": "Type",
+      "site": "Site",
+      "vehicle": "Véhicule",
+      "driver": "Conducteur",
+      "due": "Date d'échéance",
+      "assignee": "Assigné à",
+      "action": "Action",
+      "region": "Région",
+      "manager": "Responsable",
+      "capacity": "Capacité",
+      "fuelType": "Type de carburant",
+      "markerColor": "Couleur du marqueur",
+      "endpoint": "URL du endpoint",
+      "events": "Événements",
+      "protocol": "Protocole",
+      "domain": "Domaine",
+      "version": "Version",
+      "owner": "Responsable",
+      "env": "Environnement",
+      "subject": "Sujet",
+      "address": "Adresse",
+      "city": "Ville",
+      "contact": "Contact",
+      "hours": "Horaires",
+      "serial": "Numéro de série",
+      "imei": "IMEI",
+      "license": "Statut du permis",
+      "licenseClass": "Catégorie de permis",
+      "licenseNumber": "Numéro de permis",
+      "licenseExpiry": "Expiration du permis",
+      "hireDate": "Date d'embauche",
+      "year": "Année",
+      "color": "Couleur",
+      "scopes": "Portées",
+      "role": "Rôle",
+      "fleet": "Flotte",
+      "class": "Classe",
+      "group": "Groupe",
+      "device": "Appareil",
+      "firmware": "Firmware",
+      "manufacturer": "Fabricant",
+      "reference": "Référence",
+      "customerName": "Client",
+      "liters": "Litres",
+      "costMad": "Coût (MAD)",
+      "odometer": "Odomètre",
+      "expiry": "Expiration",
+      "file": "Fichier",
+      "threshold": "Seuil",
+      "label": "Libellé (optionnel)",
+      "signature": "Signature",
+      "signedBy": "Signé par",
+      "fleetId": "Flotte",
+      "classId": "Classe",
+      "groupId": "Groupe",
+      "deviceId": "Appareil",
+      "licenseStatus": "Statut du permis",
+      "serviceType": "Type de prestation",
+      "dueDate": "Date d'échéance",
+      "customer": "Client",
+      "pickupAddress": "Adresse d'enlèvement",
+      "deliveryAddress": "Adresse de livraison",
+      "mapStops": "Itinéraire sur la carte",
+      "jobId": "Mission",
+      "vehicleId": "Véhicule",
+      "driverId": "Conducteur",
+      "siteId": "Site",
+      "cadence": "Fréquence",
+      "timezone": "Fuseau horaire",
+      "recipients": "Destinataires",
+      "environment": "Environnement",
+      "documentName": "Nom du document",
+      "ruleType": "Type de règle"
+    },
+    "vehicles": {
+      "title": "Ajouter un véhicule",
+      "description": "Enregistrez un véhicule dans la flotte.",
+      "submit": "Ajouter un véhicule",
+      "fields": {
+        "plate": "Plaque",
+        "model": "Modèle",
+        "fleetId": "Flotte",
+        "vin": "VIN",
+        "classId": "Classe",
+        "groupId": "Groupe",
+        "deviceId": "Appareil",
+        "fuelType": "Type de carburant",
+        "year": "Année",
+        "color": "Couleur",
+        "notes": "Notes",
+        "photo": "Photo"
+      },
+      "ph": {
+        "plate": "ex. 12345-A-6",
+        "model": "ex. Mercedes Actros",
+        "vin": "VIN à 17 caractères"
+      },
+      "hint": {
+        "fleetId": "Optionnel — laissez vide pour la flotte par défaut."
+      }
+    },
+    "devices": {
+      "title": "Provisionner un appareil",
+      "description": "Enregistrez un appareil télématique.",
+      "submit": "Provisionner",
+      "fields": {
+        "imei": "IMEI",
+        "serial": "Numéro de série",
+        "model": "Modèle"
+      }
+    },
+    "drivers": {
+      "title": "Ajouter un conducteur",
+      "submit": "Ajouter un conducteur",
+      "fields": {
+        "name": "Nom complet",
+        "phone": "Téléphone",
+        "license": "Statut du permis",
+        "licenseClass": "Catégorie de permis",
+        "licenseNumber": "Numéro de permis",
+        "licenseExpiry": "Expiration du permis",
+        "hireDate": "Date d'embauche",
+        "notes": "Notes",
+        "photo": "Photo"
+      },
+      "ph": {
+        "licenseClass": "ex. C, CE"
+      }
+    },
+    "users": {
+      "title": "Inviter un utilisateur",
+      "submit": "Envoyer l'invitation",
+      "fields": {
+        "name": "Nom",
+        "email": "E-mail",
+        "role": "Rôle"
+      }
+    },
+    "apikeys": {
+      "title": "Créer une clé API",
+      "submit": "Créer la clé",
+      "fields": {
+        "name": "Nom",
+        "scopes": "Portées"
+      },
+      "hint": {
+        "scopes": "Portées séparées par des virgules."
+      }
+    },
+    "maintenance": {
+      "title": "Nouvel ordre de travail",
+      "submit": "Créer l'ordre de travail",
+      "fields": {
+        "vehicle": "Véhicule",
+        "type": "Type de prestation",
+        "priority": "Priorité",
+        "due": "Date d'échéance",
+        "assignee": "Assigné à",
+        "blocksDispatch": "Bloque le dispatch"
+      }
+    },
+    "jobs": {
+      "title": "Nouvelle mission",
+      "description": "Placez l'enlèvement et la livraison sur la carte, puis ajoutez les adresses.",
+      "submit": "Créer la mission",
+      "fields": {
+        "reference": "Référence",
+        "customerName": "Client",
+        "priority": "Priorité",
+        "notes": "Notes",
+        "stop1Address": "Adresse d'enlèvement",
+        "stop2Address": "Adresse de livraison",
+        "stopsMap": "Itinéraire sur la carte"
+      },
+      "hint": {
+        "reference": "Générée automatiquement si vide",
+        "stopsMap": "Placez les deux repères : enlèvement (P) et livraison (D)."
+      }
+    },
+    "job-assign": {
+      "title": "Assigner la mission",
+      "submit": "Assigner",
+      "fields": {
+        "vehicleId": "Véhicule",
+        "driverId": "Conducteur"
+      }
+    },
+    "job-pod": {
+      "title": "Preuve de livraison",
+      "submit": "Envoyer le POD",
+      "fields": {
+        "signedBy": "Signé par",
+        "notes": "Notes",
+        "photo": "Photo",
+        "signature": "Signature"
+      }
+    },
+    "fuel-log": {
+      "title": "Enregistrer un plein",
+      "submit": "Enregistrer",
+      "fields": {
+        "vehicleId": "Véhicule",
+        "liters": "Litres",
+        "costMad": "Coût (MAD)",
+        "odometer": "Odomètre",
+        "notes": "Notes"
+      }
+    },
+    "ota": {
+      "title": "Nouvelle campagne OTA",
+      "submit": "Créer la campagne",
+      "fields": {
+        "name": "Nom de la campagne",
+        "model": "Modèle d'appareil",
+        "firmware": "Firmware"
+      }
+    },
+    "assets": {
+      "title": "Ajouter un actif",
+      "submit": "Ajouter l'actif",
+      "fields": {
+        "name": "Nom",
+        "type": "Type",
+        "site": "Site",
+        "plate": "Plaque",
+        "assignedVehicle": "Véhicule assigné",
+        "serial": "Numéro de série",
+        "notes": "Notes",
+        "photo": "Photo"
+      }
+    },
+    "classes": {
+      "title": "Ajouter une classe de véhicule",
+      "submit": "Ajouter la classe",
+      "fields": {
+        "name": "Nom",
+        "capacity": "Capacité",
+        "fuelType": "Type de carburant",
+        "markerColor": "Couleur du marqueur"
+      }
+    },
+    "groups": {
+      "title": "Créer un groupe",
+      "submit": "Créer le groupe",
+      "fields": {
+        "name": "Nom",
+        "manager": "Responsable",
+        "region": "Région"
+      }
+    },
+    "copairs": {
+      "title": "Nouveau binôme de conducteurs",
+      "submit": "Créer le binôme",
+      "fields": {
+        "primaryDriver": "Conducteur principal",
+        "coDriver": "Co-conducteur",
+        "vehicle": "Véhicule",
+        "effectiveFrom": "Effectif à partir du"
+      }
+    },
+    "webhooks": {
+      "title": "Ajouter un webhook",
+      "submit": "Ajouter le webhook",
+      "fields": {
+        "name": "Nom",
+        "endpoint": "URL du endpoint",
+        "events": "Événements"
+      },
+      "hint": {
+        "events": "Noms d'événements séparés par des virgules."
+      }
+    },
+    "models": {
+      "title": "Ajouter un modèle d'appareil",
+      "submit": "Ajouter le modèle",
+      "fields": {
+        "name": "Nom",
+        "manufacturer": "Fabricant",
+        "protocol": "Protocole"
+      }
+    },
+    "firmware": {
+      "title": "Téléverser un firmware",
+      "description": "Enregistrez les métadonnées d'un paquet firmware.",
+      "submit": "Téléverser",
+      "fields": {
+        "version": "Version",
+        "model": "Modèle d'appareil",
+        "notes": "Notes de version"
+      }
+    },
+    "flags": {
+      "title": "Créer un feature flag",
+      "submit": "Créer le flag",
+      "fields": {
+        "name": "Nom",
+        "env": "Environnement",
+        "owner": "Responsable"
+      }
+    },
+    "gdpr": {
+      "title": "Nouvelle demande RGPD",
+      "submit": "Soumettre la demande",
+      "fields": {
+        "type": "Type",
+        "subject": "Sujet",
+        "due": "Date d'échéance"
+      }
+    },
+    "sites": {
+      "title": "Créer un site",
+      "description": "La position a été définie sur la carte. Ajoutez les détails du site.",
+      "submit": "Créer le site",
+      "fields": {
+        "name": "Nom",
+        "type": "Type",
+        "address": "Adresse",
+        "city": "Ville",
+        "contact": "Contact"
+      }
+    },
+    "sso": {
+      "title": "Ajouter une connexion SSO",
+      "submit": "Ajouter la connexion",
+      "fields": {
+        "name": "Nom",
+        "protocol": "Protocole",
+        "domain": "Domaine",
+        "metadataUrl": "URL de métadonnées OIDC",
+        "clientId": "Client ID",
+        "clientSecret": "Secret client",
+        "redirectUri": "URI de redirection",
+        "scimBaseUrl": "URL de base SCIM",
+        "defaultRole": "Rôle JIT par défaut"
+      },
+      "ph": {
+        "domain": "exemple.com",
+        "metadataUrl": "https://…/.well-known/openid-configuration",
+        "redirectUri": "http://localhost:3000/",
+        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+      }
+    },
+    "compliance": {
+      "title": "Téléverser un document",
+      "submit": "Ajouter le document",
+      "fields": {
+        "entityType": "Type d'entité",
+        "entity": "Entité",
+        "doc": "Nom du document",
+        "expiry": "Expiration",
+        "file": "Fichier"
+      }
+    },
+    "alert-rule": {
+      "title": "Nouvelle règle d'alerte",
+      "submit": "Créer la règle",
+      "fields": {
+        "name": "Nom",
+        "ruleType": "Type de règle",
+        "threshold": "Seuil"
+      }
+    },
+    "tracking-link": {
+      "title": "Partager le lien de suivi",
+      "description": "Vos clients peuvent ouvrir ce lien sans se connecter.",
+      "submit": "Créer le lien",
+      "fields": {
+        "visibilityHours": "Visible pendant (heures)",
+        "locationPrecisionM": "Précision de la position",
+        "showVehicleApprox": "Afficher la position approximative du véhicule",
+        "showPod": "Afficher le POD après livraison",
+        "label": "Libellé (optionnel)"
+      },
+      "ph": {
+        "label": "Partage client"
+      }
+    },
+    "report-schedule": {
+      "title": "Planning de rapport exécutif",
+      "description": "Envoyez par e-mail un résumé opérationnel quotidien ou hebdomadaire. Le jour de la semaine ne s'applique qu'au mode hebdomadaire. La langue est celle par défaut ; remplacez-la par destinataire avec |en ou |fr.",
+      "submit": "Enregistrer le planning",
+      "defaultName": "Rapport exécutif hebdomadaire",
+      "fields": {
+        "name": "Nom",
+        "cadence": "Fréquence",
+        "dayOfWeek": "Jour de la semaine (hebdomadaire uniquement)",
+        "hourLocal": "Heure (locale)",
+        "timezone": "Fuseau horaire",
+        "locale": "Langue par défaut",
+        "recipients": "Destinataires (un e-mail par ligne)"
+      }
+    },
+    "edit-vehicle": {
+      "title": "Modifier le véhicule",
+      "submit": "Enregistrer les modifications",
+      "fields": {
+        "plate": "Plaque",
+        "model": "Modèle",
+        "vin": "VIN",
+        "classId": "Classe",
+        "groupId": "Groupe",
+        "fuelType": "Type de carburant",
+        "year": "Année",
+        "color": "Couleur",
+        "notes": "Notes",
+        "photo": "Photo"
+      }
+    },
+    "edit-job": {
+      "title": "Modifier la mission",
+      "description": "Mettez à jour les détails et déplacez l'enlèvement / la livraison sur la carte.",
+      "submit": "Enregistrer les modifications",
+      "fields": {
+        "reference": "Référence",
+        "customerName": "Client",
+        "priority": "Priorité",
+        "notes": "Notes",
+        "stop1Address": "Adresse d'enlèvement",
+        "stop2Address": "Adresse de livraison",
+        "stopsMap": "Itinéraire sur la carte"
+      },
+      "hint": {
+        "stopsMap": "Replacez les repères d'enlèvement (P) et de livraison (D) pour déplacer les positions."
+      }
+    },
+    "assign-driver": {
+      "title": "Assigner un conducteur",
+      "submit": "Assigner",
+      "fields": {
+        "driverId": "Conducteur"
+      }
+    },
+    "schedule-service": {
+      "title": "Planifier un entretien",
+      "description": "Ordre de travail pour {{plate}}",
+      "submit": "Planifier",
+      "fields": {
+        "type": "Type de prestation",
+        "priority": "Priorité",
+        "due": "Date d'échéance",
+        "assignee": "Assigné à",
+        "odometerDue": "Odomètre d'échéance (km)",
+        "meterIntervalKm": "Intervalle compteur (km)",
+        "blocksDispatch": "Bloque le dispatch"
+      }
+    },
+    "hitch-asset": {
+      "title": "Atteler une remorque",
+      "submit": "Atteler",
+      "fields": {
+        "vehicleId": "Véhicule",
+        "assetId": "Actif / remorque"
+      }
+    },
+    "dvir": {
+      "title": "DVIR avant départ",
+      "submit": "Envoyer le DVIR",
+      "fields": {
+        "vehicleId": "Véhicule",
+        "templateId": "Modèle",
+        "status": "Résultat",
+        "defectSeverity": "Gravité du défaut le plus grave",
+        "defectItem": "Élément défectueux",
+        "notes": "Notes"
+      },
+      "ph": {
+        "defectItem": "ex. Freins"
+      }
+    },
+    "edit-alert-rule": {
+      "title": "Modifier la règle d'alerte",
+      "submit": "Enregistrer les modifications",
+      "fields": {
+        "name": "Nom",
+        "ruleType": "Type de règle",
+        "threshold": "Seuil",
+        "active": "État"
+      }
+    },
+    "edit-driver": {
+      "title": "Modifier le conducteur",
+      "submit": "Enregistrer les modifications",
+      "fields": {
+        "name": "Nom complet",
+        "phone": "Téléphone",
+        "license": "Statut du permis",
+        "licenseClass": "Catégorie de permis",
+        "licenseNumber": "Numéro de permis",
+        "licenseExpiry": "Expiration du permis",
+        "hireDate": "Date d'embauche",
+        "notes": "Notes",
+        "photo": "Photo"
+      }
+    },
+    "assign-vehicle": {
+      "title": "Assigner un véhicule",
+      "submit": "Assigner",
+      "fields": {
+        "vehicleId": "Véhicule"
+      }
+    },
+    "assign-device": {
+      "title": "Assigner à un véhicule",
+      "submit": "Assigner",
+      "fields": {
+        "vehicleId": "Véhicule"
+      }
+    },
+    "assign-alert": {
+      "title": "Assigner l'alerte",
+      "submit": "Assigner",
+      "fields": {
+        "assignee": "Assigné à"
+      }
+    },
+    "geofence-details": {
+      "title": "Nommer la géo-zone",
+      "description": "La géométrie provient de la carte. Ajoutez un nom pour finaliser la création de la zone.",
+      "submit": "Créer la géo-zone",
+      "fields": {
+        "name": "Nom"
+      },
+      "ph": {
+        "namePolygon": "Périmètre du parc",
+        "nameCircle": "Zone du dépôt"
+      }
+    },
+    "edit-site": {
+      "title": "Modifier le site",
+      "submit": "Enregistrer les modifications",
+      "fields": {
+        "name": "Nom",
+        "type": "Type",
+        "address": "Adresse",
+        "city": "Ville",
+        "contact": "Contact",
+        "hours": "Horaires"
+      }
+    },
+    "edit-sso": {
+      "title": "Modifier la connexion SSO",
+      "submit": "Enregistrer les modifications",
+      "fields": {
+        "name": "Nom",
+        "protocol": "Protocole",
+        "domain": "Domaine",
+        "scimBaseUrl": "URL de base SCIM",
+        "defaultRole": "Rôle JIT par défaut"
+      },
+      "ph": {
+        "domain": "exemple.com",
+        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+      }
+    },
+    "manage-api-key": {
+      "title": "Gérer la clé API",
+      "titleNamed": "Clé API · {{name}}",
+      "submit": "Appliquer",
+      "fields": {
+        "action": "Action"
+      }
+    },
+    "edit-asset": {
+      "title": "Modifier l'actif",
+      "submit": "Enregistrer",
+      "fields": {
+        "name": "Nom",
+        "type": "Type",
+        "site": "Site",
+        "plate": "Plaque",
+        "assignedVehicle": "Véhicule assigné",
+        "serial": "Numéro de série",
+        "notes": "Notes",
+        "status": "Statut",
+        "photo": "Photo",
+        "action": "Action"
+      }
+    },
+    "edit-class": {
+      "title": "Modifier la classe de véhicule",
+      "submit": "Enregistrer",
+      "fields": {
+        "name": "Nom",
+        "capacity": "Capacité",
+        "fuelType": "Type de carburant",
+        "markerColor": "Couleur du marqueur",
+        "action": "Action"
+      }
+    },
+    "edit-group": {
+      "title": "Modifier le groupe",
+      "submit": "Enregistrer",
+      "fields": {
+        "name": "Nom",
+        "manager": "Responsable",
+        "region": "Région",
+        "action": "Action"
+      }
+    },
+    "edit-copair": {
+      "title": "Mettre à jour le binôme",
+      "submit": "Enregistrer",
+      "fields": {
+        "status": "Statut"
+      }
+    },
+    "edit-webhook": {
+      "title": "Modifier le webhook",
+      "submit": "Enregistrer",
+      "fields": {
+        "name": "Nom",
+        "endpoint": "URL du endpoint",
+        "events": "Événements",
+        "active": "État",
+        "deliveries": "Livraisons récentes",
+        "action": "Action"
+      },
+      "hint": {
+        "deliveries": "Journal de livraison en lecture seule depuis l'API"
+      },
+      "noDeliveries": "Aucune livraison récente."
+    },
+    "edit-model": {
+      "title": "Modifier le modèle d'appareil",
+      "submit": "Enregistrer",
+      "fields": {
+        "name": "Nom",
+        "manufacturer": "Fabricant",
+        "protocol": "Protocole",
+        "action": "Action"
+      }
+    },
+    "edit-flag": {
+      "title": "Modifier le feature flag",
+      "submit": "Enregistrer",
+      "fields": {
+        "name": "Nom",
+        "env": "Environnement",
+        "enabled": "État",
+        "rolloutPct": "Déploiement %",
+        "action": "Action"
+      }
+    },
+    "edit-user": {
+      "title": "Modifier l'utilisateur",
+      "submit": "Enregistrer",
+      "fields": {
+        "name": "Nom",
+        "role": "Rôle",
+        "status": "Statut"
+      }
+    },
+    "edit-work-order": {
+      "title": "Mettre à jour l'ordre de travail",
+      "submit": "Enregistrer",
+      "fields": {
+        "status": "Statut",
+        "priority": "Priorité",
+        "assignee": "Assigné à"
+      }
+    },
+    "file-ifta-quarter": {
+      "title": "Dossier trimestriel IFTA",
+      "description": "Choisissez un trimestre de déclaration pour filtrer les franchissements et télécharger un dossier de conformité. La soumission de la déclaration n'est pas encore automatisée.",
+      "submit": "Exporter le dossier",
+      "fields": {
+        "year": "Année",
+        "quarter": "Trimestre"
+      }
+    },
+    "app-settings": {
+      "title": "Paramètres",
+      "description": "Préférences d'apparence et de session.",
+      "descriptionSignedIn": "Connecté en tant que {{account}}",
+      "submit": "Appliquer",
+      "fields": {
+        "theme": "Thème",
+        "locale": "Langue",
+        "density": "Densité",
+        "notifyEmail": "Notifications e-mail",
+        "action": "Après application"
+      },
+      "hint": {
+        "notifyEmailOn": "Envoie les excès de vitesse et la diffusion d'alertes à l'e-mail de votre compte.",
+        "notifyEmailOff": "La préférence est enregistrée ; l'envoi d'e-mails nécessite OSTOUL_EMAIL_* sur l'API."
+      }
+    },
+    "switch-org": {
+      "title": "Changer d'organisation",
+      "description": "Modifie le locataire actif pour cette session (X-Org-Id).",
+      "submit": "Changer",
+      "fields": {
+        "orgId": "Organisation"
+      }
+    },
+    "message-driver": {
+      "title": "Message au conducteur",
+      "titleNamed": "Message à {{name}}",
+      "description": "Enregistre une note de dispatch. Le SMS nécessite Twilio (OSTOUL_SMS_*) sur l'API.",
+      "descriptionSms": "Envoyez une note dans l'app ou un SMS au numéro du conducteur enregistré.",
+      "submit": "Envoyer",
+      "fields": {
+        "body": "Message",
+        "channel": "Canal"
+      },
+      "hint": {
+        "channel": "Le SMS est indisponible jusqu'à la configuration de Twilio (OSTOUL_SMS_*) sur l'API."
+      }
+    }
+  },
+  "confirm": {
+    "revokeApiKey": {
+      "title": "Révoquer la clé API",
+      "message": "Révoquer la clé API « {{name}} » ? Cette action est irréversible.",
+      "confirm": "Révoquer"
+    },
+    "deleteAsset": {
+      "title": "Supprimer l'actif",
+      "message": "Supprimer l'actif « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "deleteClass": {
+      "title": "Supprimer la classe",
+      "message": "Supprimer la classe « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "deleteGroup": {
+      "title": "Supprimer le groupe",
+      "message": "Supprimer le groupe « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "deleteWebhook": {
+      "title": "Supprimer le webhook",
+      "message": "Supprimer le webhook « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "deleteModel": {
+      "title": "Supprimer le modèle",
+      "message": "Supprimer le modèle « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "deleteFlag": {
+      "title": "Supprimer le flag",
+      "message": "Supprimer le flag « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "deleteAlertRule": {
+      "title": "Supprimer la règle d'alerte",
+      "message": "Supprimer la règle d'alerte « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "deleteSite": {
+      "title": "Supprimer le site",
+      "message": "Supprimer le site « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "deleteGeofence": {
+      "title": "Supprimer la géo-zone",
+      "message": "Supprimer la géo-zone « {{name}} » ? Cette action est irréversible.",
+      "confirm": "Supprimer"
+    },
+    "deleteSso": {
+      "title": "Supprimer la connexion SSO",
+      "message": "Supprimer la connexion SSO « {{name}} » ?",
+      "confirm": "Supprimer"
+    },
+    "replayDlq": {
+      "title": "Rejouer l'entrée",
+      "message": "Rejouer l'entrée {{id}} ?",
+      "confirm": "Rejouer"
+    },
+    "discardDlq": {
+      "title": "Écarter l'entrée",
+      "message": "Écarter l'entrée {{id}} ?",
+      "confirm": "Écarter"
+    },
+    "installFail": {
+      "title": "Marquer l'installation en échec ?",
+      "message": "Cela clôture la session en échec.",
+      "confirm": "Marquer en échec"
+    },
+    "installPass": {
+      "title": "Marquer l'installation comme réussie ?",
+      "message": "Au moins une photo justificative est requise.",
+      "confirm": "Marquer réussie"
+    },
+    "saveView": {
+      "title": "Enregistrer la vue",
+      "message": "Nommez cette vue pour pouvoir la réouvrir plus tard.",
+      "confirm": "Enregistrer"
+    },
+    "shareTracking": {
+      "title": "Lien de suivi créé",
+      "message": "Copiez et partagez cette URL avec votre client."
+    }
+  },
+  "toast": {
+    "createFailed": "Échec de la création",
+    "updateFailed": "Échec de la mise à jour",
+    "deleteFailed": "Échec de la suppression",
+    "saveFailed": "Échec de l'enregistrement",
+    "loadFailed": "Échec du chargement",
+    "requestFailed": "Échec de la requête",
+    "notConnected": "Non connecté à l'API.",
+    "notAllowed": "Non autorisé",
+    "notAllowedMsg": "Votre rôle ne permet pas de créer ou modifier cette ressource.",
+    "unavailable": "Indisponible",
+    "saved": "Enregistré.",
+    "created": "Créé",
+    "deleted": "Supprimé",
+    "acknowledged": "Acquittée",
+    "resolved": "Résolue",
+    "assigned": "Assignée",
+    "actionFailed": "Échec : {{action}}",
+    "apiUnavailable": "API indisponible",
+    "apiUnavailableMsg": "Connectez-vous à l'API pour continuer.",
+    "apiUnavailableKeysMsg": "Connectez-vous à l'API pour gérer les clés.",
+    "dlqLoadFailed": "Échec du chargement de la file d'erreurs",
+    "jobsLoadFailed": "Échec du chargement des missions",
+    "jobLoadFailed": "Échec du chargement de la mission",
+    "exceptionsLoadFailed": "Échec du chargement des exceptions",
+    "reliabilityLoadFailed": "Échec du chargement de la fiabilité",
+    "installationsLoadFailed": "Échec du chargement des installations",
+    "installSessionLoadFailed": "Échec du chargement de la session d'installation",
+    "onboardingLoadFailed": "Échec du chargement de la prise en main",
+    "reportsLoadFailed": "Échec du chargement des rapports",
+    "inboxLoadFailed": "Échec du chargement de la boîte de réception",
+    "fuelLogsLoadFailed": "Échec du chargement des journaux carburant",
+    "alertLoadFailed": "Échec du chargement de l'alerte",
+    "exportQueued": "Export en file",
+    "exportQueuedMsg": "Génération du fichier {{type}}…",
+    "exportReady": "Export prêt",
+    "exportReadyMsg": "Téléchargement {{type}} démarré.",
+    "exportFailed": "Échec de l'export",
+    "overviewExportReadyMsg": "Téléchargement de la vue d'ensemble démarré.",
+    "otaExportReadyMsg": "Téléchargement OTA démarré.",
+    "invalidQuarter": "Trimestre invalide",
+    "invalidQuarterMsg": "Choisissez une année et un trimestre valides.",
+    "quarterTitle": "T{{quarter}} {{year}}",
+    "quarterMsg": "{{count}} franchissement(s) dans la période — export du dossier de conformité.",
+    "prefsNotSaved": "Préférences non enregistrées",
+    "settingsSaved": "Paramètres enregistrés",
+    "settingsSavedMsg": "Préférences mises à jour.",
+    "noOrganizations": "Aucune organisation",
+    "noOrganizationsMsg": "Votre utilisateur n'appartient à aucun locataire.",
+    "orgListFailed": "Échec de la liste des organisations",
+    "orgSwitched": "Organisation changée",
+    "switchFailed": "Échec du changement",
+    "notSignedIn": "Non connecté.",
+    "signedOut": "Déconnecté",
+    "signedOutMsg": "Session effacée.",
+    "connected": "Connecté à l'API Ostoul",
+    "connectedMsg": "Connecté en tant que {{email}}",
+    "fleetLoadFailed": "Échec du chargement des données de flotte",
+    "fleetLoadFailedMsg": "{{msg}}. Démarrez l'API puis lancez make seed.",
+    "vehiclesLoadFailed": "Échec du chargement des véhicules",
+    "apiRefreshFailed": "Échec de l'actualisation API",
+    "followOn": "Mode suivi activé",
+    "followOnMsg": "La carte gardera le véhicule sélectionné centré.",
+    "followOff": "Mode suivi désactivé",
+    "mapFitted": "Carte recadrée",
+    "mapFittedMsg": "{{count}} véhicules visibles",
+    "acknowledgeFailed": "Échec de l'acquittement",
+    "acknowledgedCount": "{{count}} alerte(s) acquittée(s).",
+    "acknowledgedOne": "{{id}} acquittée.",
+    "resolveFailed": "Échec de la résolution",
+    "resolvedCount": "{{count}} alerte(s) résolue(s).",
+    "resolvedOne": "{{id}} résolue.",
+    "assignFailed": "Échec de l'affectation",
+    "assignedMsg": "{{id}} → {{assignee}}",
+    "toggleFailed": "Échec du basculement",
+    "ruleUpdated": "Règle mise à jour",
+    "ruleDeleted": "Règle supprimée",
+    "jobCreated": "Mission créée",
+    "jobCreatedMsg": "Prête à être assignée.",
+    "jobUpdated": "Mission mise à jour",
+    "jobAssigned": "Mission assignée",
+    "assignBlocked": "Affectation bloquée",
+    "assignedWithWarning": "Assignée avec avertissement",
+    "statusUpdateFailed": "Échec de la mise à jour du statut",
+    "arriveFailed": "Échec de l'arrivée",
+    "completeFailed": "Échec de la clôture",
+    "podSubmitted": "POD envoyé",
+    "podFailed": "Échec du POD",
+    "noDriver": "Aucun conducteur",
+    "noDriverMsg": "Assignez un conducteur avant d'envoyer un message.",
+    "messageFailed": "Échec de l'envoi du message",
+    "messageSent": "Message envoyé",
+    "smsUnavailable": "SMS indisponible",
+    "smsUnavailableMsg": "Twilio n'est pas configuré sur l'API.",
+    "workOrderCreated": "Ordre de travail créé",
+    "workOrderCreatedMsg": "Planifié avec succès.",
+    "workOrderUpdated": "Ordre de travail mis à jour",
+    "workOrderUpdateFailed": "Échec de la mise à jour de l'ordre de travail",
+    "scheduleFailed": "Échec de la planification",
+    "serviceScheduled": "Entretien planifié",
+    "planRequired": "Offre supérieure requise",
+    "trackingPlanMsg": "Les liens de suivi nécessitent Professionnel ou Entreprise.",
+    "otaPlanMsg": "Les campagnes OTA nécessitent l'offre Entreprise.",
+    "flagDisabled": "Feature flag désactivé",
+    "flagDisabledMsg": "Activez le feature flag ota.enabled pour lancer des campagnes OTA.",
+    "shareUnavailable": "Partage indisponible",
+    "shareUnavailableMsg": "Le formulaire de lien de suivi n'est pas configuré.",
+    "trackingLinkCreated": "Lien de suivi créé",
+    "shareFailed": "Échec du partage",
+    "revokeFailed": "Échec de la révocation",
+    "fuelLogged": "Plein enregistré",
+    "fuelLogFailed": "Échec de l'enregistrement du plein",
+    "dvirSubmitted": "DVIR envoyé",
+    "dvirFailed": "Échec du DVIR",
+    "templateDownloadFailed": "Échec du téléchargement du modèle",
+    "mappingSaved": "Mapping enregistré",
+    "mappingFailed": "Échec du mapping",
+    "dryRunComplete": "Simulation terminée",
+    "dryRunCompleteMsg": "Lignes {{rows}}, ignorées {{skipped}}",
+    "importPreviewFailed": "Échec de l'aperçu d'import",
+    "importComplete": "Import terminé",
+    "importCompleteMsg": "Créés {{created}}, ignorés {{skipped}}",
+    "importFailed": "Échec de l'import",
+    "dismissFailed": "Échec de l'ignorance",
+    "installationCreated": "Installation créée",
+    "installationStarted": "Installation démarrée",
+    "startFailed": "Échec du démarrage",
+    "signalRefreshFailed": "Échec de l'actualisation des signaux",
+    "stepUpdateFailed": "Échec de la mise à jour de l'étape",
+    "photoUploadFailed": "Échec du téléversement de la photo",
+    "reportUnavailable": "Rapport indisponible",
+    "previewFailed": "Échec de l'aperçu",
+    "scheduleUnavailable": "Planning indisponible",
+    "scheduleUnavailableMsg": "Le formulaire de planning de rapport n'est pas configuré.",
+    "recipientsRequired": "Ajoutez au moins un e-mail destinataire (un par ligne ; |fr ou |pdf en option).",
+    "scheduleCreated": "Planning créé",
+    "runFailed": "Échec de l'exécution",
+    "viewSaved": "Vue enregistrée",
+    "copied": "Copié",
+    "retryingFailures": "Relance des échecs",
+    "retryingFailuresMsg": "{{count}} appareil(s) remis en file.",
+    "retryFailed": "Échec de la relance",
+    "downloadFailed": "Échec du téléchargement",
+    "downloadDocFailedMsg": "Impossible de télécharger le document de conformité.",
+    "compliance": "Conformité",
+    "billing": "Facturation",
+    "sso": "SSO",
+    "placeSite": "Placer le site",
+    "placeSiteMsg": "Cliquez sur la carte pour définir la position.",
+    "moveSite": "Déplacer le site",
+    "moveSiteMsg": "Cliquez sur la carte pour déplacer « {{name}} ».",
+    "locationUpdated": "Position mise à jour",
+    "siteCreated": "Site créé",
+    "siteUpdated": "Site mis à jour",
+    "siteDeleted": "Site supprimé",
+    "undo": "Annulation",
+    "undoMsg": "Brouillon abandonné.",
+    "placeOnMap": "Placer sur la carte",
+    "placeOnMapMsg": "Cliquez pour définir le centre, puis à nouveau pour le rayon (ou passez en Polygone). Puis Enregistrer & nommer.",
+    "geofenceCreated": "Géo-zone créée",
+    "geofenceUpdated": "Géo-zone mise à jour",
+    "geofenceDeleted": "Géo-zone supprimée",
+    "polygonMin": "Le polygone nécessite au moins 3 points.",
+    "circleNeedsCenterMap": "Le cercle nécessite un centre et un rayon sur la carte.",
+    "circleNeedsCenter": "Le cercle nécessite un centre et un rayon.",
+    "nameRequired": "Le nom est obligatoire.",
+    "selectGeofence": "Sélectionnez une géo-zone à mettre à jour, ou cliquez sur Nouvelle géo-zone.",
+    "testFailed": "Échec du test",
+    "directorySync": "Synchronisation annuaire",
+    "syncFailed": "Échec de la synchronisation",
+    "scimTokenFailed": "Échec du jeton SCIM",
+    "ssoUpdated": "Connexion SSO mise à jour",
+    "ssoDeleted": "Connexion SSO supprimée",
+    "replayQueued": "Rejeu en file",
+    "replayFailed": "Échec du rejeu",
+    "entryDiscarded": "Entrée écartée",
+    "discardFailed": "Échec de l'écartement",
+    "apiKeyRevoked": "Clé API révoquée",
+    "apiKeyRotated": "Clé API renouvelée",
+    "apiKeySecret": "Nouveau secret (copiez-le maintenant) : {{secret}}",
+    "apiKeySecretHidden": "Nouveau secret émis — copiez-le depuis la réponse de l'API s'il est affiché une seule fois.",
+    "apiKeyActionFailed": "Échec de l'action sur la clé API",
+    "vehicleCreated": "Véhicule créé",
+    "vehicleUpdated": "Véhicule mis à jour",
+    "vehicleAssigned": "Véhicule assigné",
+    "driverAssigned": "Conducteur assigné",
+    "driverUpdated": "Conducteur mis à jour",
+    "deviceAssigned": "Appareil assigné",
+    "deviceUnassigned": "Appareil désassigné",
+    "configureQueued": "Configuration en file",
+    "configureQueuedMsg": "{{id}} — commande personnalisée Traccar envoyée.",
+    "rebootQueued": "Redémarrage en file",
+    "rebootQueuedMsg": "{{id}} — deviceReboot Traccar envoyé.",
+    "trailerHitched": "Remorque attelée",
+    "trailerUnhitched": "Remorque désattelée",
+    "assetDeleted": "Actif supprimé",
+    "assetUpdated": "Actif mis à jour",
+    "assetActionFailed": "Échec de l'action sur l'actif",
+    "assetNotLoaded": "Actif non chargé",
+    "assetNotLoadedMsg": "Ouvrez Actifs pour charger le catalogue, puis réessayez ({{key}}).",
+    "classDeleted": "Classe supprimée",
+    "classUpdated": "Classe mise à jour",
+    "classActionFailed": "Échec de l'action sur la classe",
+    "groupDeleted": "Groupe supprimé",
+    "groupUpdated": "Groupe mis à jour",
+    "groupActionFailed": "Échec de l'action sur le groupe",
+    "pairingUpdated": "Binôme mis à jour",
+    "pairingUpdateFailed": "Échec de la mise à jour du binôme",
+    "webhookDeleted": "Webhook supprimé",
+    "webhookUpdated": "Webhook mis à jour",
+    "webhookActionFailed": "Échec de l'action sur le webhook",
+    "modelDeleted": "Modèle supprimé",
+    "modelUpdated": "Modèle mis à jour",
+    "modelActionFailed": "Échec de l'action sur le modèle",
+    "flagDeleted": "Flag supprimé",
+    "flagUpdated": "Flag mis à jour",
+    "flagActionFailed": "Échec de l'action sur le flag",
+    "userUpdated": "Utilisateur mis à jour",
+    "userUpdateFailed": "Échec de la mise à jour de l'utilisateur",
+    "ackFailed": "Échec de l'acquittement",
+    "signedInAs": "Connecté en tant que {{email}}",
+    "sessionCleared": "Session effacée.",
+    "loadFleetFailed": "Échec du chargement des données de flotte",
+    "loadFleetHint": "{{msg}}. Démarrez l'API puis lancez make seed.",
+    "loadVehiclesFailed": "Échec du chargement des véhicules",
+    "followOffMsg": "Suivi de la carte désactivé.",
+    "alertsAcked": "{{count}} alerte(s) acquittée(s).",
+    "alertsResolved": "{{count}} alerte(s) résolue(s).",
+    "alertAcked": "{{id}} acquittée.",
+    "alertResolved": "{{id}} résolue.",
+    "alertAssigned": "{{id}} → {{assignee}}",
+    "ruleEnabled": "Règle activée",
+    "ruleDisabled": "Règle désactivée",
+    "noApiId": "La règle n'a pas d'identifiant API."
+  },
+  "ssoPage": {
+    "title": "SSO & SCIM",
+    "subtitle": "Fournisseurs d'identité · provisionnement JIT & SCIM",
+    "addConnection": "Ajouter une connexion",
+    "empty": "Aucune connexion SSO",
+    "emptyHint": "Ajoutez un fournisseur d'identité pour activer le SSO et le provisionnement SCIM.",
+    "lastSync": "Dernière synchro",
+    "usersProvisioned": "Utilisateurs provisionnés",
+    "scimBaseUrl": "URL de base SCIM",
+    "scimToken": "Jeton SCIM",
+    "jitDefaultRole": "Rôle JIT par défaut",
+    "notConfigured": "Non configurée",
+    "configured": "Configuré",
+    "notIssued": "Non émis",
+    "roleViewer": "Lecteur",
+    "testConnection": "Tester la connexion",
+    "syncNow": "Synchroniser",
+    "rotateToken": "Renouveler le jeton SCIM",
+    "generateToken": "Générer un jeton SCIM"
+  },
+  "otaDetail": {
+    "back": "Campagnes",
+    "complete": "Terminé",
+    "deviceRollout": "Déploiement par appareil",
+    "retryFailed": "Relancer les échecs",
+    "retryFailedCount": "Relancer les échecs ({{count}})",
+    "emptyDevices": "Aucun appareil pour l'instant",
+    "emptyDevicesHint": "Aucun appareil ne correspond encore au modèle de cette campagne — la création/le démarrage s'appuie sur la table des appareils.",
+    "timeline": "Chronologie de la campagne"
   }
 }

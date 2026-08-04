@@ -9,8 +9,9 @@ import type {
 } from '../data/types';
 import { DonutChart, TrendChart } from '../lib/charts';
 import { Icon } from '../lib/icons';
-import { sevMeta } from '../lib/meta';
+import { jobMeta, sevMeta } from '../lib/meta';
 import { Button } from '../components/ui/Button';
+import { PageHeader } from '../components/ui/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { StatusPill } from '../components/ui/Badge';
 import { FleetMapCanvas, SectionLink } from './shared';
@@ -71,10 +72,10 @@ export interface OverviewViewProps {
   onOpenOnboarding?: () => void;
 }
 
-function deltaColor(tone: StatCard['tone']): string {
-  if (tone === 'good') return 'var(--green)';
-  if (tone === 'bad') return 'var(--red)';
-  return 'var(--text-2)';
+function statDeltaClass(tone: StatCard['tone']): string {
+  if (tone === 'good') return styles.statDeltaGood;
+  if (tone === 'bad') return styles.statDeltaBad;
+  return styles.statDeltaNeutral;
 }
 
 export function OverviewView({
@@ -86,13 +87,13 @@ export function OverviewView({
   activeJobs = [],
   recentAlerts,
   quickActions = [],
-  subtitle = 'Live operational summary · Africa/Casablanca · updated just now',
-  mapFooter = 'Stylized fleet canvas · positions simulated',
-  trendTitle = 'Operational Trend',
-  trendCaption = 'Trips completed · last 14 days',
+  subtitle,
+  mapFooter,
+  trendTitle,
+  trendCaption,
   trendValue = '8,930',
-  trendDelta = '▲ 11% vs. prev.',
-  trendAxis = ['14d ago', '7d ago', 'Today'] as [string, string, string],
+  trendDelta,
+  trendAxis,
   onOpenMap,
   onOpenTrips,
   onOpenJobs,
@@ -103,43 +104,56 @@ export function OverviewView({
   onOpenOnboarding,
 }: OverviewViewProps) {
   const { t: tr } = useTranslation();
+  const resolvedSubtitle = subtitle ?? tr('overview.subtitleDefault');
+  const resolvedMapFooter = mapFooter ?? tr('overview.mapFooter');
+  const resolvedTrendTitle = trendTitle ?? tr('overview.trendTitle');
+  const resolvedTrendCaption = trendCaption ?? tr('overview.trendCaption');
+  const resolvedTrendDelta = trendDelta ?? tr('overview.trendDelta');
+  const resolvedTrendAxis = trendAxis ?? ([
+    tr('overview.trendAxisPast'),
+    tr('overview.trendAxisMid'),
+    tr('overview.trendAxisToday'),
+  ] as [string, string, string]);
   const distTotal = statusSegments.reduce((a, s) => a + s.count, 0);
   const tracked = vehicles.slice(0, 10);
   const activeTotal = statusSegments
-    .filter((s) => s.label !== 'Offline')
+    .filter((s) => s.icon !== 'wifi-off' && s.label !== 'Offline')
     .reduce((a, s) => a + s.count, 0);
 
   return (
     <div className={styles.page}>
-      <div className={styles.pageHeader}>
-        <div>
-          <h1 className={styles.pageTitle}>{tr('overview.title')}</h1>
-          <p className={styles.pageSubtitle}>
-            {subtitle}
-          </p>
-        </div>
-        {quickActions.length > 0 ? (
-          <div className={styles.toolbar}>
-            {quickActions.map((qa) => (
-              <Button key={qa.label} variant="secondary" onClick={qa.onSelect}>
-                <Icon name={qa.icon} size={14} style={{ marginRight: 7 }} />
-                {qa.label}
-              </Button>
-            ))}
-          </div>
-        ) : null}
-      </div>
+      <PageHeader
+        className={styles.overviewPageHeader}
+        title={tr('overview.title')}
+        subtitle={resolvedSubtitle}
+        actions={
+          quickActions.length > 0 ? (
+            <>
+              {quickActions.map((qa) => (
+                <Button key={qa.label} variant="secondary" onClick={qa.onSelect}>
+                  <Icon name={qa.icon} size={14} className={styles.btnIconLeft} />
+                  {qa.label}
+                </Button>
+              ))}
+            </>
+          ) : undefined
+        }
+      />
 
       {onboardingBanner && !onboardingBanner.ready && onOpenOnboarding ? (
-        <div className={styles.bannerWarn} style={{ marginBottom: 16 }}>
+        <div className={`${styles.bannerWarn} ${styles.onboardingBanner}`}>
           <strong>{tr('overview.onboarding')}</strong>
-          <span className={styles.muted} style={{ marginLeft: 8 }}>
+          <span className={`${styles.muted} ${styles.onboardingBannerDetail}`}>
             {tr('overview.stepsComplete', {
               completed: onboardingBanner.completed,
               total: onboardingBanner.total,
             })}
           </span>
-          <Button variant="secondary" onClick={onOpenOnboarding} style={{ marginLeft: 12 }}>
+          <Button
+            variant="secondary"
+            onClick={onOpenOnboarding}
+            className={styles.onboardingBannerAction}
+          >
             {tr('overview.continueSetup')}
           </Button>
         </div>
@@ -150,24 +164,14 @@ export function OverviewView({
           <div key={s.label} className={styles.statCard}>
             <div className={styles.statCardHead}>
               <span className={styles.statLabel}>{s.label}</span>
-              <Icon name={s.icon} size={15} style={{ color: 'var(--muted)' }} />
+              <Icon name={s.icon} size={15} className={styles.statCardIcon} />
             </div>
             <div className={styles.statValueRow}>
               <span className={styles.statValue}>{s.value}</span>
               {s.unit ? <span className={styles.statUnit}>{s.unit}</span> : null}
             </div>
             <div className={styles.statDeltaRow}>
-              <span
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: 3,
-                  fontSize: '11.5px',
-                  fontWeight: 600,
-                  color: deltaColor(s.tone),
-                  fontVariantNumeric: 'tabular-nums',
-                }}
-              >
+              <span className={[styles.statDelta, statDeltaClass(s.tone)].join(' ')}>
                 <Icon name={s.dir === 'up' ? 'trending-up' : 'trending-down'} size={13} />
                 {s.delta}
               </span>
@@ -182,20 +186,11 @@ export function OverviewView({
           <Panel
             noBodyPadding
             header={
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '12px 15px',
-                  borderBottom: '1px solid var(--border)',
-                  width: '100%',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 9 }}>
-                  <span className={styles.sectionTitle}>Live Positions</span>
-                  <span style={{ fontSize: 11, color: 'var(--text-2)' }}>
-                    {tracked.length} tracked
+              <div className={styles.ovPanelHead}>
+                <div className={styles.ovPanelHeadStart}>
+                  <span className={styles.sectionTitle}>{tr('overview.livePositions')}</span>
+                  <span className={styles.ovPanelHeadMeta}>
+                    {tr('overview.trackedCount', { count: tracked.length })}
                   </span>
                 </div>
                 <SectionLink onClick={onOpenMap}>{tr('overview.openLiveMap')}</SectionLink>
@@ -206,52 +201,29 @@ export function OverviewView({
               height={288}
               vehicles={tracked}
               onVehicleSelect={onVehicleSelect}
-              footer={mapFooter}
+              footer={resolvedMapFooter}
             />
           </Panel>
 
           <Panel
             header={
-              <div
-                style={{
-                  display: 'flex',
-                  alignItems: 'flex-end',
-                  justifyContent: 'space-between',
-                  flexWrap: 'wrap',
-                  gap: 8,
-                  width: '100%',
-                }}
-              >
+              <div className={styles.ovPanelHeadTrend}>
                 <div>
-                  <div className={styles.sectionTitle}>{trendTitle}</div>
-                  <div style={{ fontSize: '11.5px', color: 'var(--text-2)', marginTop: 3 }}>
-                    {trendCaption}
-                  </div>
+                  <div className={styles.sectionTitle}>{resolvedTrendTitle}</div>
+                  <div className={styles.trendCaption}>{resolvedTrendCaption}</div>
                 </div>
-                <div style={{ textAlign: 'right' }}>
-                  <div className={styles.serifNum} style={{ fontSize: 22 }}>
-                    {trendValue}
-                  </div>
-                  <div style={{ fontSize: 11, color: 'var(--green)', fontWeight: 600 }}>
-                    {trendDelta}
-                  </div>
+                <div className={styles.trendValueBlock}>
+                  <div className={`${styles.serifNum} ${styles.trendValue}`}>{trendValue}</div>
+                  <div className={styles.trendDelta}>{resolvedTrendDelta}</div>
                 </div>
               </div>
             }
           >
             <TrendChart data={trend} />
-            <div
-              style={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                marginTop: 6,
-                fontSize: '10.5px',
-                color: 'var(--muted)',
-              }}
-            >
-              <span>{trendAxis[0]}</span>
-              <span>{trendAxis[1]}</span>
-              <span>{trendAxis[2]}</span>
+            <div className={styles.trendAxis}>
+              <span>{resolvedTrendAxis[0]}</span>
+              <span>{resolvedTrendAxis[1]}</span>
+              <span>{resolvedTrendAxis[2]}</span>
             </div>
           </Panel>
 
@@ -260,8 +232,8 @@ export function OverviewView({
             title={tr('overview.activeJobs')}
             action={<SectionLink onClick={onOpenJobs}>{tr('overview.allJobs')}</SectionLink>}
           >
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+            <div className={styles.ovTableWrap}>
+              <table className={styles.ovTable}>
                 <thead>
                   <tr>
                     {[
@@ -272,19 +244,7 @@ export function OverviewView({
                       tr('overview.col.eta'),
                       tr('overview.col.status'),
                     ].map((h) => (
-                      <th
-                        key={h}
-                        style={{
-                          textAlign: 'left',
-                          padding: '8px 14px',
-                          fontSize: 10,
-                          fontWeight: 600,
-                          letterSpacing: '0.06em',
-                          textTransform: 'uppercase',
-                          color: 'var(--muted)',
-                          borderBottom: '1px solid var(--border)',
-                        }}
-                      >
+                      <th key={h} className={styles.ovTh}>
                         {h}
                       </th>
                     ))}
@@ -293,90 +253,42 @@ export function OverviewView({
                 <tbody>
                   {activeJobs.length === 0 ? (
                     <tr>
-                      <td
-                        colSpan={6}
-                        style={{
-                          padding: 'var(--pad-y) 14px',
-                          color: 'var(--muted)',
-                          borderBottom: '1px solid var(--border)',
-                        }}
-                      >
-                        No active jobs
+                      <td colSpan={6} className={`${styles.ovTd} ${styles.ovTdEmpty}`}>
+                        {tr('overview.noActiveJobs')}
                       </td>
                     </tr>
                   ) : (
-                    activeJobs.map((j) => (
-                      <tr
-                        key={j.id}
-                        onClick={j.onSelect}
-                        style={{ cursor: j.onSelect ? 'pointer' : undefined }}
-                        onMouseEnter={(e) => {
-                          if (j.onSelect) e.currentTarget.style.background = 'var(--surface-2)';
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.background = '';
-                        }}
-                      >
-                        <td
-                          style={{
-                            padding: 'var(--pad-y) 14px',
-                            borderBottom: '1px solid var(--border)',
-                            fontWeight: 600,
-                          }}
+                    activeJobs.map((j) => {
+                      const [, jobColor, jobBg] = jobMeta(j.status);
+                      return (
+                        <tr
+                          key={j.id}
+                          onClick={j.onSelect}
+                          className={j.onSelect ? styles.ovTrClickable : undefined}
                         >
-                          {j.reference}
-                        </td>
-                        <td
-                          style={{
-                            padding: 'var(--pad-y) 14px',
-                            borderBottom: '1px solid var(--border)',
-                            color: 'var(--text-2)',
-                          }}
-                        >
-                          {j.customerName || '—'}
-                        </td>
-                        <td
-                          style={{
-                            padding: 'var(--pad-y) 14px',
-                            borderBottom: '1px solid var(--border)',
-                            fontVariantNumeric: 'tabular-nums',
-                          }}
-                        >
-                          {j.vehiclePlate || '—'}
-                        </td>
-                        <td
-                          style={{
-                            padding: 'var(--pad-y) 14px',
-                            borderBottom: '1px solid var(--border)',
-                            color: 'var(--text-2)',
-                          }}
-                        >
-                          {j.driverName || '—'}
-                        </td>
-                        <td
-                          style={{
-                            padding: 'var(--pad-y) 14px',
-                            borderBottom: '1px solid var(--border)',
-                            color: 'var(--text-2)',
-                            fontSize: 12,
-                          }}
-                        >
-                          {j.nextEta || '—'}
-                        </td>
-                        <td
-                          style={{
-                            padding: 'var(--pad-y) 14px',
-                            borderBottom: '1px solid var(--border)',
-                          }}
-                        >
-                          <StatusPill
-                            label={j.status.replace('_', ' ')}
-                            color="var(--amber)"
-                            background="var(--amber-subtle)"
-                          />
-                        </td>
-                      </tr>
-                    ))
+                          <td className={`${styles.ovTd} ${styles.ovTdStrong}`}>{j.reference}</td>
+                          <td className={`${styles.ovTd} ${styles.ovTdMuted}`}>
+                            {j.customerName || '—'}
+                          </td>
+                          <td className={`${styles.ovTd} ${styles.ovTdMono}`}>
+                            {j.vehiclePlate || '—'}
+                          </td>
+                          <td className={`${styles.ovTd} ${styles.ovTdMuted}`}>
+                            {j.driverName || '—'}
+                          </td>
+                          <td className={`${styles.ovTd} ${styles.ovTdMuted} ${styles.ovTdSm}`}>
+                            {j.nextEta || '—'}
+                          </td>
+                          <td className={styles.ovTd}>
+                            <StatusPill
+                              label={j.status.replace('_', ' ')}
+                              color={jobColor}
+                              background={jobBg}
+                            />
+                          </td>
+                        </tr>
+                      );
+                    })
                   )}
                 </tbody>
               </table>
@@ -388,8 +300,8 @@ export function OverviewView({
             title={tr('overview.activeTrips')}
             action={<SectionLink onClick={onOpenTrips}>{tr('overview.allTrips')}</SectionLink>}
           >
-            <div style={{ overflowX: 'auto' }}>
-              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+            <div className={styles.ovTableWrap}>
+              <table className={styles.ovTable}>
                 <thead>
                   <tr>
                     {[
@@ -399,25 +311,16 @@ export function OverviewView({
                       tr('overview.col.distance'),
                       tr('overview.col.duration'),
                       tr('overview.col.status'),
-                    ].map(
-                      (h, i) => (
-                        <th
-                          key={h}
-                          style={{
-                            textAlign: i >= 3 && i <= 4 ? 'right' : 'left',
-                            padding: '8px 14px',
-                            fontSize: 10,
-                            fontWeight: 600,
-                            letterSpacing: '0.06em',
-                            textTransform: 'uppercase',
-                            color: 'var(--muted)',
-                            borderBottom: '1px solid var(--border)',
-                          }}
-                        >
-                          {h}
-                        </th>
-                      ),
-                    )}
+                    ].map((h, i) => (
+                      <th
+                        key={h}
+                        className={[styles.ovTh, i >= 3 && i <= 4 ? styles.ovThRight : '']
+                          .filter(Boolean)
+                          .join(' ')}
+                      >
+                        {h}
+                      </th>
+                    ))}
                   </tr>
                 </thead>
                 <tbody>
@@ -425,71 +328,24 @@ export function OverviewView({
                     <tr
                       key={t.plate + t.route}
                       onClick={t.onSelect}
-                      style={{ cursor: t.onSelect ? 'pointer' : undefined }}
-                      onMouseEnter={(e) => {
-                        if (t.onSelect) e.currentTarget.style.background = 'var(--surface-2)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = '';
-                      }}
+                      className={t.onSelect ? styles.ovTrClickable : undefined}
                     >
-                      <td
-                        style={{
-                          padding: 'var(--pad-y) 14px',
-                          borderBottom: '1px solid var(--border)',
-                          fontWeight: 600,
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
+                      <td className={`${styles.ovTd} ${styles.ovTdStrong} ${styles.ovTdMono}`}>
                         {t.plate}
                       </td>
-                      <td
-                        style={{
-                          padding: 'var(--pad-y) 14px',
-                          borderBottom: '1px solid var(--border)',
-                          color: 'var(--text-2)',
-                        }}
-                      >
-                        {t.driver}
-                      </td>
-                      <td
-                        style={{
-                          padding: 'var(--pad-y) 14px',
-                          borderBottom: '1px solid var(--border)',
-                          color: 'var(--text-2)',
-                        }}
-                      >
-                        {t.route}
-                      </td>
-                      <td
-                        style={{
-                          padding: 'var(--pad-y) 14px',
-                          borderBottom: '1px solid var(--border)',
-                          textAlign: 'right',
-                          fontVariantNumeric: 'tabular-nums',
-                        }}
-                      >
+                      <td className={`${styles.ovTd} ${styles.ovTdMuted}`}>{t.driver}</td>
+                      <td className={`${styles.ovTd} ${styles.ovTdMuted}`}>{t.route}</td>
+                      <td className={`${styles.ovTd} ${styles.ovTdRight} ${styles.ovTdMono}`}>
                         {t.dist}
                       </td>
                       <td
-                        style={{
-                          padding: 'var(--pad-y) 14px',
-                          borderBottom: '1px solid var(--border)',
-                          textAlign: 'right',
-                          fontVariantNumeric: 'tabular-nums',
-                          color: 'var(--text-2)',
-                        }}
+                        className={`${styles.ovTd} ${styles.ovTdRight} ${styles.ovTdMono} ${styles.ovTdMuted}`}
                       >
                         {t.dur}
                       </td>
-                      <td
-                        style={{
-                          padding: 'var(--pad-y) 14px',
-                          borderBottom: '1px solid var(--border)',
-                        }}
-                      >
+                      <td className={styles.ovTd}>
                         <StatusPill
-                          label="Active"
+                          label={tr('overview.tripStatusActive')}
                           color="var(--green)"
                           background="var(--green-subtle)"
                         />
@@ -503,65 +359,22 @@ export function OverviewView({
         </div>
 
         <div className={styles.colStack}>
-          <Panel title="Vehicle Status">
-            <div style={{ display: 'flex', gap: 16, alignItems: 'center' }}>
+          <Panel title={tr('overview.vehicleStatus')}>
+            <div className={styles.statusDonutRow}>
               <div className={styles.donutWrap}>
                 <DonutChart segments={statusSegments} />
                 <div className={styles.donutCenter}>
                   <span className={styles.donutTotal}>{activeTotal || distTotal}</span>
-                  <span
-                    style={{
-                      fontSize: 10,
-                      color: 'var(--muted)',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.06em',
-                      marginTop: 2,
-                    }}
-                  >
-                    Active
-                  </span>
+                  <span className={styles.donutLabel}>{tr('overview.donutActive')}</span>
                 </div>
               </div>
-              <div
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  flexDirection: 'column',
-                  gap: 6,
-                  minWidth: 0,
-                }}
-              >
+              <div className={styles.statusLegendList}>
                 {statusSegments.map((d) => (
                   <div key={d.label} className={styles.statusLegendRow}>
                     <span className={styles.statusSwatch} style={{ background: d.color }} />
-                    <span
-                      style={{
-                        flex: 1,
-                        fontSize: 12,
-                        color: 'var(--text-2)',
-                        whiteSpace: 'nowrap',
-                      }}
-                    >
-                      {d.label}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 12,
-                        fontWeight: 700,
-                        fontVariantNumeric: 'tabular-nums',
-                      }}
-                    >
-                      {d.count}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: '10.5px',
-                        color: 'var(--muted)',
-                        fontVariantNumeric: 'tabular-nums',
-                        width: 34,
-                        textAlign: 'right',
-                      }}
-                    >
+                    <span className={styles.statusLegendLabel}>{d.label}</span>
+                    <span className={styles.statusLegendCount}>{d.count}</span>
+                    <span className={styles.statusLegendPct}>
                       {distTotal ? Math.round((d.count / distTotal) * 100) : 0}%
                     </span>
                   </div>
@@ -585,53 +398,18 @@ export function OverviewView({
                   onClick={() => (onOpenAlert ? onOpenAlert(a) : onOpenAlerts?.())}
                 >
                   <span
-                    style={{
-                      width: 30,
-                      height: 30,
-                      borderRadius: 8,
-                      display: 'grid',
-                      placeItems: 'center',
-                      color: sm.color,
-                      background: sm.bg,
-                      flex: 'none',
-                    }}
+                    className={styles.alertRowIcon}
+                    style={{ color: sm.color, background: sm.bg }}
                   >
                     <Icon name={sm.icon} size={14} />
                   </span>
-                  <div style={{ flex: 1, minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontSize: '12.5px',
-                        fontWeight: 600,
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {a.type}
-                    </div>
-                    <div
-                      style={{
-                        fontSize: 11,
-                        color: 'var(--muted)',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
+                  <div className={styles.alertRowBody}>
+                    <div className={styles.alertRowTitle}>{a.type}</div>
+                    <div className={styles.alertRowSub}>
                       {a.plate} · {a.driver} · {a.city}
                     </div>
                   </div>
-                  <span
-                    style={{
-                      fontSize: 11,
-                      color: 'var(--muted)',
-                      fontVariantNumeric: 'tabular-nums',
-                      flex: 'none',
-                    }}
-                  >
-                    {a.ago}
-                  </span>
+                  <span className={styles.alertRowTime}>{a.ago}</span>
                 </button>
               );
             })}

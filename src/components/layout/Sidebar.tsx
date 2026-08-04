@@ -10,6 +10,7 @@ export interface SidebarProps {
   onNavigate: (view: string) => void;
   onOrgClick?: () => void;
   onSettingsClick?: () => void;
+  onCloseNav?: () => void;
   orgName?: string;
   orgMeta?: string;
   orgInitials?: string;
@@ -31,6 +32,7 @@ export function Sidebar({
   onNavigate,
   onOrgClick,
   onSettingsClick,
+  onCloseNav,
   orgName = 'Atlas Transport',
   orgMeta = 'Casablanca HQ · Enterprise',
   orgInitials = 'AT',
@@ -42,6 +44,10 @@ export function Sidebar({
 }: SidebarProps) {
   const { t } = useTranslation();
   const roles = userRoles?.length ? userRoles : userRole ? [userRole] : [];
+  const go = (view: string) => {
+    onNavigate(view);
+    onCloseNav?.();
+  };
   return (
     <aside className={styles.sidebar}>
       <div className={styles.sidebarBrand}>
@@ -67,7 +73,7 @@ export function Sidebar({
           <Icon name="chevron-down" size={15} style={{ color: 'var(--muted)', flex: 'none' }} />
         </button>
       </div>
-      <nav className={styles.sidebarNav} aria-label="Main">
+      <nav className={styles.sidebarNav} aria-label={t('nav.mainAria')}>
         {NAV_GROUPS.filter((group) => canAccessNavGroup(roles, group.group)).map((group) => {
           const items = group.items.filter((item) =>
             canAccessNavItem(roles, group.group, item.id),
@@ -91,7 +97,7 @@ export function Sidebar({
                     className={[styles.navItem, active ? styles.navItemActive : undefined]
                       .filter(Boolean)
                       .join(' ')}
-                    onClick={() => onNavigate(item.id)}
+                    onClick={() => go(item.id)}
                   >
                     {active ? <span className={styles.navItemActiveBar} aria-hidden /> : null}
                     <Icon name={item.icon} size={17} />

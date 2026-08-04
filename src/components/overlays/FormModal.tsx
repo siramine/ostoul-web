@@ -1,4 +1,6 @@
+import type { TFunction } from 'i18next';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { CatalogSlice } from '../../app/catalogLoaders';
 import type { Vehicle } from '../../data/types';
 import { api, type ApiDevice, type ApiFleet } from '../../lib/api/client';
@@ -16,6 +18,10 @@ import { Button } from '../ui/Button';
 import { MapStopsField } from './MapStopsField';
 import { SignaturePadField } from './SignaturePadField';
 import styles from './overlays.module.css';
+
+function fieldLabel(t: TFunction, field: FormField): string {
+  return t(`forms.fields.${field.key}`, { defaultValue: field.label });
+}
 
 export interface FormModalProps {
   open: boolean;
@@ -42,6 +48,7 @@ function FileFieldControl({
   disabled?: boolean;
   onChange: (v: FormValue) => void;
 }) {
+  const { t } = useTranslation();
   const file = value instanceof File ? value : null;
   const isImage = field.type === 'image';
   const previewUrl = useMemo(
@@ -81,7 +88,7 @@ function FileFieldControl({
               disabled={disabled}
               onClick={() => onChange(null)}
             >
-              Clear
+              {t('form.clearFile', { defaultValue: 'Clear' })}
             </button>
           </span>
         ) : null}
@@ -107,7 +114,12 @@ function FieldControl({
   autoFocus?: boolean;
   onChange: (v: FormValue) => void;
 }) {
+  const { t } = useTranslation();
   const type = field.type ?? 'text';
+  const label = fieldLabel(t, field);
+  const placeholder = field.placeholder
+    ? t(`forms.ph.${field.key}`, { defaultValue: field.placeholder })
+    : undefined;
 
   if (type === 'image' || type === 'file') {
     return (
@@ -146,8 +158,11 @@ function FieldControl({
   if (type === 'select' || type === 'entity') {
     const emptyLabel =
       field.required === false
-        ? '— None —'
-        : `Select ${field.label.toLowerCase()}…`;
+        ? t('form.none', { defaultValue: '— None —' })
+        : t('form.selectField', {
+            defaultValue: 'Select {{field}}…',
+            field: label.toLowerCase(),
+          });
     return (
       <select
         id={id}
@@ -160,7 +175,7 @@ function FieldControl({
         <option value="">{emptyLabel}</option>
         {options.map((opt) => (
           <option key={opt.value} value={opt.value}>
-            {opt.label}
+            {t(`forms.opts.${opt.value}`, { defaultValue: opt.label })}
           </option>
         ))}
       </select>
@@ -173,7 +188,7 @@ function FieldControl({
         id={id}
         className={styles.formTextarea}
         value={str}
-        placeholder={field.placeholder}
+        placeholder={placeholder}
         disabled={disabled}
         rows={3}
         autoFocus={autoFocus}
@@ -194,7 +209,10 @@ function FieldControl({
           disabled={disabled}
           autoFocus={autoFocus}
           onChange={(e) => onChange(e.target.value)}
-          aria-label={`${field.label} picker`}
+          aria-label={t('form.colorPickerAria', {
+            defaultValue: '{{field}} picker',
+            field: label,
+          })}
         />
         <input
           className={styles.formControl}
@@ -223,7 +241,7 @@ function FieldControl({
               : 'text'
       }
       value={str}
-      placeholder={field.placeholder}
+      placeholder={placeholder}
       disabled={disabled}
       autoComplete="off"
       autoFocus={autoFocus}
@@ -243,6 +261,7 @@ export function FormModal({
   onClose,
   onSubmit,
 }: FormModalProps) {
+  const { t } = useTranslation();
   const titleId = useId();
   const [values, setValues] = useState<FormValues>({});
   const [localError, setLocalError] = useState<string | null>(null);
@@ -355,7 +374,10 @@ export function FormModal({
       const opts = optionsForField(field, lists, values);
       if (!opts.length) {
         setLocalError(
-          `No ${field.label.toLowerCase()} available yet. Load or create some first.`,
+          t('form.noEntitiesAvailable', {
+            defaultValue: 'No {{field}} available yet. Load or create some first.',
+            field: fieldLabel(t, field).toLowerCase(),
+          }),
         );
         return;
       }
@@ -384,10 +406,12 @@ export function FormModal({
         <header className={styles.formHeader}>
           <div className={styles.formHeaderText}>
             <h2 id={titleId} className={styles.formTitle}>
-              {spec.title}
+              {t(`forms.${spec.id}.title`, { defaultValue: spec.title })}
             </h2>
             {spec.description ? (
-              <p className={styles.formDescription}>{spec.description}</p>
+              <p className={styles.formDescription}>
+                {t(`forms.${spec.id}.description`, { defaultValue: spec.description })}
+              </p>
             ) : null}
           </div>
           <button
@@ -395,7 +419,7 @@ export function FormModal({
             className={styles.closeBtn}
             onClick={onClose}
             disabled={submitting}
-            aria-label="Close"
+            aria-label={t('common.close', { defaultValue: 'Close' })}
           >
             <Icon name="x" size={16} />
           </button>
@@ -403,7 +427,9 @@ export function FormModal({
 
         <form className={styles.formBody} onSubmit={handleSubmit}>
           {loadingEntities ? (
-            <p className={styles.formLoading}>Loading options…</p>
+            <p className={styles.formLoading}>
+              {t('form.loadingOptions', { defaultValue: 'Loading options…' })}
+            </p>
           ) : null}
           <div className={styles.formGrid}>
             {spec.fields.map((field, index) => {
@@ -427,9 +453,11 @@ export function FormModal({
                   {...(type === 'mapStops' ? {} : { htmlFor: id })}
                 >
                   <span className={styles.formLabel}>
-                    {field.label}
+                    {fieldLabel(t, field)}
                     {field.required === false ? (
-                      <span className={styles.formOptional}>Optional</span>
+                      <span className={styles.formOptional}>
+                        {t('form.optional', { defaultValue: 'Optional' })}
+                      </span>
                     ) : null}
                   </span>
                   <FieldControl
@@ -445,10 +473,15 @@ export function FormModal({
                   !loadingEntities &&
                   options.length === 0 ? (
                     <span className={styles.formHint}>
-                      No {field.label.toLowerCase()} records found.
+                      {t('form.noRecords', {
+                        defaultValue: 'No {{field}} records found.',
+                        field: fieldLabel(t, field).toLowerCase(),
+                      })}
                     </span>
                   ) : field.hint ? (
-                    <span className={styles.formHint}>{field.hint}</span>
+                    <span className={styles.formHint}>
+                      {t(`forms.hints.${field.key}`, { defaultValue: field.hint })}
+                    </span>
                   ) : null}
                 </FieldWrap>
               );
@@ -468,14 +501,18 @@ export function FormModal({
               onClick={onClose}
               disabled={submitting}
             >
-              Cancel
+              {t('common.cancel', { defaultValue: 'Cancel' })}
             </Button>
             <Button
               type="submit"
               variant="primary"
               disabled={submitting || loadingEntities}
             >
-              {submitting ? 'Saving…' : spec.submitLabel || 'Save'}
+              {submitting
+                ? t('form.saving', { defaultValue: 'Saving…' })
+                : t(`forms.${spec.id}.submit`, {
+                    defaultValue: spec.submitLabel || t('common.save', { defaultValue: 'Save' }),
+                  })}
             </Button>
           </footer>
         </form>

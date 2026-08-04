@@ -44,7 +44,8 @@
     "audit": "Audit Log",
     "flags": "Feature Flags",
     "gdpr": "GDPR",
-    "dlq": "Dead Letter Queue"
+    "dlq": "Dead Letter Queue",
+    "mainAria": "Main"
   },
   "auth": {
     "subtitle": "Fleet Control",
@@ -57,10 +58,12 @@
     "ssoBusy": "Continuing with SSO…",
     "ssoNeedEmail": "Enter your work email to continue with SSO",
     "ssoNotFound": "No SSO connection for that email domain",
+    "ssoStartFailed": "SSO start failed",
     "failed": "Sign-in failed"
   },
   "overview": {
     "title": "Fleet Overview",
+    "subtitle": "Live operational summary · Africa/Casablanca · updated just now",
     "onboarding": "Onboarding",
     "stepsComplete": "{{completed}}/{{total}} steps complete",
     "continueSetup": "Continue setup",
@@ -72,6 +75,18 @@
     "recentAlerts": "Recent Alerts",
     "viewAll": "View all",
     "trendCaption": "Trips completed · last 14 days",
+    "livePositions": "Live Positions",
+    "tracked": "{{count}} tracked",
+    "mapFooter": "Stylized fleet canvas · positions simulated",
+    "trendTitle": "Operational Trend",
+    "trendDelta": "▲ 11% vs. prev.",
+    "trendAxisPast": "14d ago",
+    "trendAxisMid": "7d ago",
+    "trendAxisToday": "Today",
+    "vehicleStatus": "Vehicle Status",
+    "active": "Active",
+    "noActiveJobs": "No active jobs",
+    "exportReport": "Export overview report",
     "col": {
       "reference": "Reference",
       "customer": "Customer",
@@ -82,31 +97,189 @@
       "route": "Route",
       "distance": "Distance",
       "duration": "Duration"
+    },
+    "subtitleDefault": "Live operational summary · Africa/Casablanca · updated just now",
+    "trackedCount": "{{count}} tracked",
+    "donutActive": "Active",
+    "tripStatusActive": "Active",
+    "subtitleLive": "Live from Ostoul API · {{account}} · {{count}} vehicles",
+    "subtitleOffline": "API unavailable — fleet data not loaded",
+    "mapFooterLive": "Map markers from API positions",
+    "mapFooterOffline": "No position data — connect to the API",
+    "trendTitleDistance": "Distance trend",
+    "trendCaptionDistance": "Trip distance · last 14 days",
+    "signedIn": "signed in",
+    "qa": {
+      "addVehicle": "Add vehicle",
+      "createGeofence": "Create geofence",
+      "newJob": "New job",
+      "scheduleMaintenance": "Schedule maintenance",
+      "exportReport": "Export report"
     }
   },
   "map": {
     "vehicles": "Vehicles · {{count}}",
     "live": "Live · {{count}} shown",
     "emptyFilter": "No vehicles match this filter.",
-    "collapseList": "Collapse list"
+    "collapseList": "Collapse list",
+    "searchPlaceholder": "Plate, driver, device…",
+    "group": "Group",
+    "anyTime": "Any time",
+    "status": "Status",
+    "fitToFleet": "Fit to fleet",
+    "streetView": "Street view",
+    "toggleHeatmap": "Toggle heatmap",
+    "followSelected": "Follow selected",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "search": "Plate, driver, device…",
+    "groupDefault": "Group",
+    "timeDefault": "Any time",
+    "legendStatus": "Status",
+    "speedKmh": "{{speed}} km/h",
+    "groupAll": "All groups",
+    "time15m": "Last 15 min"
   },
   "jobs": {
     "title": "Jobs",
     "subtitle": "Dispatch work for today and upcoming shifts",
     "new": "New job",
     "driver": "Driver",
-    "back": "Jobs"
+    "back": "Jobs",
+    "priority": "Priority",
+    "stops": "Stops",
+    "search": "Search reference, customer, plate…",
+    "allStatuses": "All statuses",
+    "empty": "No jobs match this filter",
+    "emptyHint": "Try a different status or clear the search.",
+    "edit": "Edit",
+    "assign": "Assign",
+    "start": "Start",
+    "complete": "Complete",
+    "logFuel": "Log fuel",
+    "showOnMap": "Show on map",
+    "dvir": "Pre-trip DVIR",
+    "noCustomer": "No customer",
+    "assignmentNotes": "Assignment notes",
+    "routeMap": "Route map",
+    "pickup": "Pickup",
+    "delivery": "Delivery",
+    "assignee": "Assignee",
+    "noMapPositions": "No map positions yet. Add pickup/delivery coordinates on the job, or assign a vehicle with a live fix.",
+    "stopCount": "{{count}} stop",
+    "stopCount_plural": "{{count}} stops",
+    "assigneeLive": "assignee live",
+    "assigneeUpdated": "assignee updated {{when}}",
+    "assigneeNoPosition": "assignee has no recent position",
+    "noVehicleAssigned": "no vehicle assigned",
+    "assignment": "Assignment",
+    "vehicle": "Vehicle",
+    "trailer": "Trailer / asset",
+    "notes": "Notes",
+    "stopsTitle": "Stops",
+    "noStops": "No stops yet",
+    "noAddress": "No address",
+    "eta": "· ETA {{when}}",
+    "window": "· window {{when}}",
+    "podOnFile": "· POD on file",
+    "photo": "photo",
+    "signature": "signature",
+    "arrive": "Arrive",
+    "pod": "POD",
+    "completeStop": "Complete",
+    "timeline": "Timeline",
+    "noEvents": "No events",
+    "messages": "Messages",
+    "noMessages": "No messages",
+    "messagePlaceholder": "Message driver…",
+    "send": "Send",
+    "completeJob": "Complete job",
+    "preTripDvir": "Pre-trip DVIR",
+    "legendPickup": "Pickup",
+    "legendDelivery": "Delivery",
+    "legendAssignee": "Assignee",
+    "mapEmpty": "No map positions yet. Add pickup/delivery coordinates on the job, or assign a vehicle with a live fix.",
+    "mapFootAssigneeLive": "· assignee live",
+    "mapFootAssigneeUpdated": "· assignee updated {{when}}",
+    "mapFootNoPosition": "· assignee has no recent position",
+    "mapFootNoVehicle": "· no vehicle assigned",
+    "fieldVehicle": "Vehicle",
+    "fieldDriver": "Driver",
+    "fieldTrailer": "Trailer / asset",
+    "fieldNotes": "Notes"
   },
   "alerts": {
     "title": "Alerts",
     "subtitle": "Live alert feed · acknowledge and resolve",
     "table": "Table",
     "timeline": "Timeline",
-    "export": "Export"
+    "export": "Export",
+    "filtersAria": "Alert filters",
+    "selectedCount": "{{count}} selected",
+    "acknowledge": "Acknowledge",
+    "resolve": "Resolve",
+    "clear": "Clear",
+    "search": "Search alert, plate, driver…",
+    "filter": {
+      "severity": "Severity",
+      "type": "Type"
+    },
+    "autoRefresh": "Auto-refresh",
+    "autoRefreshAria": "Auto-refresh alerts",
+    "resultsCount": "{{total}} results",
+    "prev": "Prev",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{pageCount}}",
+    "col": {
+      "sev": "Sev",
+      "alert": "Alert",
+      "vehicle": "Vehicle",
+      "driver": "Driver",
+      "location": "Location",
+      "triggered": "Triggered",
+      "assigned": "Assigned",
+      "status": "Status"
+    },
+    "empty": "No alerts in this tab.",
+    "rules": "Alert rules",
+    "newRule": "New rule",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editAria": "Edit {{name}}",
+    "deleteAria": "Delete {{name}}",
+    "filterSeverity": "Severity",
+    "filterType": "Type"
   },
   "trips": {
     "title": "Trips",
-    "back": "Trips"
+    "back": "Trips",
+    "export": "Export",
+    "more": "More",
+    "routePlayback": "Route playback",
+    "eventTimeline": "Event timeline",
+    "tripMetrics": "Trip metrics",
+    "speedProfile": "Speed profile",
+    "fuelLevel": "Fuel level",
+    "play": "Play",
+    "pause": "Pause",
+    "playbackPosition": "Playback position",
+    "noBreadcrumbs": "No GPS breadcrumbs for this trip",
+    "fitRoute": "Fit route",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "tripStarted": "Trip started",
+    "tripEnded": "Trip ended",
+    "metric": {
+      "distance": "Distance",
+      "duration": "Duration",
+      "started": "Started",
+      "maxSpeed": "Max speed",
+      "harsh": "Harsh events",
+      "status": "Status"
+    },
+    "metrics": "Trip metrics",
+    "mapStarted": "Trip started",
+    "mapEnded": "Trip ended"
   },
   "vehicles": {
     "title": "Vehicles",
@@ -303,6 +476,2218 @@
     "delete": "Delete",
     "export": "Export",
     "search": "Search…",
-    "language": "Language"
+    "language": "Language",
+    "confirm": "Confirm",
+    "done": "Done",
+    "name": "Name",
+    "copy": "Copy",
+    "copied": "Copied",
+    "refresh": "Refresh",
+    "edit": "Edit",
+    "prev": "Prev",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{pageCount}}",
+    "resultsCount": "{{count}} results",
+    "selectedCount": "{{count}} selected",
+    "optional": "Optional",
+    "clear": "Clear",
+    "none": "— None —",
+    "na": "n/a",
+    "emDash": "—",
+    "requestFailed": "Request failed",
+    "notConnected": "Not connected to the API.",
+    "notAllowed": "Your role cannot create or modify this resource.",
+    "unavailable": "Unavailable",
+    "created": "Created",
+    "updated": "Updated",
+    "deleted": "Deleted",
+    "saved": "Saved.",
+    "yes": "Yes",
+    "no": "No",
+    "more": "More",
+    "back": "Back",
+    "open": "Open",
+    "apply": "Apply",
+    "send": "Send",
+    "add": "Add",
+    "retry": "Retry",
+    "undo": "Undo",
+    "assign": "Assign",
+    "download": "Download",
+    "all": "All",
+    "status": "Status",
+    "start": "Start",
+    "complete": "Complete",
+    "view": "View",
+    "actions": "Actions",
+    "create": "Create",
+    "acknowledge": "Acknowledge",
+    "resolve": "Resolve",
+    "discard": "Discard",
+    "replay": "Replay",
+    "revoke": "Revoke",
+    "test": "Test",
+    "sync": "Sync",
+    "manage": "Manage",
+    "upgrade": "Upgrade",
+    "draw": "Draw",
+    "continue": "Continue",
+    "placeOnMap": "Move on map",
+    "restoringSession": "Restoring session…"
+  },
+  "topbar": {
+    "density": {
+      "calm": "Calm",
+      "operational": "Operational"
+    },
+    "searchPlaceholder": "Search fleet, drivers, devices…",
+    "openNav": "Open navigation",
+    "toggleDensity": "Toggle density",
+    "themeToLight": "Switch to light theme",
+    "themeToDark": "Switch to dark theme",
+    "connected": "Connected",
+    "notifications": "Notifications",
+    "help": "Help",
+    "account": "Account",
+    "switchToLight": "Switch to light theme",
+    "switchToDark": "Switch to dark theme"
+  },
+  "notifications": {
+    "justNow": "just now",
+    "minutesAgo": "{{count}}m ago",
+    "hoursAgo": "{{count}}h ago",
+    "title": "Notifications",
+    "unreadCount": "{{count}} unread",
+    "allCaughtUp": "All caught up",
+    "markAllRead": "Mark all read",
+    "empty": "No notifications yet",
+    "unread": "{{count}} unread"
+  },
+  "cmdk": {
+    "ariaLabel": "Command palette",
+    "placeholder": "Search screens, vehicles, actions…",
+    "noMatches": "No matches for “{{query}}”",
+    "label": "Command palette",
+    "empty": "No matches for “{{query}}”",
+    "esc": "Esc"
+  },
+  "dialog": {
+    "confirm": "Confirm",
+    "nameLabel": "Name",
+    "shareUrlAria": "Share URL",
+    "done": "Done",
+    "name": "Name",
+    "shareUrl": "Share URL",
+    "copied": "Copied",
+    "copy": "Copy"
+  },
+  "list": {
+    "saveCurrentView": "Save current view…",
+    "deleteView": "Delete “{{name}}”",
+    "savedViews": "Saved views",
+    "columns": "Columns",
+    "resultsCount": "{{count}} results",
+    "prev": "Prev",
+    "next": "Next",
+    "pageOf": "Page {{page}} of {{pageCount}}",
+    "noResults": "No results match “{{query}}”.",
+    "searchDefault": "Search…",
+    "apiUnavailable": "API unavailable — no {{noun}} loaded",
+    "fromApi": "{{count}} {{noun}} from API",
+    "filter": {
+      "dateRange": "Date range",
+      "status": "Status",
+      "vehicle": "Vehicle",
+      "group": "Group",
+      "class": "Class",
+      "state": "State",
+      "model": "Model",
+      "signal": "Signal",
+      "license": "License",
+      "role": "Role",
+      "actor": "Actor",
+      "action": "Action",
+      "priority": "Priority",
+      "type": "Type",
+      "site": "Site",
+      "fuel": "Fuel",
+      "region": "Region",
+      "event": "Event",
+      "manufacturer": "Manufacturer",
+      "protocol": "Protocol",
+      "rollout": "Rollout",
+      "env": "Env"
+    },
+    "date": {
+      "7d": "Last 7 days",
+      "30d": "Last 30 days",
+      "90d": "Last 90 days"
+    },
+    "signal": {
+      "strong": "Strong",
+      "fair": "Fair",
+      "weak": "Weak"
+    },
+    "mfa": {
+      "on": "On",
+      "off": "Off"
+    },
+    "device": {
+      "mapped": "Mapped",
+      "unmapped": "Unmapped"
+    },
+    "apikey": {
+      "active": "Active",
+      "revoked": "Revoked"
+    },
+    "webhook": {
+      "active": "Active",
+      "paused": "Paused"
+    },
+    "gdpr": {
+      "title": "GDPR",
+      "primary": "New request",
+      "search": "Search subject, type…",
+      "col": {
+        "request": "Request",
+        "subject": "Subject",
+        "type": "Type",
+        "requested": "Requested",
+        "due": "Due",
+        "status": "Status",
+        "export": "Export"
+      },
+      "export": "Export",
+      "deletion": "Deletion",
+      "download": "Download",
+      "na": "n/a"
+    },
+    "noun": {
+      "trips": "trips",
+      "vehicles": "vehicles",
+      "devices": "devices",
+      "drivers": "drivers",
+      "users": "users",
+      "auditEntries": "audit entries",
+      "apiKeys": "API keys",
+      "workOrders": "work orders",
+      "campaigns": "campaigns",
+      "assets": "assets",
+      "classes": "classes",
+      "groups": "groups",
+      "pairings": "pairings",
+      "webhooks": "webhooks",
+      "models": "models",
+      "releases": "releases",
+      "flags": "flags",
+      "requests": "requests"
+    },
+    "trips": {
+      "title": "Trips",
+      "search": "Search trip, plate, driver, city…",
+      "col": {
+        "vehicle": "Vehicle",
+        "driver": "Driver",
+        "route": "Route",
+        "start": "Start",
+        "distance": "Distance (km)",
+        "duration": "Duration",
+        "maxSpeed": "Max (km/h)",
+        "harsh": "Harsh",
+        "status": "Status",
+        "max": "Max (km/h)"
+      }
+    },
+    "vehicles": {
+      "title": "Vehicles",
+      "primary": "Add vehicle",
+      "search": "Search plate, VIN, driver, device…",
+      "col": {
+        "vehicle": "Vehicle",
+        "class": "Class",
+        "group": "Group",
+        "driver": "Driver",
+        "device": "Device",
+        "status": "Status",
+        "odometer": "Odometer (km)",
+        "fuel": "Fuel",
+        "updated": "Updated"
+      }
+    },
+    "devices": {
+      "title": "Devices",
+      "primary": "Provision device",
+      "search": "Search IMEI, serial, vehicle…",
+      "col": {
+        "device": "Device",
+        "ostoulId": "Ostoul ID",
+        "model": "Model",
+        "vehicle": "Vehicle",
+        "mapping": "Mapping",
+        "state": "State",
+        "firmware": "Firmware",
+        "lastMessage": "Last message"
+      }
+    },
+    "drivers": {
+      "title": "Driver Roster",
+      "primary": "Add driver",
+      "search": "Search driver, vehicle, phone…",
+      "col": {
+        "driver": "Driver",
+        "status": "Status",
+        "vehicle": "Vehicle",
+        "license": "License",
+        "safety": "Safety",
+        "lastTrip": "Last trip"
+      }
+    },
+    "users": {
+      "title": "Users & Roles",
+      "primary": "Invite user",
+      "search": "Search name, email, role…",
+      "col": {
+        "user": "User",
+        "role": "Role",
+        "status": "Status",
+        "mfa": "MFA",
+        "lastActive": "Last active"
+      }
+    },
+    "audit": {
+      "title": "Audit Log",
+      "search": "Search actor, action, entity…",
+      "col": {
+        "actor": "Actor",
+        "action": "Action",
+        "entity": "Entity",
+        "time": "Time",
+        "ip": "IP address"
+      }
+    },
+    "apikeys": {
+      "title": "API Keys",
+      "primary": "Create key",
+      "search": "Search key name…",
+      "col": {
+        "name": "Name",
+        "key": "Key",
+        "scopes": "Scopes",
+        "created": "Created",
+        "lastUsed": "Last used",
+        "status": "Status"
+      }
+    },
+    "maintenance": {
+      "title": "Maintenance",
+      "primary": "New work order",
+      "search": "Search work order, vehicle, service…",
+      "col": {
+        "workOrder": "Work order",
+        "vehicle": "Vehicle",
+        "service": "Service",
+        "priority": "Priority",
+        "due": "Due",
+        "assignee": "Assignee",
+        "cost": "Cost (MAD)",
+        "status": "Status"
+      }
+    },
+    "ota": {
+      "title": "OTA Campaigns",
+      "primary": "New campaign",
+      "search": "Search campaign, model…",
+      "col": {
+        "campaign": "Campaign",
+        "model": "Model",
+        "firmware": "Firmware",
+        "progress": "Progress",
+        "success": "Success",
+        "failed": "Failed",
+        "status": "Status",
+        "createdBy": "Created by"
+      }
+    },
+    "assets": {
+      "title": "Assets",
+      "primary": "Add asset",
+      "search": "Search asset, type, site…",
+      "col": {
+        "asset": "Asset",
+        "type": "Type",
+        "linkedVehicle": "Linked vehicle",
+        "site": "Site",
+        "plate": "Plate",
+        "status": "Status"
+      }
+    },
+    "classes": {
+      "title": "Vehicle Classes",
+      "primary": "Add class",
+      "search": "Search class, fuel, capacity…",
+      "col": {
+        "class": "Class",
+        "capacity": "Capacity",
+        "fuel": "Fuel",
+        "vehicles": "Vehicles",
+        "marker": "Marker"
+      }
+    },
+    "groups": {
+      "title": "Vehicle Groups",
+      "primary": "Create group",
+      "search": "Search group, region…",
+      "col": {
+        "group": "Group",
+        "region": "Region",
+        "parent": "Parent",
+        "vehicles": "Vehicles",
+        "manager": "Manager"
+      }
+    },
+    "copairs": {
+      "title": "Co-driver Pairs",
+      "primary": "New pairing",
+      "search": "Search drivers, vehicle…",
+      "col": {
+        "pair": "Pair",
+        "primary": "Primary",
+        "coDriver": "Co-driver",
+        "vehicle": "Vehicle",
+        "effective": "Effective",
+        "status": "Status"
+      }
+    },
+    "webhooks": {
+      "title": "Webhooks",
+      "primary": "Add webhook",
+      "search": "Search endpoint, event…",
+      "col": {
+        "endpoint": "Endpoint",
+        "events": "Events",
+        "successRate": "Success rate",
+        "deliveries": "Deliveries",
+        "lastDelivery": "Last delivery",
+        "status": "Status"
+      }
+    },
+    "models": {
+      "title": "Device Models",
+      "primary": "Add model",
+      "search": "Search model, manufacturer…",
+      "col": {
+        "model": "Model",
+        "manufacturer": "Manufacturer",
+        "protocol": "Protocol",
+        "decoder": "Decoder",
+        "capabilities": "Capabilities",
+        "firmware": "Firmware"
+      }
+    },
+    "firmware": {
+      "title": "Firmware",
+      "primary": "Upload package",
+      "search": "Search version, model…",
+      "col": {
+        "version": "Version",
+        "model": "Model",
+        "size": "Size",
+        "released": "Released",
+        "notes": "Notes",
+        "rollout": "Rollout"
+      }
+    },
+    "flags": {
+      "title": "Feature Flags",
+      "primary": "Create flag",
+      "search": "Search flag, owner…",
+      "col": {
+        "flag": "Flag",
+        "environment": "Environment",
+        "owner": "Owner",
+        "rollout": "Rollout",
+        "updated": "Updated",
+        "state": "State"
+      }
+    },
+    "gdprView": {
+      "title": "GDPR",
+      "primary": "New request",
+      "search": "Search subject, type…",
+      "col": {
+        "request": "Request",
+        "subject": "Subject",
+        "type": "Type",
+        "requested": "Requested",
+        "due": "Due",
+        "status": "Status",
+        "export": "Export"
+      }
+    },
+    "results": "{{count}} results"
+  },
+  "status": {
+    "vehicle": {
+      "moving": "Moving",
+      "idling": "Idling",
+      "parked": "Parked",
+      "offline": "Offline",
+      "maintenance": "Maintenance",
+      "critical": "Critical"
+    },
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning",
+      "info": "Info"
+    },
+    "compass": {
+      "N": "N",
+      "NE": "NE",
+      "E": "E",
+      "SE": "SE",
+      "S": "S",
+      "SW": "SW",
+      "W": "W",
+      "NW": "NW"
+    },
+    "trip": {
+      "completed": "Completed",
+      "active": "Active",
+      "interrupted": "Interrupted",
+      "invalid": "Invalid"
+    },
+    "driver": {
+      "driving": "Driving",
+      "onDuty": "On duty",
+      "rest": "Rest",
+      "offDuty": "Off duty"
+    },
+    "device": {
+      "online": "Online",
+      "delayed": "Delayed",
+      "offline": "Offline",
+      "unassigned": "Unassigned",
+      "updating": "Updating",
+      "failed": "Failed"
+    },
+    "workOrder": {
+      "scheduled": "Scheduled",
+      "dueSoon": "Due soon",
+      "overdue": "Overdue",
+      "inProgress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled"
+    },
+    "job": {
+      "draft": "Draft",
+      "unassigned": "Unassigned",
+      "assigned": "Assigned",
+      "inProgress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "failed": "Failed",
+      "unknown": "Unknown"
+    },
+    "ota": {
+      "scheduled": "Scheduled",
+      "running": "Running",
+      "paused": "Paused",
+      "completed": "Completed",
+      "failed": "Failed",
+      "cancelled": "Cancelled"
+    },
+    "user": {
+      "active": "Active",
+      "invited": "Invited",
+      "suspended": "Suspended"
+    },
+    "license": {
+      "valid": "Valid",
+      "expiring": "Expiring",
+      "expired": "Expired"
+    },
+    "alert": {
+      "active": "Active",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved"
+    },
+    "asset": {
+      "active": "Active",
+      "idle": "Idle",
+      "maintenance": "Maintenance",
+      "retired": "Retired"
+    },
+    "pair": {
+      "active": "Active",
+      "scheduled": "Scheduled",
+      "ended": "Ended"
+    },
+    "firmware": {
+      "draft": "Draft",
+      "staged": "Staged",
+      "rolling": "Rolling",
+      "stable": "Stable",
+      "deprecated": "Deprecated"
+    },
+    "gdpr": {
+      "queued": "Queued",
+      "processing": "Processing",
+      "completed": "Completed",
+      "held": "Held"
+    },
+    "doc": {
+      "valid": "Valid",
+      "expiring": "Expiring",
+      "expired": "Expired",
+      "missing": "Missing"
+    },
+    "sso": {
+      "connected": "Connected",
+      "error": "Error",
+      "draft": "Draft"
+    },
+    "dlq": {
+      "pending": "Pending",
+      "replayed": "Replayed",
+      "discarded": "Discarded"
+    }
+  },
+  "subs": {
+    "overview": "Live operational summary",
+    "map": "Real-time fleet positions",
+    "trips": "Completed and active trips",
+    "jobs": "Dispatch jobs and assignments",
+    "inbox": "Job-linked driver messages",
+    "exceptions": "Late stops, offline units, compliance blocks",
+    "reliability": "Device and position health",
+    "onboarding": "Go-live checklist",
+    "install": "Device installation checklist",
+    "reports": "Scheduled executive reports",
+    "alerts": "Live alert feed and rules",
+    "vehicles": "Fleet vehicle registry",
+    "maintenance": "Work orders and schedules",
+    "fuelLogs": "Refill logs, variance tips and odometer",
+    "drivers": "Driver roster, jobs and safety",
+    "devices": "Telematics device fleet",
+    "ota": "Over-the-air firmware rollouts",
+    "users": "Users, roles and access",
+    "audit": "System activity log",
+    "apikeys": "Programmatic access keys",
+    "assets": "Trailers, equipment and tracked assets",
+    "classes": "Vehicle class definitions",
+    "groups": "Operational vehicle groups",
+    "copairs": "Co-driver pairings and history",
+    "compliance": "IFTA, documents and compliance",
+    "sites": "Depots, hubs and yards",
+    "geofences": "Zones, rules and map editor",
+    "webhooks": "Outbound event integrations",
+    "models": "Device model catalog",
+    "firmware": "Firmware releases and rollouts",
+    "sso": "SSO, SAML and SCIM directory sync",
+    "billing": "Plan and entitlements",
+    "flags": "Feature flags and targeting",
+    "gdpr": "Export, deletion and retention"
+  },
+  "inbox": {
+    "title": "Inbox",
+    "subtitle": "Job-linked driver messages",
+    "refresh": "Refresh",
+    "loadingAria": "Loading messages",
+    "empty": "No messages yet",
+    "emptyHint": "Driver messages linked to jobs will appear here.",
+    "fromDriver": "From driver",
+    "toDriver": "To driver",
+    "inbound": "Inbound",
+    "outbound": "Outbound",
+    "unread": "Unread",
+    "read": "Read",
+    "openJob": "Open job"
+  },
+  "exceptions": {
+    "title": "Exceptions",
+    "subtitle": "Today’s problems that need a dispatcher decision",
+    "loadingAria": "Loading exceptions",
+    "empty": "No exceptions right now",
+    "emptyHint": "Late stops, offline units, and compliance blocks will show up here.",
+    "job": "Job",
+    "vehicle": "Vehicle",
+    "alert": "Alert",
+    "info": "info",
+    "openJob": "Job",
+    "openVehicle": "Vehicle",
+    "openAlert": "Alert"
+  },
+  "billing": {
+    "title": "Billing",
+    "subtitle": "Plan entitlements for this organization",
+    "upgrade": "Upgrade",
+    "manage": "Manage billing",
+    "cancelsAtPeriodEnd": "Cancels at period end",
+    "periodEnds": "Current period ends {{when}}",
+    "notConfigured": "Self-serve billing isn’t configured for this organization. Contact an admin to change the plan.",
+    "entitlements": "Entitlements",
+    "emptyEntitlements": "No entitlements listed",
+    "emptyEntitlementsHint": "Plan features will appear here once the subscription is configured.",
+    "loadFailed": "Failed to load subscription",
+    "checkoutFailed": "Checkout failed",
+    "checkoutMissingUrl": "Checkout session missing URL",
+    "portalFailed": "Portal failed",
+    "portalMissingUrl": "Portal session missing URL",
+    "empty": "No entitlements listed",
+    "emptyHint": "Plan features will appear here once the subscription is configured."
+  },
+  "compliance": {
+    "title": "Compliance",
+    "subtitle": "IFTA mileage · document expiry · fleet compliance",
+    "sectionAria": "Compliance section",
+    "tab": {
+      "ifta": "IFTA",
+      "docs": "Document expiry",
+      "driver": "Driver compliance",
+      "vehicle": "Vehicle compliance"
+    },
+    "searchIfta": "Search plate, jurisdiction, date…",
+    "searchDocs": "Search entity, document, status…",
+    "fileQuarter": "File quarter",
+    "addDocument": "Add document",
+    "uploadDocument": "Upload document",
+    "quarterFiling": "IFTA quarter filing",
+    "export": "Export",
+    "exportStarted": "Export started — check your downloads",
+    "downloadFailed": "Download failed",
+    "col": {
+      "plate": "Plate",
+      "from": "From",
+      "to": "To",
+      "date": "Date",
+      "distance": "Distance (km)",
+      "entity": "Entity",
+      "driver": "Driver",
+      "vehicle": "Vehicle",
+      "document": "Document",
+      "expiry": "Expiry",
+      "status": "Status"
+    },
+    "entity": {
+      "driver": "Driver",
+      "vehicle": "Vehicle",
+      "asset": "Asset"
+    },
+    "emptyIfta": "No IFTA crossings match this search",
+    "emptyDocs": "No compliance records match this filter",
+    "tabs": {
+      "ifta": "IFTA",
+      "docs": "Document expiry",
+      "driver": "Driver compliance",
+      "vehicle": "Vehicle compliance"
+    },
+    "entityType": {
+      "driver": "Driver",
+      "asset": "Asset",
+      "vehicle": "Vehicle"
+    }
+  },
+  "sso": {
+    "title": "SSO & SCIM",
+    "subtitle": "Identity providers · JIT & SCIM provisioning",
+    "addConnection": "Add connection",
+    "empty": "No SSO connections",
+    "emptyHint": "Add an identity provider to enable SSO and SCIM provisioning.",
+    "lastSync": "Last sync",
+    "usersProvisioned": "Users provisioned",
+    "scimBaseUrl": "SCIM base URL",
+    "notConfigured": "Not configured",
+    "scimToken": "SCIM token",
+    "configured": "Configured",
+    "notIssued": "Not issued",
+    "jitDefaultRole": "JIT default role",
+    "testConnection": "Test connection",
+    "syncNow": "Sync now",
+    "rotateScimToken": "Rotate SCIM token",
+    "generateScimToken": "Generate SCIM token",
+    "delete": "Delete",
+    "wizard": "New SSO connection wizard",
+    "testing": "Testing {{name}}…",
+    "syncStarted": "Sync started · {{name}}",
+    "roleViewer": "Viewer",
+    "rotateToken": "Rotate SCIM token",
+    "generateToken": "Generate SCIM token"
+  },
+  "dlq": {
+    "title": "Dead letter queue",
+    "subtitle": "Failed outbox events · replay or discard",
+    "refresh": "Refresh",
+    "statusFilter": "Status",
+    "entriesCount": "{{count}} entries",
+    "empty": "No DLQ entries for this filter.",
+    "replay": "Replay",
+    "discard": "Discard",
+    "noReason": "No reason",
+    "col": {
+      "id": "ID",
+      "consumer": "Consumer",
+      "reason": "Reason",
+      "attempts": "Attempts",
+      "status": "Status",
+      "created": "Created"
+    },
+    "status": {
+      "pending": "Pending",
+      "replayed": "Replayed",
+      "discarded": "Discarded",
+      "all": "All"
+    },
+    "filterStatus": "Status",
+    "adminRequired": "Admin role required to view and manage failed outbox events."
+  },
+  "sites": {
+    "title": "Sites",
+    "subtitle": "{{count}} locations · depots, hubs, and ports",
+    "add": "Add site",
+    "search": "Search site, city, type…",
+    "locations": "Locations · {{count}}",
+    "empty": "No sites match this search.",
+    "hintPlace": "Click the map to place the site",
+    "hintPlacedCreate": "Pin placed — click again to move, or continue to details",
+    "hintPlacedRelocate": "Pin placed — click again to move, or confirm to save",
+    "saveLocation": "Save location",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "moveOnMap": "Move on map",
+    "edit": "Edit",
+    "delete": "Delete",
+    "address": "Address",
+    "city": "City",
+    "contact": "Contact",
+    "hours": "Hours",
+    "vehiclesOnSite": "Vehicles on site",
+    "coordinates": "Coordinates",
+    "vehicleCount": "{{count}} vehicles",
+    "type": {
+      "depot": "Depot",
+      "hub": "Hub",
+      "port": "Port",
+      "yard": "Yard",
+      "office": "Office",
+      "warehouse": "Warehouse",
+      "customer": "Customer",
+      "other": "Site",
+      "fallback": "Site"
+    },
+    "vehiclesCount": "{{city}} · {{count}} vehicles",
+    "hintClick": "Click the map to place the site",
+    "hintPinCreate": "Pin placed — click again to move, or continue to details",
+    "hintPinRelocate": "Pin placed — click again to move, or confirm to save",
+    "field": {
+      "address": "Address",
+      "city": "City",
+      "contact": "Contact",
+      "hours": "Hours",
+      "vehiclesOnSite": "Vehicles on site",
+      "coordinates": "Coordinates"
+    }
+  },
+  "geofences": {
+    "title": "Geofences",
+    "subtitle": "{{count}} zones · draw on the map to place a zone",
+    "new": "New geofence",
+    "placing": "Placing on map…",
+    "search": "Search geofence, category…",
+    "draw": "Draw",
+    "polygon": "Polygon",
+    "circle": "Circle",
+    "undo": "Undo",
+    "cancel": "Cancel",
+    "save": "Save",
+    "saveAndName": "Save & name",
+    "zones": "Zones · {{count}}",
+    "placingNew": "· placing new",
+    "activeAria": "{{name}} active",
+    "deleteAria": "Delete {{name}}",
+    "entry": "Entry",
+    "exit": "Exit",
+    "shape": "Shape",
+    "groups": "Groups",
+    "newTitle": "New geofence",
+    "newHint": "Click the map to place the zone, then Save & name.",
+    "hintChooseTool": "New zone — choose Polygon or Circle, then click the map",
+    "hintPolygonMin": "Drawing polygon — click to add vertices ({{n}}/3 min)",
+    "hintPolygonReadyCreate": "Drawing polygon — {{count}} vertices · Save to name & create",
+    "hintPolygonReadyEdit": "Drawing polygon — {{count}} vertices · Save to apply",
+    "hintCircleCenterCreate": "New circle — click the map to place the center",
+    "hintCircleCenterEdit": "Drawing circle — click map to place center",
+    "hintCircleRadiusCreate": "Drawing circle — click to set radius ({{radius}} m) · Save to name & create",
+    "hintCircleRadiusEdit": "Drawing circle — click to set radius ({{radius}} m) · Save to apply",
+    "field": {
+      "entry": "Entry",
+      "exit": "Exit",
+      "shape": "Shape",
+      "groups": "Groups"
+    },
+    "hintPolygonReady": "Drawing polygon — {{n}} vertices · Save to {{action}}",
+    "hintCircleCenterNew": "New circle — click the map to place the center",
+    "hintCircleCenter": "Drawing circle — click map to place center",
+    "hintCircleRadius": "Drawing circle — click to set radius ({{m}} m) · Save to {{action}}",
+    "actionNameCreate": "name & create",
+    "actionApply": "apply"
+  },
+  "ota": {
+    "back": "Campaigns",
+    "complete": "Complete",
+    "deviceRollout": "Device rollout",
+    "retryFailed": "Retry failed",
+    "retryFailedCount": "Retry failed ({{count}})",
+    "emptyRows": "No device rows yet",
+    "emptyRowsHint": "No devices matched this campaign model yet — create/start seeds from the devices table.",
+    "timeline": "Campaign timeline",
+    "stat": {
+      "targets": "Targets",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "pending": "Pending"
+    },
+    "action": {
+      "pause": "Pause",
+      "resume": "Resume",
+      "cancel": "Cancel",
+      "duplicate": "Duplicate",
+      "export": "Export"
+    },
+    "event": {
+      "created": "Created",
+      "scheduled": "Scheduled",
+      "cancelled": "Cancelled",
+      "completed": "Completed"
+    }
+  },
+  "entity": {
+    "back": "Back",
+    "details": "Details",
+    "location": "Location",
+    "noPosition": "No recent position",
+    "liveTelemetry": "Live telemetry",
+    "records": "Records",
+    "nothingHere": "Nothing to show here yet.",
+    "moreActions": "More actions",
+    "mapped": "Mapped",
+    "unmapped": "Unmapped",
+    "tab": {
+      "overview": "Overview"
+    },
+    "field": {
+      "plate": "Plate",
+      "vin": "VIN",
+      "class": "Class",
+      "group": "Group",
+      "fuelType": "Fuel type",
+      "driverId": "Driver ID",
+      "phone": "Phone",
+      "license": "License",
+      "licenseClass": "License class",
+      "licenseExpiry": "License expiry",
+      "hireDate": "Hire date",
+      "ostoulId": "Ostoul ID",
+      "serial": "Serial",
+      "imei": "IMEI",
+      "model": "Model",
+      "mapping": "Mapping",
+      "firmware": "Firmware",
+      "state": "State",
+      "status": "Status",
+      "expiry": "Expiry",
+      "jobsLoaded": "Jobs loaded"
+    },
+    "card": {
+      "license": "License",
+      "assignedVehicle": "Assigned vehicle",
+      "assignedDriver": "Assigned driver",
+      "ops": "Ops",
+      "device": "Device",
+      "hitchedAsset": "Hitched asset",
+      "assignment": "Assignment"
+    },
+    "nothingYet": "Nothing to show here yet."
+  },
+  "placeholder": {
+    "description": "This area isn’t available yet. Use Overview or Live Map to continue working.",
+    "backToOverview": "Back to Overview",
+    "openLiveMap": "Open Live Map"
+  },
+  "form": {
+    "clearFile": "Clear",
+    "noneOption": "— None —",
+    "selectField": "Select {{field}}…",
+    "colorPickerAria": "{{field}} picker",
+    "loadingOptions": "Loading options…",
+    "optional": "Optional",
+    "noRecords": "No {{field}} records found.",
+    "noEntitiesAvailable": "No {{field}} available yet. Load or create some first.",
+    "saving": "Saving…",
+    "none": "— None —"
+  },
+  "mapStops": {
+    "toolbarAria": "Stop to place",
+    "pickup": "Pickup",
+    "delivery": "Delivery",
+    "hint": "Click the map to place the {{stop}} stop.",
+    "stop": {
+      "pickup": "pickup",
+      "delivery": "delivery"
+    },
+    "notSet": "Not set — click the map",
+    "stopToPlaceAria": "Stop to place",
+    "clickHint": "Click the map to place the {{target}} stop.",
+    "targetPickup": "pickup",
+    "targetDelivery": "delivery"
+  },
+  "signature": {
+    "padAria": "Signature pad",
+    "clear": "Clear signature",
+    "ready": "{{name}} ready",
+    "draw": "Draw signature above",
+    "ariaLabel": "Signature pad",
+    "drawHint": "Draw signature above"
+  },
+  "alertDrawer": {
+    "ariaLabel": "Alert details",
+    "meta": "{{id}} · {{severity}}",
+    "triggered": "Triggered {{time}}",
+    "vehicle": "Vehicle",
+    "driver": "Driver",
+    "location": "Location",
+    "assigned": "Assigned",
+    "unassigned": "Unassigned",
+    "activity": "Activity",
+    "addNote": "Add note",
+    "notePlaceholder": "Write an internal note…",
+    "acknowledge": "Acknowledge",
+    "resolve": "Resolve",
+    "assignMe": "Assign me",
+    "event": {
+      "alertTriggered": "Alert triggered",
+      "ruleMatched": "Rule matched",
+      "severity": "Severity: {{severity}}",
+      "assigned": "Assigned",
+      "acknowledged": "Acknowledged",
+      "resolved": "Resolved"
+    },
+    "title": "Alert details"
+  },
+  "vehicleDrawer": {
+    "ariaLabel": "Vehicle details",
+    "updated": "Updated {{time}}",
+    "currentLocation": "Current location",
+    "deviceLine": "Device {{device}} · {{city}}",
+    "recentAlerts": "Recent alerts",
+    "noAlerts": "No recent alerts for this vehicle.",
+    "follow": "Follow",
+    "openDetail": "Open detail",
+    "title": "Vehicle details",
+    "device": "Device {{device}} · {{city}}"
+  },
+  "forms": {
+    "opts": {
+      "valid": "Valid",
+      "expiring": "Expiring",
+      "expired": "Expired",
+      "low": "Low",
+      "medium": "Medium",
+      "high": "High",
+      "critical": "Critical",
+      "depot": "Depot",
+      "hub": "Hub",
+      "port": "Port",
+      "yard": "Yard",
+      "office": "Office",
+      "oidc": "OIDC",
+      "saml": "SAML",
+      "vehicle": "Vehicle",
+      "driver": "Driver",
+      "asset": "Asset",
+      "export": "Export",
+      "delete": "Delete",
+      "rectify": "Rectify",
+      "diesel": "Diesel",
+      "petrol": "Petrol",
+      "electric": "Electric",
+      "hybrid": "Hybrid",
+      "lng": "LNG",
+      "admin": "Admin",
+      "dispatcher": "Dispatcher",
+      "manager": "Manager",
+      "viewer": "Viewer",
+      "trailer": "Trailer",
+      "container": "Container",
+      "equipment": "Equipment",
+      "other": "Other",
+      "prod": "Production",
+      "staging": "Staging",
+      "dev": "Development",
+      "service": "Service",
+      "inspection": "Inspection",
+      "repair": "Repair",
+      "tire": "Tire",
+      "oil-change": "Oil change",
+      "overspeed": "Overspeed",
+      "geofence": "Geofence",
+      "idle": "Idle",
+      "harsh": "Harsh event",
+      "offline": "Offline",
+      "yes": "Yes",
+      "no": "No",
+      "on": "On",
+      "off": "Off",
+      "active": "Active",
+      "paused": "Paused",
+      "scheduled": "Scheduled",
+      "ended": "Ended",
+      "invited": "Invited",
+      "suspended": "Suspended",
+      "due-soon": "Due soon",
+      "overdue": "Overdue",
+      "in-progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "retired": "Retired",
+      "maintenance": "Maintenance",
+      "passed": "Passed",
+      "failed": "Failed",
+      "minor": "Minor",
+      "major": "Major",
+      "out-of-service": "Out of service",
+      "none": "None",
+      "save-changes": "Save changes",
+      "delete-asset": "Delete asset",
+      "delete-class": "Delete class",
+      "delete-group": "Delete group",
+      "delete-webhook": "Delete webhook",
+      "delete-model": "Delete model",
+      "delete-flag": "Delete flag",
+      "rotate": "Rotate (issue new secret)",
+      "revoke": "Revoke permanently",
+      "light": "Light",
+      "dark": "Dark",
+      "operational": "Operational",
+      "calm": "Calm",
+      "en": "English",
+      "fr": "Français",
+      "keep-session": "Keep session",
+      "sign-out": "Sign out",
+      "weekly": "Weekly",
+      "daily": "Daily",
+      "monday": "Monday",
+      "tuesday": "Tuesday",
+      "wednesday": "Wednesday",
+      "thursday": "Thursday",
+      "friday": "Friday",
+      "saturday": "Saturday",
+      "sunday": "Sunday",
+      "hours-24": "24 hours",
+      "hours-48": "48 hours",
+      "hours-72": "72 hours",
+      "days-7": "7 days",
+      "precision-50": "≈ 50 m",
+      "precision-200": "≈ 200 m",
+      "precision-500": "≈ 500 m",
+      "q1": "Q1 (Jan–Mar)",
+      "q2": "Q2 (Apr–Jun)",
+      "q3": "Q3 (Jul–Sep)",
+      "q4": "Q4 (Oct–Dec)",
+      "channel-log": "In-app log",
+      "channel-sms": "SMS",
+      "email-on-alerts": "On (alert emails)",
+      "email-on-saved": "On (saved; SMTP not configured)",
+      "all": "All",
+      "unknown": "Unknown",
+      "Low": "Low",
+      "Medium": "Medium",
+      "High": "High",
+      "Critical": "Critical",
+      "OIDC": "OIDC",
+      "SAML": "SAML",
+      "Admin": "Admin",
+      "Dispatcher": "Dispatcher",
+      "Manager": "Manager",
+      "Viewer": "Viewer",
+      "Service": "Service",
+      "Inspection": "Inspection",
+      "Repair": "Repair",
+      "Tire": "Tire",
+      "Oil change": "Oil change",
+      "outOfService": "Out of service"
+    },
+    "fields": {
+      "plate": "Plate",
+      "model": "Model",
+      "vin": "VIN",
+      "name": "Name",
+      "fullName": "Full name",
+      "email": "Email",
+      "phone": "Phone",
+      "notes": "Notes",
+      "photo": "Photo",
+      "priority": "Priority",
+      "status": "Status",
+      "state": "State",
+      "type": "Type",
+      "site": "Site",
+      "vehicle": "Vehicle",
+      "driver": "Driver",
+      "due": "Due date",
+      "assignee": "Assignee",
+      "action": "Action",
+      "region": "Region",
+      "manager": "Manager",
+      "capacity": "Capacity",
+      "fuelType": "Fuel type",
+      "markerColor": "Marker color",
+      "endpoint": "Endpoint URL",
+      "events": "Events",
+      "protocol": "Protocol",
+      "domain": "Domain",
+      "version": "Version",
+      "owner": "Owner",
+      "env": "Environment",
+      "subject": "Subject",
+      "address": "Address",
+      "city": "City",
+      "contact": "Contact",
+      "hours": "Hours",
+      "serial": "Serial",
+      "imei": "IMEI",
+      "license": "License status",
+      "licenseClass": "License class",
+      "licenseNumber": "License number",
+      "licenseExpiry": "License expiry",
+      "hireDate": "Hire date",
+      "year": "Year",
+      "color": "Color",
+      "scopes": "Scopes",
+      "role": "Role",
+      "fleet": "Fleet",
+      "class": "Class",
+      "group": "Group",
+      "device": "Device",
+      "firmware": "Firmware",
+      "manufacturer": "Manufacturer",
+      "reference": "Reference",
+      "customerName": "Customer",
+      "liters": "Liters",
+      "costMad": "Cost (MAD)",
+      "odometer": "Odometer",
+      "expiry": "Expiry",
+      "file": "File",
+      "threshold": "Threshold",
+      "label": "Label",
+      "signature": "Signature",
+      "signedBy": "Signed by",
+      "fleetId": "Fleet",
+      "classId": "Class",
+      "groupId": "Group",
+      "deviceId": "Device",
+      "licenseStatus": "License status",
+      "serviceType": "Service type",
+      "dueDate": "Due date",
+      "customer": "Customer",
+      "pickupAddress": "Pickup address",
+      "deliveryAddress": "Delivery address",
+      "mapStops": "Route on map",
+      "jobId": "Job",
+      "vehicleId": "Vehicle",
+      "driverId": "Driver",
+      "siteId": "Site",
+      "cadence": "Cadence",
+      "timezone": "Timezone",
+      "recipients": "Recipients",
+      "environment": "Environment",
+      "documentName": "Document name",
+      "ruleType": "Rule type"
+    },
+    "vehicles": {
+      "title": "Add vehicle",
+      "description": "Register a vehicle in the fleet.",
+      "submit": "Add vehicle",
+      "fields": {
+        "plate": "Plate",
+        "model": "Model",
+        "fleetId": "Fleet",
+        "vin": "VIN",
+        "classId": "Class",
+        "groupId": "Group",
+        "deviceId": "Device",
+        "fuelType": "Fuel type",
+        "year": "Year",
+        "color": "Color",
+        "notes": "Notes",
+        "photo": "Photo"
+      },
+      "ph": {
+        "plate": "e.g. 12345-A-6",
+        "model": "e.g. Mercedes Actros",
+        "vin": "17-character VIN"
+      },
+      "hint": {
+        "fleetId": "Optional — leave empty for the default fleet."
+      }
+    },
+    "devices": {
+      "title": "Provision device",
+      "description": "Register a telematics device.",
+      "submit": "Provision",
+      "fields": {
+        "imei": "IMEI",
+        "serial": "Serial",
+        "model": "Model"
+      }
+    },
+    "drivers": {
+      "title": "Add driver",
+      "submit": "Add driver",
+      "fields": {
+        "name": "Full name",
+        "phone": "Phone",
+        "license": "License status",
+        "licenseClass": "License class",
+        "licenseNumber": "License number",
+        "licenseExpiry": "License expiry",
+        "hireDate": "Hire date",
+        "notes": "Notes",
+        "photo": "Photo"
+      },
+      "ph": {
+        "licenseClass": "e.g. C, CE"
+      }
+    },
+    "users": {
+      "title": "Invite user",
+      "submit": "Send invite",
+      "fields": {
+        "name": "Name",
+        "email": "Email",
+        "role": "Role"
+      }
+    },
+    "apikeys": {
+      "title": "Create API key",
+      "submit": "Create key",
+      "fields": {
+        "name": "Name",
+        "scopes": "Scopes"
+      },
+      "hint": {
+        "scopes": "Comma-separated scopes."
+      }
+    },
+    "maintenance": {
+      "title": "New work order",
+      "submit": "Create work order",
+      "fields": {
+        "vehicle": "Vehicle",
+        "type": "Service type",
+        "priority": "Priority",
+        "due": "Due date",
+        "assignee": "Assignee",
+        "blocksDispatch": "Blocks dispatch"
+      }
+    },
+    "jobs": {
+      "title": "New job",
+      "description": "Pin pickup and delivery on the map, then add addresses.",
+      "submit": "Create job",
+      "fields": {
+        "reference": "Reference",
+        "customerName": "Customer",
+        "priority": "Priority",
+        "notes": "Notes",
+        "stop1Address": "Pickup address",
+        "stop2Address": "Delivery address",
+        "stopsMap": "Route on map"
+      },
+      "hint": {
+        "reference": "Auto-generated if empty",
+        "stopsMap": "Place both pickup (P) and delivery (D) pins."
+      }
+    },
+    "job-assign": {
+      "title": "Assign job",
+      "submit": "Assign",
+      "fields": {
+        "vehicleId": "Vehicle",
+        "driverId": "Driver"
+      }
+    },
+    "job-pod": {
+      "title": "Proof of delivery",
+      "submit": "Submit POD",
+      "fields": {
+        "signedBy": "Signed by",
+        "notes": "Notes",
+        "photo": "Photo",
+        "signature": "Signature"
+      }
+    },
+    "fuel-log": {
+      "title": "Log fuel",
+      "submit": "Save",
+      "fields": {
+        "vehicleId": "Vehicle",
+        "liters": "Liters",
+        "costMad": "Cost (MAD)",
+        "odometer": "Odometer",
+        "notes": "Notes"
+      }
+    },
+    "ota": {
+      "title": "New OTA campaign",
+      "submit": "Create campaign",
+      "fields": {
+        "name": "Campaign name",
+        "model": "Device model",
+        "firmware": "Firmware"
+      }
+    },
+    "assets": {
+      "title": "Add asset",
+      "submit": "Add asset",
+      "fields": {
+        "name": "Name",
+        "type": "Type",
+        "site": "Site",
+        "plate": "Plate",
+        "assignedVehicle": "Assigned vehicle",
+        "serial": "Serial",
+        "notes": "Notes",
+        "photo": "Photo"
+      }
+    },
+    "classes": {
+      "title": "Add vehicle class",
+      "submit": "Add class",
+      "fields": {
+        "name": "Name",
+        "capacity": "Capacity",
+        "fuelType": "Fuel type",
+        "markerColor": "Marker color"
+      }
+    },
+    "groups": {
+      "title": "Create group",
+      "submit": "Create group",
+      "fields": {
+        "name": "Name",
+        "manager": "Manager",
+        "region": "Region"
+      }
+    },
+    "copairs": {
+      "title": "New co-driver pairing",
+      "submit": "Create pairing",
+      "fields": {
+        "primaryDriver": "Primary driver",
+        "coDriver": "Co-driver",
+        "vehicle": "Vehicle",
+        "effectiveFrom": "Effective from"
+      }
+    },
+    "webhooks": {
+      "title": "Add webhook",
+      "submit": "Add webhook",
+      "fields": {
+        "name": "Name",
+        "endpoint": "Endpoint URL",
+        "events": "Events"
+      },
+      "hint": {
+        "events": "Comma-separated event names."
+      }
+    },
+    "models": {
+      "title": "Add device model",
+      "submit": "Add model",
+      "fields": {
+        "name": "Name",
+        "manufacturer": "Manufacturer",
+        "protocol": "Protocol"
+      }
+    },
+    "firmware": {
+      "title": "Upload firmware",
+      "description": "Register a firmware package metadata.",
+      "submit": "Upload",
+      "fields": {
+        "version": "Version",
+        "model": "Device model",
+        "notes": "Release notes"
+      }
+    },
+    "flags": {
+      "title": "Create feature flag",
+      "submit": "Create flag",
+      "fields": {
+        "name": "Name",
+        "env": "Environment",
+        "owner": "Owner"
+      }
+    },
+    "gdpr": {
+      "title": "New GDPR request",
+      "submit": "Submit request",
+      "fields": {
+        "type": "Type",
+        "subject": "Subject",
+        "due": "Due date"
+      }
+    },
+    "sites": {
+      "title": "Create site",
+      "description": "Location was set on the map. Add the site details.",
+      "submit": "Create site",
+      "fields": {
+        "name": "Name",
+        "type": "Type",
+        "address": "Address",
+        "city": "City",
+        "contact": "Contact"
+      }
+    },
+    "sso": {
+      "title": "Add SSO connection",
+      "submit": "Add connection",
+      "fields": {
+        "name": "Name",
+        "protocol": "Protocol",
+        "domain": "Domain",
+        "metadataUrl": "OIDC metadata URL",
+        "clientId": "Client ID",
+        "clientSecret": "Client secret",
+        "redirectUri": "Redirect URI",
+        "scimBaseUrl": "SCIM base URL",
+        "defaultRole": "JIT default role"
+      },
+      "ph": {
+        "domain": "example.com",
+        "metadataUrl": "https://…/.well-known/openid-configuration",
+        "redirectUri": "http://localhost:3000/",
+        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+      }
+    },
+    "compliance": {
+      "title": "Upload document",
+      "submit": "Add document",
+      "fields": {
+        "entityType": "Entity type",
+        "entity": "Entity",
+        "doc": "Document name",
+        "expiry": "Expiry",
+        "file": "File"
+      }
+    },
+    "alert-rule": {
+      "title": "New alert rule",
+      "submit": "Create rule",
+      "fields": {
+        "name": "Name",
+        "ruleType": "Rule type",
+        "threshold": "Threshold"
+      }
+    },
+    "tracking-link": {
+      "title": "Share tracking link",
+      "description": "Customers can open this link without signing in.",
+      "submit": "Create link",
+      "fields": {
+        "visibilityHours": "Visible for (hours)",
+        "locationPrecisionM": "Location precision",
+        "showVehicleApprox": "Show approximate vehicle location",
+        "showPod": "Show POD after delivery",
+        "label": "Label (optional)"
+      },
+      "ph": {
+        "label": "Customer share"
+      }
+    },
+    "report-schedule": {
+      "title": "Executive report schedule",
+      "description": "Email a daily or weekly operations summary. Day of week applies to weekly only. Language is the default; override per recipient with |en or |fr.",
+      "submit": "Save schedule",
+      "defaultName": "Weekly executive report",
+      "fields": {
+        "name": "Name",
+        "cadence": "Cadence",
+        "dayOfWeek": "Day of week (weekly only)",
+        "hourLocal": "Hour (local)",
+        "timezone": "Timezone",
+        "locale": "Default language",
+        "recipients": "Recipients (one email per line)"
+      }
+    },
+    "edit-vehicle": {
+      "title": "Edit vehicle",
+      "submit": "Save changes",
+      "fields": {
+        "plate": "Plate",
+        "model": "Model",
+        "vin": "VIN",
+        "classId": "Class",
+        "groupId": "Group",
+        "fuelType": "Fuel type",
+        "year": "Year",
+        "color": "Color",
+        "notes": "Notes",
+        "photo": "Photo"
+      }
+    },
+    "edit-job": {
+      "title": "Edit job",
+      "description": "Update details and move pickup / delivery on the map.",
+      "submit": "Save changes",
+      "fields": {
+        "reference": "Reference",
+        "customerName": "Customer",
+        "priority": "Priority",
+        "notes": "Notes",
+        "stop1Address": "Pickup address",
+        "stop2Address": "Delivery address",
+        "stopsMap": "Route on map"
+      },
+      "hint": {
+        "stopsMap": "Re-place pickup (P) and delivery (D) pins to move locations."
+      }
+    },
+    "assign-driver": {
+      "title": "Assign driver",
+      "submit": "Assign",
+      "fields": {
+        "driverId": "Driver"
+      }
+    },
+    "schedule-service": {
+      "title": "Schedule service",
+      "description": "Work order for {{plate}}",
+      "submit": "Schedule",
+      "fields": {
+        "type": "Service type",
+        "priority": "Priority",
+        "due": "Due date",
+        "assignee": "Assignee",
+        "odometerDue": "Odometer due (km)",
+        "meterIntervalKm": "Meter interval (km)",
+        "blocksDispatch": "Blocks dispatch"
+      }
+    },
+    "hitch-asset": {
+      "title": "Hitch trailer",
+      "submit": "Hitch",
+      "fields": {
+        "vehicleId": "Vehicle",
+        "assetId": "Asset / trailer"
+      }
+    },
+    "dvir": {
+      "title": "Pre-trip DVIR",
+      "submit": "Submit DVIR",
+      "fields": {
+        "vehicleId": "Vehicle",
+        "templateId": "Template",
+        "status": "Result",
+        "defectSeverity": "Worst defect severity",
+        "defectItem": "Defect item",
+        "notes": "Notes"
+      },
+      "ph": {
+        "defectItem": "e.g. Brakes"
+      }
+    },
+    "edit-alert-rule": {
+      "title": "Edit alert rule",
+      "submit": "Save changes",
+      "fields": {
+        "name": "Name",
+        "ruleType": "Rule type",
+        "threshold": "Threshold",
+        "active": "State"
+      }
+    },
+    "edit-driver": {
+      "title": "Edit driver",
+      "submit": "Save changes",
+      "fields": {
+        "name": "Full name",
+        "phone": "Phone",
+        "license": "License status",
+        "licenseClass": "License class",
+        "licenseNumber": "License number",
+        "licenseExpiry": "License expiry",
+        "hireDate": "Hire date",
+        "notes": "Notes",
+        "photo": "Photo"
+      }
+    },
+    "assign-vehicle": {
+      "title": "Assign vehicle",
+      "submit": "Assign",
+      "fields": {
+        "vehicleId": "Vehicle"
+      }
+    },
+    "assign-device": {
+      "title": "Assign to vehicle",
+      "submit": "Assign",
+      "fields": {
+        "vehicleId": "Vehicle"
+      }
+    },
+    "assign-alert": {
+      "title": "Assign alert",
+      "submit": "Assign",
+      "fields": {
+        "assignee": "Assignee"
+      }
+    },
+    "geofence-details": {
+      "title": "Name geofence",
+      "description": "Geometry comes from the map. Add a name to finish creating the zone.",
+      "submit": "Create geofence",
+      "fields": {
+        "name": "Name"
+      },
+      "ph": {
+        "namePolygon": "Yard perimeter",
+        "nameCircle": "Depot zone"
+      }
+    },
+    "edit-site": {
+      "title": "Edit site",
+      "submit": "Save changes",
+      "fields": {
+        "name": "Name",
+        "type": "Type",
+        "address": "Address",
+        "city": "City",
+        "contact": "Contact",
+        "hours": "Hours"
+      }
+    },
+    "edit-sso": {
+      "title": "Edit SSO connection",
+      "submit": "Save changes",
+      "fields": {
+        "name": "Name",
+        "protocol": "Protocol",
+        "domain": "Domain",
+        "scimBaseUrl": "SCIM base URL",
+        "defaultRole": "JIT default role"
+      },
+      "ph": {
+        "domain": "example.com",
+        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+      }
+    },
+    "manage-api-key": {
+      "title": "Manage API key",
+      "titleNamed": "API key · {{name}}",
+      "submit": "Apply",
+      "fields": {
+        "action": "Action"
+      }
+    },
+    "edit-asset": {
+      "title": "Edit asset",
+      "submit": "Save",
+      "fields": {
+        "name": "Name",
+        "type": "Type",
+        "site": "Site",
+        "plate": "Plate",
+        "assignedVehicle": "Assigned vehicle",
+        "serial": "Serial",
+        "notes": "Notes",
+        "status": "Status",
+        "photo": "Photo",
+        "action": "Action"
+      }
+    },
+    "edit-class": {
+      "title": "Edit vehicle class",
+      "submit": "Save",
+      "fields": {
+        "name": "Name",
+        "capacity": "Capacity",
+        "fuelType": "Fuel type",
+        "markerColor": "Marker color",
+        "action": "Action"
+      }
+    },
+    "edit-group": {
+      "title": "Edit group",
+      "submit": "Save",
+      "fields": {
+        "name": "Name",
+        "manager": "Manager",
+        "region": "Region",
+        "action": "Action"
+      }
+    },
+    "edit-copair": {
+      "title": "Update pairing",
+      "submit": "Save",
+      "fields": {
+        "status": "Status"
+      }
+    },
+    "edit-webhook": {
+      "title": "Edit webhook",
+      "submit": "Save",
+      "fields": {
+        "name": "Name",
+        "endpoint": "Endpoint URL",
+        "events": "Events",
+        "active": "State",
+        "deliveries": "Recent deliveries",
+        "action": "Action"
+      },
+      "hint": {
+        "deliveries": "Read-only delivery log from the API"
+      },
+      "noDeliveries": "No recent deliveries."
+    },
+    "edit-model": {
+      "title": "Edit device model",
+      "submit": "Save",
+      "fields": {
+        "name": "Name",
+        "manufacturer": "Manufacturer",
+        "protocol": "Protocol",
+        "action": "Action"
+      }
+    },
+    "edit-flag": {
+      "title": "Edit feature flag",
+      "submit": "Save",
+      "fields": {
+        "name": "Name",
+        "env": "Environment",
+        "enabled": "State",
+        "rolloutPct": "Rollout %",
+        "action": "Action"
+      }
+    },
+    "edit-user": {
+      "title": "Edit user",
+      "submit": "Save",
+      "fields": {
+        "name": "Name",
+        "role": "Role",
+        "status": "Status"
+      }
+    },
+    "edit-work-order": {
+      "title": "Update work order",
+      "submit": "Save",
+      "fields": {
+        "status": "Status",
+        "priority": "Priority",
+        "assignee": "Assignee"
+      }
+    },
+    "file-ifta-quarter": {
+      "title": "IFTA quarter package",
+      "description": "Pick a filing quarter to filter crossings and download a compliance export package. Filing submission is not automated yet.",
+      "submit": "Export package",
+      "fields": {
+        "year": "Year",
+        "quarter": "Quarter"
+      }
+    },
+    "app-settings": {
+      "title": "Settings",
+      "description": "Appearance and session preferences.",
+      "descriptionSignedIn": "Signed in as {{account}}",
+      "submit": "Apply",
+      "fields": {
+        "theme": "Theme",
+        "locale": "Language",
+        "density": "Density",
+        "notifyEmail": "Email notifications",
+        "action": "After apply"
+      },
+      "hint": {
+        "notifyEmailOn": "Sends overspeed and alert fan-out to your account email.",
+        "notifyEmailOff": "Preference is stored; outbound email requires OSTOUL_EMAIL_* on the API."
+      }
+    },
+    "switch-org": {
+      "title": "Switch organization",
+      "description": "Changes the active tenant for this session (X-Org-Id).",
+      "submit": "Switch",
+      "fields": {
+        "orgId": "Organization"
+      }
+    },
+    "message-driver": {
+      "title": "Message driver",
+      "titleNamed": "Message {{name}}",
+      "description": "Records a dispatcher note. SMS requires Twilio (OSTOUL_SMS_*) on the API.",
+      "descriptionSms": "Send an in-app note or SMS to the driver phone on file.",
+      "submit": "Send",
+      "fields": {
+        "body": "Message",
+        "channel": "Channel"
+      },
+      "hint": {
+        "channel": "SMS is unavailable until Twilio (OSTOUL_SMS_*) is configured on the API."
+      }
+    }
+  },
+  "confirm": {
+    "revokeApiKey": {
+      "title": "Revoke API key",
+      "message": "Revoke API key “{{name}}”? This cannot be undone.",
+      "confirm": "Revoke"
+    },
+    "deleteAsset": {
+      "title": "Delete asset",
+      "message": "Delete asset “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "deleteClass": {
+      "title": "Delete class",
+      "message": "Delete class “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "deleteGroup": {
+      "title": "Delete group",
+      "message": "Delete group “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "deleteWebhook": {
+      "title": "Delete webhook",
+      "message": "Delete webhook “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "deleteModel": {
+      "title": "Delete model",
+      "message": "Delete model “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "deleteFlag": {
+      "title": "Delete flag",
+      "message": "Delete flag “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "deleteAlertRule": {
+      "title": "Delete alert rule",
+      "message": "Delete alert rule “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "deleteSite": {
+      "title": "Delete site",
+      "message": "Delete site “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "deleteGeofence": {
+      "title": "Delete geofence",
+      "message": "Delete geofence “{{name}}”? This cannot be undone.",
+      "confirm": "Delete"
+    },
+    "deleteSso": {
+      "title": "Delete SSO connection",
+      "message": "Delete SSO connection “{{name}}”?",
+      "confirm": "Delete"
+    },
+    "replayDlq": {
+      "title": "Replay DLQ entry",
+      "message": "Replay DLQ entry {{id}}?",
+      "confirm": "Replay"
+    },
+    "discardDlq": {
+      "title": "Discard DLQ entry",
+      "message": "Discard DLQ entry {{id}}?",
+      "confirm": "Discard"
+    },
+    "installFail": {
+      "title": "Mark installation failed?",
+      "message": "This ends the session as failed.",
+      "confirm": "Mark failed"
+    },
+    "installPass": {
+      "title": "Mark installation passed?",
+      "message": "Requires at least one evidence photo.",
+      "confirm": "Mark passed"
+    },
+    "saveView": {
+      "title": "Save view",
+      "message": "Name this saved view so you can reopen it later.",
+      "confirm": "Save"
+    },
+    "shareTracking": {
+      "title": "Tracking link created",
+      "message": "Copy and share this URL with your customer."
+    }
+  },
+  "toast": {
+    "createFailed": "Create failed",
+    "updateFailed": "Update failed",
+    "deleteFailed": "Delete failed",
+    "saveFailed": "Save failed",
+    "loadFailed": "Load failed",
+    "requestFailed": "Request failed",
+    "notConnected": "Not connected to the API.",
+    "notAllowed": "Not allowed",
+    "notAllowedMsg": "Your role cannot create or modify this resource.",
+    "unavailable": "Unavailable",
+    "saved": "Saved.",
+    "created": "Created",
+    "deleted": "Deleted",
+    "acknowledged": "Acknowledged",
+    "resolved": "Resolved",
+    "assigned": "Assigned",
+    "actionFailed": "{{action}} failed",
+    "apiUnavailable": "API unavailable",
+    "apiUnavailableMsg": "Connect to the API to continue.",
+    "apiUnavailableKeysMsg": "Connect to the API to manage keys.",
+    "dlqLoadFailed": "DLQ load failed",
+    "jobsLoadFailed": "Jobs load failed",
+    "jobLoadFailed": "Job load failed",
+    "exceptionsLoadFailed": "Exceptions load failed",
+    "reliabilityLoadFailed": "Reliability load failed",
+    "installationsLoadFailed": "Installations load failed",
+    "installSessionLoadFailed": "Install session load failed",
+    "onboardingLoadFailed": "Onboarding load failed",
+    "reportsLoadFailed": "Reports load failed",
+    "inboxLoadFailed": "Inbox load failed",
+    "fuelLogsLoadFailed": "Fuel logs load failed",
+    "alertLoadFailed": "Alert load failed",
+    "exportQueued": "Export queued",
+    "exportQueuedMsg": "Building {{type}} file…",
+    "exportReady": "Export ready",
+    "exportReadyMsg": "{{type}} download started.",
+    "exportFailed": "Export failed",
+    "overviewExportReadyMsg": "Overview download started.",
+    "otaExportReadyMsg": "OTA download started.",
+    "invalidQuarter": "Invalid quarter",
+    "invalidQuarterMsg": "Choose a valid year and quarter.",
+    "quarterTitle": "Q{{quarter}} {{year}}",
+    "quarterMsg": "{{count}} crossing(s) in range — exporting compliance package.",
+    "prefsNotSaved": "Prefs not saved",
+    "settingsSaved": "Settings saved",
+    "settingsSavedMsg": "Preferences updated.",
+    "noOrganizations": "No organizations",
+    "noOrganizationsMsg": "Your user has no tenant memberships.",
+    "orgListFailed": "Org list failed",
+    "orgSwitched": "Organization switched",
+    "switchFailed": "Switch failed",
+    "notSignedIn": "Not signed in.",
+    "signedOut": "Signed out",
+    "signedOutMsg": "Session cleared.",
+    "connected": "Connected to Ostoul API",
+    "connectedMsg": "Signed in as {{email}}",
+    "fleetLoadFailed": "Failed to load fleet data",
+    "fleetLoadFailedMsg": "{{msg}}. Start the API and run make seed.",
+    "vehiclesLoadFailed": "Failed to load vehicles",
+    "apiRefreshFailed": "API refresh failed",
+    "followOn": "Follow mode on",
+    "followOnMsg": "The map will keep the selected vehicle centered.",
+    "followOff": "Follow mode off",
+    "mapFitted": "Map fitted",
+    "mapFittedMsg": "{{count}} vehicles in view",
+    "acknowledgeFailed": "Acknowledge failed",
+    "acknowledgedCount": "{{count}} alert(s) acknowledged.",
+    "acknowledgedOne": "{{id}} acknowledged.",
+    "resolveFailed": "Resolve failed",
+    "resolvedCount": "{{count}} alert(s) resolved.",
+    "resolvedOne": "{{id}} resolved.",
+    "assignFailed": "Assign failed",
+    "assignedMsg": "{{id}} → {{assignee}}",
+    "toggleFailed": "Toggle failed",
+    "ruleUpdated": "Rule updated",
+    "ruleDeleted": "Rule deleted",
+    "jobCreated": "Job created",
+    "jobCreatedMsg": "Ready to assign.",
+    "jobUpdated": "Job updated",
+    "jobAssigned": "Job assigned",
+    "assignBlocked": "Assign blocked",
+    "assignedWithWarning": "Assigned with warning",
+    "statusUpdateFailed": "Status update failed",
+    "arriveFailed": "Arrive failed",
+    "completeFailed": "Complete failed",
+    "podSubmitted": "POD submitted",
+    "podFailed": "POD failed",
+    "noDriver": "No driver",
+    "noDriverMsg": "Assign a driver before messaging.",
+    "messageFailed": "Message failed",
+    "messageSent": "Message sent",
+    "smsUnavailable": "SMS unavailable",
+    "smsUnavailableMsg": "Twilio is not configured on the API.",
+    "workOrderCreated": "Work order created",
+    "workOrderCreatedMsg": "Scheduled successfully.",
+    "workOrderUpdated": "Work order updated",
+    "workOrderUpdateFailed": "Work order update failed",
+    "scheduleFailed": "Schedule failed",
+    "serviceScheduled": "Service scheduled",
+    "planRequired": "Plan required",
+    "trackingPlanMsg": "Tracking links require Professional or Enterprise.",
+    "otaPlanMsg": "OTA campaigns require an Enterprise plan entitlement.",
+    "flagDisabled": "Feature flag disabled",
+    "flagDisabledMsg": "Enable feature flag ota.enabled to start OTA campaigns.",
+    "shareUnavailable": "Share unavailable",
+    "shareUnavailableMsg": "Tracking link form is not configured.",
+    "trackingLinkCreated": "Tracking link created",
+    "shareFailed": "Share failed",
+    "revokeFailed": "Revoke failed",
+    "fuelLogged": "Fuel logged",
+    "fuelLogFailed": "Fuel log failed",
+    "dvirSubmitted": "DVIR submitted",
+    "dvirFailed": "DVIR failed",
+    "templateDownloadFailed": "Template download failed",
+    "mappingSaved": "Mapping saved",
+    "mappingFailed": "Mapping failed",
+    "dryRunComplete": "Dry-run complete",
+    "dryRunCompleteMsg": "Rows {{rows}}, skipped {{skipped}}",
+    "importPreviewFailed": "Import preview failed",
+    "importComplete": "Import complete",
+    "importCompleteMsg": "Created {{created}}, skipped {{skipped}}",
+    "importFailed": "Import failed",
+    "dismissFailed": "Dismiss failed",
+    "installationCreated": "Installation created",
+    "installationStarted": "Installation started",
+    "startFailed": "Start failed",
+    "signalRefreshFailed": "Signal refresh failed",
+    "stepUpdateFailed": "Step update failed",
+    "photoUploadFailed": "Photo upload failed",
+    "reportUnavailable": "Report unavailable",
+    "previewFailed": "Preview failed",
+    "scheduleUnavailable": "Schedule unavailable",
+    "scheduleUnavailableMsg": "Report schedule form is not configured.",
+    "recipientsRequired": "Add at least one recipient email (one per line; optional |fr or |pdf).",
+    "scheduleCreated": "Schedule created",
+    "runFailed": "Run failed",
+    "viewSaved": "View saved",
+    "copied": "Copied",
+    "retryingFailures": "Retrying failures",
+    "retryingFailuresMsg": "{{count}} device(s) re-queued.",
+    "retryFailed": "Retry failed",
+    "downloadFailed": "Download failed",
+    "downloadDocFailedMsg": "Could not download compliance document.",
+    "compliance": "Compliance",
+    "billing": "Billing",
+    "sso": "SSO",
+    "placeSite": "Place site",
+    "placeSiteMsg": "Click the map to set the location.",
+    "moveSite": "Move site",
+    "moveSiteMsg": "Click the map to relocate “{{name}}”.",
+    "locationUpdated": "Location updated",
+    "siteCreated": "Site created",
+    "siteUpdated": "Site updated",
+    "siteDeleted": "Site deleted",
+    "undo": "Undo",
+    "undoMsg": "Draft discarded.",
+    "placeOnMap": "Place on map",
+    "placeOnMapMsg": "Click to set the center, click again for radius (or switch to Polygon). Then Save & name.",
+    "geofenceCreated": "Geofence created",
+    "geofenceUpdated": "Geofence updated",
+    "geofenceDeleted": "Geofence deleted",
+    "polygonMin": "Polygon needs at least 3 points.",
+    "circleNeedsCenterMap": "Circle needs a center and radius on the map.",
+    "circleNeedsCenter": "Circle needs a center and radius.",
+    "nameRequired": "Name is required.",
+    "selectGeofence": "Select a geofence to update, or click New geofence.",
+    "testFailed": "Test failed",
+    "directorySync": "Directory sync",
+    "syncFailed": "Sync failed",
+    "scimTokenFailed": "SCIM token failed",
+    "ssoUpdated": "SSO connection updated",
+    "ssoDeleted": "SSO connection deleted",
+    "replayQueued": "Replay queued",
+    "replayFailed": "Replay failed",
+    "entryDiscarded": "Entry discarded",
+    "discardFailed": "Discard failed",
+    "apiKeyRevoked": "API key revoked",
+    "apiKeyRotated": "API key rotated",
+    "apiKeySecret": "New secret (copy now): {{secret}}",
+    "apiKeySecretHidden": "New secret issued — copy it from the API response if shown once.",
+    "apiKeyActionFailed": "API key action failed",
+    "vehicleCreated": "Vehicle created",
+    "vehicleUpdated": "Vehicle updated",
+    "vehicleAssigned": "Vehicle assigned",
+    "driverAssigned": "Driver assigned",
+    "driverUpdated": "Driver updated",
+    "deviceAssigned": "Device assigned",
+    "deviceUnassigned": "Device unassigned",
+    "configureQueued": "Configure queued",
+    "configureQueuedMsg": "{{id}} — Traccar custom command sent.",
+    "rebootQueued": "Reboot queued",
+    "rebootQueuedMsg": "{{id}} — Traccar deviceReboot sent.",
+    "trailerHitched": "Trailer hitched",
+    "trailerUnhitched": "Trailer unhitched",
+    "assetDeleted": "Asset deleted",
+    "assetUpdated": "Asset updated",
+    "assetActionFailed": "Asset action failed",
+    "assetNotLoaded": "Asset not loaded",
+    "assetNotLoadedMsg": "Open Assets to load catalog, then retry ({{key}}).",
+    "classDeleted": "Class deleted",
+    "classUpdated": "Class updated",
+    "classActionFailed": "Class action failed",
+    "groupDeleted": "Group deleted",
+    "groupUpdated": "Group updated",
+    "groupActionFailed": "Group action failed",
+    "pairingUpdated": "Pairing updated",
+    "pairingUpdateFailed": "Pairing update failed",
+    "webhookDeleted": "Webhook deleted",
+    "webhookUpdated": "Webhook updated",
+    "webhookActionFailed": "Webhook action failed",
+    "modelDeleted": "Model deleted",
+    "modelUpdated": "Model updated",
+    "modelActionFailed": "Model action failed",
+    "flagDeleted": "Flag deleted",
+    "flagUpdated": "Flag updated",
+    "flagActionFailed": "Flag action failed",
+    "userUpdated": "User updated",
+    "userUpdateFailed": "User update failed",
+    "ackFailed": "Acknowledge failed",
+    "signedInAs": "Signed in as {{email}}",
+    "sessionCleared": "Session cleared.",
+    "loadFleetFailed": "Failed to load fleet data",
+    "loadFleetHint": "{{msg}}. Start the API and run make seed.",
+    "loadVehiclesFailed": "Failed to load vehicles",
+    "followOffMsg": "Map follow disabled.",
+    "alertsAcked": "{{count}} alert(s) acknowledged.",
+    "alertsResolved": "{{count}} alert(s) resolved.",
+    "alertAcked": "{{id}} acknowledged.",
+    "alertResolved": "{{id}} resolved.",
+    "alertAssigned": "{{id}} → {{assignee}}",
+    "ruleEnabled": "Rule enabled",
+    "ruleDisabled": "Rule disabled",
+    "noApiId": "Rule has no API id."
+  },
+  "ssoPage": {
+    "title": "SSO & SCIM",
+    "subtitle": "Identity providers · JIT & SCIM provisioning",
+    "addConnection": "Add connection",
+    "empty": "No SSO connections",
+    "emptyHint": "Add an identity provider to enable SSO and SCIM provisioning.",
+    "lastSync": "Last sync",
+    "usersProvisioned": "Users provisioned",
+    "scimBaseUrl": "SCIM base URL",
+    "scimToken": "SCIM token",
+    "jitDefaultRole": "JIT default role",
+    "notConfigured": "Not configured",
+    "configured": "Configured",
+    "notIssued": "Not issued",
+    "roleViewer": "Viewer",
+    "testConnection": "Test connection",
+    "syncNow": "Sync now",
+    "rotateToken": "Rotate SCIM token",
+    "generateToken": "Generate SCIM token"
+  },
+  "otaDetail": {
+    "back": "Campaigns",
+    "complete": "Complete",
+    "deviceRollout": "Device rollout",
+    "retryFailed": "Retry failed",
+    "retryFailedCount": "Retry failed ({{count}})",
+    "emptyDevices": "No device rows yet",
+    "emptyDevicesHint": "No devices matched this campaign model yet — create/start seeds from the devices table.",
+    "timeline": "Campaign timeline"
   }
 }
