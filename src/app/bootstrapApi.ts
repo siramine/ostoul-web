@@ -88,6 +88,43 @@ function platesFromVehicles(
   return plateByVehicle;
 }
 
+/**
+ * Apply many live positions in one pass using id/device indexes.
+ * Last write wins per vehicle when the batch contains duplicates.
+ */
+export function applyPositionsBatch(
+  vehicles: Vehicle[],
+  positions: Iterable<ApiPosition>,
+): { vehicles: Vehicle[]; changed: boolean; updated: Vehicle[] } {
+  const byId = new Map<string, number>();
+  const byDevice = new Map<string, number>();
+  for (let i = 0; i < vehicles.length; i++) {
+    const v = vehicles[i]!;
+    byId.set(v.id, i);
+    if (v.device) byDevice.set(v.device, i);
+  }
+
+  let next = vehicles;
+  let changed = false;
+  const updated: Vehicle[] = [];
+
+  for (const pos of positions) {
+    let idx: number | undefined;
+    if (pos.vehicleId) idx = byId.get(pos.vehicleId);
+    if (idx == null && pos.deviceId) idx = byDevice.get(pos.deviceId);
+    if (idx == null) continue;
+    if (!changed) {
+      next = vehicles.slice();
+      changed = true;
+    }
+    const applied = applyPositionToVehicle(next[idx]!, pos);
+    next[idx] = applied;
+    updated.push(applied);
+  }
+
+  return { vehicles: next, changed, updated };
+}
+
 /** Merge a single position onto an existing vehicle row. */
 export function applyPositionToVehicle(
   v: Vehicle,

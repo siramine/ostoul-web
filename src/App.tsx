@@ -1297,7 +1297,6 @@ function AuthenticatedApp() {
     app.mapStatus,
     app.mapGroup,
     app.mapTimeWindow,
-    app.tick,
   ]);
 
   const pagedListModel = useMemo(() => {
@@ -1335,9 +1334,17 @@ function AuthenticatedApp() {
       : pagedListModel?.count || 0;
 
   const mapChips = useMemo(() => {
-    const counts: Record<string, number> = { all: app.vehicles.length };
-    for (const k of ['moving', 'idling', 'parked', 'offline', 'maintenance', 'critical']) {
-      counts[k] = app.vehicles.filter((v) => v.status === k).length;
+    const counts: Record<string, number> = {
+      all: app.vehicles.length,
+      moving: 0,
+      idling: 0,
+      parked: 0,
+      offline: 0,
+      maintenance: 0,
+      critical: 0,
+    };
+    for (const v of app.vehicles) {
+      counts[v.status] = (counts[v.status] || 0) + 1;
     }
     return (
       [
@@ -1356,7 +1363,7 @@ function AuthenticatedApp() {
       status: c.key as Vehicle['status'] | 'all',
       onSelect: () => app.setMapStatus(c.key),
     }));
-  }, [app]);
+  }, [app.vehicles, app.mapStatus]);
 
   const legend = [
     { label: 'Moving', color: 'var(--green)' },
@@ -2109,20 +2116,18 @@ function AuthenticatedApp() {
         query={app.mapQuery}
         onQueryChange={app.setMapQuery}
         statusChips={mapChips}
-        vehicles={mapList.map((v) => ({
-          vehicle: v,
-          selected: app.selected === v.id,
-          onSelect: () => {
-            app.setSelected(v.id);
-            app.openVehicle(v);
-          },
-        }))}
+        vehicles={mapList}
+        onVehicleSelect={(v) => {
+          app.setSelected(v.id);
+          app.openVehicle(v);
+        }}
         mapCount={mapList.length}
         listOpen={app.listOpen}
         onToggleList={app.toggleListOpen}
         selectedId={app.selected}
         heatmap={app.heatmap}
         follow={app.follow}
+        cluster={app.cluster}
         onFit={() =>
           app.pushToast({
             tone: 'info',
@@ -2131,6 +2136,7 @@ function AuthenticatedApp() {
           })
         }
         onToggleHeatmap={app.toggleHeatmap}
+        onToggleCluster={app.toggleCluster}
         onToggleFollow={app.toggleFollow}
         groupLabel={
           app.mapGroup === 'all' ? t('map.groupAll') : app.mapGroup

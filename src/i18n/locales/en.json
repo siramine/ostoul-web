@@ -129,6 +129,7 @@
     "fitToFleet": "Fit to fleet",
     "streetView": "Street view",
     "toggleHeatmap": "Toggle heatmap",
+    "toggleCluster": "Toggle clustering",
     "followSelected": "Follow selected",
     "zoomIn": "Zoom in",
     "zoomOut": "Zoom out",

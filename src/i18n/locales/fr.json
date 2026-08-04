@@ -129,6 +129,7 @@
     "fitToFleet": "Cadrer sur la flotte",
     "streetView": "Vue rue",
     "toggleHeatmap": "Afficher la carte de chaleur",
+    "toggleCluster": "Activer le regroupement",
     "followSelected": "Suivre la sélection",
     "zoomIn": "Zoom avant",
     "zoomOut": "Zoom arrière",

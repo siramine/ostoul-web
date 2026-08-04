@@ -1,4 +1,12 @@
-import { useRef } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type UIEvent,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Vehicle, VehicleStatus } from '../data/types';
 import type { IconName } from '../lib/icons';
@@ -38,16 +46,19 @@ export interface MapViewProps {
   query: string;
   onQueryChange: (q: string) => void;
   statusChips: MapStatusChip[];
-  vehicles: MapVehicleRow[];
+  vehicles: Vehicle[];
+  onVehicleSelect: (v: Vehicle) => void;
   mapCount: number;
   listOpen: boolean;
   onToggleList: () => void;
   selectedId?: string | null;
   heatmap?: boolean;
   follow?: boolean;
+  cluster?: boolean;
   onFit?: () => void;
   onToggleHeatmap?: () => void;
   onToggleFollow?: () => void;
+  onToggleCluster?: () => void;
   onGroupFilter?: () => void;
   onTimeFilter?: () => void;
   groupLabel?: string;
@@ -56,20 +67,150 @@ export interface MapViewProps {
   jobOverlay?: FleetMapJobOverlay | null;
 }
 
-export function MapView({
+const MAP_LIST_ROW_H = 54;
+const MAP_LIST_OVERSCAN = 8;
+
+function VirtualVehicleList({
+  vehicles,
+  selectedId,
+  onVehicleSelect,
+}: {
+  vehicles: Vehicle[];
+  selectedId?: string | null;
+  onVehicleSelect: (v: Vehicle) => void;
+}) {
+  const parentRef = useRef<HTMLDivElement>(null);
+  const [scrollTop, setScrollTop] = useState(0);
+  const [viewportH, setViewportH] = useState(0);
+
+  useEffect(() => {
+    const el = parentRef.current;
+    if (!el) return;
+    const sync = () => setViewportH(el.clientHeight);
+    sync();
+    const ro = new ResizeObserver(sync);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const onScroll = useCallback((e: UIEvent<HTMLDivElement>) => {
+    setScrollTop(e.currentTarget.scrollTop);
+  }, []);
+
+  const totalH = vehicles.length * MAP_LIST_ROW_H;
+  const start = Math.max(
+    0,
+    Math.floor(scrollTop / MAP_LIST_ROW_H) - MAP_LIST_OVERSCAN,
+  );
+  const visible = Math.ceil((viewportH || 400) / MAP_LIST_ROW_H) + MAP_LIST_OVERSCAN * 2;
+  const end = Math.min(vehicles.length, start + visible);
+  const slice = vehicles.slice(start, end);
+
+  return (
+    <div
+      ref={parentRef}
+      style={{ flex: 1, overflowY: 'auto', position: 'relative' }}
+      onScroll={onScroll}
+    >
+      <div style={{ height: totalH, position: 'relative' }}>
+        {slice.map((v, i) => {
+          const index = start + i;
+          const st = statusMeta(v.status);
+          const selected = selectedId === v.id;
+          return (
+            <button
+              key={v.id}
+              type="button"
+              className={[
+                styles.mapListRow,
+                selected ? styles.mapListRowSelected : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+              style={{
+                position: 'absolute',
+                top: index * MAP_LIST_ROW_H,
+                left: 0,
+                right: 0,
+                height: MAP_LIST_ROW_H,
+                boxSizing: 'border-box',
+              }}
+              onClick={() => onVehicleSelect(v)}
+            >
+              <span
+                style={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: '50%',
+                  background: st.color,
+                  flex: 'none',
+                }}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div
+                  style={{
+                    fontSize: '12.5px',
+                    fontWeight: 600,
+                    fontVariantNumeric: 'tabular-nums',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {v.plate}
+                </div>
+                <div
+                  style={{
+                    fontSize: 11,
+                    color: 'var(--muted)',
+                    whiteSpace: 'nowrap',
+                    overflow: 'hidden',
+                    textOverflow: 'ellipsis',
+                  }}
+                >
+                  {v.driver}
+                </div>
+              </div>
+              <div style={{ textAlign: 'right', flex: 'none' }}>
+                <div
+                  style={{
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    fontVariantNumeric: 'tabular-nums',
+                    color: v.status === 'moving' ? 'var(--text)' : 'var(--muted)',
+                  }}
+                >
+                  {v.status === 'moving' ? `${Math.round(v.speed)} km/h` : st.label}
+                </div>
+                <div style={{ fontSize: '10.5px', color: 'var(--muted)' }}>
+                  {v.updated}
+                </div>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function MapViewInner({
   query,
   onQueryChange,
   statusChips,
   vehicles,
+  onVehicleSelect,
   mapCount,
   listOpen,
   onToggleList,
   selectedId,
   heatmap = false,
   follow = false,
+  cluster = true,
   onFit,
   onToggleHeatmap,
   onToggleFollow,
+  onToggleCluster,
   onGroupFilter,
   onTimeFilter,
   groupLabel = 'Group',
@@ -79,8 +220,33 @@ export function MapView({
 }: MapViewProps) {
   const { t } = useTranslation();
   const mapRef = useRef<FleetMapHandle>(null);
-  const mapVehicles = vehicles.map((r) => r.vehicle);
   const activeChip = statusChips.find((c) => c.active)?.id ?? statusChips[0]?.id ?? 'all';
+
+  const chipOptions = useMemo(
+    () =>
+      statusChips.map((c) => ({
+        value: c.id,
+        label: (
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            {c.status && c.status !== 'all' ? (
+              <span
+                style={{
+                  width: 6,
+                  height: 6,
+                  borderRadius: '50%',
+                  background: statusMeta(c.status).color,
+                }}
+              />
+            ) : null}
+            {c.label}
+            <span style={{ opacity: 0.65, fontVariantNumeric: 'tabular-nums' }}>
+              {c.count}
+            </span>
+          </span>
+        ),
+      })),
+    [statusChips],
+  );
 
   return (
     <div className={styles.pageFull}>
@@ -94,27 +260,7 @@ export function MapView({
         <SegmentedControl
           value={activeChip}
           onChange={(id) => statusChips.find((c) => c.id === id)?.onSelect()}
-          options={statusChips.map((c) => ({
-            value: c.id,
-            label: (
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-                {c.status && c.status !== 'all' ? (
-                  <span
-                    style={{
-                      width: 6,
-                      height: 6,
-                      borderRadius: '50%',
-                      background: statusMeta(c.status).color,
-                    }}
-                  />
-                ) : null}
-                {c.label}
-                <span style={{ opacity: 0.65, fontVariantNumeric: 'tabular-nums' }}>
-                  {c.count}
-                </span>
-              </span>
-            ),
-          }))}
+          options={chipOptions}
         />
         <Button variant="secondary" onClick={onGroupFilter}>
           <Icon name="sliders-horizontal" size={14} style={{ marginRight: 6 }} />
@@ -137,87 +283,24 @@ export function MapView({
                 <Icon name="panel-left" size={16} />
               </IconButton>
             </div>
-            <div style={{ flex: 1, overflowY: 'auto' }}>
-              {vehicles.length === 0 ? (
-                <div
-                  style={{
-                    padding: '26px 16px',
-                    textAlign: 'center',
-                    fontSize: '12.5px',
-                    color: 'var(--muted)',
-                  }}
-                >
-                  {t('map.emptyFilter')}
-                </div>
-              ) : (
-                vehicles.map(({ vehicle: v, selected, onSelect }) => {
-                  const st = statusMeta(v.status);
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      className={[
-                        styles.mapListRow,
-                        selected ? styles.mapListRowSelected : '',
-                      ]
-                        .filter(Boolean)
-                        .join(' ')}
-                      onClick={onSelect}
-                    >
-                      <span
-                        style={{
-                          width: 8,
-                          height: 8,
-                          borderRadius: '50%',
-                          background: st.color,
-                          flex: 'none',
-                        }}
-                      />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div
-                          style={{
-                            fontSize: '12.5px',
-                            fontWeight: 600,
-                            fontVariantNumeric: 'tabular-nums',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {v.plate}
-                        </div>
-                        <div
-                          style={{
-                            fontSize: 11,
-                            color: 'var(--muted)',
-                            whiteSpace: 'nowrap',
-                            overflow: 'hidden',
-                            textOverflow: 'ellipsis',
-                          }}
-                        >
-                          {v.driver}
-                        </div>
-                      </div>
-                      <div style={{ textAlign: 'right', flex: 'none' }}>
-                        <div
-                          style={{
-                            fontSize: '12px',
-                            fontWeight: 600,
-                            fontVariantNumeric: 'tabular-nums',
-                            color: v.status === 'moving' ? 'var(--text)' : 'var(--muted)',
-                          }}
-                        >
-                          {v.status === 'moving' ? `${Math.round(v.speed)} km/h` : st.label}
-                        </div>
-                        <div style={{ fontSize: '10.5px', color: 'var(--muted)' }}>
-                          {v.updated}
-                        </div>
-                      </div>
-                    </button>
-                  );
-                })
-              )}
-            </div>
+            {vehicles.length === 0 ? (
+              <div
+                style={{
+                  padding: '26px 16px',
+                  textAlign: 'center',
+                  fontSize: '12.5px',
+                  color: 'var(--muted)',
+                }}
+              >
+                {t('map.emptyFilter')}
+              </div>
+            ) : (
+              <VirtualVehicleList
+                vehicles={vehicles}
+                selectedId={selectedId}
+                onVehicleSelect={onVehicleSelect}
+              />
+            )}
           </div>
         ) : null}
 
@@ -225,13 +308,14 @@ export function MapView({
           <FleetMapCanvas
             ref={mapRef}
             height="100%"
-            vehicles={mapVehicles}
+            vehicles={vehicles}
             selectedId={selectedId}
             showLabelOnSelected
             heatmap={heatmap}
             follow={follow}
+            cluster={cluster}
             jobOverlay={jobOverlay}
-            onVehicleSelect={(v) => vehicles.find((r) => r.vehicle.id === v.id)?.onSelect()}
+            onVehicleSelect={onVehicleSelect}
           />
 
           <div className={styles.mapUiOverlay}>
@@ -294,6 +378,12 @@ export function MapView({
                 onClick={onToggleHeatmap}
                 icon="activity"
                 active={heatmap}
+              />
+              <MapToolBtn
+                title={t('map.toggleCluster')}
+                onClick={onToggleCluster}
+                icon="layers"
+                active={cluster}
               />
               <MapToolBtn
                 title={t('map.followSelected')}
@@ -365,6 +455,8 @@ export function MapView({
     </div>
   );
 }
+
+export const MapView = memo(MapViewInner);
 
 function MapToolBtn({
   icon,

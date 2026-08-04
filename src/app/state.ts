@@ -57,6 +57,8 @@ export interface OstoulState {
   mapTimeWindow: MapTimeWindow;
   heatmap: boolean;
   follow: boolean;
+  /** When true, live-map vehicle points are clustered at low zoom. */
+  cluster: boolean;
   listOpen: boolean;
   detail: Record<string, unknown> | null;
   listQuery: string;
@@ -134,6 +136,7 @@ export const initialOstoulState = (
   mapTimeWindow: 'all',
   heatmap: false,
   follow: false,
+  cluster: true,
   listOpen: true,
   detail: null,
   listQuery: '',

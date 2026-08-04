@@ -1,18 +1,21 @@
 import {
   forwardRef,
+  memo,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
   useRef,
   type ReactNode,
 } from 'react';
-import Map, {
+import MapGL, {
   Layer,
   Marker,
   Source,
+  type MapLayerMouseEvent,
   type MapRef,
 } from 'react-map-gl/maplibre';
-import { LngLatBounds } from 'maplibre-gl';
+import { LngLatBounds, type CircleLayerSpecification, type GeoJSONSource, type Map as MaplibreMap } from 'maplibre-gl';
 import type { FeatureCollection, LineString, Point } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import type { Vehicle, VehicleStatus } from '../data/types';
@@ -26,7 +29,6 @@ import {
   MAP_STYLE_URL,
 } from '../lib/map/config';
 import { ensureMapRtlTextPlugin } from '../lib/map/rtl';
-import { statusMeta } from '../lib/meta';
 import styles from './views.module.css';
 
 export interface FleetMapJobOverlay {
@@ -46,6 +48,8 @@ export interface FleetMapCanvasProps {
   children?: ReactNode;
   heatmap?: boolean;
   follow?: boolean;
+  /** Cluster vehicle points at low zoom (default true). */
+  cluster?: boolean;
   jobOverlay?: FleetMapJobOverlay | null;
 }
 
@@ -57,8 +61,69 @@ export interface FleetMapHandle {
   streetView: () => void;
 }
 
+/** Hex colors for MapLibre paint (CSS vars are not resolved in GL expressions). */
+const STATUS_HEX: Record<VehicleStatus, string> = {
+  moving: '#5C7A52',
+  idling: '#B0812F',
+  parked: '#4E6E82',
+  offline: '#91897E',
+  maintenance: '#7A6488',
+  critical: '#B4432E',
+};
+
+const FLEET_CLUSTERED_SOURCE_ID = 'fleet-vehicles-clustered';
+const FLEET_POINTS_SOURCE_ID = 'fleet-vehicles-points';
+const CLUSTER_LAYER_ID = 'fleet-clusters';
+const CLUSTER_COUNT_LAYER_ID = 'fleet-cluster-count';
+const CLUSTER_UNCLUSTERED_LAYER_ID = 'fleet-cluster-unclustered';
+const CLUSTER_SELECTED_LAYER_ID = 'fleet-cluster-selected';
+const POINTS_LAYER_ID = 'fleet-points';
+const POINTS_SELECTED_LAYER_ID = 'fleet-points-selected';
+
+/** Above this count, skip CSS/DOM pulse affordances entirely. */
+const PING_MARKER_CAP = 80;
+
+const VEHICLE_CIRCLE_PAINT = {
+  'circle-color': [
+    'match',
+    ['get', 'status'],
+    'moving',
+    STATUS_HEX.moving,
+    'idling',
+    STATUS_HEX.idling,
+    'parked',
+    STATUS_HEX.parked,
+    'offline',
+    STATUS_HEX.offline,
+    'maintenance',
+    STATUS_HEX.maintenance,
+    'critical',
+    STATUS_HEX.critical,
+    STATUS_HEX.parked,
+  ],
+  'circle-radius': [
+    'case',
+    [
+      'any',
+      ['==', ['get', 'selected'], 1],
+      ['==', ['get', 'selected'], '1'],
+    ],
+    7,
+    5.5,
+  ],
+  'circle-stroke-width': 2,
+  'circle-stroke-color': '#FFFCF7',
+} as CircleLayerSpecification['paint'];
+
+const SELECTED_RING_PAINT = {
+  'circle-radius': 14,
+  'circle-color': 'rgba(201, 102, 69, 0.22)',
+  'circle-stroke-width': 2,
+  'circle-stroke-color': '#C96645',
+} as CircleLayerSpecification['paint'];
+
 function markerColor(st: VehicleStatus): string {
-  return statusMeta(st).color;
+  return STATUS_HEX[st] ?? STATUS_HEX.parked;
 }
 
 function positioned(vehicles: Vehicle[]): Vehicle[] {
@@ -124,7 +189,28 @@ function flyToStreet(
   });
 }
 
-export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
+function expandCluster(
+  map: MaplibreMap,
+  clusterId: number,
+  lng: number,
+  lat: number,
+) {
+  const source = map.getSource(FLEET_CLUSTERED_SOURCE_ID) as GeoJSONSource | undefined;
+  if (!source || typeof source.getClusterExpansionZoom !== 'function') {
+    map.easeTo({ center: [lng, lat], zoom: Math.min(map.getZoom() + 2, 16) });
+    return;
+  }
+  void source
+    .getClusterExpansionZoom(clusterId)
+    .then((zoom) => {
+      map.easeTo({ center: [lng, lat], zoom, duration: 450 });
+    })
+    .catch(() => {
+      map.easeTo({ center: [lng, lat], zoom: Math.min(map.getZoom() + 2, 16) });
+    });
+}
+
+const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
   function FleetMapCanvas(
     {
       height = 288,
@@ -136,6 +222,7 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
       children,
       heatmap = false,
       follow = false,
+      cluster = true,
       jobOverlay = null,
     },
     ref,
@@ -143,8 +230,15 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
     ensureMapRtlTextPlugin();
     const mapRef = useRef<MapRef>(null);
     const didInitialFit = useRef(false);
+    const vehiclesByIdRef = useRef<Map<string, Vehicle>>(new Map());
 
     const tracked = useMemo(() => positioned(vehicles), [vehicles]);
+
+    useEffect(() => {
+      const m = new Map<string, Vehicle>();
+      for (const v of tracked) m.set(v.id, v);
+      vehiclesByIdRef.current = m;
+    }, [tracked]);
 
     const jobRoute = useMemo<FeatureCollection<LineString> | null>(() => {
       const stops = (jobOverlay?.stops || []).filter(
@@ -189,6 +283,37 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
       [tracked],
     );
 
+    const fleetData = useMemo<FeatureCollection<Point>>(
+      () => ({
+        type: 'FeatureCollection',
+        features: tracked.map((v) => ({
+          type: 'Feature',
+          properties: {
+            id: v.id,
+            status: v.status,
+            plate: v.plate,
+            selected: selectedId === v.id ? 1 : 0,
+          },
+          geometry: {
+            type: 'Point',
+            coordinates: [v.lng!, v.lat!],
+          },
+        })),
+      }),
+      [tracked, selectedId],
+    );
+
+    const selectedVehicle = useMemo(
+      () => (selectedId ? tracked.find((v) => v.id === selectedId) : undefined),
+      [tracked, selectedId],
+    );
+
+    const useDomPulse =
+      tracked.length > 0 &&
+      tracked.length <= PING_MARKER_CAP &&
+      !heatmap &&
+      Boolean(selectedVehicle);
+
     useImperativeHandle(
       ref,
       () => ({
@@ -224,9 +349,53 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
       });
     }, [follow, selectedId, tracked]);
 
+    const onMapClick = useCallback(
+      (e: MapLayerMouseEvent) => {
+        const feature = e.features?.[0];
+        if (!feature) return;
+        const map = getMapInstance(mapRef.current);
+        if (!map) return;
+
+        if (feature.layer?.id === CLUSTER_LAYER_ID) {
+          const clusterId = feature.properties?.cluster_id;
+          const coords = (feature.geometry as Point | undefined)?.coordinates;
+          if (typeof clusterId === 'number' && coords) {
+            expandCluster(map, clusterId, coords[0], coords[1]);
+          }
+          return;
+        }
+
+        if (
+          feature.layer?.id === CLUSTER_UNCLUSTERED_LAYER_ID ||
+          feature.layer?.id === CLUSTER_SELECTED_LAYER_ID ||
+          feature.layer?.id === POINTS_LAYER_ID ||
+          feature.layer?.id === POINTS_SELECTED_LAYER_ID
+        ) {
+          const id = feature.properties?.id as string | undefined;
+          if (!id) return;
+          const v = vehiclesByIdRef.current.get(id);
+          if (v) onVehicleSelect?.(v);
+        }
+      },
+      [onVehicleSelect],
+    );
+
+    const onMouseMove = useCallback((e: MapLayerMouseEvent) => {
+      const map = getMapInstance(mapRef.current);
+      if (!map) return;
+      map.getCanvas().style.cursor = e.features && e.features.length > 0 ? 'pointer' : '';
+    }, []);
+
+    const interactiveLayerIds = useMemo(() => {
+      if (heatmap || fleetData.features.length === 0) return undefined;
+      return cluster
+        ? [CLUSTER_LAYER_ID, CLUSTER_UNCLUSTERED_LAYER_ID, CLUSTER_SELECTED_LAYER_ID]
+        : [POINTS_LAYER_ID, POINTS_SELECTED_LAYER_ID];
+    }, [heatmap, fleetData.features.length, cluster]);
+
     return (
       <div className={styles.mapCanvas} style={{ height }}>
-        <Map
+        <MapGL
           ref={mapRef}
           mapStyle={MAP_STYLE_URL}
           initialViewState={MAP_DEFAULT_VIEW}
@@ -235,6 +404,9 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
           attributionControl={{ compact: true }}
           dragRotate={false}
           pitchWithRotate={false}
+          interactiveLayerIds={interactiveLayerIds}
+          onClick={onMapClick}
+          onMouseMove={onMouseMove}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
           onLoad={() => {
             if (didInitialFit.current) return;
@@ -316,89 +488,165 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
             </Marker>
           ))}
 
-          {tracked.map((v) => {
-            const color = markerColor(v.status);
-            const selected = selectedId === v.id;
-            const pulse = v.status === 'moving' || v.status === 'critical';
-            return (
-              <Marker
-                key={v.id}
-                longitude={v.lng!}
-                latitude={v.lat!}
-                anchor="center"
-                style={{ zIndex: selected ? 4 : 2 }}
-                onClick={(e) => {
-                  e.originalEvent.stopPropagation();
-                  onVehicleSelect?.(v);
+          {!heatmap && fleetData.features.length > 0 && cluster ? (
+            <Source
+              id={FLEET_CLUSTERED_SOURCE_ID}
+              type="geojson"
+              data={fleetData}
+              cluster
+              clusterMaxZoom={14}
+              clusterRadius={52}
+            >
+              <Layer
+                id={CLUSTER_LAYER_ID}
+                type="circle"
+                filter={['has', 'point_count']}
+                paint={{
+                  'circle-color': [
+                    'step',
+                    ['get', 'point_count'],
+                    '#4E6E82',
+                    25,
+                    '#B0812F',
+                    100,
+                    '#C96645',
+                  ],
+                  'circle-radius': [
+                    'step',
+                    ['get', 'point_count'],
+                    16,
+                    25,
+                    22,
+                    100,
+                    28,
+                  ],
+                  'circle-stroke-width': 2,
+                  'circle-stroke-color': '#FFFCF7',
                 }}
+              />
+              <Layer
+                id={CLUSTER_SELECTED_LAYER_ID}
+                type="circle"
+                filter={[
+                  'all',
+                  ['!', ['has', 'point_count']],
+                  [
+                    'any',
+                    ['==', ['get', 'selected'], 1],
+                    ['==', ['get', 'selected'], '1'],
+                  ],
+                ]}
+                paint={SELECTED_RING_PAINT}
+              />
+              <Layer
+                id={CLUSTER_UNCLUSTERED_LAYER_ID}
+                type="circle"
+                filter={['!', ['has', 'point_count']]}
+                paint={VEHICLE_CIRCLE_PAINT}
+              />
+              <Layer
+                id={CLUSTER_COUNT_LAYER_ID}
+                type="symbol"
+                filter={['has', 'point_count']}
+                layout={{
+                  'text-field': ['get', 'point_count_abbreviated'],
+                  'text-size': 11,
+                  'text-font': ['Noto Sans Bold'],
+                  'text-allow-overlap': true,
+                }}
+                paint={{
+                  'text-color': '#FFFCF7',
+                }}
+              />
+            </Source>
+          ) : null}
+
+          {!heatmap && fleetData.features.length > 0 && !cluster ? (
+            <Source id={FLEET_POINTS_SOURCE_ID} type="geojson" data={fleetData}>
+              <Layer
+                id={POINTS_SELECTED_LAYER_ID}
+                type="circle"
+                filter={[
+                  'any',
+                  ['==', ['get', 'selected'], 1],
+                  ['==', ['get', 'selected'], '1'],
+                ]}
+                paint={SELECTED_RING_PAINT}
+              />
+              <Layer
+                id={POINTS_LAYER_ID}
+                type="circle"
+                paint={VEHICLE_CIRCLE_PAINT}
+              />
+            </Source>
+          ) : null}
+
+          {selectedVehicle && showLabelOnSelected ? (
+            <Marker
+              longitude={selectedVehicle.lng!}
+              latitude={selectedVehicle.lat!}
+              anchor="top"
+              style={{ zIndex: 5 }}
+              offset={[0, 10]}
+              onClick={(e) => {
+                e.originalEvent.stopPropagation();
+                onVehicleSelect?.(selectedVehicle);
+              }}
+            >
+              <button
+                type="button"
+                className={styles.vehicleMarker}
+                style={{
+                  position: 'relative',
+                  left: 0,
+                  top: 0,
+                  transform: 'none',
+                  background: 'transparent',
+                  border: 'none',
+                  padding: 0,
+                  cursor: 'pointer',
+                }}
+                title={selectedVehicle.plate}
               >
-                <button
-                  type="button"
-                  className={styles.vehicleMarker}
-                  style={{ position: 'relative', left: 0, top: 0, transform: 'none' }}
-                  title={v.plate}
-                >
-                  {selected ? (
-                    <span
-                      aria-hidden
-                      style={{
-                        position: 'absolute',
-                        inset: -10,
-                        borderRadius: '50%',
-                        border: '2px solid var(--accent)',
-                        opacity: 0.45,
-                      }}
-                    />
-                  ) : null}
-                  {pulse ? (
-                    <span
-                      aria-hidden
-                      style={{
-                        position: 'absolute',
-                        inset: -6,
-                        borderRadius: '50%',
-                        background: color,
-                        opacity: 0.25,
-                        animation: 'om-ping 2.4s var(--ease) infinite',
-                      }}
-                    />
-                  ) : null}
+                {useDomPulse ? (
                   <span
+                    aria-hidden
                     style={{
-                      display: 'block',
-                      width: 11,
-                      height: 11,
+                      position: 'absolute',
+                      left: '50%',
+                      top: -16,
+                      width: 22,
+                      height: 22,
+                      marginLeft: -11,
+                      marginTop: -11,
                       borderRadius: '50%',
-                      background: color,
-                      boxShadow:
-                        '0 0 0 2px var(--surface), 0 1px 3px rgba(0,0,0,.25)',
+                      background: markerColor(selectedVehicle.status),
+                      opacity: 0.25,
+                      animation: 'om-ping 2.4s var(--ease) infinite',
+                      pointerEvents: 'none',
                     }}
                   />
-                  {selected && showLabelOnSelected ? (
-                    <span
-                      style={{
-                        position: 'absolute',
-                        left: '50%',
-                        top: '100%',
-                        transform: 'translate(-50%, 6px)',
-                        fontSize: '10px',
-                        fontWeight: 600,
-                        padding: '2px 6px',
-                        borderRadius: 5,
-                        background: 'var(--surface)',
-                        border: '1px solid var(--border)',
-                        whiteSpace: 'nowrap',
-                        fontVariantNumeric: 'tabular-nums',
-                      }}
-                    >
-                      {v.plate}
-                    </span>
-                  ) : null}
-                </button>
-              </Marker>
-            );
-          })}
-        </Map>
+                ) : null}
+                <span
+                  style={{
+                    display: 'block',
+                    fontSize: '10px',
+                    fontWeight: 600,
+                    padding: '2px 6px',
+                    borderRadius: 5,
+                    background: 'var(--surface)',
+                    border: '1px solid var(--border)',
+                    whiteSpace: 'nowrap',
+                    fontVariantNumeric: 'tabular-nums',
+                    boxShadow: 'var(--shadow)',
+                  }}
+                >
+                  {selectedVehicle.plate}
+                </span>
+              </button>
+            </Marker>
+          ) : null}
+        </MapGL>
 
         {children ? <div className={styles.mapUiOverlay}>{children}</div> : null}
 
@@ -430,6 +678,8 @@ export const FleetMapCanvas = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
     );
   },
 );
+
+export const FleetMapCanvas = memo(FleetMapCanvasInner);
 
 export function LivePulse({ label }: { label?: string }) {
   return (

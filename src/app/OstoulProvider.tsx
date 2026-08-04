@@ -1,5 +1,6 @@
 import {
   createContext,
+  startTransition,
   useCallback,
   useContext,
   useEffect,
@@ -44,7 +45,7 @@ import { subscribePositions } from '../lib/api/positionsStream';
 import { subscribeAlerts } from '../lib/api/alertsStream';
 import { subscribeFleetSocket } from '../lib/api/fleetSocket';
 import {
-  applyPositionToVehicle,
+  applyPositionsBatch,
   bootstrapCoreFromApi,
   fleetLabel,
   loadAlertsFromApi,
@@ -57,6 +58,9 @@ import {
   platesFromVehicles,
   refreshPositionsOnto,
 } from './bootstrapApi';
+
+/** Coalesce rapid SSE/WS position floods into one React commit. */
+const POSITION_FLUSH_MS = 200;
 import {
   catalogKeysForView,
   emptyCatalog,
@@ -179,6 +183,7 @@ export interface OstoulActions {
   toggleListOpen: () => void;
   toggleHeatmap: () => void;
   toggleFollow: () => void;
+  toggleCluster: () => void;
   setFollow: (follow: boolean) => void;
   setSelected: (id: string | null) => void;
   setAlertTab: (tab: OstoulState['alertTab']) => void;
@@ -273,6 +278,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   const alertAutoRefreshRef = useRef(state.alertAutoRefresh);
   alertAutoRefreshRef.current = state.alertAutoRefresh;
   const sseActiveRef = useRef(false);
+  const pendingPositionsRef = useRef<Map<string, ApiPosition>>(new Map());
+  const positionFlushTimerRef = useRef<number | null>(null);
+  const queuePositionRef = useRef<((pos: ApiPosition) => void) | null>(null);
   const fleetNamesRef = useRef<Record<string, string>>({});
   const skipUrlSyncRef = useRef(false);
   const pendingRouteRef = useRef<RouteState | null>(
@@ -1184,41 +1192,67 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     let retryTimer: number | null = null;
     let sub: { close(): void } | null = null;
 
+    const flushPendingPositions = () => {
+      positionFlushTimerRef.current = null;
+      const pending = pendingPositionsRef.current;
+      if (pending.size === 0) return;
+      pendingPositionsRef.current = new Map();
+      const batch = Array.from(pending.values());
+
+      startTransition(() => {
+        setState((s) => {
+          const { vehicles: next, changed, updated } = applyPositionsBatch(
+            s.vehicles,
+            batch,
+          );
+          if (!changed) return s;
+
+          const plateByVehicle = { ...s.plateByVehicle };
+          let drawer = s.drawer;
+          let detail = s.detail;
+          for (const v of updated) {
+            plateByVehicle[v.id] = v.plate;
+            if (drawer?.id === v.id) drawer = v;
+            if (
+              s.view === 'vehicle' &&
+              detail &&
+              (detail.id === v.id || detail.plate === v.plate)
+            ) {
+              detail = { ...detail, ...v, crumb: v.plate };
+            }
+          }
+          return {
+            ...s,
+            vehicles: next,
+            plateByVehicle,
+            drawer,
+            detail,
+            tick: s.tick + 1,
+          };
+        });
+      });
+    };
+
+    const queuePosition = (pos: ApiPosition) => {
+      const key = pos.vehicleId || pos.deviceId;
+      if (!key) return;
+      pendingPositionsRef.current.set(key, pos);
+      if (positionFlushTimerRef.current != null) return;
+      positionFlushTimerRef.current = window.setTimeout(
+        flushPendingPositions,
+        POSITION_FLUSH_MS,
+      );
+    };
+
+    // Expose queue for the optional WS path (same coalescing).
+    queuePositionRef.current = queuePosition;
+
     const startSse = () => {
       if (closed) return;
       sub = subscribePositions(
         (pos: ApiPosition) => {
           sseActiveRef.current = true;
-          setState((s) => {
-            const vid = pos.vehicleId;
-            if (!vid) return { ...s, tick: s.tick + 1 };
-            const idx = s.vehicles.findIndex(
-              (v) => v.id === vid || v.device === pos.deviceId,
-            );
-            if (idx < 0) return { ...s, tick: s.tick + 1 };
-            const next = s.vehicles.slice();
-            next[idx] = applyPositionToVehicle(next[idx]!, pos);
-            const plateByVehicle = { ...s.plateByVehicle };
-            plateByVehicle[next[idx]!.id] = next[idx]!.plate;
-            const drawer =
-              s.drawer?.id === next[idx]!.id ? next[idx]! : s.drawer;
-            let detail = s.detail;
-            if (
-              s.view === 'vehicle' &&
-              detail &&
-              (detail.id === next[idx]!.id || detail.plate === next[idx]!.plate)
-            ) {
-              detail = { ...detail, ...next[idx]!, crumb: next[idx]!.plate };
-            }
-            return {
-              ...s,
-              vehicles: next,
-              plateByVehicle,
-              drawer,
-              detail,
-              tick: s.tick + 1,
-            };
-          });
+          queuePosition(pos);
         },
         () => {
           sseActiveRef.current = false;
@@ -1238,6 +1272,12 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       sseActiveRef.current = false;
       sub?.close();
       if (retryTimer) clearTimeout(retryTimer);
+      if (positionFlushTimerRef.current != null) {
+        clearTimeout(positionFlushTimerRef.current);
+        positionFlushTimerRef.current = null;
+      }
+      pendingPositionsRef.current.clear();
+      queuePositionRef.current = null;
     };
   }, [state.apiConnected, state.view]);
 
@@ -1277,7 +1317,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     };
     start();
 
-    // Optional multiplex WS on live map (positions + alerts) — gated by experimental.ws_fleet
+    // Optional multiplex WS on live map — alerts always; positions only when SSE is down
     let fleet: { close(): void } | null = null;
     const wsFlag = (state.catalog.flags || []).find(
       (f) => f.name === 'experimental.ws_fleet',
@@ -1286,17 +1326,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     if (wsEnabled && (state.view === 'map' || state.view === 'overview')) {
       fleet = subscribeFleetSocket({
         onPosition: (pos: ApiPosition) => {
-          setState((s) => {
-            const vid = pos.vehicleId;
-            if (!vid) return { ...s, tick: s.tick + 1 };
-            const idx = s.vehicles.findIndex(
-              (v) => v.id === vid || v.device === pos.deviceId,
-            );
-            if (idx < 0) return { ...s, tick: s.tick + 1 };
-            const next = s.vehicles.slice();
-            next[idx] = applyPositionToVehicle(next[idx]!, pos);
-            return { ...s, vehicles: next, tick: s.tick + 1 };
-          });
+          if (sseActiveRef.current) return;
+          queuePositionRef.current?.(pos);
         },
         onAlert: mergeAlert,
       });
@@ -1960,6 +1991,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       toggleListOpen: () =>
         setState((s) => ({ ...s, listOpen: !s.listOpen })),
       toggleHeatmap: () => setState((s) => ({ ...s, heatmap: !s.heatmap })),
+      toggleCluster: () => setState((s) => ({ ...s, cluster: !s.cluster })),
       toggleFollow: () =>
         setState((s) => {
           const follow = !s.follow;
