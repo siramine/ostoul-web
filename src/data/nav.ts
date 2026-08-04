@@ -46,6 +46,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'webhooks', label: 'Webhooks', icon: 'webhook' },
       { id: 'devices', label: 'Devices', icon: 'cpu' },
+      { id: 'install', label: 'Install', icon: 'wrench' },
       { id: 'models', label: 'Device Models', icon: 'box' },
       { id: 'firmware', label: 'Firmware', icon: 'memory-stick' },
       { id: 'ota', label: 'OTA Campaigns', icon: 'satellite-dish' },

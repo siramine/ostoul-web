@@ -16,6 +16,7 @@ export type AppView =
   | 'exceptions'
   | 'reliability'
   | 'onboarding'
+  | 'install'
   | 'reports'
   | 'vehicle'
   | 'device'

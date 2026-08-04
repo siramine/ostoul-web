@@ -1070,6 +1070,66 @@ export const api = {
       `/fuel/analytics/by-vehicle${qs ? `?${qs}` : ''}`,
     );
   },
+  listInstallations(params?: { status?: string; deviceId?: string }) {
+    const sp = new URLSearchParams();
+    if (params?.status) sp.set('status', params.status);
+    if (params?.deviceId) sp.set('deviceId', params.deviceId);
+    const qs = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/installations${qs ? `?${qs}` : ''}`,
+    );
+  },
+  getInstallation(id: string) {
+    return request<Record<string, unknown>>(`/installations/${encodeURIComponent(id)}`);
+  },
+  createInstallation(body: { deviceId: string; vehicleId?: string; notes?: string }) {
+    return request<Record<string, unknown>>('/installations', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  startInstallation(id: string) {
+    return request<Record<string, unknown>>(`/installations/${encodeURIComponent(id)}/start`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  updateInstallationStep(
+    id: string,
+    step: string,
+    body?: { status?: string; note?: string; vehicleId?: string; notes?: string },
+  ) {
+    return request<Record<string, unknown>>(
+      `/installations/${encodeURIComponent(id)}/steps/${encodeURIComponent(step)}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body || {}),
+      },
+    );
+  },
+  refreshInstallationSignals(id: string) {
+    return request<Record<string, unknown>>(
+      `/installations/${encodeURIComponent(id)}/refresh-signals`,
+      { method: 'POST', body: '{}' },
+    );
+  },
+  uploadInstallationPhoto(id: string, file: File) {
+    const fd = new FormData();
+    fd.append('photo', file);
+    return request<Record<string, unknown>>(
+      `/installations/${encodeURIComponent(id)}/photos`,
+      { method: 'POST', body: fd },
+    );
+  },
+  completeInstallation(id: string, body: { result: 'passed' | 'failed'; notes?: string }) {
+    return request<Record<string, unknown>>(
+      `/installations/${encodeURIComponent(id)}/complete`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+  installationReportURL(id: string) {
+    return `${apiBase()}/installations/${encodeURIComponent(id)}/report`;
+  },
   patchLocale(locale: string) {
     return request<{ locale: string }>('/auth/me/locale', {
       method: 'PATCH',

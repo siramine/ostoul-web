@@ -462,6 +462,16 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           pendingRouteRef.current = null;
         }
 
+        if (route.view === 'install' && route.detailId) {
+          next = {
+            ...next,
+            view: 'install',
+            detail: { id: route.detailId, crumb: route.detailId },
+            drawer: null,
+          };
+          pendingRouteRef.current = null;
+        }
+
         if (route.view === 'alerts' && route.alertId) {
           const a = (alerts ?? s.alertsFull).find((x) => x.id === route.alertId);
           if (a) {
@@ -477,6 +487,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           route.view !== 'vehicle' &&
           route.view !== 'trip' &&
           route.view !== 'job' &&
+          route.view !== 'install' &&
           !(route.view === 'map' && route.vehicleId) &&
           !(route.view === 'alerts' && route.alertId)
         ) {

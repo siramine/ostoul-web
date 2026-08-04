@@ -66,6 +66,7 @@ import {
   PlaceholderView,
   ReliabilityView,
   OnboardingView,
+  InstallView,
   onboardingStepTargetView,
   ReportsView,
   PublicTrackingPage,
@@ -82,6 +83,7 @@ import {
   type GeofenceDrawTool,
   type JobRow,
   type OnboardingStepRow,
+  type InstallSessionRow,
   type ReliabilityPresenceFilter,
   type ReliabilitySummary,
   type ReliabilityVehicleRow,
@@ -214,6 +216,10 @@ function AuthenticatedApp() {
   const [onboardingReady, setOnboardingReady] = useState(false);
   const [onboardingCompleted, setOnboardingCompleted] = useState(0);
   const [onboardingTotal, setOnboardingTotal] = useState(0);
+  const [installLoading, setInstallLoading] = useState(false);
+  const [installPlanRequired, setInstallPlanRequired] = useState(false);
+  const [installSessions, setInstallSessions] = useState<InstallSessionRow[]>([]);
+  const [installSession, setInstallSession] = useState<InstallSessionRow | null>(null);
   const [reportsLoading, setReportsLoading] = useState(false);
   const [reportsPlanRequired, setReportsPlanRequired] = useState(false);
   const [reportSchedules, setReportSchedules] = useState<ReportScheduleRow[]>([]);
@@ -607,6 +613,26 @@ function AuthenticatedApp() {
   }, [app.view, app.apiConnected]);
 
   useEffect(() => {
+    if (app.view !== 'install' || !app.apiConnected) return;
+    void refreshInstallations();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, app.entitlements, app.detail?.id]);
+
+  useEffect(() => {
+    if (app.view !== 'install' || !installSession || installSession.status !== 'in_progress') {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      void api
+        .refreshInstallationSignals(installSession.id)
+        .then((sess) => setInstallSession(mapInstallSession(sess)))
+        .catch(() => {});
+    }, 8000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, installSession?.id, installSession?.status]);
+
+  useEffect(() => {
     if (app.view !== 'reports' || !app.apiConnected) return;
     void refreshReports();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -640,6 +666,101 @@ function AuthenticatedApp() {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected, app.entitlements]);
+
+  const mapInstallSession = (raw: Record<string, unknown>): InstallSessionRow => {
+    const checklist = Array.isArray(raw.checklist)
+      ? (raw.checklist as Array<Record<string, unknown>>).map((s) => ({
+          id: String(s.id || ''),
+          title: String(s.title || s.id || ''),
+          status: String(s.status || 'pending'),
+          manual: Boolean(s.manual),
+          note: s.note ? String(s.note) : undefined,
+          photoKeys: Array.isArray(s.photoKeys) ? s.photoKeys.map(String) : undefined,
+          completedAt: s.completedAt ? String(s.completedAt) : undefined,
+        }))
+      : [];
+    const sigRaw = raw.signals as Record<string, unknown> | null | undefined;
+    return {
+      id: String(raw.id || ''),
+      deviceId: String(raw.deviceId || ''),
+      vehicleId: raw.vehicleId ? String(raw.vehicleId) : undefined,
+      status: String(raw.status || 'draft'),
+      deviceImei: raw.deviceImei ? String(raw.deviceImei) : undefined,
+      vehiclePlate: raw.vehiclePlate ? String(raw.vehiclePlate) : undefined,
+      notes: raw.notes ? String(raw.notes) : undefined,
+      hasReport: Boolean(raw.hasReport),
+      createdAt: raw.createdAt ? String(raw.createdAt) : undefined,
+      startedAt: raw.startedAt ? String(raw.startedAt) : undefined,
+      finishedAt: raw.finishedAt ? String(raw.finishedAt) : undefined,
+      checklist,
+      signals: sigRaw
+        ? {
+            presence: sigRaw.presence ? String(sigRaw.presence) : undefined,
+            deviceState: sigRaw.deviceState ? String(sigRaw.deviceState) : undefined,
+            extPower: typeof sigRaw.extPower === 'boolean' ? sigRaw.extPower : null,
+            ignition: typeof sigRaw.ignition === 'boolean' ? sigRaw.ignition : null,
+            lat: typeof sigRaw.lat === 'number' ? sigRaw.lat : null,
+            lng: typeof sigRaw.lng === 'number' ? sigRaw.lng : null,
+            lastPositionAt: sigRaw.lastPositionAt ? String(sigRaw.lastPositionAt) : undefined,
+            lastMessageAt: sigRaw.lastMessageAt ? String(sigRaw.lastMessageAt) : undefined,
+            batteryPct: typeof sigRaw.batteryPct === 'number' ? sigRaw.batteryPct : null,
+            gsmSignal: typeof sigRaw.gsmSignal === 'number' ? sigRaw.gsmSignal : null,
+          }
+        : null,
+    };
+  };
+
+  const refreshInstallations = async () => {
+    if (!app.apiConnected) return;
+    const hasEntitlement = (app.entitlements || []).includes('install_workflow');
+    if (!hasEntitlement) {
+      setInstallPlanRequired(true);
+      setInstallSessions([]);
+      setInstallSession(null);
+      return;
+    }
+    setInstallPlanRequired(false);
+    setInstallLoading(true);
+    try {
+      const list = await api.listInstallations();
+      setInstallSessions((list.items || []).map((r) => mapInstallSession(r)));
+      const detailId =
+        app.detail && typeof app.detail.id === 'string' ? app.detail.id : null;
+      if (detailId) {
+        const sess = await api.getInstallation(detailId);
+        setInstallSession(mapInstallSession(sess));
+      } else {
+        setInstallSession(null);
+      }
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403) {
+        setInstallPlanRequired(true);
+        setInstallSessions([]);
+        setInstallSession(null);
+      } else {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Installations load failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    } finally {
+      setInstallLoading(false);
+    }
+  };
+
+  const loadInstallSession = async (id: string) => {
+    try {
+      const sess = await api.getInstallation(id);
+      setInstallSession(mapInstallSession(sess));
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Install session load failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+  };
 
   const refreshOnboarding = async () => {
     if (!app.apiConnected) return;
@@ -2884,6 +3005,157 @@ function AuthenticatedApp() {
               app.pushToast({
                 tone: 'danger',
                 title: 'Dismiss failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+      />
+    );
+  } else if (app.view === 'install') {
+    content = (
+      <InstallView
+        loading={installLoading}
+        planRequired={installPlanRequired}
+        sessions={installSessions}
+        session={installSession}
+        devices={(app.devices || [])
+          .filter((d) => Boolean(d.id))
+          .map((d) => ({
+            id: String(d.id),
+            label: `${d.imei || d.serial || d.id}${d.vehicleId ? ` · ${d.vehicleId}` : ''}`,
+          }))}
+        vehicles={(app.vehicles || [])
+          .filter((v) => Boolean(v.id))
+          .map((v) => ({
+            id: String(v.id),
+            label: v.plate || v.id,
+          }))}
+        onOpenBilling={() => app.navigate('billing')}
+        onSelectSession={(id) => {
+          if (!id) {
+            setInstallSession(null);
+            app.navigate('install');
+            return;
+          }
+          app.goDetail('install', { id, crumb: id });
+          void loadInstallSession(id);
+        }}
+        onCreate={(deviceId, vehicleId) => {
+          void api
+            .createInstallation({ deviceId, vehicleId })
+            .then((sess) => {
+              const mapped = mapInstallSession(sess);
+              app.pushToast({ tone: 'success', title: 'Installation created', msg: mapped.id });
+              app.goDetail('install', { id: mapped.id, crumb: mapped.id });
+              setInstallSession(mapped);
+              void refreshInstallations();
+            })
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Create failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onStart={() => {
+          if (!installSession) return;
+          void api
+            .startInstallation(installSession.id)
+            .then((sess) => setInstallSession(mapInstallSession(sess)))
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Start failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onRefreshSignals={() => {
+          if (!installSession) return;
+          void api
+            .refreshInstallationSignals(installSession.id)
+            .then((sess) => setInstallSession(mapInstallSession(sess)))
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Signal refresh failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onConfirmStep={(stepId, opts) => {
+          if (!installSession) return;
+          void api
+            .updateInstallationStep(installSession.id, stepId, opts)
+            .then((sess) => setInstallSession(mapInstallSession(sess)))
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Step update failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onUploadPhoto={(file) => {
+          if (!installSession) return;
+          void api
+            .uploadInstallationPhoto(installSession.id, file)
+            .then((sess) => setInstallSession(mapInstallSession(sess)))
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Photo upload failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onComplete={(result) => {
+          if (!installSession) return;
+          void (async () => {
+            const ok =
+              result === 'failed'
+                ? await app.confirm({
+                    title: 'Mark installation failed?',
+                    message: 'This ends the session as failed.',
+                    danger: true,
+                    confirmLabel: 'Mark failed',
+                  })
+                : await app.confirm({
+                    title: 'Mark installation passed?',
+                    message: 'Requires at least one evidence photo.',
+                    confirmLabel: 'Mark passed',
+                  });
+            if (!ok) return;
+            try {
+              const sess = await api.completeInstallation(installSession.id, { result });
+              setInstallSession(mapInstallSession(sess));
+              void refreshInstallations();
+              app.pushToast({
+                tone: result === 'passed' ? 'success' : 'info',
+                title: result === 'passed' ? 'Installation passed' : 'Installation failed',
+                msg: installSession.id,
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Complete failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+        onOpenReport={() => {
+          if (!installSession) return;
+          void api
+            .fetchAuthenticatedBlob(`/installations/${encodeURIComponent(installSession.id)}/report`)
+            .then((url) => {
+              window.open(url, '_blank', 'noopener,noreferrer');
+            })
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Report unavailable',
                 msg: e instanceof Error ? e.message : 'Request failed',
               }),
             );

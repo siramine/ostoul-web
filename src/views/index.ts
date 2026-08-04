@@ -87,6 +87,15 @@ export type {
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
 export { OnboardingView, onboardingStepTargetView } from './OnboardingView';
 export type { OnboardingViewProps, OnboardingStepRow } from './OnboardingView';
+
+export { InstallView } from './InstallView';
+export type {
+  InstallViewProps,
+  InstallSessionRow,
+  InstallChecklistStep,
+  InstallDeviceOption,
+  InstallVehicleOption,
+} from './InstallView';
 export { ReportsView } from './ReportsView';
 export type { ReportsViewProps, ReportScheduleRow, ReportRunRow } from './ReportsView';
 

@@ -1248,8 +1248,8 @@ export function buildEntityModel(app: OstoulContextValue) {
     tabs = ['Overview', 'Messages', 'Connectivity', 'Configuration', 'Firmware', 'OTA', 'Diagnostics', 'Activity'];
     const assigned = Boolean(str('vehicleId') || (str('vehicle') && str('vehicle') !== '—'));
     actions = assigned
-      ? ['Assign', 'Configure', 'Reboot', 'Unassign']
-      : ['Assign', 'Configure', 'Reboot'];
+      ? ['Assign', 'Configure', 'Reboot', 'Unassign', 'Start installation']
+      : ['Assign', 'Configure', 'Reboot', 'Start installation'];
     details = [
       { key: 'Ostoul ID', value: str('id') || '—' },
       { key: 'Serial', value: str('serial') },
@@ -1778,6 +1778,17 @@ export function buildEntityModel(app: OstoulContextValue) {
             await app.refreshDevices();
             await app.refreshVehicles();
             app.pushToast({ tone: 'success', title: 'Device unassigned', msg: id });
+            return;
+          }
+          if (a === 'Start installation') {
+            const sess = await api.createInstallation({ deviceId: id });
+            const sessionId = String(sess.id || '');
+            app.pushToast({
+              tone: 'success',
+              title: 'Installation started',
+              msg: sessionId,
+            });
+            app.goDetail('install', { id: sessionId, crumb: sessionId });
             return;
           }
         }

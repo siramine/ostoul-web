@@ -64,6 +64,14 @@ export function parseLocation(pathname: string, search: string): RouteState {
     };
   }
 
+  const installDeep = path.match(/^\/install\/([^/]+)$/);
+  if (installDeep?.[1]) {
+    return {
+      view: 'install',
+      detailId: decodeURIComponent(installDeep[1]),
+    };
+  }
+
   if (path === '/' || path === '/overview') {
     return { view: 'overview' };
   }
@@ -108,6 +116,9 @@ export function buildPath(state: RouteState): string {
   }
   if (view === 'job' && detailId) {
     return `/jobs/${encodeURIComponent(detailId)}`;
+  }
+  if (view === 'install' && detailId) {
+    return `/install/${encodeURIComponent(detailId)}`;
   }
   if (view === 'overview') {
     return '/';
@@ -169,7 +180,10 @@ export function routeFromState(input: {
   return {
     view: input.view,
     detailId:
-      input.view === 'vehicle' || input.view === 'trip' || input.view === 'job'
+      input.view === 'vehicle' ||
+      input.view === 'trip' ||
+      input.view === 'job' ||
+      input.view === 'install'
         ? detailId
         : undefined,
     vehicleId,
