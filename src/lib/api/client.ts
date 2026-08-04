@@ -1070,6 +1070,51 @@ export const api = {
       `/fuel/analytics/by-vehicle${qs ? `?${qs}` : ''}`,
     );
   },
+  downloadFuelImportTemplate() {
+    return (async () => {
+      const headers = new Headers();
+      const token = getToken();
+      if (token) headers.set('Authorization', `Bearer ${token}`);
+      const tenant = getTenantId();
+      if (tenant) headers.set('X-Org-Id', tenant);
+      const res = await fetch(`${apiBase()}/fuel/imports/template`, { headers });
+      if (!res.ok) throw new ApiError(res.status, 'template download failed');
+      const text = await res.text();
+      const blob = new Blob([text], { type: 'text/csv' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'ostoul-fuel-card-template.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    })();
+  },
+  listFuelSupplierMappings() {
+    return request<{ items: Record<string, unknown>[] }>('/fuel/supplier-mappings');
+  },
+  createFuelSupplierMapping(body: { supplierName: string; columnMap?: Record<string, string> }) {
+    return request<Record<string, unknown>>('/fuel/supplier-mappings', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  importFuelCSV(file: File, opts?: { dryRun?: boolean; mappingId?: string }) {
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('dryRun', opts?.dryRun === false ? 'false' : 'true');
+    if (opts?.mappingId) fd.append('mappingId', opts.mappingId);
+    return request<{
+      id?: string;
+      status?: string;
+      dryRun?: boolean;
+      stats?: { created?: number; skipped?: number; warnings?: number; rows?: number };
+      errors?: Array<{ line?: number; message?: string }>;
+      preview?: Array<Record<string, unknown>>;
+    }>('/fuel/imports', { method: 'POST', body: fd });
+  },
+  listFuelImports() {
+    return request<{ items: Record<string, unknown>[] }>('/fuel/imports');
+  },
   listInstallations(params?: { status?: string; deviceId?: string }) {
     const sp = new URLSearchParams();
     if (params?.status) sp.set('status', params.status);

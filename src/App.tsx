@@ -254,6 +254,16 @@ function AuthenticatedApp() {
   const [fuelLogRows, setFuelLogRows] = useState<FuelLogRow[]>([]);
   const [fuelLogsLoading, setFuelLogsLoading] = useState(false);
   const [fuelLogQuery, setFuelLogQuery] = useState('');
+  const [fuelMappings, setFuelMappings] = useState<Array<{ id: string; supplierName: string }>>(
+    [],
+  );
+  const [fuelMappingId, setFuelMappingId] = useState('');
+  const [fuelImportPreview, setFuelImportPreview] = useState<{
+    stats?: { created?: number; skipped?: number; warnings?: number; rows?: number };
+    errors?: Array<{ line?: number; message?: string }>;
+    pendingFile?: File;
+  } | null>(null);
+  const [fuelImportBusy, setFuelImportBusy] = useState(false);
   const [currentOrg, setCurrentOrg] = useState<{
     id: string;
     name: string;
@@ -643,10 +653,16 @@ function AuthenticatedApp() {
     if (!(app.entitlements || []).includes('fuel_analytics')) {
       setFuelAnalytics(null);
       setFuelByVehicle([]);
+      setFuelMappings([]);
+      setFuelImportPreview(null);
       return;
     }
-    void Promise.all([api.fuelAnalyticsSummary(), api.fuelAnalyticsByVehicle()])
-      .then(([s, by]) => {
+    void Promise.all([
+      api.fuelAnalyticsSummary(),
+      api.fuelAnalyticsByVehicle(),
+      api.listFuelSupplierMappings().catch(() => ({ items: [] as Record<string, unknown>[] })),
+    ])
+      .then(([s, by, maps]) => {
         setFuelAnalytics(s);
         setFuelByVehicle(
           (by.items || []).map((r) => ({
@@ -657,6 +673,12 @@ function AuthenticatedApp() {
             distanceKm: Number(r.distanceKm || 0),
             litersPer100Km: Number(r.litersPer100Km || 0),
             costPerKm: Number(r.costPerKm || 0),
+          })),
+        );
+        setFuelMappings(
+          (maps.items || []).map((m) => ({
+            id: String(m.id || ''),
+            supplierName: String(m.supplierName || m.id || ''),
           })),
         );
       })
@@ -2837,6 +2859,129 @@ function AuthenticatedApp() {
         }
         byVehicle={fuelByVehicle}
         planRequired={!(app.entitlements || []).includes('fuel_analytics')}
+        mappings={fuelMappings}
+        mappingId={fuelMappingId}
+        onMappingChange={setFuelMappingId}
+        importPreview={fuelImportPreview}
+        importBusy={fuelImportBusy}
+        onDownloadTemplate={
+          (app.entitlements || []).includes('fuel_analytics')
+            ? () => {
+                void api.downloadFuelImportTemplate().catch((e) =>
+                  app.pushToast({
+                    tone: 'danger',
+                    title: 'Template download failed',
+                    msg: e instanceof Error ? e.message : 'Request failed',
+                  }),
+                );
+              }
+            : undefined
+        }
+        onCreateDefaultMapping={
+          allowWrite && (app.entitlements || []).includes('fuel_analytics')
+            ? () => {
+                void api
+                  .createFuelSupplierMapping({ supplierName: 'Ostoul Morocco' })
+                  .then((m) => {
+                    const id = String(m.id || '');
+                    const name = String(m.supplierName || 'Ostoul Morocco');
+                    setFuelMappings((prev) =>
+                      prev.some((x) => x.id === id) ? prev : [...prev, { id, supplierName: name }],
+                    );
+                    setFuelMappingId(id);
+                    app.pushToast({ tone: 'success', title: 'Mapping saved', msg: name });
+                  })
+                  .catch((e) =>
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Mapping failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    }),
+                  );
+              }
+            : undefined
+        }
+        onImportDryRun={
+          allowWrite && (app.entitlements || []).includes('fuel_analytics')
+            ? (file) => {
+                setFuelImportBusy(true);
+                void api
+                  .importFuelCSV(file, {
+                    dryRun: true,
+                    mappingId: fuelMappingId || undefined,
+                  })
+                  .then((res) => {
+                    setFuelImportPreview({
+                      stats: res.stats,
+                      errors: res.errors,
+                      pendingFile: file,
+                    });
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'Dry-run complete',
+                      msg: `Rows ${res.stats?.rows ?? 0}, skipped ${res.stats?.skipped ?? 0}`,
+                    });
+                  })
+                  .catch((e) =>
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Import preview failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    }),
+                  )
+                  .finally(() => setFuelImportBusy(false));
+              }
+            : undefined
+        }
+        onImportConfirm={
+          fuelImportPreview?.pendingFile && allowWrite
+            ? () => {
+                const file = fuelImportPreview.pendingFile!;
+                setFuelImportBusy(true);
+                void api
+                  .importFuelCSV(file, {
+                    dryRun: false,
+                    mappingId: fuelMappingId || undefined,
+                  })
+                  .then(async (res) => {
+                    setFuelImportPreview(null);
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'Import complete',
+                      msg: `Created ${res.stats?.created ?? 0}, skipped ${res.stats?.skipped ?? 0}`,
+                    });
+                    await refreshFuelLogs();
+                    if ((app.entitlements || []).includes('fuel_analytics')) {
+                      const [s, by] = await Promise.all([
+                        api.fuelAnalyticsSummary(),
+                        api.fuelAnalyticsByVehicle(),
+                      ]);
+                      setFuelAnalytics(s);
+                      setFuelByVehicle(
+                        (by.items || []).map((r) => ({
+                          vehicleId: String(r.vehicleId || ''),
+                          plate: String(r.plate || ''),
+                          liters: Number(r.liters || 0),
+                          costMad: Number(r.costMad || 0),
+                          distanceKm: Number(r.distanceKm || 0),
+                          litersPer100Km: Number(r.litersPer100Km || 0),
+                          costPerKm: Number(r.costPerKm || 0),
+                        })),
+                      );
+                    }
+                  })
+                  .catch((e) =>
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Import failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    }),
+                  )
+                  .finally(() => setFuelImportBusy(false));
+              }
+            : undefined
+        }
+        onImportCancel={() => setFuelImportPreview(null)}
         onCreate={
           allowWrite
             ? () =>

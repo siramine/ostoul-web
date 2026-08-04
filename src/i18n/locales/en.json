@@ -273,7 +273,18 @@
     "search": "Search plate, job, notes…",
     "empty": "No fuel logs yet.",
     "logFuel": "Log fuel",
-    "planRequired": "Fuel analytics requires Professional or Enterprise"
+    "planRequired": "Fuel analytics requires Professional or Enterprise",
+    "importTitle": "Fuel-card CSV import",
+    "importHelp": "Upload a Morocco fuel-card CSV. Preview first, then confirm to create fuel logs.",
+    "downloadTemplate": "Download template",
+    "createMapping": "Save Ostoul Morocco mapping",
+    "mapping": "Supplier mapping",
+    "defaultMapping": "Default template columns",
+    "importCsv": "Import CSV (dry-run)",
+    "previewStats": "Preview: {{rows}} rows, {{skipped}} skipped, {{warnings}} warnings",
+    "confirmImport": "Confirm import",
+    "line": "Line",
+    "message": "Message"
   },
   "common": {
     "loading": "Loading…",

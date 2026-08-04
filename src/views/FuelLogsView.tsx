@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
 import { TrendChart } from '../lib/charts';
@@ -46,6 +47,25 @@ export interface FuelAnalyticsSummary {
   daily?: FuelDailyPoint[];
 }
 
+export interface FuelSupplierMappingOption {
+  id: string;
+  supplierName: string;
+}
+
+export interface FuelImportPreview {
+  stats?: { created?: number; skipped?: number; warnings?: number; rows?: number };
+  errors?: Array<{ line?: number; message?: string }>;
+  preview?: Array<{
+    line?: number;
+    plate?: string;
+    liters?: number;
+    costMad?: number;
+    ok?: boolean;
+    message?: string;
+  }>;
+  pendingFile?: File;
+}
+
 export interface FuelLogsViewProps {
   rows: FuelLogRow[];
   loading?: boolean;
@@ -58,6 +78,16 @@ export interface FuelLogsViewProps {
   analytics?: FuelAnalyticsSummary | null;
   byVehicle?: FuelVehicleRow[];
   planRequired?: boolean;
+  mappings?: FuelSupplierMappingOption[];
+  mappingId?: string;
+  onMappingChange?: (id: string) => void;
+  onDownloadTemplate?: () => void;
+  onCreateDefaultMapping?: () => void;
+  onImportDryRun?: (file: File) => void;
+  onImportConfirm?: () => void;
+  onImportCancel?: () => void;
+  importPreview?: FuelImportPreview | null;
+  importBusy?: boolean;
 }
 
 export function FuelLogsView({
@@ -72,12 +102,25 @@ export function FuelLogsView({
   analytics,
   byVehicle = [],
   planRequired,
+  mappings = [],
+  mappingId = '',
+  onMappingChange,
+  onDownloadTemplate,
+  onCreateDefaultMapping,
+  onImportDryRun,
+  onImportConfirm,
+  onImportCancel,
+  importPreview,
+  importBusy,
 }: FuelLogsViewProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [localFileName, setLocalFileName] = useState('');
   const trend = (analytics?.daily || []).map((d) =>
     Number.isFinite(d.lPer100) ? d.lPer100 : 0,
   );
+  const canImport = !planRequired && allowWrite && !!onImportDryRun;
 
   return (
     <div className={styles.page}>
@@ -97,6 +140,105 @@ export function FuelLogsView({
 
       {planRequired ? (
         <p className={styles.muted}>{t('fuel.planRequired')}</p>
+      ) : null}
+
+      {canImport ? (
+        <div className={styles.panel} style={{ marginTop: 12, padding: 12 }}>
+          <h2 className={styles.panelTitle}>{t('fuel.importTitle')}</h2>
+          <p className={styles.muted}>{t('fuel.importHelp')}</p>
+          <div className={styles.pageActions} style={{ marginTop: 8, flexWrap: 'wrap', gap: 8 }}>
+            {onDownloadTemplate ? (
+              <Button variant="ghost" onClick={onDownloadTemplate} disabled={importBusy}>
+                {t('fuel.downloadTemplate')}
+              </Button>
+            ) : null}
+            {onCreateDefaultMapping ? (
+              <Button variant="ghost" onClick={onCreateDefaultMapping} disabled={importBusy}>
+                {t('fuel.createMapping')}
+              </Button>
+            ) : null}
+            {mappings.length > 0 && onMappingChange ? (
+              <select
+                className={styles.search}
+                style={{ maxWidth: 220 }}
+                value={mappingId}
+                onChange={(e) => onMappingChange(e.target.value)}
+                aria-label={t('fuel.mapping')}
+              >
+                <option value="">{t('fuel.defaultMapping')}</option>
+                {mappings.map((m) => (
+                  <option key={m.id} value={m.id}>
+                    {m.supplierName}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <Button
+              variant="secondary"
+              onClick={() => fileRef.current?.click()}
+              disabled={importBusy}
+            >
+              {t('fuel.importCsv')}
+            </Button>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".csv,text/csv"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                e.target.value = '';
+                if (!f || !onImportDryRun) return;
+                setLocalFileName(f.name);
+                onImportDryRun(f);
+              }}
+            />
+            {localFileName ? <span className={styles.muted}>{localFileName}</span> : null}
+          </div>
+          {importPreview ? (
+            <div style={{ marginTop: 12 }}>
+              <p>
+                {t('fuel.previewStats', {
+                  rows: importPreview.stats?.rows ?? 0,
+                  skipped: importPreview.stats?.skipped ?? 0,
+                  warnings: importPreview.stats?.warnings ?? 0,
+                })}
+              </p>
+              {(importPreview.errors || []).length > 0 ? (
+                <div className={styles.tableWrap} style={{ marginTop: 8 }}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>{t('fuel.line')}</th>
+                        <th>{t('fuel.message')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {(importPreview.errors || []).slice(0, 20).map((e, i) => (
+                        <tr key={`${e.line}-${i}`}>
+                          <td>{e.line ?? '—'}</td>
+                          <td>{e.message || '—'}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : null}
+              <div className={styles.pageActions} style={{ marginTop: 8, gap: 8 }}>
+                {onImportConfirm ? (
+                  <Button variant="primary" onClick={onImportConfirm} disabled={importBusy}>
+                    {t('fuel.confirmImport')}
+                  </Button>
+                ) : null}
+                {onImportCancel ? (
+                  <Button variant="ghost" onClick={onImportCancel} disabled={importBusy}>
+                    {t('common.cancel')}
+                  </Button>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+        </div>
       ) : null}
 
       {analytics ? (

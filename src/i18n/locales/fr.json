@@ -273,7 +273,18 @@
     "search": "Rechercher plaque, mission, notes…",
     "empty": "Aucun journal carburant.",
     "logFuel": "Enregistrer un plein",
-    "planRequired": "L'analytique carburant nécessite Professionnel ou Entreprise"
+    "planRequired": "L'analytique carburant nécessite Professionnel ou Entreprise",
+    "importTitle": "Import CSV carte carburant",
+    "importHelp": "Importez un CSV carte carburant Maroc. Prévisualisez puis confirmez pour créer les journaux.",
+    "downloadTemplate": "Télécharger le modèle",
+    "createMapping": "Enregistrer le mapping Ostoul Maroc",
+    "mapping": "Mapping fournisseur",
+    "defaultMapping": "Colonnes du modèle par défaut",
+    "importCsv": "Importer CSV (simulation)",
+    "previewStats": "Aperçu : {{rows}} lignes, {{skipped}} ignorées, {{warnings}} alertes",
+    "confirmImport": "Confirmer l'import",
+    "line": "Ligne",
+    "message": "Message"
   },
   "common": {
     "loading": "Chargement…",
