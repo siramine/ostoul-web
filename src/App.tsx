@@ -263,7 +263,7 @@ function AuthenticatedApp() {
     useState<ReliabilityPresenceFilter>('all');
   const [reliabilitySelectedId, setReliabilitySelectedId] = useState<string | null>(null);
   const [reliabilityTimeline, setReliabilityTimeline] = useState<
-    Array<{ id: string; at?: string; kind?: string; message?: string }>
+    Array<{ id: string; at?: string; kind?: string; summary?: string; message?: string }>
   >([]);
   const [reliabilityTimelineLoading, setReliabilityTimelineLoading] = useState(false);
   const [onboardingLoading, setOnboardingLoading] = useState(false);
@@ -3113,6 +3113,11 @@ function AuthenticatedApp() {
         selectedVehicleId={reliabilitySelectedId}
         timelineEvents={reliabilityTimeline}
         timelineLoading={reliabilityTimelineLoading}
+        onCloseTimeline={() => {
+          setReliabilitySelectedId(null);
+          setReliabilityTimeline([]);
+          setReliabilityTimelineLoading(false);
+        }}
         onSelectVehicle={(vehicleId) => {
           setReliabilitySelectedId(vehicleId);
           setReliabilityTimelineLoading(true);
@@ -3124,6 +3129,7 @@ function AuthenticatedApp() {
                   id: String(e.id || `${vehicleId}-${i}`),
                   at: e.at ? String(e.at) : undefined,
                   kind: e.kind ? String(e.kind) : undefined,
+                  summary: e.summary ? String(e.summary) : undefined,
                   message: e.summary
                     ? String(e.summary)
                     : e.message

@@ -147,11 +147,18 @@
     "gsmSats": "GSM / sats",
     "unassigned": "Non assigné",
     "timeline": "Chronologie diagnostic",
+    "timelineHint": "Transitions de présence enregistrées (online/offline et détection d'obsolescence).",
     "timelineEmpty": "Aucun événement diagnostic.",
+    "timelineSelect": "Sélectionnez un véhicule pour voir sa chronologie diagnostic.",
     "rec": {
       "stale_device": "Vérifier la connectivité",
       "check_power": "Vérifier l'alimentation",
       "await_signal": "Attendre le signal GSM"
+    },
+    "event": {
+      "presence_online": "En ligne",
+      "presence_offline": "Hors ligne",
+      "presence_stale": "Devenu obsolète"
     }
   },
   "install": {
@@ -292,6 +299,7 @@
     "loading": "Chargement…",
     "save": "Enregistrer",
     "cancel": "Annuler",
+    "close": "Fermer",
     "delete": "Supprimer",
     "export": "Exporter",
     "search": "Rechercher…",

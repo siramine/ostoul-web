@@ -147,11 +147,18 @@
     "gsmSats": "GSM / sats",
     "unassigned": "Unassigned",
     "timeline": "Diagnostic timeline",
+    "timelineHint": "Presence transitions recorded from device online/offline and stale detection.",
     "timelineEmpty": "No diagnostic events yet.",
+    "timelineSelect": "Select a vehicle to view its diagnostic timeline.",
     "rec": {
       "stale_device": "Check device connectivity",
       "check_power": "Check external power",
       "await_signal": "Await GSM signal"
+    },
+    "event": {
+      "presence_online": "Came online",
+      "presence_offline": "Went offline",
+      "presence_stale": "Became stale"
     }
   },
   "install": {
@@ -292,6 +299,7 @@
     "loading": "Loading…",
     "save": "Save",
     "cancel": "Cancel",
+    "close": "Close",
     "delete": "Delete",
     "export": "Export",
     "search": "Search…",

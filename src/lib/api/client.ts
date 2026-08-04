@@ -940,11 +940,17 @@ export const api = {
     const qs = sp.toString();
     return request<Page<Record<string, unknown>>>(`/reliability/vehicles${qs ? `?${qs}` : ''}`);
   },
-  reliabilityVehicleTimeline(id: string) {
+  reliabilityVehicleTimeline(id: string, params?: { limit?: number }) {
+    const sp = new URLSearchParams();
+    if (params?.limit) sp.set('limit', String(params.limit));
+    const qs = sp.toString();
     return request<{
       vehicle: Record<string, unknown>;
       events: Array<Record<string, unknown>>;
-    }>(`/reliability/vehicles/${encodeURIComponent(id)}`);
+    }>(`/reliability/vehicles/${encodeURIComponent(id)}/timeline${qs ? `?${qs}` : ''}`);
+  },
+  reliabilityVehicle(id: string) {
+    return request<Record<string, unknown>>(`/reliability/vehicles/${encodeURIComponent(id)}`);
   },
   createTrackingLink(
     jobId: string,

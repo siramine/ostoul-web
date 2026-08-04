@@ -1,9 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { StatusPill } from '../components/ui/Badge';
 import { EmptyState } from '../components/ui/EmptyState';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { Icon } from '../lib/icons';
 import { deviceMeta, statusMeta } from '../lib/meta';
+import overlayStyles from '../components/overlays/overlays.module.css';
 import styles from './views.module.css';
 
 export type ReliabilityPresenceFilter = 'all' | 'online' | 'stale' | 'offline';
@@ -43,6 +45,7 @@ export interface ReliabilityTimelineEvent {
   id: string;
   at?: string;
   kind?: string;
+  summary?: string;
   message?: string;
 }
 
@@ -56,6 +59,7 @@ export interface ReliabilityViewProps {
   onOpenVehicle?: (vehicleId: string) => void;
   onOpenBilling?: () => void;
   onSelectVehicle?: (vehicleId: string) => void;
+  onCloseTimeline?: () => void;
   selectedVehicleId?: string | null;
   timelineEvents?: ReliabilityTimelineEvent[];
   timelineLoading?: boolean;
@@ -99,13 +103,34 @@ export function ReliabilityView({
   onOpenVehicle,
   onOpenBilling,
   onSelectVehicle,
+  onCloseTimeline,
   selectedVehicleId,
   timelineEvents = [],
   timelineLoading,
 }: ReliabilityViewProps) {
   const { t } = useTranslation();
+  const titleId = useId();
   const [localSelected, setLocalSelected] = useState<string | null>(null);
-  const selected = selectedVehicleId ?? localSelected;
+  const selected = selectedVehicleId !== undefined ? selectedVehicleId : localSelected;
+  const selectedRow = selected ? rows.find((r) => r.vehicleId === selected) : undefined;
+
+  const closeTimeline = () => {
+    setLocalSelected(null);
+    onCloseTimeline?.();
+  };
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeTimeline();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [selected]);
 
   if (planRequired) {
     return (
@@ -229,11 +254,7 @@ export function ReliabilityView({
                 return (
                   <tr
                     key={r.vehicleId}
-                    style={
-                      selected === r.vehicleId
-                        ? { background: 'var(--surface-2)' }
-                        : undefined
-                    }
+                    style={{ cursor: 'pointer' }}
                     onClick={() => {
                       setLocalSelected(r.vehicleId);
                       onSelectVehicle?.(r.vehicleId);
@@ -291,24 +312,68 @@ export function ReliabilityView({
       )}
 
       {selected ? (
-        <section className={styles.panel} style={{ marginTop: 20 }}>
-          <h2 className={styles.panelTitle}>{t('reliability.timeline')}</h2>
-          {timelineLoading ? (
-            <p className={styles.muted}>{t('common.loading')}</p>
-          ) : timelineEvents.length === 0 ? (
-            <p className={styles.muted}>{t('reliability.timelineEmpty')}</p>
-          ) : (
-            <ul className={styles.timeline}>
-              {timelineEvents.map((e) => (
-                <li key={e.id}>
-                  <span className={styles.muted}>{fmtTime(e.at)}</span>{' '}
-                  {e.kind || e.message || e.id}
-                  {e.message && e.kind ? ` — ${e.message}` : ''}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
+        <div
+          className={overlayStyles.formBackdrop}
+          onClick={closeTimeline}
+          role="presentation"
+        >
+          <div
+            className={overlayStyles.formModal}
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-modal
+            aria-labelledby={titleId}
+          >
+            <header className={overlayStyles.formHeader}>
+              <div className={overlayStyles.formHeaderText}>
+                <h2 id={titleId} className={overlayStyles.formTitle}>
+                  {t('reliability.timeline')}
+                </h2>
+                <p className={overlayStyles.formDescription}>
+                  {selectedRow?.plate || selected}
+                  {' · '}
+                  {t('reliability.timelineHint')}
+                </p>
+              </div>
+              <button
+                type="button"
+                className={overlayStyles.closeBtn}
+                onClick={closeTimeline}
+                aria-label={t('common.close')}
+              >
+                <Icon name="x" size={16} />
+              </button>
+            </header>
+            <div className={overlayStyles.formBody}>
+              {timelineLoading ? (
+                <p className={styles.muted}>{t('common.loading')}</p>
+              ) : timelineEvents.length === 0 ? (
+                <p className={styles.muted}>{t('reliability.timelineEmpty')}</p>
+              ) : (
+                <div className={styles.timelineWrap}>
+                  <div className={styles.timelineRail} aria-hidden />
+                  {timelineEvents.map((e) => {
+                    const label = e.kind
+                      ? t(`reliability.event.${e.kind}`, { defaultValue: e.kind })
+                      : e.summary || e.message || e.id;
+                    const detail = e.summary || e.message;
+                    return (
+                      <div key={e.id} className={styles.timelineCard} style={{ marginLeft: 18 }}>
+                        <div>
+                          <div>{label}</div>
+                          {detail && detail !== label ? (
+                            <div className={styles.muted}>{detail}</div>
+                          ) : null}
+                          <div className={styles.muted}>{fmtTime(e.at)}</div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );
