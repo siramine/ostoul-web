@@ -1031,10 +1031,10 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
-  previewReportSchedule(locale?: string) {
+  previewReportSchedule(locale?: string, cadence?: string) {
     return request<{ subject: string; html: string }>('/report-schedules/preview', {
       method: 'POST',
-      body: JSON.stringify({ locale: locale || 'en' }),
+      body: JSON.stringify({ locale: locale || 'en', cadence: cadence || 'weekly' }),
     });
   },
   deleteReportSchedule(id: string) {

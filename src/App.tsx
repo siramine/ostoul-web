@@ -89,6 +89,7 @@ import {
   type ReliabilityVehicleRow,
   type ReportRunRow,
   type ReportScheduleRow,
+  type ReportRecipient,
 } from './views';
 import type { LocationMapDraft } from './views/LocationMap';
 
@@ -103,6 +104,60 @@ function userInitials(user: { name?: string; email: string } | null): string {
     return name.slice(0, 2).toUpperCase();
   }
   return user.email.slice(0, 2).toUpperCase();
+}
+
+/** Parse report recipient lines: `email`, `email|fr`, `email|en|pdf`. */
+function parseReportRecipientLines(text: string): ReportRecipient[] {
+  const chunks = text
+    .split(/[\r\n]+/)
+    .flatMap((line) => line.split(/[,;]+/))
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const out: ReportRecipient[] = [];
+  for (const chunk of chunks) {
+    const parts = chunk
+      .split('|')
+      .map((p) => p.trim())
+      .filter(Boolean);
+    if (!parts.length) continue;
+    const email = parts[0]!;
+    if (!email.includes('@')) continue;
+    let locale: string | undefined;
+    let includePdf = false;
+    for (const p of parts.slice(1)) {
+      const low = p.toLowerCase();
+      if (low === 'en' || low === 'fr') locale = low;
+      else if (low === 'pdf') includePdf = true;
+    }
+    const row: ReportRecipient = { email };
+    if (locale) row.locale = locale;
+    if (includePdf) row.includePdf = true;
+    out.push(row);
+  }
+  return out;
+}
+
+function mapReportRecipients(raw: unknown): ReportRecipient[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ReportRecipient[] = [];
+  for (const item of raw) {
+    if (typeof item === 'string') {
+      const email = item.trim();
+      if (email) out.push({ email });
+      continue;
+    }
+    if (item && typeof item === 'object') {
+      const o = item as Record<string, unknown>;
+      const email = String(o.email || '').trim();
+      if (!email) continue;
+      const locale = String(o.locale || '').toLowerCase();
+      const row: ReportRecipient = { email };
+      if (locale === 'en' || locale === 'fr') row.locale = locale;
+      if (o.includePdf) row.includePdf = true;
+      out.push(row);
+    }
+  }
+  return out;
 }
 
 function AppContent() {
@@ -836,7 +891,7 @@ function AuthenticatedApp() {
           name: String(s.name || ''),
           cadence: String(s.cadence || ''),
           locale: String(s.locale || 'en'),
-          recipients: Array.isArray(s.recipients) ? s.recipients.map(String) : [],
+          recipients: mapReportRecipients(s.recipients),
           nextRunAt: s.nextRunAt ? String(s.nextRunAt) : undefined,
           active: Boolean(s.active),
         })),
@@ -3363,15 +3418,12 @@ function AuthenticatedApp() {
               ),
             });
             if (!values) return;
-            const recipients = formString(values, 'recipients')
-              .split(/[,;\s]+/)
-              .map((s) => s.trim())
-              .filter(Boolean);
+            const recipients = parseReportRecipientLines(formString(values, 'recipients'));
             if (!recipients.length) {
               app.pushToast({
                 tone: 'danger',
                 title: 'Create failed',
-                msg: 'Add at least one recipient email.',
+                msg: 'Add at least one recipient email (one per line; optional |fr or |pdf).',
               });
               return;
             }
@@ -3388,7 +3440,7 @@ function AuthenticatedApp() {
               app.pushToast({
                 tone: 'success',
                 title: 'Schedule created',
-                msg: recipients.join(', '),
+                msg: recipients.map((r) => r.email).join(', '),
               });
               await refreshReports();
             } catch (e) {

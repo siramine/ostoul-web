@@ -807,7 +807,8 @@ export const createFormSpecs: Record<string, FormSpec> = {
   'report-schedule': {
     id: 'report-schedule',
     title: 'Executive report schedule',
-    description: 'Email a daily or weekly operations summary.',
+    description:
+      'Email a daily or weekly operations summary. Day of week applies to weekly only. Language is the default; override per recipient with |en or |fr.',
     submitLabel: 'Save schedule',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, defaultValue: 'Weekly executive report' },
@@ -824,7 +825,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
       {
         key: 'dayOfWeek',
-        label: 'Day of week (weekly)',
+        label: 'Day of week (weekly only)',
         type: 'select',
         required: false,
         defaultValue: '1',
@@ -863,7 +864,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
       {
         key: 'locale',
-        label: 'Language',
+        label: 'Default language',
         type: 'select',
         required: true,
         defaultValue: 'en',
@@ -874,11 +875,11 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
       {
         key: 'recipients',
-        label: 'Recipients (comma-separated emails)',
+        label: 'Recipients (one email per line)',
         type: 'textarea',
         required: true,
         wide: true,
-        placeholder: 'ops@example.com, manager@example.com',
+        placeholder: 'ops@example.com\nmanager@example.com|fr\ncfo@example.com|en|pdf',
       },
     ],
   },

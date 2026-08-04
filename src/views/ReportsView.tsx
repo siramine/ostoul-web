@@ -3,12 +3,18 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/ui/EmptyState';
 import styles from './views.module.css';
 
+export interface ReportRecipient {
+  email: string;
+  locale?: string;
+  includePdf?: boolean;
+}
+
 export interface ReportScheduleRow {
   id: string;
   name: string;
   cadence: string;
   locale: string;
-  recipients: string[];
+  recipients: ReportRecipient[];
   nextRunAt?: string;
   active?: boolean;
 }
@@ -36,6 +42,14 @@ export interface ReportsViewProps {
   onViewRun?: (id: string) => void;
   onClosePreview?: () => void;
   onOpenBilling?: () => void;
+}
+
+function formatRecipient(r: ReportRecipient): string {
+  const bits = [r.email];
+  if (r.locale) bits.push(r.locale);
+  if (r.includePdf) bits.push('pdf');
+  if (bits.length === 1) return r.email;
+  return `${r.email} (${bits.slice(1).join(', ')})`;
 }
 
 export function ReportsView({
@@ -139,7 +153,11 @@ export function ReportsView({
               <div>
                 <strong>{s.name}</strong>
                 <div className={styles.muted}>
-                  {s.cadence} · {s.locale} · {(s.recipients || []).join(', ')}
+                  {s.cadence === 'daily' ? t('reports.cadenceDaily') : t('reports.cadenceWeekly')}
+                  {' · '}
+                  {s.locale}
+                  {' · '}
+                  {(s.recipients || []).map(formatRecipient).join(', ')}
                   {s.nextRunAt ? ` · ${t('reports.next')} ${new Date(s.nextRunAt).toLocaleString()}` : ''}
                 </div>
               </div>
