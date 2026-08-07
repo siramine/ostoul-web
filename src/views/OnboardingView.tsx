@@ -28,7 +28,7 @@ export interface OnboardingViewProps {
 }
 
 const STEP_VIEWS: Record<string, string> = {
-  org_profile: 'settings',
+  org_profile: 'users',
   add_vehicles: 'vehicles',
   add_drivers: 'drivers',
   register_devices: 'devices',

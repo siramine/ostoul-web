@@ -483,7 +483,7 @@ export function buildListModel(
       { id: 'role', label: tt('list.filter.role', 'Role'), options: optsFrom(cat.users.map((u) => u.role)) },
       { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(cat.users.map((u) => u.status)) },
     ];
-    columns = cols('User', 'Role', 'Status', 'MFA', 'Last active');
+    columns = cols('User', 'Role', 'Status', 'Last active');
     cat.users.forEach((u) => {
       add(
         u.email,
@@ -492,9 +492,6 @@ export function buildListModel(
           two(u.name, u.email),
           text(u.role, { color: 'var(--text-2)' }),
           badge(userMeta(u.status)),
-          u.mfa
-            ? badge(['On', 'var(--green)', 'var(--green-subtle)'])
-            : badge(['Off', 'var(--muted)', 'var(--surface-2)'], false),
           text(u.lastActive || '—', { color: 'var(--muted)' }),
         ],
         () => void manageUser(app, u),

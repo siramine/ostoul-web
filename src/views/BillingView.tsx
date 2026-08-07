@@ -120,6 +120,7 @@ export function BillingView({ onToast }: BillingViewProps) {
   const plan = sub?.plan || t('common.emDash');
   const status = sub?.status || t('common.emDash');
   const ents = sub?.ents || [];
+  const statusBadge = billingStatusBadge(status);
 
   return (
     <div className={styles.pageFull}>
@@ -167,7 +168,7 @@ export function BillingView({ onToast }: BillingViewProps) {
                 <Badge color="var(--text)" background="var(--surface-2)">
                   {plan}
                 </Badge>
-                <Badge color="var(--green)" background="var(--green-subtle)">
+                <Badge color={statusBadge.color} background={statusBadge.background}>
                   {status}
                 </Badge>
                 {sub?.cancelAtPeriodEnd ? (
@@ -209,4 +210,20 @@ export function BillingView({ onToast }: BillingViewProps) {
       </div>
     </div>
   );
+}
+
+function billingStatusBadge(status: string): { color: string; background: string } {
+  switch (status.toLowerCase()) {
+    case 'active':
+      return { color: 'var(--green)', background: 'var(--green-subtle)' };
+    case 'trialing':
+    case 'past_due':
+      return { color: 'var(--amber)', background: 'var(--amber-subtle)' };
+    case 'canceled':
+    case 'cancelled':
+    case 'suspended':
+      return { color: 'var(--red)', background: 'var(--red-subtle)' };
+    default:
+      return { color: 'var(--muted)', background: 'var(--surface-2)' };
+  }
 }
