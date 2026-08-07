@@ -13,7 +13,7 @@ npm run build
 
 ## API wiring
 
-A fresh browser shows the login form. Sign in with the seed user `dispatcher@atlas-transport.ma` / `password` (or any auth user). Session JWT is stored in `localStorage` and restored via `/auth/me` on reload; logout clears it. After auth, the app fetches vehicles, positions, alerts, trips, devices, geofences, and overview stats. Positions and alerts refresh every 8s while connected.
+A fresh browser shows the login form. Sign in with a local seed user after `make seed` in `ostoul-api` — e.g. `dispatcher@atlas-transport.ma` / `password` (or any auth user). Production uses `make bootstrap` instead of seed passwords. Session JWT is stored in `localStorage` and restored via `/auth/me` on reload; logout clears it. After auth, the app fetches vehicles, positions, alerts, trips, devices, geofences, and overview stats. Positions and alerts refresh every 8s while connected.
 
 If bootstrap or refresh fails, you get a danger toast and empty screens (not demo data).
 
