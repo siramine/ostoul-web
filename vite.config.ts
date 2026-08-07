@@ -14,8 +14,13 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:8080',
         changeOrigin: true,
+        ws: true,
       },
       '/health': {
+        target: 'http://localhost:8080',
+        changeOrigin: true,
+      },
+      '/ready': {
         target: 'http://localhost:8080',
         changeOrigin: true,
       },
