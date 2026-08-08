@@ -29,6 +29,20 @@ export function BillingView({ onToast }: BillingViewProps) {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
+  const [checkoutNotice, setCheckoutNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const checkout = params.get('checkout');
+    if (checkout !== 'success' && checkout !== 'cancel') return;
+    const msg =
+      checkout === 'success' ? t('billing.checkoutSuccess') : t('billing.checkoutCancel');
+    setCheckoutNotice(msg);
+    onToast?.(msg);
+    params.delete('checkout');
+    const next = `${window.location.pathname}${params.toString() ? `?${params}` : ''}${window.location.hash}`;
+    window.history.replaceState({}, '', next);
+  }, [onToast, t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -65,7 +79,7 @@ export function BillingView({ onToast }: BillingViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [onToast]);
+  }, [onToast, t]);
 
   async function upgrade(plan: string) {
     setBusy(true);
@@ -151,6 +165,11 @@ export function BillingView({ onToast }: BillingViewProps) {
         }
       />
       <div className={styles.jobsBody}>
+        {checkoutNotice ? (
+          <p className={styles.pageSub} role="status">
+            {checkoutNotice}
+          </p>
+        ) : null}
         <Panel>
           {loading ? (
             <div className={styles.billingLoading} aria-busy="true">

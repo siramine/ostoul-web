@@ -1132,6 +1132,8 @@
     "loadFailed": "Failed to load subscription",
     "checkoutFailed": "Checkout failed",
     "checkoutMissingUrl": "Checkout session missing URL",
+    "checkoutSuccess": "Checkout completed — subscription will update when Stripe confirms payment.",
+    "checkoutCancel": "Checkout canceled — your plan was not changed.",
     "portalFailed": "Portal failed",
     "portalMissingUrl": "Portal session missing URL",
     "empty": "No entitlements listed",

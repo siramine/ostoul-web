@@ -5,7 +5,18 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-RUN npm run build
+
+# Baked into the SPA at build time — required for production images.
+ARG VITE_API_BASE=/api/v1
+ARG VITE_API_BASE_URL
+ARG VITE_MAP_STYLE_URL
+ENV VITE_API_BASE=$VITE_API_BASE \
+    VITE_API_BASE_URL=$VITE_API_BASE_URL \
+    VITE_MAP_STYLE_URL=$VITE_MAP_STYLE_URL
+RUN if [ -z "$VITE_API_BASE" ] || [ -z "$VITE_API_BASE_URL" ]; then \
+      echo "VITE_API_BASE and VITE_API_BASE_URL build-args are required" >&2; \
+      exit 1; \
+    fi && npm run build
 
 FROM nginx:1.27-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf

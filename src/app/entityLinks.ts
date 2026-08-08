@@ -44,8 +44,8 @@ const emptyDevice = (
   firmware: '—',
   state: 'offline',
   lastMsg: '—',
-  signal: 0,
-  battery: 0,
+  signal: null,
+  battery: null,
   mapped: false,
   ...partial,
 });

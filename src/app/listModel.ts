@@ -196,21 +196,6 @@ function dateRangeOpts(): FilterMenuOption[] {
   ];
 }
 
-function signalOpts(): FilterMenuOption[] {
-  return [
-    { value: 'strong', label: tt('list.signal.strong', 'Strong') },
-    { value: 'fair', label: tt('list.signal.fair', 'Fair') },
-    { value: 'weak', label: tt('list.signal.weak', 'Weak') },
-  ];
-}
-
-function signalBucket(n: number): string {
-  if (!Number.isFinite(n) || n <= 0) return 'weak';
-  if (n >= 70) return 'strong';
-  if (n >= 30) return 'fair';
-  return 'weak';
-}
-
 function inDateRange(filterVal: string | undefined, dateStr: string): boolean {
   if (!filterVal || filterVal === 'all') return true;
   const t = Date.parse(dateStr);
@@ -397,7 +382,6 @@ export function buildListModel(
     filterDefs = [
       { id: 'state', label: tt('list.filter.state', 'State'), options: optsFrom(app.devices.map((d) => d.state)) },
       { id: 'model', label: tt('list.filter.model', 'Model'), options: optsFrom(app.devices.map((d) => d.model)) },
-      { id: 'signal', label: tt('list.filter.signal', 'Signal'), options: signalOpts() },
     ];
     columns = cols(
       tt('list.devices.col.device', 'Device'),
@@ -429,7 +413,7 @@ export function buildListModel(
           text(d.lastMsg, { color: 'var(--muted)' }),
         ],
         () => app.openDevice(d),
-        { state: d.state, model: d.model, signal: signalBucket(d.signal) },
+        { state: d.state, model: d.model },
       );
     });
   } else if (view === 'drivers') {

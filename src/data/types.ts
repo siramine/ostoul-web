@@ -236,8 +236,10 @@ export interface Device {
   mapped?: boolean;
   lastMsg: string;
   firmware: string;
-  signal: number;
-  battery: number;
+  /** GSM/signal strength % when known from telemetry; null when not reported. */
+  signal: number | null;
+  /** Battery % when known from telemetry; null when not reported. */
+  battery: number | null;
 }
 
 export interface User {

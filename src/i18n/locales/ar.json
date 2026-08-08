@@ -1132,6 +1132,8 @@
     "loadFailed": "فشل تحميل الاشتراك",
     "checkoutFailed": "فشلت عملية الدفع",
     "checkoutMissingUrl": "عنوان URL لجلسة الدفع مفقود",
+    "checkoutSuccess": "اكتمل الدفع — سيتم تحديث الاشتراك بعد تأكيد Stripe.",
+    "checkoutCancel": "تم إلغاء الدفع — لم يتغير باقتك.",
     "portalFailed": "فشلت البوابة",
     "portalMissingUrl": "عنوان URL لجلسة البوابة مفقود",
     "empty": "لا توجد استحقاقات مدرجة",

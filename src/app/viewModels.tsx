@@ -1347,8 +1347,12 @@ export function buildEntityModel(app: OstoulContextValue) {
         tab === 'connectivity'
           ? [
               ['State', str('state') || '—'],
-              ['Signal', num('signal') ? `${num('signal')}%` : '—'],
-              ['Battery', num('battery') ? `${num('battery')}%` : '—'],
+              ...(typeof d.signal === 'number'
+                ? ([['Signal', `${d.signal}%`]] as Array<[string, string]>)
+                : []),
+              ...(typeof d.battery === 'number'
+                ? ([['Battery', `${d.battery}%`]] as Array<[string, string]>)
+                : []),
               ['Last message', str('lastMsg') || '—'],
             ]
           : tab === 'firmware'

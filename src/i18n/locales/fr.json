@@ -1132,6 +1132,8 @@
     "loadFailed": "Échec du chargement de l'abonnement",
     "checkoutFailed": "Échec du paiement",
     "checkoutMissingUrl": "URL de session de paiement manquante",
+    "checkoutSuccess": "Paiement terminé — l’abonnement se mettra à jour après confirmation Stripe.",
+    "checkoutCancel": "Paiement annulé — votre forfait n’a pas changé.",
     "portalFailed": "Échec du portail",
     "portalMissingUrl": "URL de session du portail manquante",
     "empty": "Aucun droit listé",
