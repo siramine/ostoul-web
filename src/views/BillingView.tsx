@@ -1,6 +1,11 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api/client';
+import {
+  billingEntitlementLabel,
+  billingPlanLabel,
+  billingStatusLabel,
+} from '../lib/billing/labels';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -56,7 +61,7 @@ export function BillingView({ onToast }: BillingViewProps) {
           status: s.status,
           ents: s.entitlements || [],
           periodEnd: s.currentPeriodEnd,
-          cancelAtPeriodEnd: s.cancelAtPeriodEnd,
+          cancelAtPeriodEnd: Boolean(s.cancelAtPeriodEnd),
           checkoutAvailable: Boolean(s.checkoutAvailable),
           portalAvailable: Boolean(s.portalAvailable),
           providerConfigured: Boolean(s.providerConfigured),
@@ -131,10 +136,12 @@ export function BillingView({ onToast }: BillingViewProps) {
     }
   }
 
-  const plan = sub?.plan || t('common.emDash');
-  const status = sub?.status || t('common.emDash');
+  const planRaw = sub?.plan || '';
+  const statusRaw = sub?.status || '';
+  const plan = planRaw ? billingPlanLabel(planRaw, t) : t('common.emDash');
+  const status = statusRaw ? billingStatusLabel(statusRaw, t) : t('common.emDash');
   const ents = sub?.ents || [];
-  const statusBadge = billingStatusBadge(status);
+  const statusBadge = billingStatusBadge(statusRaw);
 
   return (
     <div className={styles.pageFull}>
@@ -144,12 +151,12 @@ export function BillingView({ onToast }: BillingViewProps) {
         actions={
           sub?.providerConfigured ? (
             <div className={styles.pageActions}>
-              {sub.checkoutAvailable && plan !== 'enterprise' ? (
+              {sub.checkoutAvailable && planRaw !== 'enterprise' ? (
                 <Button
                   variant="primary"
                   disabled={busy}
                   onClick={() =>
-                    void upgrade(plan === 'starter' ? 'professional' : 'enterprise')
+                    void upgrade(planRaw === 'starter' ? 'professional' : 'enterprise')
                   }
                 >
                   {t('billing.upgrade')}
@@ -218,7 +225,7 @@ export function BillingView({ onToast }: BillingViewProps) {
                 ) : (
                   <ul className={styles.billingEntList}>
                     {ents.map((e) => (
-                      <li key={e}>{e}</li>
+                      <li key={e}>{billingEntitlementLabel(e, t)}</li>
                     ))}
                   </ul>
                 )}

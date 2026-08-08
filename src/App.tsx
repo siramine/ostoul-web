@@ -1874,6 +1874,62 @@ function AuthenticatedApp() {
     });
   };
 
+  const openOrgProfile = async () => {
+    if (!requireApi()) return;
+    if (!allowAdmin) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Not allowed',
+        msg: 'Your role cannot create or modify this resource.',
+      });
+      return;
+    }
+    try {
+      const res = await api.listOrgs();
+      const tid = app.apiUser?.tenantId;
+      const match =
+        res.items?.find((o) => o.id === tid) ||
+        (currentOrg ? { id: currentOrg.id, name: currentOrg.name, plan: currentOrg.plan } : null) ||
+        res.items?.[0] ||
+        null;
+      if (!match) {
+        app.pushToast({
+          tone: 'info',
+          title: 'No organizations',
+          msg: 'Your user has no tenant memberships.',
+        });
+        return;
+      }
+      const values = await app.openForm(
+        editFormSpecs.orgProfile({
+          name: match.name,
+          plan: match.plan,
+          orgId: match.id,
+        }),
+      );
+      if (!values) return;
+      const name = formString(values, 'name').trim();
+      if (!name || name === match.name) return;
+      const updated = await api.patchOrg({ name });
+      setCurrentOrg({
+        id: updated.id,
+        name: updated.name,
+        plan: updated.plan ?? match.plan,
+      });
+      app.pushToast({
+        tone: 'success',
+        title: 'Organization updated',
+        msg: 'Organization profile saved.',
+      });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Update failed',
+        msg: e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+  };
+
   const openOrgSwitcher = async () => {
     if (!requireApi()) return;
     try {
@@ -3259,6 +3315,10 @@ function AuthenticatedApp() {
         totalCount={onboardingTotal}
         steps={onboardingSteps}
         onGoTo={(id) => {
+          if (id === 'org_profile') {
+            void openOrgProfile();
+            return;
+          }
           const view = onboardingStepTargetView(id);
           if (view) app.navigate(view as AppView);
         }}
@@ -4707,7 +4767,43 @@ function AuthenticatedApp() {
               'https://github.com/siramine/ostoul-web/blob/main/README.md';
             window.open(helpUrl, '_blank', 'noopener,noreferrer');
           }}
-          onAvatarClick={() => void app.logout()}
+          accountMenuItems={[
+            {
+              id: 'settings',
+              label: t('account.menu.settings', { defaultValue: 'Profile & settings' }),
+              onSelect: () => {
+                void openSettings();
+              },
+            },
+            ...(allowAdmin
+              ? [
+                  {
+                    id: 'org-profile',
+                    label: t('account.menu.orgProfile', {
+                      defaultValue: 'Organization profile',
+                    }),
+                    onSelect: () => {
+                      void openOrgProfile();
+                    },
+                  },
+                ]
+              : []),
+            {
+              id: 'change-password',
+              label: t('account.menu.changePassword', { defaultValue: 'Change password' }),
+              onSelect: () => {
+                void openSettings();
+              },
+            },
+            {
+              id: 'logout',
+              label: t('account.menu.logout', { defaultValue: 'Sign out' }),
+              danger: true,
+              onSelect: () => {
+                void app.logout();
+              },
+            },
+          ]}
           notificationCount={unreadNotifs}
           notificationPanel={
             <NotificationPanel

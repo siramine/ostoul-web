@@ -442,6 +442,11 @@
     "location": "Approximate location",
     "locationUpdated": "Updated {{time}}",
     "expired": "This tracking link is unavailable.",
+    "unavailable": "Tracking unavailable",
+    "loadFailed": "Could not load tracking details",
+    "refreshError": "Live update failed: {{message}}",
+    "podPhoto": "POD photo",
+    "podSignature": "Signature",
     "share": "Share tracking link",
     "copied": "Tracking link copied",
     "copy": "Copy",
@@ -713,6 +718,14 @@
     "account": "Account",
     "switchToLight": "Switch to light theme",
     "switchToDark": "Switch to dark theme"
+  },
+  "account": {
+    "menu": {
+      "settings": "Profile & settings",
+      "orgProfile": "Organization profile",
+      "changePassword": "Change password",
+      "logout": "Sign out"
+    }
   },
   "notifications": {
     "justNow": "just now",
@@ -1298,7 +1311,37 @@
     "portalFailed": "Portal failed",
     "portalMissingUrl": "Portal session missing URL",
     "empty": "No entitlements listed",
-    "emptyHint": "Plan features will appear here once the subscription is configured."
+    "emptyHint": "Plan features will appear here once the subscription is configured.",
+    "plans": {
+      "starter": "Starter",
+      "professional": "Professional",
+      "enterprise": "Enterprise"
+    },
+    "status": {
+      "active": "Active",
+      "trialing": "Trialing",
+      "pastDue": "Past due",
+      "canceled": "Canceled",
+      "suspended": "Suspended"
+    },
+    "entitlement": {
+      "fleet": "Fleet tracking",
+      "alerts": "Alerts",
+      "trips": "Trips",
+      "exports": "Exports",
+      "apiKeys": "API keys",
+      "analytics": "Analytics",
+      "dispatch": "Dispatch & jobs",
+      "sso": "SSO & SCIM",
+      "ota": "OTA campaigns",
+      "gdpr": "GDPR tools",
+      "reliability": "Reliability center",
+      "trackingLinks": "Public tracking links",
+      "scheduledReports": "Scheduled reports",
+      "fuelAnalytics": "Fuel analytics",
+      "onboarding": "Guided onboarding",
+      "installWorkflow": "Device install workflow"
+    }
   },
   "compliance": {
     "title": "Compliance",
@@ -1866,7 +1909,51 @@
       "recipients": "Recipients",
       "environment": "Environment",
       "documentName": "Document name",
-      "ruleType": "Rule type"
+      "ruleType": "Rule type",
+      "blocksDispatch": "Blocks dispatch",
+      "stop1Address": "Stop 1 address",
+      "stop2Address": "Stop 2 address",
+      "stopsMap": "Stops on map",
+      "assignedVehicle": "Assigned vehicle",
+      "primaryDriver": "Primary driver",
+      "coDriver": "Co-driver",
+      "effectiveFrom": "Effective from",
+      "metadataUrl": "Metadata URL",
+      "clientId": "Client ID",
+      "clientSecret": "Client secret",
+      "redirectUri": "Redirect URI",
+      "scimBaseUrl": "SCIM base URL",
+      "defaultRole": "Default role",
+      "entityType": "Entity type",
+      "entity": "Entity",
+      "doc": "Document",
+      "visibilityHours": "Link visibility (hours)",
+      "locationPrecisionM": "Location precision",
+      "showVehicleApprox": "Show approximate vehicle",
+      "showPod": "Show proof of delivery",
+      "dayOfWeek": "Day of week",
+      "hourLocal": "Hour (local)",
+      "locale": "Language",
+      "odometerDue": "Odometer due",
+      "meterIntervalKm": "Interval (km)",
+      "assetId": "Asset",
+      "templateId": "Template",
+      "defectSeverity": "Defect severity",
+      "defectItem": "Defect item",
+      "active": "Active",
+      "deliveries": "Deliveries",
+      "enabled": "Enabled",
+      "rolloutPct": "Rollout %",
+      "quarter": "Quarter",
+      "theme": "Theme",
+      "density": "Density",
+      "mapStyle": "Map style",
+      "notifyEmail": "Email notifications",
+      "currentPassword": "Current password",
+      "newPassword": "New password",
+      "orgId": "Organization",
+      "body": "Message",
+      "channel": "Channel"
     },
     "vehicles": {
       "title": "Add vehicle",
@@ -2489,6 +2576,15 @@
         "orgId": "Organization"
       }
     },
+    "org-profile": {
+      "title": "Organization profile",
+      "description": "Update your organization display name.",
+      "descriptionNamed": "Organization {{id}}{{plan}}",
+      "submit": "Save",
+      "fields": {
+        "name": "Organization name"
+      }
+    },
     "message-driver": {
       "title": "Message driver",
       "titleNamed": "Message {{name}}",
@@ -2640,7 +2736,9 @@
     "noOrganizations": "No organizations",
     "noOrganizationsMsg": "Your user has no tenant memberships.",
     "orgListFailed": "Org list failed",
-    "orgSwitched": "Organization switched",
+      "orgSwitched": "Organization switched",
+    "organizationUpdated": "Organization updated",
+    "organizationUpdatedMsg": "Organization profile saved.",
     "switchFailed": "Switch failed",
     "notSignedIn": "Not signed in.",
     "signedOut": "Signed out",

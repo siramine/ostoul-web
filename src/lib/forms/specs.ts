@@ -2013,6 +2013,27 @@ export const editFormSpecs = {
       },
     ],
   }),
+  orgProfile: (defaults: {
+    name?: string;
+    plan?: string;
+    orgId?: string;
+  }): FormSpec => ({
+    id: 'org-profile',
+    title: 'Organization profile',
+    description: defaults.orgId
+      ? `Organization ${defaults.orgId}${defaults.plan ? ` · ${defaults.plan}` : ''}`
+      : 'Update your organization display name.',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'name',
+        label: 'Organization name',
+        defaultValue: defaults.name ?? '',
+        required: true,
+        wide: true,
+      },
+    ],
+  }),
   messageDriver: (defaults: {
     name?: string;
     smsEnabled?: boolean;

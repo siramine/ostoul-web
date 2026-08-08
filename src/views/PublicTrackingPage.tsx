@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/ui/EmptyState';
-import { api } from '../lib/api/client';
+import { api, ApiError } from '../lib/api/client';
 import { LocationMap } from './LocationMap';
 import { LegalFooter } from './LegalPage';
 import styles from './views.module.css';
@@ -34,6 +34,9 @@ interface PublicView {
   expiresAt: string;
 }
 
+const POLL_BASE_MS = 20_000;
+const POLL_MAX_MS = 120_000;
+
 function fmt(iso?: string) {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -53,33 +56,91 @@ function OstoulMark() {
   );
 }
 
+function setRobotsNoIndex(enabled: boolean) {
+  if (typeof document === 'undefined') return;
+  let meta = document.querySelector('meta[name="robots"]');
+  if (enabled) {
+    if (!meta) {
+      meta = document.createElement('meta');
+      meta.setAttribute('name', 'robots');
+      document.head.appendChild(meta);
+    }
+    meta.setAttribute('content', 'noindex, nofollow');
+  } else if (meta) {
+    meta.remove();
+  }
+}
+
 export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
   const { t } = useTranslation();
   const [view, setView] = useState<PublicView | null>(null);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const failStreak = useRef(0);
+  const timerRef = useRef<number | null>(null);
+  const viewRef = useRef<PublicView | null>(null);
+
+  useEffect(() => {
+    setRobotsNoIndex(true);
+    return () => setRobotsNoIndex(false);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
+    viewRef.current = null;
+    setView(null);
+    setError(null);
+    setLoading(true);
+    failStreak.current = 0;
+
+    const clearTimer = () => {
+      if (timerRef.current != null) {
+        window.clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+    };
+
+    const scheduleNext = (delayMs: number) => {
+      clearTimer();
+      timerRef.current = window.setTimeout(() => {
+        void load();
+      }, delayMs);
+    };
+
     const load = async () => {
       try {
         const data = (await api.publicTrack(token)) as unknown as PublicView;
-        if (!cancelled) {
-          setView(data);
-          setLoading(false);
+        if (cancelled) return;
+        viewRef.current = data;
+        setView(data);
+        setError(null);
+        failStreak.current = 0;
+        setLoading(false);
+        scheduleNext(POLL_BASE_MS);
+      } catch (err) {
+        if (cancelled) return;
+        failStreak.current += 1;
+        const msg =
+          err instanceof ApiError
+            ? err.message
+            : err instanceof Error
+              ? err.message
+              : t('tracking.loadFailed');
+        if (!viewRef.current) {
+          setView(null);
         }
-      } catch {
-        if (!cancelled) {
-          setLoading(false);
-        }
+        setError(msg);
+        setLoading(false);
+        scheduleNext(publicTrackBackoffMs(failStreak.current));
       }
     };
+
     void load();
-    const id = window.setInterval(() => void load(), 20000);
     return () => {
       cancelled = true;
-      window.clearInterval(id);
+      clearTimer();
     };
-  }, [token]);
+  }, [token, t]);
 
   if (loading) {
     return (
@@ -110,7 +171,11 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
               <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
             </div>
           </div>
-          <EmptyState title={t('tracking.title')} hint={t('tracking.expired')} icon="map-pin" />
+          <EmptyState
+            title={t('tracking.unavailable')}
+            hint={error || t('tracking.expired')}
+            icon="map-pin"
+          />
           <LegalFooter />
         </div>
       </div>
@@ -127,6 +192,11 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
           </div>
         </div>
+        {error ? (
+          <p className={styles.loginError} role="status">
+            {t('tracking.refreshError', { message: error })}
+          </p>
+        ) : null}
         <h2 className={styles.pageTitleSm}>{view.reference || view.customerName}</h2>
         <p className={styles.pageSub}>
           {view.customerName} · {view.status}
@@ -190,7 +260,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
                 </strong>
                 <div className={styles.muted}>
                   {s.address || '—'} · {s.status}
-                  {s.etaAt ? ` · ETA ${fmt(s.etaAt)}` : ''}
+                  {s.etaAt ? ` · ${t('tracking.eta')} ${fmt(s.etaAt)}` : ''}
                 </div>
               </div>
             </li>
@@ -199,10 +269,10 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
         {view.podAvailable ? (
           <div className={styles.publicTrackPodLinks}>
             <a className={styles.linkBtn} href={api.publicTrackPodURL(token, 'photo')}>
-              POD photo
+              {t('tracking.podPhoto')}
             </a>
             <a className={styles.linkBtn} href={api.publicTrackPodURL(token, 'signature')}>
-              Signature
+              {t('tracking.podSignature')}
             </a>
           </div>
         ) : null}
@@ -215,4 +285,10 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
 export function isPublicTrackingPath(pathname: string): string | null {
   const m = pathname.match(/^\/t\/([^/]+)\/?$/);
   return m?.[1] ? decodeURIComponent(m[1]) : null;
+}
+
+/** Next poll delay after consecutive failures (exported for tests). */
+export function publicTrackBackoffMs(failStreak: number): number {
+  if (failStreak <= 0) return POLL_BASE_MS;
+  return Math.min(POLL_MAX_MS, POLL_BASE_MS * 2 ** Math.min(failStreak - 1, 3));
 }

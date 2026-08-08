@@ -1,4 +1,4 @@
-import { useMemo, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { Density, ThemeMode } from '../../data/types';
 import { Icon } from '../../lib/icons';
@@ -12,6 +12,13 @@ export interface BreadcrumbItem {
   active?: boolean;
 }
 
+export interface AccountMenuItem {
+  id: string;
+  label: string;
+  onSelect: () => void;
+  danger?: boolean;
+}
+
 export interface TopbarProps {
   breadcrumbs: BreadcrumbItem[];
   density: Density;
@@ -21,7 +28,9 @@ export interface TopbarProps {
   onToggleTheme: () => void;
   onNotifications?: () => void;
   onHelp?: () => void;
+  /** @deprecated Prefer accountMenuItems for a proper account menu. */
   onAvatarClick?: () => void;
+  accountMenuItems?: AccountMenuItem[];
   onNavToggle?: () => void;
   notificationCount?: number;
   notificationPanel?: ReactNode;
@@ -52,6 +61,7 @@ export function Topbar({
   onNotifications,
   onHelp,
   onAvatarClick,
+  accountMenuItems,
   onNavToggle,
   notificationCount = 0,
   notificationPanel,
@@ -64,6 +74,26 @@ export function Topbar({
   const placeholder =
     searchPlaceholder ??
     t('topbar.searchPlaceholder', { defaultValue: 'Search fleet, drivers, devices…' });
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement>(null);
+  const accountMenuId = useId();
+  const hasAccountMenu = (accountMenuItems?.length ?? 0) > 0;
+
+  useEffect(() => {
+    if (!accountOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!accountRef.current?.contains(e.target as Node)) setAccountOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setAccountOpen(false);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [accountOpen]);
 
   return (
     <header className={styles.topbar}>
@@ -150,15 +180,56 @@ export function Topbar({
       <IconButton label={t('topbar.help', { defaultValue: 'Help' })} onClick={onHelp}>
         <Icon name="circle-help" size={17} />
       </IconButton>
-      <button
-        type="button"
-        className={styles.avatarBtn}
-        onClick={onAvatarClick}
-        title={t('topbar.account', { defaultValue: 'Account' })}
-        aria-label={t('topbar.account', { defaultValue: 'Account' })}
-      >
-        {avatarInitials}
-      </button>
+      {hasAccountMenu ? (
+        <div className={styles.accountMenu} ref={accountRef}>
+          <button
+            type="button"
+            className={styles.avatarBtn}
+            onClick={() => setAccountOpen((o) => !o)}
+            title={t('topbar.account', { defaultValue: 'Account' })}
+            aria-label={t('topbar.account', { defaultValue: 'Account' })}
+            aria-haspopup="menu"
+            aria-expanded={accountOpen}
+            aria-controls={accountMenuId}
+          >
+            {avatarInitials}
+          </button>
+          {accountOpen ? (
+            <ul id={accountMenuId} role="menu" className={styles.accountMenuPanel}>
+              {accountMenuItems!.map((item) => (
+                <li key={item.id} role="none">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className={[
+                      styles.accountMenuItem,
+                      item.danger ? styles.accountMenuItemDanger : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => {
+                      item.onSelect();
+                      setAccountOpen(false);
+                    }}
+                  >
+                    {item.label}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
+      ) : (
+        <button
+          type="button"
+          className={styles.avatarBtn}
+          onClick={onAvatarClick}
+          title={t('topbar.account', { defaultValue: 'Account' })}
+          aria-label={t('topbar.account', { defaultValue: 'Account' })}
+        >
+          {avatarInitials}
+        </button>
+      )}
     </header>
   );
 }

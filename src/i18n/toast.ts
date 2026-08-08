@@ -106,6 +106,7 @@ const TITLE_KEYS: Record<string, string> = {
   "Onboarding load failed": "toast.onboardingLoadFailed",
   "Org list failed": "toast.orgListFailed",
   "Organization switched": "toast.orgSwitched",
+  "Organization updated": "toast.organizationUpdated",
   "Pairing update failed": "toast.pairingUpdateFailed",
   "Pairing updated": "toast.pairingUpdated",
   "Photo upload failed": "toast.photoUploadFailed",
@@ -240,6 +241,7 @@ const MSG_KEYS: Record<string, string> = {
   "Tracking link form is not configured.": "toast.shareUnavailableMsg",
   "Tracking links require Professional or Enterprise.": "toast.trackingPlanMsg",
   "Twilio is not configured on the API.": "toast.smsUnavailableMsg",
+  "Organization profile saved.": "toast.organizationUpdatedMsg",
   "Your role cannot create or modify this resource.": "common.notAllowed",
   "Your user has no tenant memberships.": "toast.noOrganizationsMsg",
 };

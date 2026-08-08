@@ -452,7 +452,12 @@
     "expiredStatus": "منتهي الصلاحية",
     "activeMeta": "نشط · نحو {{m}} د · {{h}} س",
     "expires": "تنتهي الصلاحية {{when}}",
-    "revoke": "إلغاء"
+    "revoke": "إلغاء",
+    "unavailable": "التتبع غير متاح",
+    "loadFailed": "تعذر تحميل تفاصيل التتبع",
+    "refreshError": "فشل التحديث المباشر: {{message}}",
+    "podPhoto": "صورة إثبات التسليم",
+    "podSignature": "التوقيع"
   },
   "legal": {
     "termsLink": "شروط الخدمة",
@@ -1298,7 +1303,37 @@
     "portalFailed": "فشلت البوابة",
     "portalMissingUrl": "عنوان URL لجلسة البوابة مفقود",
     "empty": "لا توجد استحقاقات مدرجة",
-    "emptyHint": "ستظهر ميزات الخطة هنا بعد تهيئة الاشتراك."
+    "emptyHint": "ستظهر ميزات الخطة هنا بعد تهيئة الاشتراك.",
+    "plans": {
+      "starter": "Starter",
+      "professional": "Professional",
+      "enterprise": "Enterprise"
+    },
+    "status": {
+      "active": "نشط",
+      "trialing": "تجريبي",
+      "pastDue": "متأخر الدفع",
+      "canceled": "ملغى",
+      "suspended": "موقوف"
+    },
+    "entitlement": {
+      "fleet": "تتبع الأسطول",
+      "alerts": "التنبيهات",
+      "trips": "الرحلات",
+      "exports": "التصدير",
+      "apiKeys": "مفاتيح API",
+      "analytics": "التحليلات",
+      "dispatch": "التوزيع والمهام",
+      "sso": "SSO و SCIM",
+      "ota": "حملات OTA",
+      "gdpr": "أدوات GDPR",
+      "reliability": "مركز الموثوقية",
+      "trackingLinks": "روابط التتبع العامة",
+      "scheduledReports": "التقارير المجدولة",
+      "fuelAnalytics": "تحليلات الوقود",
+      "onboarding": "الإعداد الموجّه",
+      "installWorkflow": "سير عمل التثبيت"
+    }
   },
   "compliance": {
     "title": "الامتثال",
@@ -1866,7 +1901,51 @@
       "recipients": "المستلمون",
       "environment": "البيئة",
       "documentName": "اسم المستند",
-      "ruleType": "نوع القاعدة"
+      "ruleType": "نوع القاعدة",
+      "blocksDispatch": "يمنع التوزيع",
+      "stop1Address": "عنوان التوقف 1",
+      "stop2Address": "عنوان التوقف 2",
+      "stopsMap": "التوقفات على الخريطة",
+      "assignedVehicle": "المركبة المعيّنة",
+      "primaryDriver": "السائق الأساسي",
+      "coDriver": "السائق المساعد",
+      "effectiveFrom": "ساري من",
+      "metadataUrl": "رابط البيانات الوصفية",
+      "clientId": "معرّف العميل",
+      "clientSecret": "سر العميل",
+      "redirectUri": "عنوان إعادة التوجيه",
+      "scimBaseUrl": "رابط SCIM الأساسي",
+      "defaultRole": "الدور الافتراضي",
+      "entityType": "نوع الكيان",
+      "entity": "الكيان",
+      "doc": "المستند",
+      "visibilityHours": "مدة ظهور الرابط (ساعات)",
+      "locationPrecisionM": "دقة الموقع",
+      "showVehicleApprox": "إظهار موقع تقريبي للمركبة",
+      "showPod": "إظهار إثبات التسليم",
+      "dayOfWeek": "يوم الأسبوع",
+      "hourLocal": "الساعة (محلية)",
+      "locale": "اللغة",
+      "odometerDue": "عداد المسافة المستحق",
+      "meterIntervalKm": "الفاصل (كم)",
+      "assetId": "الأصل",
+      "templateId": "القالب",
+      "defectSeverity": "خطورة العيب",
+      "defectItem": "عنصر العيب",
+      "active": "نشط",
+      "deliveries": "التسليمات",
+      "enabled": "مفعّل",
+      "rolloutPct": "نسبة النشر %",
+      "quarter": "الربع",
+      "theme": "المظهر",
+      "density": "الكثافة",
+      "mapStyle": "نمط الخريطة",
+      "notifyEmail": "إشعارات البريد",
+      "currentPassword": "كلمة المرور الحالية",
+      "newPassword": "كلمة المرور الجديدة",
+      "orgId": "المؤسسة",
+      "body": "الرسالة",
+      "channel": "القناة"
     },
     "vehicles": {
       "title": "إضافة مركبة",
@@ -2502,6 +2581,15 @@
       "hint": {
         "channel": "خدمة SMS غير متاحة حتى تتم تهيئة Twilio ‏(OSTOUL_SMS_*) على API."
       }
+    },
+    "org-profile": {
+      "title": "ملف المؤسسة",
+      "description": "حدّث اسم عرض مؤسستك.",
+      "descriptionNamed": "المؤسسة {{id}}{{plan}}",
+      "submit": "حفظ",
+      "fields": {
+        "name": "اسم المؤسسة"
+      }
     }
   },
   "confirm": {
@@ -2823,7 +2911,9 @@
     "alertAssigned": "{{id}} ← {{assignee}}",
     "ruleEnabled": "تم تفعيل القاعدة",
     "ruleDisabled": "تم تعطيل القاعدة",
-    "noApiId": "لا تحتوي القاعدة على معرّف API."
+    "noApiId": "لا تحتوي القاعدة على معرّف API.",
+    "organizationUpdated": "تم تحديث المؤسسة",
+    "organizationUpdatedMsg": "تم حفظ ملف المؤسسة."
   },
   "ssoPage": {
     "title": "SSO وSCIM",
@@ -2854,5 +2944,13 @@
     "emptyDevices": "لا توجد صفوف أجهزة بعد",
     "emptyDevicesHint": "لا توجد أجهزة تطابق طراز هذه الحملة بعد — أنشئ/ابدأ البذور من جدول الأجهزة.",
     "timeline": "المخطط الزمني للحملة"
+  },
+  "account": {
+    "menu": {
+      "settings": "الملف والإعدادات",
+      "orgProfile": "ملف المؤسسة",
+      "changePassword": "تغيير كلمة المرور",
+      "logout": "تسجيل الخروج"
+    }
   }
 }

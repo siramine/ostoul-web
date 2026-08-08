@@ -452,7 +452,12 @@
     "expiredStatus": "Expiré",
     "activeMeta": "Actif · ~{{m}} m · {{h}} h",
     "expires": "expire {{when}}",
-    "revoke": "Révoquer"
+    "revoke": "Révoquer",
+    "unavailable": "Suivi indisponible",
+    "loadFailed": "Impossible de charger les détails du suivi",
+    "refreshError": "Mise à jour en direct échouée : {{message}}",
+    "podPhoto": "Photo POD",
+    "podSignature": "Signature"
   },
   "legal": {
     "termsLink": "Conditions d'utilisation",
@@ -1298,7 +1303,37 @@
     "portalFailed": "Échec du portail",
     "portalMissingUrl": "URL de session du portail manquante",
     "empty": "Aucun droit listé",
-    "emptyHint": "Les fonctionnalités de l'offre apparaîtront ici une fois l'abonnement configuré."
+    "emptyHint": "Les fonctionnalités de l'offre apparaîtront ici une fois l'abonnement configuré.",
+    "plans": {
+      "starter": "Starter",
+      "professional": "Professional",
+      "enterprise": "Enterprise"
+    },
+    "status": {
+      "active": "Actif",
+      "trialing": "Période d'essai",
+      "pastDue": "Impayé",
+      "canceled": "Résilié",
+      "suspended": "Suspendu"
+    },
+    "entitlement": {
+      "fleet": "Suivi de flotte",
+      "alerts": "Alertes",
+      "trips": "Trajets",
+      "exports": "Exports",
+      "apiKeys": "Clés API",
+      "analytics": "Analytique",
+      "dispatch": "Dispatch et missions",
+      "sso": "SSO et SCIM",
+      "ota": "Campagnes OTA",
+      "gdpr": "Outils RGPD",
+      "reliability": "Centre de fiabilité",
+      "trackingLinks": "Liens de suivi public",
+      "scheduledReports": "Rapports planifiés",
+      "fuelAnalytics": "Analytique carburant",
+      "onboarding": "Prise en main guidée",
+      "installWorkflow": "Workflow d'installation"
+    }
   },
   "compliance": {
     "title": "Conformité",
@@ -1866,7 +1901,51 @@
       "recipients": "Destinataires",
       "environment": "Environnement",
       "documentName": "Nom du document",
-      "ruleType": "Type de règle"
+      "ruleType": "Type de règle",
+      "blocksDispatch": "Bloque le dispatch",
+      "stop1Address": "Adresse arrêt 1",
+      "stop2Address": "Adresse arrêt 2",
+      "stopsMap": "Arrêts sur la carte",
+      "assignedVehicle": "Véhicule assigné",
+      "primaryDriver": "Conducteur principal",
+      "coDriver": "Co-conducteur",
+      "effectiveFrom": "Effectif à partir du",
+      "metadataUrl": "URL des métadonnées",
+      "clientId": "ID client",
+      "clientSecret": "Secret client",
+      "redirectUri": "URI de redirection",
+      "scimBaseUrl": "URL de base SCIM",
+      "defaultRole": "Rôle par défaut",
+      "entityType": "Type d'entité",
+      "entity": "Entité",
+      "doc": "Document",
+      "visibilityHours": "Visibilité du lien (heures)",
+      "locationPrecisionM": "Précision de localisation",
+      "showVehicleApprox": "Afficher le véhicule approximatif",
+      "showPod": "Afficher la preuve de livraison",
+      "dayOfWeek": "Jour de la semaine",
+      "hourLocal": "Heure (locale)",
+      "locale": "Langue",
+      "odometerDue": "Odomètre dû",
+      "meterIntervalKm": "Intervalle (km)",
+      "assetId": "Actif",
+      "templateId": "Modèle",
+      "defectSeverity": "Gravité du défaut",
+      "defectItem": "Élément de défaut",
+      "active": "Actif",
+      "deliveries": "Livraisons",
+      "enabled": "Activé",
+      "rolloutPct": "Déploiement %",
+      "quarter": "Trimestre",
+      "theme": "Thème",
+      "density": "Densité",
+      "mapStyle": "Style de carte",
+      "notifyEmail": "Notifications e-mail",
+      "currentPassword": "Mot de passe actuel",
+      "newPassword": "Nouveau mot de passe",
+      "orgId": "Organisation",
+      "body": "Message",
+      "channel": "Canal"
     },
     "vehicles": {
       "title": "Ajouter un véhicule",
@@ -2502,6 +2581,15 @@
       "hint": {
         "channel": "Le SMS est indisponible jusqu'à la configuration de Twilio (OSTOUL_SMS_*) sur l'API."
       }
+    },
+    "org-profile": {
+      "title": "Profil de l'organisation",
+      "description": "Mettez à jour le nom d'affichage de votre organisation.",
+      "descriptionNamed": "Organisation {{id}}{{plan}}",
+      "submit": "Enregistrer",
+      "fields": {
+        "name": "Nom de l'organisation"
+      }
     }
   },
   "confirm": {
@@ -2823,7 +2911,9 @@
     "alertAssigned": "{{id}} → {{assignee}}",
     "ruleEnabled": "Règle activée",
     "ruleDisabled": "Règle désactivée",
-    "noApiId": "La règle n'a pas d'identifiant API."
+    "noApiId": "La règle n'a pas d'identifiant API.",
+    "organizationUpdated": "Organisation mise à jour",
+    "organizationUpdatedMsg": "Profil de l'organisation enregistré."
   },
   "ssoPage": {
     "title": "SSO & SCIM",
@@ -2854,5 +2944,13 @@
     "emptyDevices": "Aucun appareil pour l'instant",
     "emptyDevicesHint": "Aucun appareil ne correspond encore au modèle de cette campagne — la création/le démarrage s'appuie sur la table des appareils.",
     "timeline": "Chronologie de la campagne"
+  },
+  "account": {
+    "menu": {
+      "settings": "Profil et paramètres",
+      "orgProfile": "Profil de l'organisation",
+      "changePassword": "Changer le mot de passe",
+      "logout": "Se déconnecter"
+    }
   }
 }

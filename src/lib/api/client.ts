@@ -1336,6 +1336,19 @@ export const api = {
     }>('/orgs');
   },
 
+  patchOrg(body: { name: string }) {
+    return request<{
+      id: string;
+      name: string;
+      plan?: string;
+      role?: string;
+      hq?: string;
+    }>('/orgs', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+
   listAssets() {
     return request<{ items: Record<string, unknown>[] }>('/assets');
   },
