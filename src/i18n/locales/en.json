@@ -50,16 +50,77 @@
   "auth": {
     "subtitle": "Fleet Control",
     "lead": "Sign in to continue",
+    "signupLead": "Create your organization to get started",
     "email": "Email",
     "password": "Password",
+    "passwordHint": "At least 12 characters",
+    "orgName": "Organization name",
+    "fullName": "Your name",
     "login": "Sign in",
     "signingIn": "Signing in…",
+    "createAccount": "Create account",
+    "creatingAccount": "Creating account…",
+    "noAccount": "New to Ostoul?",
+    "haveAccount": "Already have an account?",
+    "signupUnavailable": "Signup is not available",
+    "signupFailed": "Could not create account",
     "sso": "Continue with SSO",
     "ssoBusy": "Continuing with SSO…",
     "ssoNeedEmail": "Enter your work email to continue with SSO",
     "ssoNotFound": "No SSO connection for that email domain",
     "ssoStartFailed": "SSO start failed",
-    "failed": "Sign-in failed"
+    "failed": "Sign-in failed",
+    "backToSignIn": "Back to sign in",
+    "forgot": {
+      "link": "Forgot password?",
+      "title": "Reset password",
+      "lead": "Enter your email and we'll send a reset link if an account exists.",
+      "submit": "Send reset link",
+      "sending": "Sending…",
+      "sent": "If an account exists for that email, a reset link has been sent.",
+      "failed": "Could not send reset link"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "lead": "Enter a new password for your account.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm password",
+      "submit": "Update password",
+      "submitting": "Updating…",
+      "success": "Password updated. You can sign in with your new password.",
+      "failed": "Could not reset password",
+      "missingToken": "Reset link is invalid or missing.",
+      "mismatch": "Passwords do not match"
+    },
+    "verify": {
+      "title": "Verify email",
+      "leadPending": "Confirming your email address…",
+      "leadDone": "Your email is verified.",
+      "leadFailed": "We could not verify your email.",
+      "working": "Verifying…",
+      "success": "Email verified. You can sign in now.",
+      "failed": "Verification failed",
+      "missingToken": "Verification link is invalid or missing.",
+      "checkEmail": "Check your email",
+      "checkEmailDetail": "We sent a verification link to {{email}}. Open it to activate your account.",
+      "resend": "Resend verification email",
+      "resending": "Sending…",
+      "resendFailed": "Could not resend verification email"
+    },
+    "invite": {
+      "title": "Accept invitation",
+      "lead": "Set your name and password to join your organization.",
+      "submit": "Accept invite",
+      "submitting": "Accepting…",
+      "failed": "Could not accept invitation",
+      "missingToken": "Invite link is invalid or missing."
+    },
+    "changePassword": {
+      "title": "Change password",
+      "bothRequired": "Enter both current and new password to change it.",
+      "success": "Password updated.",
+      "failed": "Could not change password"
+    }
   },
   "overview": {
     "title": "Fleet Overview",
@@ -139,7 +200,16 @@
     "legendStatus": "Status",
     "speedKmh": "{{speed}} km/h",
     "groupAll": "All groups",
-    "time15m": "Last 15 min"
+    "time15m": "Last 15 min",
+    "mapStyle": "Map style",
+    "styles": {
+      "bright": "Bright",
+      "liberty": "Liberty",
+      "positron": "Positron",
+      "dark": "Dark",
+      "fiord": "Fiord",
+      "custom": "Custom (build)"
+    }
   },
   "jobs": {
     "title": "Jobs",
@@ -383,6 +453,97 @@
     "activeMeta": "Active · ~{{m}}m · {{h}}h",
     "expires": "expires {{when}}",
     "revoke": "Revoke"
+  },
+  "legal": {
+    "termsLink": "Terms of Service",
+    "privacyLink": "Privacy Policy",
+    "cookieConsentBefore": "By continuing, you agree to our",
+    "cookieConsentMiddle": "and",
+    "backToSignIn": "Back to sign in",
+    "terms": {
+      "title": "Terms of Service",
+      "updated": "Last updated: 8 August 2026",
+      "sections": {
+        "intro": {
+          "title": "",
+          "body": "These Terms of Service govern your access to and use of Ostoul, a fleet operations platform operated from Casablanca, Morocco. By creating an account or using the service, you agree to these terms on behalf of yourself and your organization."
+        },
+        "service": {
+          "title": "The service",
+          "body": "Ostoul provides tools for fleet visibility and day-to-day operations, including vehicle tracking, jobs and dispatch, alerts, reporting, and related administration features. Features available to your organization depend on your subscription and configuration."
+        },
+        "account": {
+          "title": "Accounts and access",
+          "body": "You are responsible for credentials issued to your organization and for activity under your accounts. Keep passwords confidential, assign roles appropriately, and notify us promptly if you suspect unauthorized access."
+        },
+        "acceptable": {
+          "title": "Acceptable use",
+          "body": "Use Ostoul only for lawful fleet operations. Do not attempt to bypass security controls, probe or disrupt the platform, misuse location or telematics data, or use the service in a way that violates applicable law or third-party rights."
+        },
+        "data": {
+          "title": "Your data",
+          "body": "You retain ownership of operational data you submit to Ostoul. You grant us the rights needed to host, process, and display that data to provide and improve the service, as described in our Privacy Policy."
+        },
+        "availability": {
+          "title": "Availability and support",
+          "body": "We aim for reliable service but do not guarantee uninterrupted access. Planned maintenance is typically announced in advance and scheduled with Africa/Casablanca business hours in mind. Support channels and response targets depend on your plan."
+        },
+        "liability": {
+          "title": "Disclaimer and liability",
+          "body": "Ostoul is provided on an \"as is\" basis to the extent permitted by law. We are not liable for indirect or consequential losses arising from use of the platform, including decisions made from telematics or location information."
+        },
+        "changes": {
+          "title": "Changes",
+          "body": "We may update these terms from time to time. Material changes will be communicated through the product or by email where appropriate. Continued use after changes take effect constitutes acceptance."
+        },
+        "contact": {
+          "title": "Contact",
+          "body": "Questions about these terms can be sent to legal@ostoul.com. Operational notices and billing correspondence should use the contact details on your account or invoice."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "updated": "Last updated: 8 August 2026",
+      "sections": {
+        "intro": {
+          "title": "",
+          "body": "This Privacy Policy explains how Ostoul collects, uses, and protects personal and operational data when you use our fleet platform. Ostoul is operated from Casablanca, Morocco, and serves fleet teams across Morocco and Africa."
+        },
+        "collect": {
+          "title": "Information we collect",
+          "body": "We collect account details (name, email, organization), usage and audit logs, support communications, billing information where applicable, and operational data your organization submits—such as vehicle locations, trip and job records, driver assignments, and device telemetry."
+        },
+        "use": {
+          "title": "How we use information",
+          "body": "We use data to provide and secure the service, authenticate users, operate fleet features you enable, send transactional messages (invites, alerts, reports), improve reliability, and meet legal obligations. We do not sell personal data."
+        },
+        "sharing": {
+          "title": "Sharing and processors",
+          "body": "We share data with infrastructure and service providers that help us run Ostoul (hosting, email delivery, payment processing where used), under contracts that require appropriate safeguards. We may disclose information when required by law or to protect rights and safety."
+        },
+        "retention": {
+          "title": "Retention",
+          "body": "We retain account and operational data for as long as your organization uses the service and as needed for backups, billing, security, and legal compliance. Tenant administrators may request deletion subject to product capabilities and contractual terms."
+        },
+        "security": {
+          "title": "Security",
+          "body": "We apply administrative, technical, and organizational measures designed to protect data, including access controls, encryption in transit, and monitoring. No online service can guarantee absolute security; report suspected incidents promptly."
+        },
+        "rights": {
+          "title": "Your rights",
+          "body": "Depending on applicable law, you may request access, correction, or deletion of personal data, or object to certain processing. Organization administrators should coordinate workforce requests; individuals may contact privacy@ostoul.com."
+        },
+        "cookies": {
+          "title": "Cookies and local storage",
+          "body": "Ostoul uses browser local storage to keep you signed in and remember preferences such as language. Public tracking links do not require an account. You can clear site data in your browser; doing so will sign you out."
+        },
+        "contact": {
+          "title": "Contact",
+          "body": "Privacy questions or requests: privacy@ostoul.com. For data protection matters involving your organization, include your company name and tenant identifier where available."
+        }
+      }
+    }
   },
   "onboarding": {
     "title": "Get started",

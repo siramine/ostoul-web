@@ -55,6 +55,23 @@ export class ApiError extends Error {
   }
 }
 
+type UnauthorizedHandler = () => void;
+let unauthorizedHandler: UnauthorizedHandler | null = null;
+
+/** Register a listener for authenticated 401s (forces login shell). */
+export function onUnauthorized(handler: UnauthorizedHandler | null) {
+  unauthorizedHandler = handler;
+}
+
+function notifyUnauthorized() {
+  clearSession();
+  try {
+    unauthorizedHandler?.();
+  } catch {
+    /* ignore listener errors */
+  }
+}
+
 async function request<T>(
   path: string,
   init: RequestInit = {},
@@ -83,7 +100,8 @@ async function request<T>(
     }
   }
   if (!res.ok) {
-    if (res.status === 401) clearSession();
+    if (res.status === 401 && auth) notifyUnauthorized();
+    else if (res.status === 401) clearSession();
     const errObj = body as { error?: { message?: string; code?: string } } | null;
     throw new ApiError(
       res.status,
@@ -99,6 +117,22 @@ export interface LoginResponse {
   tokenType: string;
   expiresIn: number;
   user: AuthUser;
+}
+
+export interface SignupResponse extends Partial<LoginResponse> {
+  requiresEmailVerification?: boolean;
+  email?: string;
+  warning?: string;
+}
+
+export class EmailVerificationRequiredError extends Error {
+  readonly email: string;
+
+  constructor(email: string) {
+    super('Email verification required');
+    this.name = 'EmailVerificationRequiredError';
+    this.email = email;
+  }
 }
 
 export interface AuthUser {
@@ -334,6 +368,54 @@ export const api = {
     return request<LoginResponse>(
       '/auth/login',
       { method: 'POST', body: JSON.stringify({ email, password }) },
+      false,
+    );
+  },
+  signup(body: { orgName: string; email: string; name: string; password: string }) {
+    return request<SignupResponse>(
+      '/auth/signup',
+      { method: 'POST', body: JSON.stringify(body) },
+      false,
+    );
+  },
+  verifyEmail(body: { token: string }) {
+    return request<{ verified: boolean }>(
+      '/auth/verify-email',
+      { method: 'POST', body: JSON.stringify(body) },
+      false,
+    );
+  },
+  resendVerification(body: { email: string }) {
+    return request<{ ok: boolean }>(
+      '/auth/resend-verification',
+      { method: 'POST', body: JSON.stringify(body) },
+      false,
+    );
+  },
+  forgotPassword(body: { email: string }) {
+    return request<{ ok: boolean }>(
+      '/auth/forgot-password',
+      { method: 'POST', body: JSON.stringify(body) },
+      false,
+    );
+  },
+  resetPassword(body: { token: string; newPassword: string }) {
+    return request<{ ok: boolean }>(
+      '/auth/reset-password',
+      { method: 'POST', body: JSON.stringify(body) },
+      false,
+    );
+  },
+  changePassword(body: { currentPassword: string; newPassword: string }) {
+    return request<{ ok: boolean }>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  acceptInvite(body: { token: string; name: string; password: string }) {
+    return request<LoginResponse>(
+      '/auth/accept-invite',
+      { method: 'POST', body: JSON.stringify(body) },
       false,
     );
   },
@@ -1799,6 +1881,25 @@ export async function loginWithCredentials(
   }
   setSession(login.accessToken, login.user.tenantId, login.user.email);
   return login.user;
+}
+
+/** Self-serve signup — creates tenant + Admin; may require email verification first. */
+export async function signupWithCredentials(input: {
+  orgName: string;
+  email: string;
+  name: string;
+  password: string;
+}): Promise<AuthUser> {
+  const res = await api.signup(input);
+  if (res.requiresEmailVerification) {
+    const email = res.email || input.email;
+    throw new EmailVerificationRequiredError(email);
+  }
+  if (!res.accessToken || !res.user?.tenantId) {
+    throw new ApiError(403, 'No organization membership', 'forbidden');
+  }
+  setSession(res.accessToken, res.user.tenantId, res.user.email);
+  return res.user;
 }
 
 /** Complete SSO authorization-code callback and persist session. */

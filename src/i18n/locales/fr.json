@@ -50,16 +50,77 @@
   "auth": {
     "subtitle": "Contrôle de flotte",
     "lead": "Connectez-vous pour continuer",
+    "signupLead": "Créez votre organisation pour commencer",
     "email": "E-mail",
     "password": "Mot de passe",
+    "passwordHint": "Au moins 12 caractères",
+    "orgName": "Nom de l'organisation",
+    "fullName": "Votre nom",
     "login": "Connexion",
     "signingIn": "Connexion…",
+    "createAccount": "Créer un compte",
+    "creatingAccount": "Création du compte…",
+    "noAccount": "Nouveau sur Ostoul ?",
+    "haveAccount": "Vous avez déjà un compte ?",
+    "signupUnavailable": "L'inscription n'est pas disponible",
+    "signupFailed": "Impossible de créer le compte",
     "sso": "Continuer avec SSO",
     "ssoBusy": "Connexion SSO…",
     "ssoNeedEmail": "Saisissez votre e-mail professionnel pour le SSO",
     "ssoNotFound": "Aucune connexion SSO pour ce domaine",
     "ssoStartFailed": "Impossible de démarrer la connexion SSO",
-    "failed": "Échec de la connexion"
+    "failed": "Échec de la connexion",
+    "backToSignIn": "Retour à la connexion",
+    "forgot": {
+      "link": "Mot de passe oublié ?",
+      "title": "Réinitialiser le mot de passe",
+      "lead": "Saisissez votre e-mail ; nous enverrons un lien si un compte existe.",
+      "submit": "Envoyer le lien",
+      "sending": "Envoi…",
+      "sent": "Si un compte existe pour cet e-mail, un lien a été envoyé.",
+      "failed": "Impossible d'envoyer le lien"
+    },
+    "reset": {
+      "title": "Nouveau mot de passe",
+      "lead": "Choisissez un nouveau mot de passe pour votre compte.",
+      "newPassword": "Nouveau mot de passe",
+      "confirmPassword": "Confirmer le mot de passe",
+      "submit": "Mettre à jour",
+      "submitting": "Mise à jour…",
+      "success": "Mot de passe mis à jour. Vous pouvez vous connecter.",
+      "failed": "Impossible de réinitialiser le mot de passe",
+      "missingToken": "Lien de réinitialisation invalide ou manquant.",
+      "mismatch": "Les mots de passe ne correspondent pas"
+    },
+    "verify": {
+      "title": "Vérifier l'e-mail",
+      "leadPending": "Confirmation de votre adresse e-mail…",
+      "leadDone": "Votre e-mail est vérifié.",
+      "leadFailed": "Impossible de vérifier votre e-mail.",
+      "working": "Vérification…",
+      "success": "E-mail vérifié. Vous pouvez vous connecter.",
+      "failed": "Échec de la vérification",
+      "missingToken": "Lien de vérification invalide ou manquant.",
+      "checkEmail": "Consultez votre e-mail",
+      "checkEmailDetail": "Nous avons envoyé un lien de vérification à {{email}}. Ouvrez-le pour activer votre compte.",
+      "resend": "Renvoyer l'e-mail de vérification",
+      "resending": "Envoi…",
+      "resendFailed": "Impossible de renvoyer l'e-mail de vérification"
+    },
+    "invite": {
+      "title": "Accepter l'invitation",
+      "lead": "Définissez votre nom et mot de passe pour rejoindre l'organisation.",
+      "submit": "Accepter l'invitation",
+      "submitting": "Acceptation…",
+      "failed": "Impossible d'accepter l'invitation",
+      "missingToken": "Lien d'invitation invalide ou manquant."
+    },
+    "changePassword": {
+      "title": "Changer le mot de passe",
+      "bothRequired": "Saisissez l'ancien et le nouveau mot de passe.",
+      "success": "Mot de passe mis à jour.",
+      "failed": "Impossible de changer le mot de passe"
+    }
   },
   "overview": {
     "title": "Vue d'ensemble",
@@ -139,7 +200,16 @@
     "legendStatus": "Statut",
     "speedKmh": "{{speed}} km/h",
     "groupAll": "Tous les groupes",
-    "time15m": "15 dernières min"
+    "time15m": "15 dernières min",
+    "mapStyle": "Style de carte",
+    "styles": {
+      "bright": "Bright",
+      "liberty": "Liberty",
+      "positron": "Positron",
+      "dark": "Sombre",
+      "fiord": "Fiord",
+      "custom": "Personnalisé (build)"
+    }
   },
   "jobs": {
     "title": "Missions",
@@ -383,6 +453,97 @@
     "activeMeta": "Actif · ~{{m}} m · {{h}} h",
     "expires": "expire {{when}}",
     "revoke": "Révoquer"
+  },
+  "legal": {
+    "termsLink": "Conditions d'utilisation",
+    "privacyLink": "Politique de confidentialité",
+    "cookieConsentBefore": "En continuant, vous acceptez nos",
+    "cookieConsentMiddle": "et notre",
+    "backToSignIn": "Retour à la connexion",
+    "terms": {
+      "title": "Conditions d'utilisation",
+      "updated": "Dernière mise à jour : 8 août 2026",
+      "sections": {
+        "intro": {
+          "title": "",
+          "body": "Les présentes conditions régissent l'accès et l'utilisation d'Ostoul, plateforme d'exploitation de flotte opérée depuis Casablanca, Maroc. En créant un compte ou en utilisant le service, vous les acceptez pour vous et votre organisation."
+        },
+        "service": {
+          "title": "Le service",
+          "body": "Ostoul fournit des outils de visibilité et d'exploitation quotidienne de flotte : suivi des véhicules, missions et dispatch, alertes, rapports et administration associée. Les fonctionnalités disponibles dépendent de votre abonnement et de votre configuration."
+        },
+        "account": {
+          "title": "Comptes et accès",
+          "body": "Vous êtes responsable des identifiants de votre organisation et de l'activité sous vos comptes. Gardez les mots de passe confidentiels, attribuez les rôles de façon appropriée et signalez rapidement tout accès non autorisé suspecté."
+        },
+        "acceptable": {
+          "title": "Usage acceptable",
+          "body": "Utilisez Ostoul uniquement pour des opérations de flotte légales. N'essayez pas de contourner les contrôles de sécurité, de perturber la plateforme, de détourner les données de localisation ou télémétrie, ni d'utiliser le service en violation de la loi ou des droits de tiers."
+        },
+        "data": {
+          "title": "Vos données",
+          "body": "Vous conservez la propriété des données opérationnelles que vous soumettez à Ostoul. Vous nous accordez les droits nécessaires pour héberger, traiter et afficher ces données afin de fournir et d'améliorer le service, conformément à notre politique de confidentialité."
+        },
+        "availability": {
+          "title": "Disponibilité et support",
+          "body": "Nous visons un service fiable sans garantir un accès ininterrompu. La maintenance planifiée est généralement annoncée à l'avance et planifiée en tenant compte des heures ouvrables Africa/Casablanca. Les canaux et délais de support dépendent de votre formule."
+        },
+        "liability": {
+          "title": "Responsabilité",
+          "body": "Ostoul est fourni « en l'état » dans la mesure permise par la loi. Nous ne sommes pas responsables des pertes indirectes ou consécutives liées à l'utilisation de la plateforme, y compris les décisions prises à partir de données télémétriques ou de localisation."
+        },
+        "changes": {
+          "title": "Modifications",
+          "body": "Nous pouvons mettre à jour ces conditions. Les changements importants seront communiqués via le produit ou par e-mail le cas échéant. L'utilisation continue après leur entrée en vigueur vaut acceptation."
+        },
+        "contact": {
+          "title": "Contact",
+          "body": "Questions sur ces conditions : legal@ostoul.com. Pour les avis opérationnels et la facturation, utilisez les coordonnées de votre compte ou de votre facture."
+        }
+      }
+    },
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "updated": "Dernière mise à jour : 8 août 2026",
+      "sections": {
+        "intro": {
+          "title": "",
+          "body": "Cette politique explique comment Ostoul collecte, utilise et protège les données personnelles et opérationnelles lors de l'utilisation de notre plateforme de flotte. Ostoul est opéré depuis Casablanca, Maroc, et sert des équipes au Maroc et en Afrique."
+        },
+        "collect": {
+          "title": "Informations collectées",
+          "body": "Nous collectons les données de compte (nom, e-mail, organisation), journaux d'utilisation et d'audit, communications support, informations de facturation le cas échéant, et les données opérationnelles soumises — positions véhicules, trajets et missions, affectations conducteurs, télémétrie des appareils."
+        },
+        "use": {
+          "title": "Utilisation des informations",
+          "body": "Nous utilisons les données pour fournir et sécuriser le service, authentifier les utilisateurs, exploiter les fonctionnalités activées, envoyer des messages transactionnels (invitations, alertes, rapports), améliorer la fiabilité et respecter nos obligations légales. Nous ne vendons pas de données personnelles."
+        },
+        "sharing": {
+          "title": "Partage et sous-traitants",
+          "body": "Nous partageons des données avec des prestataires d'infrastructure et de services qui nous aident à exploiter Ostoul (hébergement, e-mail, paiement le cas échéant), sous contrats imposant des garanties appropriées. Nous pouvons divulguer des informations lorsque la loi l'exige ou pour protéger droits et sécurité."
+        },
+        "retention": {
+          "title": "Conservation",
+          "body": "Nous conservons les données de compte et opérationnelles tant que votre organisation utilise le service et selon les besoins de sauvegarde, facturation, sécurité et conformité. Les administrateurs locataires peuvent demander une suppression selon les capacités produit et les termes contractuels."
+        },
+        "security": {
+          "title": "Sécurité",
+          "body": "Nous appliquons des mesures administratives, techniques et organisationnelles pour protéger les données, notamment contrôles d'accès, chiffrement en transit et surveillance. Aucun service en ligne ne garantit une sécurité absolue ; signalez rapidement tout incident suspecté."
+        },
+        "rights": {
+          "title": "Vos droits",
+          "body": "Selon la loi applicable, vous pouvez demander l'accès, la rectification ou la suppression de données personnelles, ou vous opposer à certains traitements. Les administrateurs d'organisation coordonnent les demandes ; les personnes peuvent écrire à privacy@ostoul.com."
+        },
+        "cookies": {
+          "title": "Cookies et stockage local",
+          "body": "Ostoul utilise le stockage local du navigateur pour maintenir la session et mémoriser des préférences comme la langue. Les liens publics de suivi ne nécessitent pas de compte. Vous pouvez effacer les données du site ; cela vous déconnectera."
+        },
+        "contact": {
+          "title": "Contact",
+          "body": "Questions ou demandes vie privée : privacy@ostoul.com. Pour les sujets impliquant votre organisation, indiquez le nom de l'entreprise et l'identifiant locataire si disponible."
+        }
+      }
+    }
   },
   "onboarding": {
     "title": "Pour commencer",

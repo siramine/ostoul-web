@@ -22,7 +22,7 @@ import type {
   Vehicle,
 } from '../data/types';
 import type { Geofence } from '../data/domains';
-import { api, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, loginWithSsoCallback, restoreSession, setSession } from '../lib/api/client';
+import { api, ApiError, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, loginWithSsoCallback, onUnauthorized, restoreSession, setSession, signupWithCredentials } from '../lib/api/client';
 import type { ApiPosition, AuthUser } from '../lib/api/client';
 import { defaultLandingView } from '../lib/rbac';
 import { AppDialog } from '../components/overlays/AppDialog';
@@ -214,6 +214,12 @@ export interface OstoulActions {
   refreshGeofences: () => Promise<void>;
   refreshAlerts: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  signup: (input: {
+    orgName: string;
+    email: string;
+    name: string;
+    password: string;
+  }) => Promise<void>;
   completeSsoLogin: (code: string, state: string) => Promise<void>;
   logout: () => Promise<void>;
   switchOrg: (orgId: string) => Promise<void>;
@@ -843,6 +849,20 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   );
 
   useEffect(() => {
+    onUnauthorized(() => {
+      setState((s) => ({
+        ...s,
+        authStatus: 'unauthenticated',
+        apiConnected: false,
+        apiUser: null,
+        apiUserEmail: null,
+        loading: false,
+      }));
+    });
+    return () => onUnauthorized(null);
+  }, []);
+
+  useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
@@ -1419,6 +1439,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             return next;
           });
         } catch (err) {
+          if (err instanceof ApiError && err.status === 401) {
+            return;
+          }
           if (pollFailNotified) return;
           pollFailNotified = true;
           const msg = err instanceof Error ? err.message : 'Refresh failed';
@@ -1592,6 +1615,62 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         };
       } catch {
         /* prefs optional at login */
+      }
+      setState((s) => ({
+        ...s,
+        authStatus: 'authenticated',
+        apiUser: user,
+        apiUserEmail: user.email,
+        notificationPrefs: extras?.notificationPrefs ?? s.notificationPrefs,
+        notifyProviders: extras?.providers ?? s.notifyProviders,
+        loading: true,
+      }));
+      try {
+        await loadFleetForUser(user, extras);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'API unavailable';
+        pushToast({
+          tone: 'danger',
+          title: 'Failed to load fleet data',
+          msg: `${msg}. Check your connection or contact your administrator.`,
+        });
+        setState((s) => ({
+          ...s,
+          authStatus: 'authenticated',
+          apiConnected: false,
+          loading: false,
+        }));
+      }
+    },
+    [loadFleetForUser, pushToast],
+  );
+
+  const signup = useCallback(
+    async (input: {
+      orgName: string;
+      email: string;
+      name: string;
+      password: string;
+    }) => {
+      const user = await signupWithCredentials(input);
+      pendingRouteRef.current = parseLocation(
+        window.location.pathname,
+        window.location.search,
+      );
+      let extras:
+        | {
+            notificationPrefs: { email: boolean; sms: boolean };
+            providers: { email: boolean; sms: boolean };
+          }
+        | undefined;
+      try {
+        const me = await api.me();
+        extras = {
+          notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
+          providers: me.providers ?? { email: false, sms: false },
+        };
+      } catch {
+        /* prefs optional at signup */
       }
       setState((s) => ({
         ...s,
@@ -2380,6 +2459,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       refreshGeofences,
       refreshAlerts,
       login,
+      signup,
       completeSsoLogin,
       logout,
       switchOrg,
@@ -2403,6 +2483,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     refreshGeofences,
     refreshAlerts,
     login,
+    signup,
     completeSsoLogin,
     logout,
     switchOrg,

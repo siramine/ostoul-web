@@ -236,9 +236,11 @@ function FieldControl({
           ? 'number'
           : type === 'email'
             ? 'email'
-            : type === 'date'
-              ? 'date'
-              : 'text'
+            : type === 'password'
+              ? 'password'
+              : type === 'date'
+                ? 'date'
+                : 'text'
       }
       value={str}
       placeholder={placeholder}

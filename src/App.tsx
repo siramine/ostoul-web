@@ -39,6 +39,12 @@ import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
 import { formString } from './lib/forms/types';
+import {
+  listMapStyleOptions,
+  readStoredMapStyleId,
+  setStoredMapStyleId,
+  type MapStyleId,
+} from './lib/map/config';
 import { rememberTrackingUrl, trackingUrlPath } from './lib/trackingUrls';
 import {
   mapStopsComplete,
@@ -72,6 +78,10 @@ import {
   ReportsView,
   PublicTrackingPage,
   isPublicTrackingPath,
+  AuthActionPage,
+  matchAuthPath,
+  LegalPage,
+  matchLegalPath,
   SitesView,
   SsoView,
   BillingView,
@@ -165,11 +175,33 @@ function AppContent() {
   const app = useOstoul();
   const trackToken =
     typeof window !== 'undefined' ? isPublicTrackingPath(window.location.pathname) : null;
+  const authPath =
+    typeof window !== 'undefined' ? matchAuthPath(window.location.pathname) : null;
+  const legalPath =
+    typeof window !== 'undefined' ? matchLegalPath(window.location.pathname) : null;
 
   if (trackToken) {
     return (
       <>
         <PublicTrackingPage token={trackToken} />
+        <ToastStack toasts={app.toasts} />
+      </>
+    );
+  }
+
+  if (authPath) {
+    return (
+      <>
+        <AuthActionPage mode={authPath} />
+        <ToastStack toasts={app.toasts} />
+      </>
+    );
+  }
+
+  if (legalPath) {
+    return (
+      <>
+        <LegalPage mode={legalPath} />
         <ToastStack toasts={app.toasts} />
       </>
     );
@@ -186,7 +218,11 @@ function AppContent() {
   if (app.authStatus === 'unauthenticated') {
     return (
       <>
-        <LoginView onLogin={app.login} onSsoComplete={app.completeSsoLogin} />
+        <LoginView
+          onLogin={app.login}
+          onSignup={app.signup}
+          onSsoComplete={app.completeSsoLogin}
+        />
         <ToastStack toasts={app.toasts} />
       </>
     );
@@ -1734,6 +1770,10 @@ function AuthenticatedApp() {
   };
 
   const openSettings = async () => {
+    const mapOpts = listMapStyleOptions().map((o) => ({
+      value: o.id,
+      label: t(`map.styles.${o.labelKey}`),
+    }));
     const values = await app.openForm(
       editFormSpecs.appSettings({
         theme: app.theme,
@@ -1742,17 +1782,30 @@ function AuthenticatedApp() {
         notifyEmail: app.notificationPrefs.email,
         emailProvider: app.notifyProviders.email,
         locale: getStoredLocale(),
+        mapStyle: readStoredMapStyleId(),
+        mapStyleOptions: mapOpts,
       }),
     );
     if (!values) return;
     const theme = formString(values, 'theme');
     const density = formString(values, 'density');
     const locale = formString(values, 'locale');
+    const mapStyle = formString(values, 'mapStyle');
     if (theme === 'light' || theme === 'dark') {
       app.setTheme(theme);
     }
     if (density === 'calm' || density === 'operational') {
       app.setDensity(density);
+    }
+    if (
+      mapStyle === 'bright' ||
+      mapStyle === 'liberty' ||
+      mapStyle === 'positron' ||
+      mapStyle === 'dark' ||
+      mapStyle === 'fiord' ||
+      mapStyle === 'custom'
+    ) {
+      setStoredMapStyleId(mapStyle as MapStyleId);
     }
     if (isAppLocale(locale)) {
       try {
@@ -1773,6 +1826,41 @@ function AuthenticatedApp() {
           title: 'Prefs not saved',
           msg: e instanceof Error ? e.message : 'Request failed',
         });
+      }
+    }
+    const currentPassword = formString(values, 'currentPassword');
+    const newPassword = formString(values, 'newPassword');
+    if (currentPassword || newPassword) {
+      if (!currentPassword || !newPassword) {
+        app.pushToast({
+          tone: 'danger',
+          title: t('auth.changePassword.title'),
+          msg: t('auth.changePassword.bothRequired'),
+        });
+        return;
+      }
+      if (newPassword.length < 12) {
+        app.pushToast({
+          tone: 'danger',
+          title: t('auth.changePassword.title'),
+          msg: t('auth.passwordHint'),
+        });
+        return;
+      }
+      try {
+        await api.changePassword({ currentPassword, newPassword });
+        app.pushToast({
+          tone: 'success',
+          title: t('auth.changePassword.title'),
+          msg: t('auth.changePassword.success'),
+        });
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: t('auth.changePassword.title'),
+          msg: e instanceof ApiError ? e.message : t('auth.changePassword.failed'),
+        });
+        return;
       }
     }
     if (formString(values, 'action') === 'logout') {

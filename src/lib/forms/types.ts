@@ -2,6 +2,7 @@ export type FormFieldType =
   | 'text'
   | 'number'
   | 'email'
+  | 'password'
   | 'select'
   | 'textarea'
   | 'date'

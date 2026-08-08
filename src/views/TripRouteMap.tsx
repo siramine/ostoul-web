@@ -14,9 +14,10 @@ import {
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
   MAP_STREET_ZOOM,
-  MAP_STYLE_URL,
 } from '../lib/map/config';
+import { useMapStyle } from '../lib/map/useMapStyle';
 import { ensureMapRtlTextPlugin } from '../lib/map/rtl';
+import { attachStyleImageFallback } from '../lib/map/styleImageFallback';
 import { Icon, type IconName } from '../lib/icons';
 import styles from './views.module.css';
 
@@ -229,6 +230,7 @@ export function TripRouteMap({
 }: TripRouteMapProps) {
   const { t } = useTranslation();
   ensureMapRtlTextPlugin();
+  const { styleUrl } = useMapStyle();
   const mapRef = useRef<MapRef>(null);
   const fitKeyRef = useRef('');
 
@@ -310,7 +312,7 @@ export function TripRouteMap({
     <div className={styles.mapCanvas} style={{ height, position: 'relative' }}>
       <Map
         ref={mapRef}
-        mapStyle={MAP_STYLE_URL}
+        mapStyle={styleUrl}
         initialViewState={MAP_DEFAULT_VIEW}
         minZoom={MAP_MIN_ZOOM}
         maxZoom={MAP_MAX_ZOOM}
@@ -319,6 +321,7 @@ export function TripRouteMap({
         pitchWithRotate={false}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         onLoad={() => {
+          attachStyleImageFallback(mapRef.current?.getMap?.() ?? null);
           const map = mapRef.current;
           if (!map || points.length < 2) return;
           if (fitKeyRef.current === routeKey) return;

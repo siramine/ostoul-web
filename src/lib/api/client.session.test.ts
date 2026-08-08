@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   clearSession,
+  EmailVerificationRequiredError,
   getStoredEmail,
   getTenantId,
   getToken,
   loginWithCredentials,
   restoreSession,
   setSession,
+  signupWithCredentials,
 } from './client';
 
 afterEach(() => {
@@ -138,5 +140,70 @@ describe('loginWithCredentials', () => {
       loginWithCredentials('orphan@example.com', 'password'),
     ).rejects.toMatchObject({ status: 403 });
     expect(getToken()).toBeNull();
+  });
+});
+
+describe('signupWithCredentials', () => {
+  it('stores the session from signup response', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        status: 201,
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            accessToken: 'jwt-signup',
+            tokenType: 'Bearer',
+            expiresIn: 3600,
+            user: {
+              userId: 'usr_1',
+              tenantId: 'org_acme',
+              email: 'admin@acme.test',
+              name: 'Ada',
+              roles: ['Admin'],
+            },
+          }),
+      }),
+    );
+    const user = await signupWithCredentials({
+      orgName: 'Acme Fleet',
+      email: 'admin@acme.test',
+      name: 'Ada',
+      password: 'a-very-long-secret',
+    });
+    expect(user.tenantId).toBe('org_acme');
+    expect(getToken()).toBe('jwt-signup');
+    expect(getTenantId()).toBe('org_acme');
+    expect(getStoredEmail()).toBe('admin@acme.test');
+  });
+
+  it('throws EmailVerificationRequiredError without storing session', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        status: 201,
+        ok: true,
+        text: async () =>
+          JSON.stringify({
+            requiresEmailVerification: true,
+            email: 'admin@acme.test',
+            user: {
+              userId: 'usr_1',
+              tenantId: 'org_acme',
+              email: 'admin@acme.test',
+            },
+          }),
+      }),
+    );
+    await expect(
+      signupWithCredentials({
+        orgName: 'Acme Fleet',
+        email: 'admin@acme.test',
+        name: 'Ada',
+        password: 'a-very-long-secret',
+      }),
+    ).rejects.toBeInstanceOf(EmailVerificationRequiredError);
+    expect(getToken()).toBeNull();
+    expect(getTenantId()).toBeNull();
   });
 });

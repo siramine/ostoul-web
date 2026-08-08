@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/ui/EmptyState';
 import { api } from '../lib/api/client';
 import { LocationMap } from './LocationMap';
+import { LegalFooter } from './LegalPage';
 import styles from './views.module.css';
 
 export interface PublicTrackingPageProps {
@@ -92,6 +93,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             </div>
           </div>
           <EmptyState title={t('common.loading')} icon="map" />
+          <LegalFooter />
         </div>
       </div>
     );
@@ -109,6 +111,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             </div>
           </div>
           <EmptyState title={t('tracking.title')} hint={t('tracking.expired')} icon="map-pin" />
+          <LegalFooter />
         </div>
       </div>
     );
@@ -203,6 +206,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             </a>
           </div>
         ) : null}
+        <LegalFooter />
       </div>
     </div>
   );

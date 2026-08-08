@@ -86,6 +86,10 @@ export type {
 } from './ReliabilityView';
 
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
+export { AuthActionPage, matchAuthPath } from './AuthActionPage';
+export type { AuthActionMode, AuthActionPageProps } from './AuthActionPage';
+export { LegalPage, LegalFooter, matchLegalPath } from './LegalPage';
+export type { LegalPageMode, LegalPageProps } from './LegalPage';
 export { OnboardingView, onboardingStepTargetView } from './OnboardingView';
 export type { OnboardingViewProps, OnboardingStepRow } from './OnboardingView';
 

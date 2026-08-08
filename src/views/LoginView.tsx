@@ -1,21 +1,39 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, api } from '../lib/api/client';
+import { ApiError, EmailVerificationRequiredError, api } from '../lib/api/client';
 import { Button } from '../components/ui/Button';
+import { LegalFooter } from './LegalPage';
 import styles from './views.module.css';
 
 export interface LoginViewProps {
   onLogin: (email: string, password: string) => Promise<void>;
+  onSignup?: (input: {
+    orgName: string;
+    email: string;
+    name: string;
+    password: string;
+  }) => Promise<void>;
   onSsoComplete?: (code: string, state: string) => Promise<void>;
 }
 
-export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
+type Mode = 'login' | 'signup';
+
+export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) {
   const { t } = useTranslation();
   const emailId = useId();
   const passwordId = useId();
+  const orgId = useId();
+  const nameId = useId();
+  const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [orgName, setOrgName] = useState('');
+  const [name, setName] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(
+    null,
+  );
+  const [resendBusy, setResendBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [ssoBusy, setSsoBusy] = useState(false);
 
@@ -52,24 +70,65 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
     return () => {
       cancelled = true;
     };
-  }, [onSsoComplete]);
+  }, [onSsoComplete, t]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
+    setPendingVerificationEmail(null);
     setSubmitting(true);
     try {
-      await onLogin(email.trim(), password);
+      if (mode === 'signup') {
+        if (!onSignup) {
+          setError(t('auth.signupUnavailable'));
+          return;
+        }
+        await onSignup({
+          orgName: orgName.trim(),
+          email: email.trim(),
+          name: name.trim(),
+          password,
+        });
+      } else {
+        await onLogin(email.trim(), password);
+      }
+    } catch (err) {
+      if (err instanceof EmailVerificationRequiredError) {
+        setPendingVerificationEmail(err.email);
+        setMode('login');
+        return;
+      }
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : mode === 'signup'
+              ? t('auth.signupFailed')
+              : t('auth.failed');
+      setError(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleResendVerification = async () => {
+    if (!pendingVerificationEmail) return;
+    setError(null);
+    setResendBusy(true);
+    try {
+      await api.resendVerification({ email: pendingVerificationEmail });
+      setError(null);
     } catch (err) {
       const msg =
         err instanceof ApiError
           ? err.message
           : err instanceof Error
             ? err.message
-            : t('auth.failed');
+            : t('auth.verify.resendFailed');
       setError(msg);
     } finally {
-      setSubmitting(false);
+      setResendBusy(false);
     }
   };
 
@@ -106,7 +165,8 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
     }
   };
 
-  const busy = submitting || ssoBusy;
+  const busy = submitting || ssoBusy || resendBusy;
+  const canSignup = Boolean(onSignup);
 
   return (
     <div className={styles.loginPage}>
@@ -124,8 +184,73 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
             <p className={styles.loginSubtitle}>{t('auth.subtitle')}</p>
           </div>
         </div>
-        <p className={styles.loginLead}>{t('auth.lead')}</p>
+        <p className={styles.loginLead}>
+          {pendingVerificationEmail
+            ? t('auth.verify.checkEmail')
+            : mode === 'signup'
+              ? t('auth.signupLead')
+              : t('auth.lead')}
+        </p>
+        {pendingVerificationEmail ? (
+          <>
+            <p className={styles.loginSuccess} role="status">
+              {t('auth.verify.checkEmailDetail', { email: pendingVerificationEmail })}
+            </p>
+            <Button
+              type="button"
+              variant="ghost"
+              className={styles.loginSubmit}
+              disabled={busy}
+              onClick={() => void handleResendVerification()}
+            >
+              {resendBusy ? t('auth.verify.resending') : t('auth.verify.resend')}
+            </Button>
+            <p className={styles.loginSwitch}>
+              <button
+                type="button"
+                className={styles.loginSwitchBtn}
+                disabled={busy}
+                onClick={() => {
+                  setPendingVerificationEmail(null);
+                  setError(null);
+                }}
+              >
+                {t('auth.backToSignIn')}
+              </button>
+            </p>
+          </>
+        ) : (
         <form className={styles.loginForm} onSubmit={(e) => void handleSubmit(e)}>
+          {mode === 'signup' ? (
+            <>
+              <label className={styles.loginLabel} htmlFor={orgId}>
+                {t('auth.orgName')}
+              </label>
+              <input
+                id={orgId}
+                className={styles.loginInput}
+                type="text"
+                autoComplete="organization"
+                value={orgName}
+                onChange={(e) => setOrgName(e.target.value)}
+                required
+                disabled={busy}
+              />
+              <label className={styles.loginLabel} htmlFor={nameId}>
+                {t('auth.fullName')}
+              </label>
+              <input
+                id={nameId}
+                className={styles.loginInput}
+                type="text"
+                autoComplete="name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                disabled={busy}
+              />
+            </>
+          ) : null}
           <label className={styles.loginLabel} htmlFor={emailId}>
             {t('auth.email')}
           </label>
@@ -146,12 +271,23 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
             id={passwordId}
             className={styles.loginInput}
             type="password"
-            autoComplete="current-password"
+            autoComplete={mode === 'signup' ? 'new-password' : 'current-password'}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             required
+            minLength={mode === 'signup' ? 12 : undefined}
             disabled={busy}
           />
+          {mode === 'signup' ? (
+            <p className={styles.loginHint}>{t('auth.passwordHint')}</p>
+          ) : null}
+          {mode === 'login' ? (
+            <p className={styles.loginSwitch}>
+              <a className={styles.loginSwitchBtn} href="/auth/forgot">
+                {t('auth.forgot.link')}
+              </a>
+            </p>
+          ) : null}
           {error ? (
             <p className={styles.loginError} role="alert">
               {error}
@@ -163,18 +299,63 @@ export function LoginView({ onLogin, onSsoComplete }: LoginViewProps) {
             className={styles.loginSubmit}
             disabled={busy}
           >
-            {submitting ? t('auth.signingIn') : t('auth.login')}
+            {mode === 'signup'
+              ? submitting
+                ? t('auth.creatingAccount')
+                : t('auth.createAccount')
+              : submitting
+                ? t('auth.signingIn')
+                : t('auth.login')}
           </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            className={styles.loginSubmit}
-            disabled={busy}
-            onClick={() => void handleSso()}
-          >
-            {ssoBusy ? t('auth.ssoBusy') : t('auth.sso')}
-          </Button>
+          {mode === 'login' ? (
+            <Button
+              type="button"
+              variant="ghost"
+              className={styles.loginSubmit}
+              disabled={busy}
+              onClick={() => void handleSso()}
+            >
+              {ssoBusy ? t('auth.ssoBusy') : t('auth.sso')}
+            </Button>
+          ) : null}
         </form>
+        )}
+        {canSignup && !pendingVerificationEmail ? (
+          <p className={styles.loginSwitch}>
+            {mode === 'login' ? (
+              <>
+                {t('auth.noAccount')}{' '}
+                <button
+                  type="button"
+                  className={styles.loginSwitchBtn}
+                  disabled={busy}
+                  onClick={() => {
+                    setMode('signup');
+                    setError(null);
+                  }}
+                >
+                  {t('auth.createAccount')}
+                </button>
+              </>
+            ) : (
+              <>
+                {t('auth.haveAccount')}{' '}
+                <button
+                  type="button"
+                  className={styles.loginSwitchBtn}
+                  disabled={busy}
+                  onClick={() => {
+                    setMode('login');
+                    setError(null);
+                  }}
+                >
+                  {t('auth.login')}
+                </button>
+              </>
+            )}
+          </p>
+        ) : null}
+        <LegalFooter />
       </div>
     </div>
   );

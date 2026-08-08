@@ -1884,6 +1884,8 @@ export const editFormSpecs = {
     notifyEmail?: boolean;
     emailProvider?: boolean;
     locale?: string;
+    mapStyle?: string;
+    mapStyleOptions?: Array<{ value: string; label: string }>;
   }): FormSpec => ({
     id: 'app-settings',
     title: 'Settings',
@@ -1927,6 +1929,23 @@ export const editFormSpecs = {
         required: true,
       },
       {
+        key: 'mapStyle',
+        label: 'Map style',
+        type: 'select',
+        options:
+          defaults.mapStyleOptions && defaults.mapStyleOptions.length > 0
+            ? defaults.mapStyleOptions
+            : [
+                { value: 'bright', label: 'Bright' },
+                { value: 'liberty', label: 'Liberty' },
+                { value: 'positron', label: 'Positron' },
+                { value: 'dark', label: 'Dark' },
+                { value: 'fiord', label: 'Fiord' },
+              ],
+        defaultValue: defaults.mapStyle ?? 'bright',
+        required: true,
+      },
+      {
         key: 'notifyEmail',
         label: 'Email notifications',
         type: 'select',
@@ -1944,6 +1963,23 @@ export const editFormSpecs = {
           ? 'Sends overspeed and alert fan-out to your account email.'
           : 'Preference is stored; outbound email requires OSTOUL_EMAIL_* on the API.',
         required: true,
+      },
+      {
+        key: 'currentPassword',
+        label: 'Current password',
+        type: 'password',
+        placeholder: 'Leave blank to keep password',
+        required: false,
+        wide: true,
+      },
+      {
+        key: 'newPassword',
+        label: 'New password',
+        type: 'password',
+        placeholder: 'Leave blank to keep password',
+        hint: 'At least 12 characters when changing password.',
+        required: false,
+        wide: true,
       },
       {
         key: 'action',

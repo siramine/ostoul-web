@@ -12,6 +12,8 @@ import type { Vehicle, VehicleStatus } from '../data/types';
 import type { IconName } from '../lib/icons';
 import { Icon } from '../lib/icons';
 import { statusMeta } from '../lib/meta';
+import { useMapStyle } from '../lib/map/useMapStyle';
+import type { MapStyleId } from '../lib/map/config';
 import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
@@ -220,6 +222,7 @@ function MapViewInner({
 }: MapViewProps) {
   const { t } = useTranslation();
   const mapRef = useRef<FleetMapHandle>(null);
+  const { styleId, options: mapStyleOptions, setStyleId } = useMapStyle();
   const activeChip = statusChips.find((c) => c.active)?.id ?? statusChips[0]?.id ?? 'all';
 
   const chipOptions = useMemo(
@@ -270,6 +273,19 @@ function MapViewInner({
           <Icon name="clock" size={14} style={{ marginRight: 6 }} />
           {timeLabel}
         </Button>
+        <select
+          className={styles.mapStyleSelect}
+          value={styleId}
+          aria-label={t('map.mapStyle')}
+          title={t('map.mapStyle')}
+          onChange={(e) => setStyleId(e.target.value as MapStyleId)}
+        >
+          {mapStyleOptions.map((opt) => (
+            <option key={opt.id} value={opt.id}>
+              {t(`map.styles.${opt.labelKey}`)}
+            </option>
+          ))}
+        </select>
         <div style={{ flex: 1 }} />
         <LivePulse label={t('map.live', { count: mapCount })} />
       </div>

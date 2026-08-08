@@ -19,9 +19,10 @@ import {
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
   MAP_STREET_ZOOM,
-  MAP_STYLE_URL,
 } from '../lib/map/config';
+import { useMapStyle } from '../lib/map/useMapStyle';
 import { ensureMapRtlTextPlugin } from '../lib/map/rtl';
+import { attachStyleImageFallback } from '../lib/map/styleImageFallback';
 import styles from './views.module.css';
 
 export interface LocationMapPoint {
@@ -231,6 +232,7 @@ export function LocationMap({
   onDrawClick,
 }: LocationMapProps) {
   ensureMapRtlTextPlugin();
+  const { styleUrl } = useMapStyle();
   const mapRef = useRef<MapRef>(null);
   const didFit = useRef(false);
 
@@ -290,7 +292,7 @@ export function LocationMap({
     >
       <Map
         ref={mapRef}
-        mapStyle={MAP_STYLE_URL}
+        mapStyle={styleUrl}
         initialViewState={MAP_DEFAULT_VIEW}
         minZoom={MAP_MIN_ZOOM}
         maxZoom={MAP_MAX_ZOOM}
@@ -304,6 +306,7 @@ export function LocationMap({
         cursor={drawMode ? 'crosshair' : zones.length ? 'pointer' : undefined}
         style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
         onLoad={() => {
+          attachStyleImageFallback(mapRef.current?.getMap?.() ?? null);
           if (didFit.current) return;
           didFit.current = true;
           const map = mapRef.current;

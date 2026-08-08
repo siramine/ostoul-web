@@ -26,9 +26,10 @@ import {
   MAP_MAX_ZOOM,
   MAP_MIN_ZOOM,
   MAP_STREET_ZOOM,
-  MAP_STYLE_URL,
 } from '../lib/map/config';
+import { useMapStyle } from '../lib/map/useMapStyle';
 import { ensureMapRtlTextPlugin } from '../lib/map/rtl';
+import { attachStyleImageFallback } from '../lib/map/styleImageFallback';
 import styles from './views.module.css';
 
 export interface FleetMapJobOverlay {
@@ -228,6 +229,7 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
     ref,
   ) {
     ensureMapRtlTextPlugin();
+    const { styleUrl } = useMapStyle();
     const mapRef = useRef<MapRef>(null);
     const didInitialFit = useRef(false);
     const vehiclesByIdRef = useRef<Map<string, Vehicle>>(new Map());
@@ -397,7 +399,7 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
       <div className={styles.mapCanvas} style={{ height }}>
         <MapGL
           ref={mapRef}
-          mapStyle={MAP_STYLE_URL}
+          mapStyle={styleUrl}
           initialViewState={MAP_DEFAULT_VIEW}
           minZoom={MAP_MIN_ZOOM}
           maxZoom={MAP_MAX_ZOOM}
@@ -409,6 +411,7 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
           onMouseMove={onMouseMove}
           style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
           onLoad={() => {
+            attachStyleImageFallback(getMapInstance(mapRef.current));
             if (didInitialFit.current) return;
             didInitialFit.current = true;
             const map = mapRef.current;
