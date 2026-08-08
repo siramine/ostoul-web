@@ -15,4 +15,9 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npm test
-      - run: npm run build
+      - name: Build
+        env:
+          # vite.config.ts requires these in production mode (same as Docker build-args).
+          VITE_API_BASE: /api/v1
+          VITE_API_BASE_URL: https://ci.example.com/api/v1
+        run: npm run build
