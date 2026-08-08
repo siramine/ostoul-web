@@ -4614,11 +4614,10 @@ function AuthenticatedApp() {
             if (!notifOpen) void refreshNotifications();
           }}
           onHelp={() => {
-            window.open(
-              'https://github.com/siramine/ostoul-api/blob/main/docs/roadmap.md',
-              '_blank',
-              'noopener,noreferrer',
-            );
+            const helpUrl =
+              (import.meta.env.VITE_HELP_URL as string | undefined)?.trim() ||
+              'https://github.com/siramine/ostoul-web/blob/main/README.md';
+            window.open(helpUrl, '_blank', 'noopener,noreferrer');
           }}
           onAvatarClick={() => void app.logout()}
           notificationCount={unreadNotifs}

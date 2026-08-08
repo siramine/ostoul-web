@@ -930,7 +930,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         pushToast({
           tone: 'danger',
           title: 'Failed to load fleet data',
-          msg: `${msg}. Start the API and run make seed.`,
+          msg: `${msg}. Check your connection or contact your administrator.`,
         });
         setState((s) => ({
           ...s,
@@ -1609,7 +1609,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         pushToast({
           tone: 'danger',
           title: 'Failed to load fleet data',
-          msg: `${msg}. Start the API and run make seed.`,
+          msg: `${msg}. Check your connection or contact your administrator.`,
         });
         setState((s) => ({
           ...s,
@@ -1657,7 +1657,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         pushToast({
           tone: 'danger',
           title: 'Failed to load fleet data',
-          msg: `${msg}. Start the API and run make seed.`,
+          msg: `${msg}. Check your connection or contact your administrator.`,
         });
         setState((s) => ({
           ...s,

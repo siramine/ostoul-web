@@ -197,7 +197,7 @@ const MSG_KEYS: Record<string, string> = {
   "{{id}} → {{assignee}}": "toast.assignedMsg",
   "{{id}} acknowledged.": "toast.acknowledgedOne",
   "{{id}} resolved.": "toast.resolvedOne",
-  "{{msg}}. Start the API and run make seed.": "toast.fleetLoadFailedMsg",
+  "{{msg}}. Check your connection or contact your administrator.": "toast.fleetLoadFailedMsg",
   "{{type}} download started.": "toast.exportReadyMsg",
   "Add at least one recipient email (one per line; optional |fr, |ar, or |pdf).": "toast.recipientsRequired",
   "Assign a driver before messaging.": "toast.noDriverMsg",
