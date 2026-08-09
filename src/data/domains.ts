@@ -244,3 +244,156 @@ export function ssoMeta(s: SsoConnectionStatus | string): MetaTriple {
   };
   return m[s as SsoConnectionStatus] ?? m.draft;
 }
+
+export type InventoryStockStatus =
+  | 'in_stock'
+  | 'reserved'
+  | 'assigned'
+  | 'returned'
+  | 'retired';
+
+export interface InventoryItem {
+  id: string;
+  siteId: string;
+  sku?: string;
+  model?: string;
+  serial?: string;
+  imei?: string;
+  status: InventoryStockStatus | string;
+  deviceId?: string;
+  vehicleId?: string;
+  simId?: string;
+  reservedFor?: string;
+  notes?: string;
+}
+
+export interface InventorySim {
+  id: string;
+  siteId: string;
+  iccid: string;
+  msisdn?: string;
+  carrier?: string;
+  status: InventoryStockStatus | string;
+  itemId?: string;
+  deviceId?: string;
+  reservedFor?: string;
+  notes?: string;
+}
+
+export function inventoryStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    in_stock: ['In stock', 'var(--green)', 'var(--green-subtle)'],
+    reserved: ['Reserved', 'var(--amber)', 'var(--amber-subtle)'],
+    assigned: ['Assigned', 'var(--blue)', 'var(--blue-subtle)'],
+    returned: ['Returned', 'var(--muted)', 'var(--surface-2)'],
+    retired: ['Retired', 'var(--muted)', 'var(--surface-2)'],
+  };
+  return m[s] ?? ['Unknown', 'var(--muted)', 'var(--surface-2)'];
+}
+
+export type WarrantyStatus = 'active' | 'expired' | 'void';
+
+export interface DeviceWarranty {
+  id: string;
+  deviceId: string;
+  startsAt: string;
+  endsAt: string;
+  provider?: string;
+  terms?: string;
+  status: WarrantyStatus | string;
+}
+
+export type RmaStatus =
+  | 'open'
+  | 'approved'
+  | 'shipped'
+  | 'received'
+  | 'replaced'
+  | 'closed'
+  | 'rejected';
+
+export interface RmaCase {
+  id: string;
+  warrantyId?: string;
+  deviceId: string;
+  status: RmaStatus | string;
+  reason?: string;
+  costCents?: number;
+  currency?: string;
+  replacementDeviceId?: string;
+  notes?: string;
+}
+
+export function warrantyStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    active: ['Active', 'var(--green)', 'var(--green-subtle)'],
+    expired: ['Expired', 'var(--amber)', 'var(--amber-subtle)'],
+    void: ['Void', 'var(--muted)', 'var(--surface-2)'],
+  };
+  return m[s] ?? m.active;
+}
+
+export function rmaStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    open: ['Open', 'var(--blue)', 'var(--blue-subtle)'],
+    approved: ['Approved', 'var(--green)', 'var(--green-subtle)'],
+    shipped: ['Shipped', 'var(--violet)', 'var(--violet-subtle)'],
+    received: ['Received', 'var(--violet)', 'var(--violet-subtle)'],
+    replaced: ['Replaced', 'var(--green)', 'var(--green-subtle)'],
+    closed: ['Closed', 'var(--muted)', 'var(--surface-2)'],
+    rejected: ['Rejected', 'var(--red)', 'var(--red-subtle)'],
+  };
+  return m[s] ?? m.open;
+}
+
+export type SupportTicketSeverity = 'low' | 'medium' | 'high' | 'critical';
+export type SupportTicketStatus =
+  | 'open'
+  | 'in_progress'
+  | 'waiting'
+  | 'resolved'
+  | 'closed';
+
+export interface SupportTicket {
+  id: string;
+  subject: string;
+  description?: string;
+  severity: SupportTicketSeverity | string;
+  status: SupportTicketStatus | string;
+  assigneeUserId?: string;
+  vehicleId?: string;
+  deviceId?: string;
+  slaDueAt?: string;
+  resolvedAt?: string;
+  createdBy?: string;
+}
+
+export interface SupportTicketNote {
+  id: string;
+  ticketId: string;
+  authorUserId?: string;
+  body: string;
+  internal: boolean;
+  createdAt: string;
+}
+
+export function ticketSeverityMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    low: ['Low', 'var(--muted)', 'var(--surface-2)'],
+    medium: ['Medium', 'var(--blue)', 'var(--blue-subtle)'],
+    high: ['High', 'var(--amber)', 'var(--amber-subtle)'],
+    critical: ['Critical', 'var(--red)', 'var(--red-subtle)'],
+  };
+  return m[s] ?? m.medium;
+}
+
+export function ticketStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    open: ['Open', 'var(--blue)', 'var(--blue-subtle)'],
+    in_progress: ['In progress', 'var(--violet)', 'var(--violet-subtle)'],
+    waiting: ['Waiting', 'var(--amber)', 'var(--amber-subtle)'],
+    resolved: ['Resolved', 'var(--green)', 'var(--green-subtle)'],
+    closed: ['Closed', 'var(--muted)', 'var(--surface-2)'],
+  };
+  return m[s] ?? m.open;
+}

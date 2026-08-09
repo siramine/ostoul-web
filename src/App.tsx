@@ -1699,6 +1699,14 @@ function AuthenticatedApp() {
         return ['coPairs'];
       case 'maintenance':
         return ['maintenance'];
+      case 'hardwareStock':
+        return ['hardwareStockItems', 'sites'];
+      case 'warranties':
+        return ['warranties'];
+      case 'rma':
+        return ['rma'];
+      case 'tickets':
+        return ['tickets'];
       case 'webhooks':
         return ['webhooks'];
       case 'models':
@@ -1727,6 +1735,21 @@ function AuthenticatedApp() {
         tone: 'danger',
         title: 'Not allowed',
         msg: 'Your role cannot create or modify this resource.',
+      });
+      return;
+    }
+    const entitlementForView: Partial<Record<AppView, string>> = {
+      hardwareStock: 'hardware_stock',
+      warranties: 'warranty',
+      rma: 'warranty',
+      tickets: 'support',
+    };
+    const need = entitlementForView[app.view];
+    if (need && !(app.entitlements || []).includes(need)) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Plan required',
+        msg: `This feature requires the ${need} entitlement (Professional+).`,
       });
       return;
     }

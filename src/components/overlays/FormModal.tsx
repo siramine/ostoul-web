@@ -11,6 +11,10 @@ import {
   optionsForField,
   type EntityLists,
 } from '../../lib/forms/entities';
+import {
+  toDateInputValue,
+  toDateTimeLocalValue,
+} from '../../lib/forms/dates';
 import { defaultsFromSpec, validateForm } from '../../lib/forms/helpers';
 import type { FormField, FormSpec, FormValue, FormValues } from '../../lib/forms/types';
 import { formString } from '../../lib/forms/types';
@@ -227,22 +231,32 @@ function FieldControl({
     );
   }
 
+  const inputType =
+    type === 'number'
+      ? 'number'
+      : type === 'email'
+        ? 'email'
+        : type === 'password'
+          ? 'password'
+          : type === 'date'
+            ? 'date'
+            : type === 'datetime'
+              ? 'datetime-local'
+              : 'text';
+
+  const inputValue =
+    type === 'date'
+      ? toDateInputValue(str)
+      : type === 'datetime'
+        ? toDateTimeLocalValue(str)
+        : str;
+
   return (
     <input
       id={id}
       className={styles.formControl}
-      type={
-        type === 'number'
-          ? 'number'
-          : type === 'email'
-            ? 'email'
-            : type === 'password'
-              ? 'password'
-              : type === 'date'
-                ? 'date'
-                : 'text'
-      }
-      value={str}
+      type={inputType}
+      value={inputValue}
       placeholder={placeholder}
       disabled={disabled}
       autoComplete="off"
@@ -335,6 +349,7 @@ export function FormModal({
       classes: catalog.classes,
       groups: catalog.groups,
       devices,
+      warranties: catalog.warranties,
     }),
     [
       fleets,
@@ -347,6 +362,7 @@ export function FormModal({
       catalog.assets,
       catalog.classes,
       catalog.groups,
+      catalog.warranties,
       devices,
     ],
   );

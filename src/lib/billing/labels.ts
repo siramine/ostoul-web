@@ -33,6 +33,9 @@ const ENTITLEMENT_KEYS: Record<string, string> = {
   fuel_analytics: 'billing.entitlement.fuelAnalytics',
   onboarding: 'billing.entitlement.onboarding',
   install_workflow: 'billing.entitlement.installWorkflow',
+  hardware_stock: 'billing.entitlement.hardwareStock',
+  warranty: 'billing.entitlement.warranty',
+  support: 'billing.entitlement.support',
 };
 
 type TFn = (key: string, opts?: { defaultValue?: string }) => string;

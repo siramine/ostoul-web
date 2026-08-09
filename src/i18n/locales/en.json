@@ -15,6 +15,7 @@
     "jobs": "Jobs",
     "inbox": "Inbox",
     "exceptions": "Exceptions",
+    "tickets": "Support",
     "reliability": "Reliability",
     "onboarding": "Onboarding",
     "trips": "Trips",
@@ -24,6 +25,9 @@
     "classes": "Vehicle Classes",
     "groups": "Vehicle Groups",
     "maintenance": "Maintenance",
+    "hardwareStock": "Hardware stock",
+    "warranties": "Warranties",
+    "rma": "RMA",
     "fuelLogs": "Fuel Logs",
     "drivers": "Driver Roster",
     "copairs": "Co-driver Pairs",
@@ -1037,6 +1041,26 @@
         "status": "Status"
       }
     },
+    "hardwareStock": {
+      "title": "Hardware stock",
+      "primary": "Receive stock",
+      "search": "Search IMEI, serial, model…"
+    },
+    "warranties": {
+      "title": "Warranties",
+      "primary": "Add warranty",
+      "search": "Search device, provider…"
+    },
+    "rma": {
+      "title": "RMA",
+      "primary": "Open RMA",
+      "search": "Search device, reason…"
+    },
+    "tickets": {
+      "title": "Support",
+      "primary": "Open ticket",
+      "search": "Search subject, device…"
+    },
     "classes": {
       "title": "Vehicle Classes",
       "primary": "Add class",
@@ -1282,6 +1306,10 @@
     "alerts": "Live alert feed and rules",
     "vehicles": "Fleet vehicle registry",
     "maintenance": "Work orders and schedules",
+    "hardwareStock": "Trackers and SIMs at sites",
+    "warranties": "Hardware warranty records",
+    "rma": "Return and replacement cases",
+    "tickets": "Support tickets and SLA",
     "fuelLogs": "Refill logs, variance tips and odometer",
     "drivers": "Driver roster, jobs and compliance",
     "devices": "Telematics device fleet",
@@ -1382,7 +1410,10 @@
       "scheduledReports": "Scheduled reports",
       "fuelAnalytics": "Fuel analytics",
       "onboarding": "Guided onboarding",
-      "installWorkflow": "Device install workflow"
+      "installWorkflow": "Device install workflow",
+      "hardwareStock": "Hardware & SIM stock",
+      "warranty": "Warranty & RMA",
+      "support": "Support tickets"
     }
   },
   "compliance": {

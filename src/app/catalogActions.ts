@@ -1,12 +1,17 @@
 import type { OstoulContextValue } from './OstoulProvider';
 import { api } from '../lib/api/client';
 import { editFormSpecs } from '../lib/forms/specs';
+import { dateInputToRFC3339 } from '../lib/forms/dates';
 import { formFile, formString } from '../lib/forms/types';
 import type {
   Asset,
   CoPair,
   DeviceModel,
+  DeviceWarranty,
   FeatureFlag,
+  InventoryItem,
+  RmaCase,
+  SupportTicket,
   VehicleClass,
   VehicleGroup,
   Webhook,
@@ -426,6 +431,160 @@ export async function manageWorkOrder(app: OstoulContextValue, w: WorkOrder) {
     app.pushToast({
       tone: 'danger',
       title: 'Work order update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageInventoryItem(
+  app: OstoulContextValue,
+  it: InventoryItem,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editInventoryItem({
+      notes: it.notes,
+      status: it.status,
+      reservedFor: it.reservedFor,
+      vehicleId: it.vehicleId,
+      deviceId: it.deviceId,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'reserve') {
+      await api.reserveHardwareStockItem(it.id, {
+        reservedFor: formString(values, 'reservedFor') || undefined,
+      });
+    } else if (action === 'assign') {
+      await api.assignHardwareStockItem(it.id, {
+        vehicleId: formString(values, 'vehicleId'),
+        deviceId: formString(values, 'deviceId') || undefined,
+      });
+    } else if (action === 'return') {
+      await api.returnHardwareStockItem(it.id);
+    } else if (action === 'retire') {
+      await api.retireHardwareStockItem(it.id);
+    } else {
+      await api.updateHardwareStockItem(it.id, {
+        notes: formString(values, 'notes') || undefined,
+      });
+    }
+    await app.refreshCatalog(['hardwareStockItems', 'sites']);
+    app.pushToast({ tone: 'success', title: 'Hardware stock updated', msg: it.id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Hardware stock update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageWarranty(
+  app: OstoulContextValue,
+  w: DeviceWarranty,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editWarranty({
+      status: w.status,
+      provider: w.provider,
+      terms: w.terms,
+      endsAt: w.endsAt,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateWarranty(w.id, {
+      status: formString(values, 'status') || undefined,
+      provider: formString(values, 'provider') || undefined,
+      terms: formString(values, 'terms') || undefined,
+      endsAt: formString(values, 'endsAt')
+        ? dateInputToRFC3339(formString(values, 'endsAt'), 'end')
+        : undefined,
+    });
+    await app.refreshCatalog(['warranties']);
+    app.pushToast({ tone: 'success', title: 'Warranty updated', msg: w.id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Warranty update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageRma(app: OstoulContextValue, c: RmaCase) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editRma({
+      status: c.status,
+      notes: c.notes,
+      replacementDeviceId: c.replacementDeviceId,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'approve') await api.approveRma(c.id);
+    else if (action === 'reject') await api.rejectRma(c.id);
+    else if (action === 'replace') {
+      await api.replaceRma(c.id, {
+        replacementDeviceId: formString(values, 'replacementDeviceId'),
+      });
+    } else if (action === 'close') await api.closeRma(c.id);
+    else {
+      await api.updateRma(c.id, {
+        notes: formString(values, 'notes') || undefined,
+      });
+    }
+    await app.refreshCatalog(['rma']);
+    app.pushToast({ tone: 'success', title: 'RMA updated', msg: c.id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'RMA update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageTicket(app: OstoulContextValue, t: SupportTicket) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editTicket({
+      status: t.status,
+      severity: t.severity,
+      assigneeUserId: t.assigneeUserId,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'note') {
+      await api.addSupportTicketNote(t.id, {
+        body: formString(values, 'note'),
+        internal: true,
+      });
+    } else if (action === 'resolve') {
+      await api.resolveSupportTicket(t.id);
+    } else if (action === 'close') {
+      await api.closeSupportTicket(t.id);
+    } else {
+      await api.updateSupportTicket(t.id, {
+        status: formString(values, 'status') || undefined,
+        severity: formString(values, 'severity') || undefined,
+        assigneeUserId: formString(values, 'assigneeUserId') || undefined,
+      });
+    }
+    await app.refreshCatalog(['tickets']);
+    app.pushToast({ tone: 'success', title: 'Ticket updated', msg: t.id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Ticket update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

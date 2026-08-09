@@ -36,6 +36,10 @@ import type {
   VehicleClass,
   VehicleGroup,
   Webhook,
+  InventoryItem,
+  DeviceWarranty,
+  RmaCase,
+  SupportTicket,
 } from '../data/domains';
 import type { AppView } from '../data/types';
 
@@ -56,6 +60,10 @@ export interface CatalogSlice {
   groups: VehicleGroup[];
   coPairs: CoPair[];
   maintenance: WorkOrder[];
+  hardwareStockItems: InventoryItem[];
+  warranties: DeviceWarranty[];
+  rma: RmaCase[];
+  tickets: SupportTicket[];
   sites: Site[];
   complianceDocs: ComplianceDoc[];
   iftaCrossings: IftaCrossing[];
@@ -80,6 +88,10 @@ export const emptyCatalog = (): CatalogSlice => ({
   groups: [],
   coPairs: [],
   maintenance: [],
+  hardwareStockItems: [],
+  warranties: [],
+  rma: [],
+  tickets: [],
   sites: [],
   complianceDocs: [],
   iftaCrossings: [],
@@ -122,6 +134,14 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['coPairs'];
     case 'maintenance':
       return ['maintenance'];
+    case 'hardwareStock':
+      return ['hardwareStockItems', 'sites'];
+    case 'warranties':
+      return ['warranties'];
+    case 'rma':
+      return ['rma'];
+    case 'tickets':
+      return ['tickets'];
     case 'sites':
       return ['sites'];
     case 'compliance':
@@ -246,6 +266,73 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           assignee: str(w.assignee),
           status: str(w.status, 'scheduled') as WorkOrderStatus,
           cost: str(w.cost),
+        })),
+      };
+    }
+    case 'hardwareStockItems': {
+      const res = await api.listHardwareStockItems();
+      return {
+        hardwareStockItems: (res.items || []).map((it) => ({
+          id: str(it.id),
+          siteId: str(it.siteId),
+          sku: str(it.sku) || undefined,
+          model: str(it.model) || undefined,
+          serial: str(it.serial) || undefined,
+          imei: str(it.imei) || undefined,
+          status: str(it.status, 'in_stock'),
+          deviceId: str(it.deviceId) || undefined,
+          vehicleId: str(it.vehicleId) || undefined,
+          simId: str(it.simId) || undefined,
+          reservedFor: str(it.reservedFor) || undefined,
+          notes: str(it.notes) || undefined,
+        })),
+      };
+    }
+    case 'warranties': {
+      const res = await api.listWarranties();
+      return {
+        warranties: (res.items || []).map((w) => ({
+          id: str(w.id),
+          deviceId: str(w.deviceId),
+          startsAt: str(w.startsAt),
+          endsAt: str(w.endsAt),
+          provider: str(w.provider) || undefined,
+          terms: str(w.terms) || undefined,
+          status: str(w.status, 'active'),
+        })),
+      };
+    }
+    case 'rma': {
+      const res = await api.listRma();
+      return {
+        rma: (res.items || []).map((c) => ({
+          id: str(c.id),
+          warrantyId: str(c.warrantyId) || undefined,
+          deviceId: str(c.deviceId),
+          status: str(c.status, 'open'),
+          reason: str(c.reason) || undefined,
+          costCents: typeof c.costCents === 'number' ? c.costCents : undefined,
+          currency: str(c.currency) || undefined,
+          replacementDeviceId: str(c.replacementDeviceId) || undefined,
+          notes: str(c.notes) || undefined,
+        })),
+      };
+    }
+    case 'tickets': {
+      const res = await api.listSupportTickets();
+      return {
+        tickets: (res.items || []).map((t) => ({
+          id: str(t.id),
+          subject: str(t.subject),
+          description: str(t.description) || undefined,
+          severity: str(t.severity, 'medium'),
+          status: str(t.status, 'open'),
+          assigneeUserId: str(t.assigneeUserId) || undefined,
+          vehicleId: str(t.vehicleId) || undefined,
+          deviceId: str(t.deviceId) || undefined,
+          slaDueAt: str(t.slaDueAt) || undefined,
+          resolvedAt: str(t.resolvedAt) || undefined,
+          createdBy: str(t.createdBy) || undefined,
         })),
       };
     }

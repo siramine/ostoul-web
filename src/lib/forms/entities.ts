@@ -3,6 +3,7 @@ import type { Driver, User, Vehicle } from '../../data/types';
 import type {
   Asset,
   DeviceModel,
+  DeviceWarranty,
   FirmwareRelease,
   Site,
   VehicleClass,
@@ -24,6 +25,7 @@ export interface EntityLists {
   classes: VehicleClass[];
   groups: VehicleGroup[];
   devices: ApiDevice[];
+  warranties: DeviceWarranty[];
 }
 
 export function catalogKeysForEntities(
@@ -39,7 +41,11 @@ export function catalogKeysForEntities(
       case 'site':
         keys.add('sites');
         break;
+      case 'siteId':
+        keys.add('sites');
+        break;
       case 'user':
+      case 'userId':
         keys.add('users');
         break;
       case 'deviceModel':
@@ -58,6 +64,9 @@ export function catalogKeysForEntities(
         break;
       case 'vehicleGroup':
         keys.add('groups');
+        break;
+      case 'warrantyId':
+        keys.add('warranties');
         break;
       default:
         break;
@@ -131,12 +140,29 @@ export function resolveEntityOptions(
           label: s.city ? `${s.name} · ${s.city}` : s.name,
         })),
       );
+    case 'siteId':
+      return uniqOptions(
+        lists.sites.map((s) => ({
+          value: s.id,
+          label: s.city ? `${s.name} · ${s.city}` : s.name,
+        })),
+      );
     case 'user':
       return uniqOptions(
         lists.users.map((u) => ({
           value: u.email || u.name,
           label: u.email ? `${u.name} · ${u.email}` : u.name,
         })),
+      );
+    case 'userId':
+      return uniqOptions(
+        lists.users.map((u) => {
+          const id = u.id || u.userId || '';
+          return {
+            value: id,
+            label: u.email ? `${u.name} · ${u.email}` : u.name,
+          };
+        }),
       );
     case 'deviceModel':
       return uniqOptions(
@@ -180,6 +206,15 @@ export function resolveEntityOptions(
           label: d.serial ? `${d.imei} · ${d.serial}` : d.imei,
         })),
       );
+    case 'warrantyId':
+      return uniqOptions(
+        lists.warranties.map((w) => ({
+          value: w.id,
+          label: w.provider
+            ? `${w.deviceId} · ${w.provider} · ${w.status}`
+            : `${w.deviceId} · ${w.status}`,
+        })),
+      );
     case 'complianceEntity': {
       const kind = formString(values, 'entityType').toLowerCase() || 'vehicle';
       if (kind === 'driver') return resolveEntityOptions('driver', lists, values);
@@ -202,10 +237,4 @@ export function optionsForField(
   return field.options || [];
 }
 
-/** ISO date (YYYY-MM-DD) offset from today. */
-export function dateOffset(days: number): string {
-  const d = new Date();
-  d.setHours(12, 0, 0, 0);
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
-}
+export { dateOffset, datetimeOffset } from './dates';

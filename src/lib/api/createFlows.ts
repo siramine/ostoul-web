@@ -2,6 +2,10 @@ import type { AppView } from '../../data/types';
 import { api } from './client';
 import { getCreateFormSpec } from '../forms/specs';
 import { numOr } from '../forms/helpers';
+import {
+  dateInputToRFC3339,
+  datetimeLocalToRFC3339,
+} from '../forms/dates';
 import type { FormSpec, FormValues } from '../forms/types';
 import { formFile, formString } from '../forms/types';
 import { parseMapStopsValue } from '../../components/overlays/MapStopsField';
@@ -183,6 +187,57 @@ export async function submitCreateFlow(
       );
       return photoWarning ? { ...(created as object), photoWarning } : created;
     }
+    case 'hardwareStock': {
+      const kind = s('kind') || 'item';
+      if (kind === 'sim') {
+        return api.createHardwareStockSim({
+          siteId: s('siteId'),
+          iccid: s('iccid'),
+          msisdn: s('msisdn') || undefined,
+          carrier: s('carrier') || undefined,
+          deviceId: s('deviceId') || undefined,
+          notes: s('notes') || undefined,
+        });
+      }
+      return api.createHardwareStockItem({
+        siteId: s('siteId'),
+        model: s('model') || undefined,
+        sku: s('sku') || undefined,
+        serial: s('serial') || undefined,
+        imei: s('imei') || undefined,
+        deviceId: s('deviceId') || undefined,
+        notes: s('notes') || undefined,
+      });
+    }
+    case 'warranties':
+      return api.createWarranty({
+        deviceId: s('deviceId'),
+        startsAt: dateInputToRFC3339(s('startsAt'), 'start'),
+        endsAt: dateInputToRFC3339(s('endsAt'), 'end'),
+        provider: s('provider') || undefined,
+        terms: s('terms') || undefined,
+      });
+    case 'rma':
+      return api.createRma({
+        deviceId: s('deviceId'),
+        warrantyId: s('warrantyId') || undefined,
+        reason: s('reason'),
+        costCents: s('costCents') ? Number(s('costCents')) : undefined,
+        currency: s('currency') || undefined,
+        notes: s('notes') || undefined,
+      });
+    case 'tickets':
+      return api.createSupportTicket({
+        subject: s('subject'),
+        description: s('description'),
+        severity: s('severity') || 'medium',
+        vehicleId: s('vehicleId') || undefined,
+        deviceId: s('deviceId') || undefined,
+        assigneeUserId: s('assigneeUserId') || undefined,
+        slaDueAt: s('slaDueAt')
+          ? datetimeLocalToRFC3339(s('slaDueAt'))
+          : undefined,
+      });
     case 'classes':
       return api.createVehicleClass({
         name: s('name'),

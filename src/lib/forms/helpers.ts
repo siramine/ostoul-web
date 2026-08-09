@@ -1,5 +1,6 @@
 import type { FormSpec, FormValues } from './types';
 import { formFile, formString } from './types';
+import { toDateInputValue, toDateTimeLocalValue } from './dates';
 import {
   mapStopsComplete,
   parseMapStopsValue,
@@ -12,6 +13,14 @@ export function defaultsFromSpec(spec: FormSpec): FormValues {
       values[f.key] = null;
     } else if (f.type === 'mapStops') {
       values[f.key] = f.defaultValue ?? '{}';
+    } else if (f.type === 'date') {
+      values[f.key] = f.defaultValue
+        ? toDateInputValue(f.defaultValue)
+        : '';
+    } else if (f.type === 'datetime') {
+      values[f.key] = f.defaultValue
+        ? toDateTimeLocalValue(f.defaultValue)
+        : '';
     } else {
       values[f.key] = f.defaultValue ?? '';
     }

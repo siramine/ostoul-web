@@ -1,4 +1,4 @@
-import { dateOffset } from './entities';
+import { dateOffset, toDateInputValue } from './dates';
 import type { FormSpec } from './types';
 import { serializeMapStopsValue } from '../../components/overlays/MapStopsField';
 
@@ -441,6 +441,150 @@ export const createFormSpecs: Record<string, FormSpec> = {
         required: false,
         accept: 'image/jpeg,image/png,image/webp',
         wide: true,
+      },
+    ],
+  },
+  hardwareStock: {
+    id: 'hardwareStock',
+    title: 'Receive hardware stock',
+    submitLabel: 'Receive',
+    fields: [
+      {
+        key: 'kind',
+        label: 'Kind',
+        type: 'select',
+        options: [
+          { value: 'item', label: 'Device' },
+          { value: 'sim', label: 'SIM' },
+        ],
+        defaultValue: 'item',
+        required: true,
+      },
+      {
+        key: 'siteId',
+        label: 'Site',
+        type: 'entity',
+        entity: 'siteId',
+        required: true,
+      },
+      { key: 'model', label: 'Model / SKU', required: false },
+      { key: 'sku', label: 'SKU', required: false },
+      { key: 'serial', label: 'Serial', required: false },
+      { key: 'imei', label: 'IMEI', required: false },
+      { key: 'iccid', label: 'ICCID', required: false },
+      { key: 'msisdn', label: 'MSISDN', required: false },
+      { key: 'carrier', label: 'Carrier', required: false },
+      {
+        key: 'deviceId',
+        label: 'Device',
+        type: 'entity',
+        entity: 'deviceId',
+        required: false,
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  warranties: {
+    id: 'warranties',
+    title: 'Add warranty',
+    submitLabel: 'Create',
+    fields: [
+      {
+        key: 'deviceId',
+        label: 'Device',
+        type: 'entity',
+        entity: 'deviceId',
+        required: true,
+      },
+      {
+        key: 'startsAt',
+        label: 'Starts',
+        type: 'date',
+        required: true,
+        defaultValue: dateOffset(0),
+      },
+      {
+        key: 'endsAt',
+        label: 'Ends',
+        type: 'date',
+        required: true,
+        defaultValue: dateOffset(365),
+      },
+      { key: 'provider', label: 'Provider', required: false },
+      { key: 'terms', label: 'Terms', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  rma: {
+    id: 'rma',
+    title: 'Open RMA',
+    submitLabel: 'Open',
+    fields: [
+      {
+        key: 'deviceId',
+        label: 'Device',
+        type: 'entity',
+        entity: 'deviceId',
+        required: true,
+      },
+      {
+        key: 'warrantyId',
+        label: 'Warranty',
+        type: 'entity',
+        entity: 'warrantyId',
+        required: false,
+      },
+      { key: 'reason', label: 'Reason', type: 'textarea', required: true, wide: true },
+      { key: 'costCents', label: 'Cost (cents)', required: false },
+      { key: 'currency', label: 'Currency', defaultValue: 'MAD', required: false },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  tickets: {
+    id: 'tickets',
+    title: 'Open support ticket',
+    submitLabel: 'Open',
+    fields: [
+      { key: 'subject', label: 'Subject', required: true },
+      { key: 'description', label: 'Description', type: 'textarea', required: true, wide: true },
+      {
+        key: 'severity',
+        label: 'Severity',
+        type: 'select',
+        options: [
+          { value: 'low', label: 'Low' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'high', label: 'High' },
+          { value: 'critical', label: 'Critical' },
+        ],
+        defaultValue: 'medium',
+        required: true,
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: false,
+      },
+      {
+        key: 'deviceId',
+        label: 'Device',
+        type: 'entity',
+        entity: 'deviceId',
+        required: false,
+      },
+      {
+        key: 'assigneeUserId',
+        label: 'Assignee',
+        type: 'entity',
+        entity: 'userId',
+        required: false,
+      },
+      {
+        key: 'slaDueAt',
+        label: 'SLA due',
+        type: 'datetime',
+        required: false,
       },
     ],
   },
@@ -1566,6 +1710,199 @@ export const editFormSpecs = {
           { value: 'delete', label: 'Delete asset' },
         ],
         defaultValue: 'save',
+      },
+    ],
+  }),
+  editInventoryItem: (defaults: {
+    notes?: string;
+    status?: string;
+    reservedFor?: string;
+    vehicleId?: string;
+    deviceId?: string;
+  }): FormSpec => ({
+    id: 'edit-hardware-stock-item',
+    title: 'Manage hardware stock',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save notes' },
+          { value: 'reserve', label: 'Reserve' },
+          { value: 'assign', label: 'Assign to vehicle' },
+          { value: 'return', label: 'Return to stock' },
+          { value: 'retire', label: 'Retire' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'reservedFor',
+        label: 'Reserved for',
+        defaultValue: defaults.reservedFor ?? '',
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle (assign)',
+        type: 'entity',
+        entity: 'vehicleId',
+        defaultValue: defaults.vehicleId ?? '',
+      },
+      {
+        key: 'deviceId',
+        label: 'Device (assign)',
+        type: 'entity',
+        entity: 'deviceId',
+        defaultValue: defaults.deviceId ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editWarranty: (defaults: {
+    status?: string;
+    provider?: string;
+    terms?: string;
+    endsAt?: string;
+  }): FormSpec => ({
+    id: 'edit-warranty',
+    title: 'Update warranty',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'expired', label: 'Expired' },
+          { value: 'void', label: 'Void' },
+        ],
+        defaultValue: defaults.status ?? 'active',
+      },
+      { key: 'provider', label: 'Provider', defaultValue: defaults.provider ?? '' },
+      {
+        key: 'endsAt',
+        label: 'Ends',
+        type: 'date',
+        defaultValue: toDateInputValue(defaults.endsAt ?? ''),
+      },
+      {
+        key: 'terms',
+        label: 'Terms',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.terms ?? '',
+      },
+    ],
+  }),
+  editRma: (defaults: {
+    status?: string;
+    notes?: string;
+    replacementDeviceId?: string;
+  }): FormSpec => ({
+    id: 'edit-rma',
+    title: 'Manage RMA',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save notes' },
+          { value: 'approve', label: 'Approve' },
+          { value: 'reject', label: 'Reject' },
+          { value: 'replace', label: 'Replace device' },
+          { value: 'close', label: 'Close' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'replacementDeviceId',
+        label: 'Replacement device',
+        type: 'entity',
+        entity: 'deviceId',
+        defaultValue: defaults.replacementDeviceId ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editTicket: (defaults: {
+    status?: string;
+    severity?: string;
+    assigneeUserId?: string;
+    note?: string;
+  }): FormSpec => ({
+    id: 'edit-ticket',
+    title: 'Manage support ticket',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save' },
+          { value: 'note', label: 'Add internal note' },
+          { value: 'resolve', label: 'Resolve' },
+          { value: 'close', label: 'Close' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'open', label: 'Open' },
+          { value: 'in_progress', label: 'In progress' },
+          { value: 'waiting', label: 'Waiting' },
+          { value: 'resolved', label: 'Resolved' },
+          { value: 'closed', label: 'Closed' },
+        ],
+        defaultValue: defaults.status ?? 'open',
+      },
+      {
+        key: 'severity',
+        label: 'Severity',
+        type: 'select',
+        options: [
+          { value: 'low', label: 'Low' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'high', label: 'High' },
+          { value: 'critical', label: 'Critical' },
+        ],
+        defaultValue: defaults.severity ?? 'medium',
+      },
+      {
+        key: 'assigneeUserId',
+        label: 'Assignee',
+        type: 'entity',
+        entity: 'userId',
+        defaultValue: defaults.assigneeUserId ?? '',
+      },
+      {
+        key: 'note',
+        label: 'Note body',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.note ?? '',
       },
     ],
   }),

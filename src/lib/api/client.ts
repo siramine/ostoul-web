@@ -1454,6 +1454,146 @@ export const api = {
     });
   },
 
+  listHardwareStockItems() {
+    return request<{ items: Record<string, unknown>[] }>('/hardware-stock/items');
+  },
+  createHardwareStockItem(body: Json) {
+    return request<Record<string, unknown>>('/hardware-stock/items', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateHardwareStockItem(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/hardware-stock/items/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  reserveHardwareStockItem(id: string, body: Json = {}) {
+    return request<Record<string, unknown>>(`/hardware-stock/items/${id}/reserve`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  assignHardwareStockItem(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/hardware-stock/items/${id}/assign`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  returnHardwareStockItem(id: string) {
+    return request<Record<string, unknown>>(`/hardware-stock/items/${id}/return`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  retireHardwareStockItem(id: string) {
+    return request<Record<string, unknown>>(`/hardware-stock/items/${id}/retire`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  createHardwareStockSim(body: Json) {
+    return request<Record<string, unknown>>('/hardware-stock/sims', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listWarranties() {
+    return request<{ items: Record<string, unknown>[] }>('/warranties');
+  },
+  createWarranty(body: Json) {
+    return request<Record<string, unknown>>('/warranties', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateWarranty(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/warranties/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listRma() {
+    return request<{ items: Record<string, unknown>[] }>('/rma');
+  },
+  createRma(body: Json) {
+    return request<Record<string, unknown>>('/rma', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateRma(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rma/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  approveRma(id: string) {
+    return request<Record<string, unknown>>(`/rma/${id}/approve`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  rejectRma(id: string) {
+    return request<Record<string, unknown>>(`/rma/${id}/reject`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  replaceRma(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rma/${id}/replace`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  closeRma(id: string) {
+    return request<Record<string, unknown>>(`/rma/${id}/close`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+
+  listSupportTickets() {
+    return request<{ items: Record<string, unknown>[] }>('/support/tickets');
+  },
+  createSupportTicket(body: Json) {
+    return request<Record<string, unknown>>('/support/tickets', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateSupportTicket(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/support/tickets/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  resolveSupportTicket(id: string) {
+    return request<Record<string, unknown>>(`/support/tickets/${id}/resolve`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  closeSupportTicket(id: string) {
+    return request<Record<string, unknown>>(`/support/tickets/${id}/close`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  listSupportTicketNotes(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/support/tickets/${id}/notes`,
+    );
+  },
+  addSupportTicketNote(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/support/tickets/${id}/notes`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
   listSites() {
     return request<{ items: Record<string, unknown>[] }>('/sites');
   },

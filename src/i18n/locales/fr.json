@@ -15,6 +15,7 @@
     "jobs": "Missions",
     "inbox": "Boîte de réception",
     "exceptions": "Exceptions",
+    "tickets": "Support",
     "reliability": "Fiabilité",
     "onboarding": "Prise en main",
     "trips": "Trajets",
@@ -24,6 +25,9 @@
     "classes": "Classes de véhicules",
     "groups": "Groupes de véhicules",
     "maintenance": "Maintenance",
+    "hardwareStock": "Stock matériel",
+    "warranties": "Garanties",
+    "rma": "RMA",
     "fuelLogs": "Carburant",
     "drivers": "Conducteurs",
     "copairs": "Binômes",
@@ -1029,6 +1033,11 @@
         "status": "Statut"
       }
     },
+    "hardwareStock": {
+      "title": "Stock matériel",
+      "primary": "Réceptionner",
+      "search": "Rechercher IMEI, série, modèle…"
+    },
     "classes": {
       "title": "Classes de véhicules",
       "primary": "Ajouter une classe",
@@ -1274,6 +1283,10 @@
     "alerts": "Fil d'alertes et règles",
     "vehicles": "Registre des véhicules de la flotte",
     "maintenance": "Ordres de travail et plannings",
+    "hardwareStock": "Traceurs et SIM sur les sites",
+    "warranties": "Garanties matériel",
+    "rma": "Retours et remplacements",
+    "tickets": "Tickets support et SLA",
     "fuelLogs": "Pleins, écarts et odomètre",
     "drivers": "Effectif conducteurs, missions et conformité",
     "devices": "Parc d'appareils télématiques",
@@ -1374,7 +1387,10 @@
       "scheduledReports": "Rapports planifiés",
       "fuelAnalytics": "Analytique carburant",
       "onboarding": "Prise en main guidée",
-      "installWorkflow": "Workflow d'installation"
+      "installWorkflow": "Workflow d'installation",
+      "hardwareStock": "Stock hardware & SIM",
+      "warranty": "Garantie & RMA",
+      "support": "Tickets support"
     }
   },
   "compliance": {

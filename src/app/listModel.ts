@@ -9,7 +9,12 @@ import {
   assetMeta,
   firmwareMeta,
   gdprMeta,
+  inventoryStatusMeta,
   pairMeta,
+  rmaStatusMeta,
+  ticketSeverityMeta,
+  ticketStatusMeta,
+  warrantyStatusMeta,
 } from '../data/domains';
 import {
   deviceMeta,
@@ -33,8 +38,12 @@ import {
   manageCoPair,
   manageFlag,
   manageGroup,
+  manageInventoryItem,
   manageModel,
+  manageRma,
+  manageTicket,
   manageUser,
+  manageWarranty,
   manageWebhook,
   manageWorkOrder,
 } from './catalogActions';
@@ -52,6 +61,10 @@ const LIST_VIEWS: AppView[] = [
   'audit',
   'apikeys',
   'maintenance',
+  'hardwareStock',
+  'warranties',
+  'rma',
+  'tickets',
   'ota',
   'assets',
   'classes',
@@ -649,6 +662,146 @@ export function buildListModel(
         ],
         () => void manageAsset(app, a),
         { type: a.type, status: a.status, site: a.site },
+      );
+    });
+  } else if (view === 'hardwareStock') {
+    title = tt('list.hardwareStock.title', 'Hardware stock');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.hardwareStockItems.length,
+      'units',
+      'units',
+    );
+    primaryLabel = tt('list.hardwareStock.primary', 'Receive stock');
+    ph = tt('list.hardwareStock.search', 'Search IMEI, serial, model…');
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.hardwareStockItems.map((i) => i.status)),
+      },
+      {
+        id: 'site',
+        label: tt('list.filter.site', 'Site'),
+        options: optsFrom(cat.hardwareStockItems.map((i) => i.siteId)),
+      },
+    ];
+    columns = cols('Item', 'Model', 'IMEI', 'Site', 'Vehicle', 'Status');
+    cat.hardwareStockItems.forEach((it) => {
+      const siteName =
+        cat.sites.find((s) => s.id === it.siteId)?.name || it.siteId;
+      add(
+        it.id,
+        [it.id, it.model, it.sku, it.serial, it.imei, siteName].join(' '),
+        [
+          two(it.model || it.sku || it.id, it.serial || it.id),
+          text(it.model || '—', { color: 'var(--text-2)' }),
+          text(it.imei || '—', { mono: true }),
+          text(siteName, { color: 'var(--text-2)' }),
+          text(it.vehicleId || '—', { mono: true }),
+          badge(inventoryStatusMeta(it.status)),
+        ],
+        () => void manageInventoryItem(app, it),
+        { status: it.status, site: it.siteId },
+      );
+    });
+  } else if (view === 'warranties') {
+    title = tt('list.warranties.title', 'Warranties');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.warranties.length,
+      'warranties',
+      'warranties',
+    );
+    primaryLabel = tt('list.warranties.primary', 'Add warranty');
+    ph = tt('list.warranties.search', 'Search device, provider…');
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.warranties.map((w) => w.status)),
+      },
+    ];
+    columns = cols('Warranty', 'Device', 'Provider', 'Ends', 'Status');
+    cat.warranties.forEach((w) => {
+      add(
+        w.id,
+        [w.id, w.deviceId, w.provider].join(' '),
+        [
+          text(w.id, { weight: 600, mono: true }),
+          text(w.deviceId, { mono: true }),
+          text(w.provider || '—'),
+          text(w.endsAt || '—', { color: 'var(--muted)' }),
+          badge(warrantyStatusMeta(w.status)),
+        ],
+        () => void manageWarranty(app, w),
+        { status: w.status },
+      );
+    });
+  } else if (view === 'rma') {
+    title = tt('list.rma.title', 'RMA');
+    subtitle = apiSubtitle(app.apiConnected, cat.rma.length, 'cases', 'cases');
+    primaryLabel = tt('list.rma.primary', 'Open RMA');
+    ph = tt('list.rma.search', 'Search device, reason…');
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.rma.map((c) => c.status)),
+      },
+    ];
+    columns = cols('RMA', 'Device', 'Reason', 'Replacement', 'Status');
+    cat.rma.forEach((c) => {
+      add(
+        c.id,
+        [c.id, c.deviceId, c.reason].join(' '),
+        [
+          text(c.id, { weight: 600, mono: true }),
+          text(c.deviceId, { mono: true }),
+          text(c.reason || '—', { color: 'var(--text-2)' }),
+          text(c.replacementDeviceId || '—', { mono: true }),
+          badge(rmaStatusMeta(c.status)),
+        ],
+        () => void manageRma(app, c),
+        { status: c.status },
+      );
+    });
+  } else if (view === 'tickets') {
+    title = tt('list.tickets.title', 'Support');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.tickets.length,
+      'tickets',
+      'tickets',
+    );
+    primaryLabel = tt('list.tickets.primary', 'Open ticket');
+    ph = tt('list.tickets.search', 'Search subject, device…');
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.tickets.map((t) => t.status)),
+      },
+      {
+        id: 'severity',
+        label: tt('list.filter.severity', 'Severity'),
+        options: optsFrom(cat.tickets.map((t) => t.severity)),
+      },
+    ];
+    columns = cols('Ticket', 'Severity', 'Vehicle', 'SLA due', 'Status');
+    cat.tickets.forEach((t) => {
+      add(
+        t.id,
+        [t.id, t.subject, t.deviceId, t.vehicleId].join(' '),
+        [
+          two(t.subject, t.id),
+          badge(ticketSeverityMeta(t.severity)),
+          text(t.vehicleId || t.deviceId || '—', { mono: true }),
+          text(t.slaDueAt || '—', { color: 'var(--muted)' }),
+          badge(ticketStatusMeta(t.status)),
+        ],
+        () => void manageTicket(app, t),
+        { status: t.status, severity: t.severity },
       );
     });
   } else if (view === 'classes') {

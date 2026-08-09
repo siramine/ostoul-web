@@ -6,6 +6,7 @@ export type FormFieldType =
   | 'select'
   | 'textarea'
   | 'date'
+  | 'datetime'
   | 'color'
   | 'entity'
   | 'image'
@@ -24,12 +25,15 @@ export type FormEntity =
   | 'driverId'
   | 'site'
   | 'user'
+  | 'userId'
   | 'deviceModel'
   | 'firmware'
   | 'asset'
   | 'vehicleClass'
   | 'vehicleGroup'
   | 'deviceId'
+  | 'siteId'
+  | 'warrantyId'
   /** Resolves from sibling `entityType` field (vehicle | driver | asset). */
   | 'complianceEntity';
 
