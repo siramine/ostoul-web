@@ -175,6 +175,11 @@
     "trendTitleDistance": "Distance trend",
     "trendCaptionDistance": "Trip distance · last 14 days",
     "signedIn": "signed in",
+    "planRequired": "Fleet analytics requires Professional or Enterprise",
+    "planHint": "Distance trends, status charts, and overview KPIs are included on higher plans. Live map and in-progress jobs stay available.",
+    "openBilling": "Open Billing",
+    "analyticsLockedTitle": "Fleet analytics",
+    "noRecentAlerts": "No recent alerts",
     "qa": {
       "addVehicle": "Add vehicle",
       "createGeofence": "Create geofence",

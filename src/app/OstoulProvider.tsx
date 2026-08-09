@@ -285,6 +285,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   listPageSizeRef.current = state.listPageSize;
   const alertAutoRefreshRef = useRef(state.alertAutoRefresh);
   alertAutoRefreshRef.current = state.alertAutoRefresh;
+  const entitlementsRef = useRef(state.entitlements);
+  entitlementsRef.current = state.entitlements;
   const sseActiveRef = useRef(false);
   const pendingPositionsRef = useRef<Map<string, ApiPosition>>(new Map());
   const positionFlushTimerRef = useRef<number | null>(null);
@@ -1377,7 +1379,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           const view = viewRef.current;
           const needsPositions =
             view === 'overview' || view === 'map' || view === 'vehicles';
-          const needsStats = view === 'overview';
+          const needsStats =
+            view === 'overview' &&
+            (entitlementsRef.current || []).includes('analytics');
           const needsAlerts =
             view === 'overview' ||
             (view === 'alerts' && alertAutoRefreshRef.current);

@@ -1,4 +1,5 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react';
+import { captureException } from '../lib/monitoring';
 import { Button } from './ui/Button';
 
 type Props = {
@@ -18,6 +19,7 @@ export class ErrorBoundary extends Component<Props, State> {
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error('Uncaught render error', error, info.componentStack);
+    captureException(error, { componentStack: info.componentStack });
   }
 
   private recover = () => {

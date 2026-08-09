@@ -175,6 +175,11 @@
     "trendTitleDistance": "Tendance de distance",
     "trendCaptionDistance": "Distance des trajets · 14 derniers jours",
     "signedIn": "connecté",
+    "planRequired": "L'analytique flotte nécessite Professionnel ou Entreprise",
+    "planHint": "Tendances de distance, graphiques d'état et KPI d'aperçu sont inclus dans les offres supérieures. La carte live et les missions en cours restent disponibles.",
+    "openBilling": "Ouvrir la facturation",
+    "analyticsLockedTitle": "Analytique flotte",
+    "noRecentAlerts": "Aucune alerte récente",
     "qa": {
       "addVehicle": "Ajouter un véhicule",
       "createGeofence": "Créer une géofence",

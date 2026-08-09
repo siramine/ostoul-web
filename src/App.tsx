@@ -2029,8 +2029,9 @@ function AuthenticatedApp() {
   let content: ReactNode = null;
 
   if (app.view === 'overview') {
-    const stats = app.overviewStatCards;
-    const useLiveCharts = overviewCharts.loaded && app.apiConnected;
+    const hasAnalytics = (app.entitlements || []).includes('analytics');
+    const stats = hasAnalytics ? app.overviewStatCards : [];
+    const useLiveCharts = hasAnalytics && overviewCharts.loaded && app.apiConnected;
     const recent = useLiveCharts
       ? overviewCharts.recentAlerts
       : app.alertsFull.slice(0, 8).map((a) => ({
@@ -2063,41 +2064,45 @@ function AuthenticatedApp() {
                 })
             : undefined,
         }))
-      : app.trips
-          .filter((t) => t.status === 'active')
-          .slice(0, 6)
-          .map((t) => ({
-            plate: t.plate,
-            driver: t.driver,
-            from: t.from,
-            to: t.to,
-            dist: t.dist,
-            dur: t.dur,
-            route: `${t.from} → ${t.to}`,
-            onSelect: () => app.openTrip(t),
-          }));
+      : hasAnalytics
+        ? app.trips
+            .filter((t) => t.status === 'active')
+            .slice(0, 6)
+            .map((t) => ({
+              plate: t.plate,
+              driver: t.driver,
+              from: t.from,
+              to: t.to,
+              dist: t.dist,
+              dur: t.dur,
+              route: `${t.from} → ${t.to}`,
+              onSelect: () => app.openTrip(t),
+            }))
+        : [];
     const statusSegments = useLiveCharts
       ? overviewCharts.statusSegments
-      : statusRaw.map((seg) => {
-          const key =
-            seg.label === 'Moving'
-              ? 'moving'
-              : seg.label === 'Idling'
-                ? 'idling'
-                : seg.label === 'Parked'
-                  ? 'parked'
-                  : seg.label === 'Offline'
-                    ? 'offline'
-                    : seg.label === 'Maintenance'
-                      ? 'maintenance'
-                      : seg.label === 'Critical'
-                        ? 'critical'
-                        : null;
-          return {
-            ...seg,
-            count: key ? app.vehicles.filter((v) => v.status === key).length : 0,
-          };
-        });
+      : hasAnalytics
+        ? statusRaw.map((seg) => {
+            const key =
+              seg.label === 'Moving'
+                ? 'moving'
+                : seg.label === 'Idling'
+                  ? 'idling'
+                  : seg.label === 'Parked'
+                    ? 'parked'
+                    : seg.label === 'Offline'
+                      ? 'offline'
+                      : seg.label === 'Maintenance'
+                        ? 'maintenance'
+                        : seg.label === 'Critical'
+                          ? 'critical'
+                          : null;
+            return {
+              ...seg,
+              count: key ? app.vehicles.filter((v) => v.status === key).length : 0,
+            };
+          })
+        : [];
     const dist24 = app.overviewStats?.distanceKm24h ?? 0;
     const trend = useLiveCharts ? overviewCharts.trend : [0];
     const trendSum = trend.reduce((a, b) => a + b, 0);
@@ -2108,6 +2113,8 @@ function AuthenticatedApp() {
         statusSegments={statusSegments}
         vehicles={app.vehicles}
         activeTrips={activeFromApi}
+        analyticsPlanRequired={!hasAnalytics}
+        onOpenBilling={() => app.navigate('billing')}
         onboardingBanner={
           onboardingTotal > 0
             ? {
@@ -2119,7 +2126,7 @@ function AuthenticatedApp() {
         }
         onOpenOnboarding={() => app.navigate('onboarding')}
         activeJobs={
-          useLiveCharts
+          overviewCharts.loaded && app.apiConnected
             ? overviewCharts.activeJobs.map((j) => ({
                 ...j,
                 onSelect: () => {

@@ -8,7 +8,10 @@ import '@fontsource/source-serif-4/700.css';
 import App from './App';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './i18n';
+import { initMonitoring } from './lib/monitoring';
 import './styles/tokens.css';
+
+void initMonitoring();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

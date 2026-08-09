@@ -175,6 +175,11 @@
     "trendTitleDistance": "اتجاه المسافة",
     "trendCaptionDistance": "مسافة الرحلات · آخر 14 يومًا",
     "signedIn": "تم تسجيل الدخول",
+    "planRequired": "تحليلات الأسطول تتطلب Professional أو Enterprise",
+    "planHint": "اتجاهات المسافة ومخططات الحالة ومؤشرات النظرة العامة ضمن الخطط الأعلى. تبقى الخريطة المباشرة والمهام الجارية متاحة.",
+    "openBilling": "فتح الفوترة",
+    "analyticsLockedTitle": "تحليلات الأسطول",
+    "noRecentAlerts": "لا تنبيهات حديثة",
     "qa": {
       "addVehicle": "إضافة مركبة",
       "createGeofence": "إنشاء سياج جغرافي",
