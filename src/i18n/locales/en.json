@@ -69,6 +69,7 @@
     "ssoNeedEmail": "Enter your work email to continue with SSO",
     "ssoNotFound": "No SSO connection for that email domain",
     "ssoStartFailed": "SSO start failed",
+    "ssoRedirectBlocked": "SSO redirect was blocked for safety. Contact your administrator.",
     "failed": "Sign-in failed",
     "backToSignIn": "Back to sign in",
     "forgot": {
@@ -1306,6 +1307,7 @@
     "loadFailed": "Failed to load subscription",
     "checkoutFailed": "Checkout failed",
     "checkoutMissingUrl": "Checkout session missing URL",
+    "redirectBlocked": "Billing redirect was blocked for safety. Contact support if this persists.",
     "checkoutSuccess": "Checkout completed — subscription will update when Stripe confirms payment.",
     "checkoutCancel": "Checkout canceled — your plan was not changed.",
     "portalFailed": "Portal failed",
@@ -1355,10 +1357,10 @@
     },
     "searchIfta": "Search plate, jurisdiction, date…",
     "searchDocs": "Search entity, document, status…",
-    "fileQuarter": "File quarter",
+    "fileQuarter": "Export IFTA package",
     "addDocument": "Add document",
     "uploadDocument": "Upload document",
-    "quarterFiling": "IFTA quarter filing",
+    "quarterFiling": "IFTA quarter export",
     "export": "Export",
     "exportStarted": "Export started — check your downloads",
     "downloadFailed": "Download failed",
@@ -2219,8 +2221,8 @@
       "ph": {
         "domain": "example.com",
         "metadataUrl": "https://…/.well-known/openid-configuration",
-        "redirectUri": "http://localhost:3000/",
-        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+        "redirectUri": "https://app.example.com/",
+        "scimBaseUrl": "https://api.example.com/api/v1/scim/v2"
       }
     },
     "compliance": {
@@ -2432,7 +2434,7 @@
       },
       "ph": {
         "domain": "example.com",
-        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+        "scimBaseUrl": "https://api.example.com/api/v1/scim/v2"
       }
     },
     "manage-api-key": {
@@ -2544,7 +2546,7 @@
     },
     "file-ifta-quarter": {
       "title": "IFTA quarter package",
-      "description": "Pick a filing quarter to filter crossings and download a compliance export package. Filing submission is not automated yet.",
+      "description": "Pick a quarter to filter crossings and download a compliance export package. Jurisdiction filing/submission is not automated — export only.",
       "submit": "Export package",
       "fields": {
         "year": "Year",

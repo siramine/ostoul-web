@@ -24,6 +24,7 @@ import type {
 import type { Geofence } from '../data/domains';
 import { api, ApiError, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, loginWithSsoCallback, onUnauthorized, restoreSession, setSession, signupWithCredentials } from '../lib/api/client';
 import type { ApiPosition, AuthUser } from '../lib/api/client';
+import { takeReturnRoute } from '../lib/auth/returnUrl';
 import { defaultLandingView } from '../lib/rbac';
 import { AppDialog } from '../components/overlays/AppDialog';
 import type {
@@ -782,6 +783,10 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         hydrated: emptyHydrated(),
         loading: false,
       }));
+      const fromReturn = takeReturnRoute();
+      if (fromReturn) {
+        pendingRouteRef.current = fromReturn;
+      }
       const pending = pendingRouteRef.current;
       const landing = defaultLandingView(user.roles);
       // Drivers land on My Jobs when URL is bare overview (no intentional deep link).
@@ -1597,10 +1602,10 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (email: string, password: string) => {
       const user = await loginWithCredentials(email, password);
-      pendingRouteRef.current = parseLocation(
-        window.location.pathname,
-        window.location.search,
-      );
+      const fromReturn = takeReturnRoute();
+      pendingRouteRef.current =
+        fromReturn ??
+        parseLocation(window.location.pathname, window.location.search);
       let extras:
         | {
             notificationPrefs: { email: boolean; sms: boolean };
@@ -1704,7 +1709,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   const completeSsoLogin = useCallback(
     async (code: string, state: string) => {
       const user = await loginWithSsoCallback(code, state);
-      pendingRouteRef.current = parseLocation('/', '');
+      const fromReturn = takeReturnRoute();
+      pendingRouteRef.current = fromReturn ?? parseLocation('/', '');
       let extras:
         | {
             notificationPrefs: { email: boolean; sms: boolean };

@@ -1,6 +1,11 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError, EmailVerificationRequiredError, api } from '../lib/api/client';
+import {
+  isAllowedReturnPath,
+  stashReturnUrl,
+} from '../lib/auth/returnUrl';
+import { isAllowedExternalRedirect } from '../lib/security/redirectHosts';
 import { Button } from '../components/ui/Button';
 import { LegalFooter } from './LegalPage';
 import styles from './views.module.css';
@@ -36,6 +41,17 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
   const [resendBusy, setResendBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [ssoBusy, setSsoBusy] = useState(false);
+
+  useEffect(() => {
+    const pathWithSearch = `${window.location.pathname}${window.location.search}`;
+    const params = new URLSearchParams(window.location.search);
+    const hasSsoParams = Boolean(params.get('code') && params.get('state'));
+    const isBareRoot =
+      window.location.pathname === '/' || window.location.pathname === '';
+    if (isAllowedReturnPath(pathWithSearch) && !(isBareRoot && hasSsoParams)) {
+      stashReturnUrl(pathWithSearch);
+    }
+  }, []);
 
   useEffect(() => {
     if (!onSsoComplete) return;
@@ -146,12 +162,20 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
         setError(t('auth.ssoNotFound'));
         return;
       }
+      const pathWithSearch = `${window.location.pathname}${window.location.search}`;
+      if (isAllowedReturnPath(pathWithSearch)) {
+        stashReturnUrl(pathWithSearch);
+      }
       const redirectUri = `${window.location.origin}/`;
       const start = await api.ssoStart({
         email: trimmed,
         connectionId: disc.connectionId,
         redirectUri,
       });
+      if (!isAllowedExternalRedirect(start.authorizeUrl, 'sso')) {
+        setError(t('auth.ssoRedirectBlocked'));
+        return;
+      }
       window.location.assign(start.authorizeUrl);
     } catch (err) {
       const msg =

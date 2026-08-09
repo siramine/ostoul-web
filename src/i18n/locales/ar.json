@@ -69,6 +69,7 @@
     "ssoNeedEmail": "أدخل بريد العمل الإلكتروني للمتابعة باستخدام SSO",
     "ssoNotFound": "لا يوجد اتصال SSO لنطاق البريد الإلكتروني هذا",
     "ssoStartFailed": "فشل بدء SSO",
+    "ssoRedirectBlocked": "تم حظر إعادة توجيه SSO لأسباب أمنية. اتصل بالمسؤول.",
     "failed": "فشل تسجيل الدخول",
     "backToSignIn": "العودة لتسجيل الدخول",
     "forgot": {
@@ -1298,6 +1299,7 @@
     "loadFailed": "فشل تحميل الاشتراك",
     "checkoutFailed": "فشلت عملية الدفع",
     "checkoutMissingUrl": "عنوان URL لجلسة الدفع مفقود",
+    "redirectBlocked": "تم حظر إعادة توجيه الفوترة لأسباب أمنية. اتصل بالدعم إذا استمر ذلك.",
     "checkoutSuccess": "اكتمل الدفع — سيتم تحديث الاشتراك بعد تأكيد Stripe.",
     "checkoutCancel": "تم إلغاء الدفع — لم يتغير باقتك.",
     "portalFailed": "فشلت البوابة",
@@ -1347,10 +1349,10 @@
     },
     "searchIfta": "ابحث باللوحة أو الاختصاص القضائي أو التاريخ…",
     "searchDocs": "ابحث بالكيان أو المستند أو الحالة…",
-    "fileQuarter": "تقديم الربع",
+    "fileQuarter": "تصدير حزمة IFTA",
     "addDocument": "إضافة مستند",
     "uploadDocument": "رفع مستند",
-    "quarterFiling": "تقديم ربع IFTA",
+    "quarterFiling": "تصدير ربع IFTA",
     "export": "تصدير",
     "exportStarted": "بدأ التصدير — تحقق من التنزيلات",
     "downloadFailed": "فشل التنزيل",
@@ -2211,8 +2213,8 @@
       "ph": {
         "domain": "example.com",
         "metadataUrl": "https://…/.well-known/openid-configuration",
-        "redirectUri": "http://localhost:3000/",
-        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+        "redirectUri": "https://app.example.com/",
+        "scimBaseUrl": "https://api.example.com/api/v1/scim/v2"
       }
     },
     "compliance": {
@@ -2424,7 +2426,7 @@
       },
       "ph": {
         "domain": "example.com",
-        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+        "scimBaseUrl": "https://api.example.com/api/v1/scim/v2"
       }
     },
     "manage-api-key": {
@@ -2536,7 +2538,7 @@
     },
     "file-ifta-quarter": {
       "title": "حزمة ربع IFTA",
-      "description": "اختر ربع تقديم لتصفية المعابر وتنزيل حزمة تصدير الامتثال. لم تتم أتمتة إرسال التقديم بعد.",
+      "description": "اختر ربعًا لتصفية المعابر وتنزيل حزمة تصدير الامتثال. تقديم/إرسال الإقرار للجهات غير مؤتمت — تصدير فقط.",
       "submit": "تصدير الحزمة",
       "fields": {
         "year": "السنة",

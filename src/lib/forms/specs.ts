@@ -661,12 +661,12 @@ export const createFormSpecs: Record<string, FormSpec> = {
       {
         key: 'redirectUri',
         label: 'Redirect URI',
-        placeholder: 'http://localhost:3000/',
+        placeholder: 'https://app.example.com/',
       },
       {
         key: 'scimBaseUrl',
         label: 'SCIM base URL',
-        placeholder: 'http://localhost:8080/api/v1/scim/v2',
+        placeholder: 'https://api.example.com/api/v1/scim/v2',
       },
       {
         key: 'defaultRole',
@@ -1454,7 +1454,7 @@ export const editFormSpecs = {
       {
         key: 'scimBaseUrl',
         label: 'SCIM base URL',
-        placeholder: 'http://localhost:8080/api/v1/scim/v2',
+        placeholder: 'https://api.example.com/api/v1/scim/v2',
         defaultValue: defaults.scimBaseUrl ?? '',
       },
       {
@@ -1853,7 +1853,7 @@ export const editFormSpecs = {
     id: 'file-ifta-quarter',
     title: 'IFTA quarter package',
     description:
-      'Pick a filing quarter to filter crossings and download a compliance export package. Filing submission is not automated yet.',
+      'Pick a quarter to filter crossings and download a compliance export package. Jurisdiction filing/submission is not automated — export only.',
     submitLabel: 'Export package',
     fields: [
       {

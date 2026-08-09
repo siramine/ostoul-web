@@ -14,8 +14,15 @@ export function normalizeRole(role: string | undefined | null): AppRole {
 export function canWrite(roles: string[] | undefined | null): boolean {
   const list = roles?.map(normalizeRole) ?? [];
   return list.some(
-    (r) => r === 'Admin' || r === 'Dispatcher' || r === 'Manager' || r === 'Driver',
+    (r) => r === 'Admin' || r === 'Dispatcher' || r === 'Manager',
   );
+}
+
+/** Driver-safe mutations (own jobs, POD, DVIR) plus full writers. */
+export function canDriverWrite(roles: string[] | undefined | null): boolean {
+  if (canWrite(roles)) return true;
+  const list = roles?.map(normalizeRole) ?? [];
+  return list.includes('Driver');
 }
 
 export function canAdmin(roles: string[] | undefined | null): boolean {

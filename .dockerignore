@@ -1,0 +1,17 @@
+node_modules
+.git
+.gitignore
+_quarantine
+Ostoul.dc.html
+support.js
+coverage
+dist
+.env
+.env.*
+!.env.example
+*.md
+.vscode
+.idea
+.DS_Store
+*.log
+.github

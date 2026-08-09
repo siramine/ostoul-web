@@ -50,7 +50,7 @@ import {
   mapStopsComplete,
   parseMapStopsValue,
 } from './components/overlays/MapStopsField';
-import { canAdmin, canWrite, isDriverRole } from './lib/rbac';
+import { canAdmin, canDriverWrite, canWrite, isDriverRole } from './lib/rbac';
 import type { CatalogKey } from './app/catalogLoaders';
 import { linkAsset, linkDriver, linkVehicle } from './app/entityLinks';
 import { BUILT_VIEWS, compass, statusMeta } from './lib/meta';
@@ -1356,6 +1356,7 @@ function AuthenticatedApp() {
 
   const userRoles = app.apiUser?.roles;
   const allowWrite = canWrite(userRoles);
+  const allowDriverWrite = canDriverWrite(userRoles);
   const allowAdmin = canAdmin(userRoles);
   const adminListViews = new Set(['users', 'apikeys', 'flags', 'gdpr', 'sso', 'audit']);
   const listPrimaryLabel = (() => {
@@ -2519,7 +2520,7 @@ function AuthenticatedApp() {
         messages={jobMessages}
         blockers={jobBlockers}
         assigneeLocation={assigneeLocation}
-        allowWrite={allowWrite}
+        allowWrite={allowDriverWrite}
         isDriver={isDriverRole(userRoles)}
         onShowOnMap={() => {
           if (jobDetail.vehicleId) {
@@ -3045,7 +3046,7 @@ function AuthenticatedApp() {
         loading={fuelLogsLoading}
         query={fuelLogQuery}
         onQueryChange={setFuelLogQuery}
-        allowWrite={allowWrite}
+        allowWrite={allowDriverWrite}
         analytics={
           fuelAnalytics
             ? {
@@ -3914,7 +3915,7 @@ function AuthenticatedApp() {
             );
             return;
           }
-          if (msg === 'IFTA quarter filing') {
+          if (msg === 'IFTA quarter export' || msg === 'IFTA quarter filing') {
             void handleFileIftaQuarter();
             return;
           }
@@ -4525,9 +4526,20 @@ function AuthenticatedApp() {
           void (async () => {
             if (!requireApi()) return;
             try {
+              const apiRoot =
+                (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(
+                  /\/$/,
+                  '',
+                ) ||
+                (() => {
+                  const base = (
+                    (import.meta.env.VITE_API_BASE as string | undefined) || '/api/v1'
+                  ).replace(/\/$/, '');
+                  if (/^https?:\/\//i.test(base)) return base;
+                  return `${window.location.origin}${base.startsWith('/') ? base : `/${base}`}`;
+                })();
               const base =
-                c.scimBaseUrl ||
-                `${(import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/$/, '') || 'http://localhost:8080/api/v1'}/scim/v2`;
+                c.scimBaseUrl || `${apiRoot}/scim/v2`;
               const res = await api.rotateScimToken(c.id, { scimBaseUrl: base });
               await app.refreshCatalog(['sso']);
               const token = String(res.scimToken || '');

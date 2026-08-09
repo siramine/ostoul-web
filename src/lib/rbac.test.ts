@@ -3,6 +3,7 @@ import {
   canAccessNavGroup,
   canAccessNavItem,
   canAdmin,
+  canDriverWrite,
   canWrite,
   defaultLandingView,
   isDriverRole,
@@ -17,9 +18,15 @@ describe('rbac', () => {
   it('gates write and admin', () => {
     expect(canWrite(['Viewer'])).toBe(false);
     expect(canWrite(['Dispatcher'])).toBe(true);
-    expect(canWrite(['Driver'])).toBe(true);
+    expect(canWrite(['Driver'])).toBe(false);
     expect(canAdmin(['Dispatcher'])).toBe(false);
     expect(canAdmin(['Admin'])).toBe(true);
+  });
+
+  it('allows driver-safe writes separately', () => {
+    expect(canDriverWrite(['Driver'])).toBe(true);
+    expect(canDriverWrite(['Viewer'])).toBe(false);
+    expect(canDriverWrite(['Dispatcher'])).toBe(true);
   });
 
   it('hides administration for non-admins', () => {

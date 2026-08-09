@@ -69,6 +69,7 @@
     "ssoNeedEmail": "Saisissez votre e-mail professionnel pour le SSO",
     "ssoNotFound": "Aucune connexion SSO pour ce domaine",
     "ssoStartFailed": "Impossible de démarrer la connexion SSO",
+    "ssoRedirectBlocked": "La redirection SSO a été bloquée pour des raisons de sécurité. Contactez votre administrateur.",
     "failed": "Échec de la connexion",
     "backToSignIn": "Retour à la connexion",
     "forgot": {
@@ -1298,6 +1299,7 @@
     "loadFailed": "Échec du chargement de l'abonnement",
     "checkoutFailed": "Échec du paiement",
     "checkoutMissingUrl": "URL de session de paiement manquante",
+    "redirectBlocked": "La redirection de facturation a été bloquée pour des raisons de sécurité. Contactez le support si le problème continue.",
     "checkoutSuccess": "Paiement terminé — l’abonnement se mettra à jour après confirmation Stripe.",
     "checkoutCancel": "Paiement annulé — votre forfait n’a pas changé.",
     "portalFailed": "Échec du portail",
@@ -1347,10 +1349,10 @@
     },
     "searchIfta": "Rechercher plaque, juridiction, date…",
     "searchDocs": "Rechercher entité, document, statut…",
-    "fileQuarter": "Déclarer le trimestre",
+    "fileQuarter": "Exporter le dossier IFTA",
     "addDocument": "Ajouter un document",
     "uploadDocument": "Téléverser un document",
-    "quarterFiling": "Déclaration trimestrielle IFTA",
+    "quarterFiling": "Export trimestriel IFTA",
     "export": "Exporter",
     "exportStarted": "Export lancé — vérifiez vos téléchargements",
     "downloadFailed": "Échec du téléchargement",
@@ -2211,8 +2213,8 @@
       "ph": {
         "domain": "exemple.com",
         "metadataUrl": "https://…/.well-known/openid-configuration",
-        "redirectUri": "http://localhost:3000/",
-        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+        "redirectUri": "https://app.example.com/",
+        "scimBaseUrl": "https://api.example.com/api/v1/scim/v2"
       }
     },
     "compliance": {
@@ -2424,7 +2426,7 @@
       },
       "ph": {
         "domain": "exemple.com",
-        "scimBaseUrl": "http://localhost:8080/api/v1/scim/v2"
+        "scimBaseUrl": "https://api.example.com/api/v1/scim/v2"
       }
     },
     "manage-api-key": {
@@ -2536,7 +2538,7 @@
     },
     "file-ifta-quarter": {
       "title": "Dossier trimestriel IFTA",
-      "description": "Choisissez un trimestre de déclaration pour filtrer les franchissements et télécharger un dossier de conformité. La soumission de la déclaration n'est pas encore automatisée.",
+      "description": "Choisissez un trimestre pour filtrer les franchissements et télécharger un dossier d'export de conformité. Le dépôt/déclaration juridictionnel n'est pas automatisé — export uniquement.",
       "submit": "Exporter le dossier",
       "fields": {
         "year": "Année",

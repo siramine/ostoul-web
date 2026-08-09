@@ -6,6 +6,7 @@ import {
   billingPlanLabel,
   billingStatusLabel,
 } from '../lib/billing/labels';
+import { isAllowedExternalRedirect } from '../lib/security/redirectHosts';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -95,6 +96,10 @@ export function BillingView({ onToast }: BillingViewProps) {
         cancelUrl: `${window.location.origin}/billing?checkout=cancel`,
       });
       if (sess.url) {
+        if (!isAllowedExternalRedirect(sess.url, 'stripe')) {
+          onToast?.(t('billing.redirectBlocked'));
+          return;
+        }
         window.location.href = sess.url;
         return;
       }
@@ -119,6 +124,10 @@ export function BillingView({ onToast }: BillingViewProps) {
         returnUrl: `${window.location.origin}/billing`,
       });
       if (sess.url) {
+        if (!isAllowedExternalRedirect(sess.url, 'stripe')) {
+          onToast?.(t('billing.redirectBlocked'));
+          return;
+        }
         window.location.href = sess.url;
         return;
       }
