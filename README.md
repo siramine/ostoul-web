@@ -21,7 +21,7 @@ If bootstrap or refresh fails, you get a danger toast and empty screens (not dem
 2. Seed demo rows: `make seed` in `ostoul-api`
 3. Run this UI: `npm run dev`
 
-Optional: set `VITE_API_BASE` (default `/api/v1` in dev). **Production builds** require `VITE_API_BASE` and `VITE_API_BASE_URL` (Docker build-args / env); unset values fail the Vite production build. Optional `VITE_MAP_STYLE_URL` for map tiles.
+Optional: set `VITE_API_BASE` (default `/api/v1` in dev). **Production builds** require `VITE_API_BASE`, `VITE_API_BASE_URL`, and either `VITE_MAP_STYLE_URL` (commercial/self-hosted tiles) or `VITE_ALLOW_DEFAULT_MAP_TILES=true` (OpenFreeMap break-glass). Optional `VITE_SENTRY_DSN` for error monitoring.
 
 ```bash
 # Example production image build

@@ -13,6 +13,14 @@ export default defineConfig(({ mode }) => {
         `Production build requires ${missing.join(', ')} (pass as Docker build-args or env).`,
       )
     }
+    const mapStyle = String(env.VITE_MAP_STYLE_URL ?? '').trim()
+    const allowDefaultTiles =
+      String(env.VITE_ALLOW_DEFAULT_MAP_TILES ?? '').toLowerCase() === 'true'
+    if (!mapStyle && !allowDefaultTiles) {
+      throw new Error(
+        'Production build requires VITE_MAP_STYLE_URL (commercial/self-hosted tiles), or set VITE_ALLOW_DEFAULT_MAP_TILES=true to keep OpenFreeMap (break-glass).',
+      )
+    }
   }
 
   return {
