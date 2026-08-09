@@ -40,6 +40,12 @@ import type {
   DeviceWarranty,
   RmaCase,
   SupportTicket,
+  Branch,
+  CustomRole,
+  MaintenanceVendor,
+  MaintenanceTemplate,
+  ComplianceDocType,
+  MaintenanceReminderSettings,
 } from '../data/domains';
 import type { AppView } from '../data/types';
 
@@ -64,6 +70,12 @@ export interface CatalogSlice {
   warranties: DeviceWarranty[];
   rma: RmaCase[];
   tickets: SupportTicket[];
+  branches: Branch[];
+  roles: CustomRole[];
+  maintenanceVendors: MaintenanceVendor[];
+  maintenanceTemplates: MaintenanceTemplate[];
+  complianceDocTypes: ComplianceDocType[];
+  maintenanceReminders: MaintenanceReminderSettings[];
   sites: Site[];
   complianceDocs: ComplianceDoc[];
   iftaCrossings: IftaCrossing[];
@@ -92,6 +104,12 @@ export const emptyCatalog = (): CatalogSlice => ({
   warranties: [],
   rma: [],
   tickets: [],
+  branches: [],
+  roles: [],
+  maintenanceVendors: [],
+  maintenanceTemplates: [],
+  complianceDocTypes: [],
+  maintenanceReminders: [],
   sites: [],
   complianceDocs: [],
   iftaCrossings: [],
@@ -142,8 +160,22 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['rma'];
     case 'tickets':
       return ['tickets'];
+    case 'branches':
+      return ['branches'];
+    case 'roles':
+      return ['roles'];
+    case 'maintenanceVendors':
+      return ['maintenanceVendors'];
+    case 'maintenanceTemplates':
+      return ['maintenanceTemplates', 'maintenanceVendors'];
+    case 'complianceDocTypes':
+      return ['complianceDocTypes'];
+    case 'maintenanceReminders':
+      return ['maintenanceReminders'];
     case 'sites':
       return ['sites'];
+    case 'users':
+      return ['users', 'roles'];
     case 'compliance':
       return ['complianceDocs', 'iftaCrossings'];
     case 'webhooks':
@@ -155,8 +187,6 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
     case 'ota':
     case 'otaDetail':
       return ['ota'];
-    case 'users':
-      return ['users'];
     case 'apikeys':
       return ['apiKeys'];
     case 'audit':
@@ -336,6 +366,94 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
         })),
       };
     }
+    case 'branches': {
+      const res = await api.listBranches();
+      return {
+        branches: (res.items || []).map((b) => ({
+          id: str(b.id),
+          name: str(b.name),
+          code: str(b.code) || undefined,
+          address: str(b.address) || undefined,
+          city: str(b.city) || undefined,
+          contact: str(b.contact) || undefined,
+          notes: str(b.notes) || undefined,
+        })),
+      };
+    }
+    case 'roles': {
+      const res = await api.listRoles();
+      return {
+        roles: (res.items || []).map((r) => ({
+          id: str(r.id),
+          name: str(r.name),
+          description: str(r.description) || undefined,
+          permissions: Array.isArray(r.permissions)
+            ? (r.permissions as unknown[]).map((p) => String(p))
+            : [],
+        })),
+      };
+    }
+    case 'maintenanceVendors': {
+      const res = await api.listMaintenanceVendors();
+      return {
+        maintenanceVendors: (res.items || []).map((v) => ({
+          id: str(v.id),
+          name: str(v.name),
+          contact: str(v.contact) || undefined,
+          phone: str(v.phone) || undefined,
+          email: str(v.email) || undefined,
+          address: str(v.address) || undefined,
+          notes: str(v.notes) || undefined,
+        })),
+      };
+    }
+    case 'maintenanceTemplates': {
+      const res = await api.listMaintenanceTemplates();
+      return {
+        maintenanceTemplates: (res.items || []).map((t) => ({
+          id: str(t.id),
+          name: str(t.name),
+          serviceType: str(t.serviceType, 'Service'),
+          priority: str(t.priority, 'Medium'),
+          intervalDays: num(t.intervalDays),
+          intervalKm: num(t.intervalKm),
+          defaultVendorId: str(t.defaultVendorId) || undefined,
+          notes: str(t.notes) || undefined,
+          active: bool(t.active, true),
+        })),
+      };
+    }
+    case 'complianceDocTypes': {
+      const res = await api.listComplianceDocTypes();
+      return {
+        complianceDocTypes: (res.items || []).map((d) => ({
+          id: str(d.id),
+          name: str(d.name),
+          entityType: str(d.entityType, 'vehicle'),
+          required: bool(d.required, false),
+          notes: str(d.notes) || undefined,
+        })),
+      };
+    }
+    case 'maintenanceReminders': {
+      const res = await api.getMaintenanceReminderSettings();
+      const recipients = Array.isArray(res.recipients)
+        ? (res.recipients as unknown[]).map((p) => String(p))
+        : [];
+      return {
+        maintenanceReminders: [
+          {
+            id: str(res.tenantId, 'settings'),
+            tenantId: str(res.tenantId),
+            daysBefore: num(res.daysBefore, 7),
+            recipients,
+            active: bool(res.active, true),
+            lastRunAt: str(res.lastRunAt) || undefined,
+            updatedAt: str(res.updatedAt) || undefined,
+          },
+        ],
+      };
+    }
     case 'sites': {
       const res = await api.listSites();
       return {
@@ -354,6 +472,7 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
             contact: str(s.contact),
             vehiclesPresent: num(s.vehiclesPresent),
             hours: str(s.hours),
+            branchId: str(s.branchId) || undefined,
             x,
             y,
             lat: Number.isFinite(lat) ? lat : fromXy.lat,

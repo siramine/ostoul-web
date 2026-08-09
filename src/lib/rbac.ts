@@ -35,20 +35,29 @@ export function isDriverRole(roles: string[] | undefined | null): boolean {
   return list.includes('Driver') && !list.some((r) => r === 'Admin' || r === 'Dispatcher' || r === 'Manager');
 }
 
-/** Hide Administration nav for non-admins; Drivers see a reduced ops set. */
+/** Admin-only nav groups. Organization is visible to all; users/roles gated per item. */
+const ADMIN_ONLY_GROUPS = new Set(['Administration']);
+
+/** Hide Administration for non-admins; Drivers see Live + Dispatch + Maintenance (compliance). */
 export function canAccessNavGroup(roles: string[] | undefined | null, group: string): boolean {
-  if (group === 'Administration') return canAdmin(roles);
+  if (ADMIN_ONLY_GROUPS.has(group)) return canAdmin(roles);
   if (isDriverRole(roles)) {
-    return group === 'Operations' || group === 'Drivers';
+    return group === 'Live' || group === 'Dispatch' || group === 'Maintenance';
   }
   return (roles?.length ?? 0) > 0;
 }
 
-/** Driver Operations: Jobs, Inbox, Map, Exceptions only. */
-const DRIVER_OPS_ITEMS = new Set(['jobs', 'inbox', 'map', 'exceptions']);
+/** Driver Live: Map, Inbox, Exceptions only. */
+const DRIVER_LIVE_ITEMS = new Set(['map', 'inbox', 'exceptions']);
 
-/** Driver Drivers group: Compliance only (no roster admin). */
-const DRIVER_DRIVERS_ITEMS = new Set(['compliance']);
+/** Driver Dispatch: Jobs only. */
+const DRIVER_DISPATCH_ITEMS = new Set(['jobs']);
+
+/** Driver Maintenance: Compliance docs only. */
+const DRIVER_MAINTENANCE_ITEMS = new Set(['compliance']);
+
+/** Organization items that require Admin. */
+const ORG_ADMIN_ITEMS = new Set(['users', 'roles']);
 
 export function canAccessNavItem(
   roles: string[] | undefined | null,
@@ -56,9 +65,13 @@ export function canAccessNavItem(
   itemId: string,
 ): boolean {
   if (!canAccessNavGroup(roles, group)) return false;
+  if (group === 'Organization' && ORG_ADMIN_ITEMS.has(itemId) && !canAdmin(roles)) {
+    return false;
+  }
   if (!isDriverRole(roles)) return true;
-  if (group === 'Operations') return DRIVER_OPS_ITEMS.has(itemId);
-  if (group === 'Drivers') return DRIVER_DRIVERS_ITEMS.has(itemId);
+  if (group === 'Live') return DRIVER_LIVE_ITEMS.has(itemId);
+  if (group === 'Dispatch') return DRIVER_DISPATCH_ITEMS.has(itemId);
+  if (group === 'Maintenance') return DRIVER_MAINTENANCE_ITEMS.has(itemId);
   return false;
 }
 

@@ -34,6 +34,8 @@ export type FormEntity =
   | 'deviceId'
   | 'siteId'
   | 'warrantyId'
+  | 'branchId'
+  | 'vendorId'
   /** Resolves from sibling `entityType` field (vehicle | driver | asset). */
   | 'complianceEntity';
 

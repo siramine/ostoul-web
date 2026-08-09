@@ -34,13 +34,19 @@ import { editFormSpecs } from '../lib/forms/specs';
 import type { ApiKey } from '../data/types';
 import {
   manageAsset,
+  manageBranch,
   manageClass,
   manageCoPair,
+  manageComplianceDocType,
   manageFlag,
   manageGroup,
   manageInventoryItem,
+  manageMaintenanceReminders,
+  manageMaintenanceTemplate,
+  manageMaintenanceVendor,
   manageModel,
   manageRma,
+  manageRole,
   manageTicket,
   manageUser,
   manageWarranty,
@@ -65,6 +71,12 @@ const LIST_VIEWS: AppView[] = [
   'warranties',
   'rma',
   'tickets',
+  'branches',
+  'roles',
+  'maintenanceVendors',
+  'maintenanceTemplates',
+  'complianceDocTypes',
+  'maintenanceReminders',
   'ota',
   'assets',
   'classes',
@@ -802,6 +814,185 @@ export function buildListModel(
         ],
         () => void manageTicket(app, t),
         { status: t.status, severity: t.severity },
+      );
+    });
+  } else if (view === 'branches') {
+    title = tt('list.branches.title', 'Branches');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.branches.length,
+      'branches',
+      'branches',
+    );
+    primaryLabel = tt('list.branches.primary', 'Add branch');
+    ph = tt('list.branches.search', 'Search name, code, city…');
+    filterDefs = [
+      {
+        id: 'city',
+        label: tt('list.filter.city', 'City'),
+        options: optsFrom(cat.branches.map((b) => b.city || '')),
+      },
+    ];
+    columns = cols('Branch', 'Code', 'City', 'Contact');
+    cat.branches.forEach((b) => {
+      add(
+        b.id,
+        [b.id, b.name, b.code, b.city, b.contact].join(' '),
+        [
+          two(b.name, b.id),
+          text(b.code || '—', { mono: true }),
+          text(b.city || '—', { color: 'var(--text-2)' }),
+          text(b.contact || '—', { color: 'var(--text-2)' }),
+        ],
+        () => void manageBranch(app, b),
+        { city: b.city || '' },
+      );
+    });
+  } else if (view === 'roles') {
+    title = tt('list.roles.title', 'Custom roles');
+    subtitle = apiSubtitle(app.apiConnected, cat.roles.length, 'roles', 'roles');
+    primaryLabel = tt('list.roles.primary', 'Add role');
+    ph = tt('list.roles.search', 'Search name, permission…');
+    columns = cols('Role', 'Permissions', 'Description');
+    cat.roles.forEach((r) => {
+      const perms = (r.permissions || []).join(', ');
+      add(
+        r.id,
+        [r.id, r.name, perms, r.description].join(' '),
+        [
+          two(r.name, r.id),
+          text(perms || '—', { color: 'var(--text-2)' }),
+          text(r.description || '—', { color: 'var(--muted)' }),
+        ],
+        () => void manageRole(app, r),
+      );
+    });
+  } else if (view === 'maintenanceVendors') {
+    title = tt('list.maintenanceVendors.title', 'Vendors');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.maintenanceVendors.length,
+      'vendors',
+      'vendors',
+    );
+    primaryLabel = tt('list.maintenanceVendors.primary', 'Add vendor');
+    ph = tt('list.maintenanceVendors.search', 'Search name, contact…');
+    columns = cols('Vendor', 'Contact', 'Phone', 'Email');
+    cat.maintenanceVendors.forEach((v) => {
+      add(
+        v.id,
+        [v.id, v.name, v.contact, v.phone, v.email].join(' '),
+        [
+          two(v.name, v.id),
+          text(v.contact || '—'),
+          text(v.phone || '—', { mono: true }),
+          text(v.email || '—', { color: 'var(--text-2)' }),
+        ],
+        () => void manageMaintenanceVendor(app, v),
+      );
+    });
+  } else if (view === 'maintenanceTemplates') {
+    title = tt('list.maintenanceTemplates.title', 'Service templates');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.maintenanceTemplates.length,
+      'templates',
+      'templates',
+    );
+    primaryLabel = tt('list.maintenanceTemplates.primary', 'Add template');
+    ph = tt('list.maintenanceTemplates.search', 'Search name, type…');
+    filterDefs = [
+      {
+        id: 'active',
+        label: tt('list.filter.active', 'Active'),
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+    ];
+    columns = cols('Template', 'Type', 'Interval', 'Priority', 'Active');
+    cat.maintenanceTemplates.forEach((t) => {
+      const interval =
+        t.intervalDays > 0
+          ? `${t.intervalDays}d`
+          : t.intervalKm > 0
+            ? `${t.intervalKm} km`
+            : '—';
+      add(
+        t.id,
+        [t.id, t.name, t.serviceType].join(' '),
+        [
+          two(t.name, t.id),
+          text(t.serviceType, { color: 'var(--text-2)' }),
+          text(interval, { mono: true }),
+          text(t.priority),
+          text(t.active ? 'Yes' : 'No', {
+            color: t.active ? 'var(--green)' : 'var(--muted)',
+          }),
+        ],
+        () => void manageMaintenanceTemplate(app, t),
+        { active: String(t.active) },
+      );
+    });
+  } else if (view === 'complianceDocTypes') {
+    title = tt('list.complianceDocTypes.title', 'Document types');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.complianceDocTypes.length,
+      'types',
+      'types',
+    );
+    primaryLabel = tt('list.complianceDocTypes.primary', 'Add type');
+    ph = tt('list.complianceDocTypes.search', 'Search name, entity…');
+    filterDefs = [
+      {
+        id: 'entityType',
+        label: tt('list.filter.entityType', 'Entity'),
+        options: optsFrom(cat.complianceDocTypes.map((d) => d.entityType)),
+      },
+    ];
+    columns = cols('Type', 'Entity', 'Required');
+    cat.complianceDocTypes.forEach((d) => {
+      add(
+        d.id,
+        [d.id, d.name, d.entityType].join(' '),
+        [
+          two(d.name, d.id),
+          text(d.entityType, { color: 'var(--text-2)' }),
+          text(d.required ? 'Required' : 'Optional', {
+            color: d.required ? 'var(--amber)' : 'var(--muted)',
+          }),
+        ],
+        () => void manageComplianceDocType(app, d),
+        { entityType: d.entityType },
+      );
+    });
+  } else if (view === 'maintenanceReminders') {
+    title = tt('list.maintenanceReminders.title', 'Maintenance reminders');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.maintenanceReminders.length,
+      'settings',
+      'settings',
+    );
+    primaryLabel = tt('list.maintenanceReminders.primary', 'Configure reminders');
+    ph = tt('list.maintenanceReminders.search', 'Search recipients…');
+    columns = cols('Settings', 'Days before', 'Recipients', 'Active');
+    cat.maintenanceReminders.forEach((s) => {
+      const recipients = (s.recipients || []).join(', ');
+      add(
+        s.id,
+        [s.id, recipients].join(' '),
+        [
+          text('Reminder settings', { weight: 600 }),
+          text(String(s.daysBefore), { mono: true }),
+          text(recipients || '—', { color: 'var(--text-2)' }),
+          text(s.active ? 'On' : 'Off', {
+            color: s.active ? 'var(--green)' : 'var(--muted)',
+          }),
+        ],
+        () => void manageMaintenanceReminders(app, s),
       );
     });
   } else if (view === 'classes') {

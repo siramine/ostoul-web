@@ -32,30 +32,40 @@ describe('rbac', () => {
   it('hides administration for non-admins', () => {
     expect(canAccessNavGroup(['Viewer'], 'Administration')).toBe(false);
     expect(canAccessNavGroup(['Admin'], 'Administration')).toBe(true);
-    expect(canAccessNavGroup(['Viewer'], 'Operations')).toBe(true);
+    expect(canAccessNavGroup(['Viewer'], 'Live')).toBe(true);
+    expect(canAccessNavGroup(['Viewer'], 'Organization')).toBe(true);
     expect(canAccessNavGroup(['Driver'], 'Administration')).toBe(false);
-    expect(canAccessNavGroup(['Driver'], 'Operations')).toBe(true);
+    expect(canAccessNavGroup(['Driver'], 'Live')).toBe(true);
     expect(canAccessNavGroup(['Driver'], 'Fleet')).toBe(false);
   });
 
-  it('narrows driver nav items', () => {
-    expect(canAccessNavItem(['Driver'], 'Operations', 'jobs')).toBe(true);
-    expect(canAccessNavItem(['Driver'], 'Operations', 'inbox')).toBe(true);
-    expect(canAccessNavItem(['Driver'], 'Operations', 'map')).toBe(true);
-    expect(canAccessNavItem(['Driver'], 'Operations', 'exceptions')).toBe(true);
-    expect(canAccessNavItem(['Driver'], 'Operations', 'reliability')).toBe(false);
-    expect(canAccessNavItem(['Driver'], 'Operations', 'overview')).toBe(false);
-    expect(canAccessNavItem(['Driver'], 'Operations', 'trips')).toBe(false);
-    expect(canAccessNavItem(['Driver'], 'Operations', 'alerts')).toBe(false);
-    expect(canAccessNavItem(['Driver'], 'Drivers', 'compliance')).toBe(true);
-    expect(canAccessNavItem(['Driver'], 'Drivers', 'drivers')).toBe(false);
-    expect(canAccessNavItem(['Dispatcher'], 'Operations', 'overview')).toBe(true);
+  it('restricts driver nav items', () => {
+    expect(canAccessNavItem(['Driver'], 'Dispatch', 'jobs')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Live', 'inbox')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Live', 'map')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Live', 'exceptions')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Live', 'reliability')).toBe(false);
+    expect(canAccessNavItem(['Driver'], 'Live', 'overview')).toBe(false);
+    expect(canAccessNavItem(['Driver'], 'Live', 'alerts')).toBe(false);
+    expect(canAccessNavItem(['Driver'], 'Dispatch', 'trips')).toBe(false);
+    expect(canAccessNavItem(['Driver'], 'Maintenance', 'compliance')).toBe(true);
+    expect(canAccessNavItem(['Driver'], 'Maintenance', 'maintenance')).toBe(false);
+    expect(canAccessNavItem(['Driver'], 'People', 'drivers')).toBe(false);
+    expect(canAccessNavItem(['Dispatcher'], 'Live', 'overview')).toBe(true);
   });
 
-  it('detects pure driver role and default landing', () => {
-    expect(isDriverRole(['Driver'])).toBe(true);
-    expect(isDriverRole(['Driver', 'Dispatcher'])).toBe(false);
+  it('gates organization admin items', () => {
+    expect(canAccessNavItem(['Viewer'], 'Organization', 'branches')).toBe(true);
+    expect(canAccessNavItem(['Viewer'], 'Organization', 'users')).toBe(false);
+    expect(canAccessNavItem(['Viewer'], 'Organization', 'roles')).toBe(false);
+    expect(canAccessNavItem(['Admin'], 'Organization', 'users')).toBe(true);
+    expect(canAccessNavItem(['Admin'], 'Organization', 'roles')).toBe(true);
+  });
+
+  it('default landing', () => {
     expect(defaultLandingView(['Driver'])).toBe('jobs');
-    expect(defaultLandingView(['Dispatcher'])).toBe('overview');
+    expect(defaultLandingView(['Admin'])).toBe('overview');
+    expect(isDriverRole(['Driver'])).toBe(true);
+    expect(isDriverRole(['Admin', 'Driver'])).toBe(false);
   });
 });

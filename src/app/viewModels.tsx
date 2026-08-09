@@ -284,7 +284,7 @@ export function buildBreadcrumbs(app: OstoulContextValue) {
       g.items.map((it) => ({ ...it, group: g.group })),
     ).find((it) => it.id === baseId) || {
       label: 'Overview',
-      group: 'Operations',
+      group: 'Live',
       icon: 'layout-dashboard' as const,
     };
 
@@ -1465,6 +1465,7 @@ export function buildEntityModel(app: OstoulContextValue) {
                 vin: str('vin'),
                 classId: str('classId'),
                 groupId: str('groupId'),
+                branchId: str('branchId'),
                 fuelType: str('fuelType'),
                 year: str('year'),
                 color: str('color'),
@@ -1479,6 +1480,7 @@ export function buildEntityModel(app: OstoulContextValue) {
               vin: formString(body, 'vin') || undefined,
               classId: formString(body, 'classId') || undefined,
               groupId: formString(body, 'groupId') || undefined,
+              branchId: formString(body, 'branchId') || undefined,
               fuelType: formString(body, 'fuelType') || undefined,
               year: yearRaw ? Number(yearRaw) : undefined,
               color: formString(body, 'color') || undefined,

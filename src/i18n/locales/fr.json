@@ -2,11 +2,14 @@
   "nav": {
     "brandSub": "Contrôle de flotte",
     "section": {
-      "operations": "Opérations",
+      "live": "Temps réel",
+      "dispatch": "Dispatch",
       "fleet": "Flotte",
-      "drivers": "Conducteurs",
-      "locations": "Lieux",
-      "integrations": "Intégrations",
+      "people": "Personnel",
+      "maintenance": "Maintenance",
+      "fieldops": "Ops terrain",
+      "places": "Lieux",
+      "organization": "Organisation",
       "devices": "Appareils",
       "administration": "Administration"
     },
@@ -25,6 +28,10 @@
     "classes": "Classes de véhicules",
     "groups": "Groupes de véhicules",
     "maintenance": "Maintenance",
+    "maintenanceVendors": "Fournisseurs",
+    "maintenanceTemplates": "Modèles d'entretien",
+    "complianceDocTypes": "Types de documents",
+    "maintenanceReminders": "Rappels",
     "hardwareStock": "Stock matériel",
     "warranties": "Garanties",
     "rma": "RMA",
@@ -33,6 +40,7 @@
     "copairs": "Binômes",
     "compliance": "Conformité",
     "sites": "Sites",
+    "branches": "Agences",
     "geofences": "Géo-zones",
     "webhooks": "Webhooks",
     "devices": "Appareils",
@@ -41,6 +49,7 @@
     "firmware": "Firmware",
     "ota": "Campagnes OTA",
     "users": "Utilisateurs & rôles",
+    "roles": "Rôles personnalisés",
     "billing": "Facturation",
     "reports": "Rapports",
     "sso": "SSO & SCIM",
@@ -1038,6 +1047,36 @@
       "primary": "Réceptionner",
       "search": "Rechercher IMEI, série, modèle…"
     },
+    "branches": {
+      "title": "Agences",
+      "primary": "Ajouter une agence",
+      "search": "Rechercher nom, code, ville…"
+    },
+    "roles": {
+      "title": "Rôles personnalisés",
+      "primary": "Ajouter un rôle",
+      "search": "Rechercher nom, permission…"
+    },
+    "maintenanceVendors": {
+      "title": "Fournisseurs",
+      "primary": "Ajouter un fournisseur",
+      "search": "Rechercher nom, contact…"
+    },
+    "maintenanceTemplates": {
+      "title": "Modèles d'entretien",
+      "primary": "Ajouter un modèle",
+      "search": "Rechercher nom, type…"
+    },
+    "complianceDocTypes": {
+      "title": "Types de documents",
+      "primary": "Ajouter un type",
+      "search": "Rechercher nom, entité…"
+    },
+    "maintenanceReminders": {
+      "title": "Rappels maintenance",
+      "primary": "Configurer les rappels",
+      "search": "Rechercher destinataires…"
+    },
     "classes": {
       "title": "Classes de véhicules",
       "primary": "Ajouter une classe",
@@ -1283,6 +1322,10 @@
     "alerts": "Fil d'alertes et règles",
     "vehicles": "Registre des véhicules de la flotte",
     "maintenance": "Ordres de travail et plannings",
+    "maintenanceVendors": "Ateliers et fournisseurs",
+    "maintenanceTemplates": "Modèles d'entretien récurrents",
+    "complianceDocTypes": "Types de documents de conformité",
+    "maintenanceReminders": "Fenêtres de rappel d'entretien",
     "hardwareStock": "Traceurs et SIM sur les sites",
     "warranties": "Garanties matériel",
     "rma": "Retours et remplacements",
@@ -1292,6 +1335,7 @@
     "devices": "Parc d'appareils télématiques",
     "ota": "Déploiements de firmware à distance",
     "users": "Utilisateurs, rôles et accès",
+    "roles": "Rôles personnalisés et permissions",
     "audit": "Journal d'activité système",
     "apikeys": "Clés d'accès programmatique",
     "assets": "Remorques, équipements et actifs suivis",
@@ -1300,6 +1344,7 @@
     "copairs": "Binômes de conducteurs et historique",
     "compliance": "IFTA, documents et conformité",
     "sites": "Dépôts, hubs et parcs",
+    "branches": "Dépôts et filiales",
     "geofences": "Zones, règles et éditeur cartographique",
     "webhooks": "Intégrations d'événements sortants",
     "models": "Catalogue de modèles d'appareils",
@@ -1390,7 +1435,10 @@
       "installWorkflow": "Workflow d'installation",
       "hardwareStock": "Stock hardware & SIM",
       "warranty": "Garantie & RMA",
-      "support": "Tickets support"
+      "support": "Tickets support",
+      "branches": "Agences et dépôts",
+      "customRoles": "Rôles personnalisés",
+      "maintenanceDepth": "Maintenance approfondie"
     }
   },
   "compliance": {

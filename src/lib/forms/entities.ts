@@ -5,6 +5,8 @@ import type {
   DeviceModel,
   DeviceWarranty,
   FirmwareRelease,
+  Branch,
+  MaintenanceVendor,
   Site,
   VehicleClass,
   VehicleGroup,
@@ -26,6 +28,8 @@ export interface EntityLists {
   groups: VehicleGroup[];
   devices: ApiDevice[];
   warranties: DeviceWarranty[];
+  branches: Branch[];
+  maintenanceVendors: MaintenanceVendor[];
 }
 
 export function catalogKeysForEntities(
@@ -67,6 +71,12 @@ export function catalogKeysForEntities(
         break;
       case 'warrantyId':
         keys.add('warranties');
+        break;
+      case 'branchId':
+        keys.add('branches');
+        break;
+      case 'vendorId':
+        keys.add('maintenanceVendors');
         break;
       default:
         break;
@@ -213,6 +223,20 @@ export function resolveEntityOptions(
           label: w.provider
             ? `${w.deviceId} · ${w.provider} · ${w.status}`
             : `${w.deviceId} · ${w.status}`,
+        })),
+      );
+    case 'branchId':
+      return uniqOptions(
+        lists.branches.map((b) => ({
+          value: b.id,
+          label: b.code ? `${b.name} · ${b.code}` : b.name,
+        })),
+      );
+    case 'vendorId':
+      return uniqOptions(
+        lists.maintenanceVendors.map((v) => ({
+          value: v.id,
+          label: v.contact ? `${v.name} · ${v.contact}` : v.name,
         })),
       );
     case 'complianceEntity': {

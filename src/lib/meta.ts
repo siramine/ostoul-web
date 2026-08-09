@@ -53,6 +53,7 @@ export const BUILT_VIEWS: AppView[] = [
   'copairs',
   'compliance',
   'sites',
+  'branches',
   'geofences',
   'webhooks',
   'models',
@@ -62,6 +63,11 @@ export const BUILT_VIEWS: AppView[] = [
   'flags',
   'gdpr',
   'dlq',
+  'roles',
+  'maintenanceVendors',
+  'maintenanceTemplates',
+  'complianceDocTypes',
+  'maintenanceReminders',
 ];
 
 export const PARENT_VIEW: Partial<Record<AppView, AppView>> = {
@@ -104,6 +110,7 @@ const SUBS_EN: Partial<Record<AppView, string>> = {
   copairs: 'Co-driver pairings and history',
   compliance: 'IFTA, documents and compliance',
   sites: 'Depots, hubs and yards',
+  branches: 'Depots and subsidiaries',
   geofences: 'Zones, rules and map editor',
   webhooks: 'Outbound event integrations',
   models: 'Device model catalog',
@@ -112,6 +119,11 @@ const SUBS_EN: Partial<Record<AppView, string>> = {
   billing: 'Plan and entitlements',
   flags: 'Feature flags and targeting',
   gdpr: 'Export, deletion and retention',
+  roles: 'Custom roles and permissions',
+  maintenanceVendors: 'Workshops and service vendors',
+  maintenanceTemplates: 'Recurring service templates',
+  complianceDocTypes: 'Custom compliance document types',
+  maintenanceReminders: 'Maintenance due reminder windows',
 };
 
 export function viewSubtitle(view: AppView): string | undefined {

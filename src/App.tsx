@@ -1406,7 +1406,16 @@ function AuthenticatedApp() {
   const allowWrite = canWrite(userRoles);
   const allowDriverWrite = canDriverWrite(userRoles);
   const allowAdmin = canAdmin(userRoles);
-  const adminListViews = new Set(['users', 'apikeys', 'flags', 'gdpr', 'sso', 'audit']);
+  const adminListViews = new Set([
+    'users',
+    'roles',
+    'branches',
+    'apikeys',
+    'flags',
+    'gdpr',
+    'sso',
+    'audit',
+  ]);
   const listPrimaryLabel = (() => {
     if (!pagedListModel?.primaryLabel) return null;
     if (adminListViews.has(app.view)) return allowAdmin ? pagedListModel.primaryLabel : null;
@@ -1707,6 +1716,18 @@ function AuthenticatedApp() {
         return ['rma'];
       case 'tickets':
         return ['tickets'];
+      case 'branches':
+        return ['branches'];
+      case 'roles':
+        return ['roles'];
+      case 'maintenanceVendors':
+        return ['maintenanceVendors'];
+      case 'maintenanceTemplates':
+        return ['maintenanceTemplates', 'maintenanceVendors'];
+      case 'complianceDocTypes':
+        return ['complianceDocTypes'];
+      case 'maintenanceReminders':
+        return ['maintenanceReminders'];
       case 'webhooks':
         return ['webhooks'];
       case 'models':
@@ -1743,6 +1764,12 @@ function AuthenticatedApp() {
       warranties: 'warranty',
       rma: 'warranty',
       tickets: 'support',
+      branches: 'branches',
+      roles: 'custom_roles',
+      maintenanceVendors: 'maintenance_depth',
+      maintenanceTemplates: 'maintenance_depth',
+      complianceDocTypes: 'maintenance_depth',
+      maintenanceReminders: 'maintenance_depth',
     };
     const need = entitlementForView[app.view];
     if (need && !(app.entitlements || []).includes(need)) {
@@ -4097,6 +4124,7 @@ function AuthenticatedApp() {
                         city: existing.city,
                         contact: existing.contact,
                         hours: existing.hours,
+                        branchId: existing.branchId ?? '',
                         vehiclesPresent: existing.vehiclesPresent,
                         x,
                         y,
@@ -4133,6 +4161,9 @@ function AuthenticatedApp() {
                       address: formString(values, 'address'),
                       city: formString(values, 'city'),
                       contact: formString(values, 'contact'),
+                      ...(formString(values, 'branchId').trim()
+                        ? { branchId: formString(values, 'branchId').trim() }
+                        : {}),
                       x,
                       y,
                     })) as { id?: string };
@@ -4189,6 +4220,7 @@ function AuthenticatedApp() {
                       city: site.city,
                       contact: site.contact,
                       hours: site.hours,
+                      branchId: site.branchId,
                     }),
                   );
                   if (!values) return;
@@ -4204,6 +4236,7 @@ function AuthenticatedApp() {
                       city: formString(values, 'city'),
                       contact: formString(values, 'contact'),
                       hours: formString(values, 'hours'),
+                      branchId: formString(values, 'branchId').trim(),
                       vehiclesPresent: site.vehiclesPresent,
                       x,
                       y,

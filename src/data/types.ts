@@ -41,6 +41,7 @@ export type AppView =
   | 'copairs'
   | 'compliance'
   | 'sites'
+  | 'branches'
   | 'geofences'
   | 'webhooks'
   | 'models'
@@ -49,7 +50,12 @@ export type AppView =
   | 'billing'
   | 'flags'
   | 'gdpr'
-  | 'dlq';
+  | 'dlq'
+  | 'roles'
+  | 'maintenanceVendors'
+  | 'maintenanceTemplates'
+  | 'complianceDocTypes'
+  | 'maintenanceReminders';
 
 export type VehicleStatus =
   | 'moving'

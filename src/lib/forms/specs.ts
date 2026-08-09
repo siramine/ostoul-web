@@ -125,6 +125,13 @@ export const createFormSpecs: Record<string, FormSpec> = {
         required: false,
       },
       {
+        key: 'branchId',
+        label: 'Branch',
+        type: 'entity',
+        entity: 'branchId',
+        required: false,
+      },
+      {
         key: 'fuelType',
         label: 'Fuel type',
         type: 'select',
@@ -210,6 +217,12 @@ export const createFormSpecs: Record<string, FormSpec> = {
         options: roleOpts,
         defaultValue: 'Dispatcher',
         required: true,
+      },
+      {
+        key: 'customRoleId',
+        label: 'Custom role id',
+        required: false,
+        hint: 'Optional — overrides built-in role when set (from Custom roles).',
       },
     ],
   },
@@ -588,6 +601,169 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
     ],
   },
+  branches: {
+    id: 'branches',
+    title: 'Add branch',
+    submitLabel: 'Create branch',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'code', label: 'Code', required: false },
+      { key: 'address', label: 'Address', required: false, wide: true },
+      { key: 'city', label: 'City', required: false },
+      { key: 'contact', label: 'Contact', required: false },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  roles: {
+    id: 'roles',
+    title: 'Create custom role',
+    submitLabel: 'Create role',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      {
+        key: 'description',
+        label: 'Description',
+        type: 'textarea',
+        required: false,
+        wide: true,
+      },
+      {
+        key: 'permissions',
+        label: 'Permissions',
+        type: 'textarea',
+        required: true,
+        wide: true,
+        hint: 'Comma-separated keys: vehicles.read, vehicles.write, drivers.read, drivers.write, jobs.read, jobs.write, work_orders.read, work_orders.write, work_orders.approve, catalog.write, users.admin, branches.admin, roles.admin',
+        placeholder: 'vehicles.read, vehicles.write',
+      },
+    ],
+  },
+  maintenanceVendors: {
+    id: 'maintenanceVendors',
+    title: 'Add vendor',
+    submitLabel: 'Create vendor',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'contact', label: 'Contact', required: false },
+      { key: 'phone', label: 'Phone', required: false },
+      { key: 'email', label: 'Email', type: 'email', required: false },
+      { key: 'address', label: 'Address', required: false, wide: true },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  maintenanceTemplates: {
+    id: 'maintenanceTemplates',
+    title: 'Add service template',
+    submitLabel: 'Create template',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      {
+        key: 'serviceType',
+        label: 'Service type',
+        type: 'select',
+        options: serviceTypeOpts,
+        defaultValue: 'Service',
+        required: true,
+      },
+      {
+        key: 'priority',
+        label: 'Priority',
+        type: 'select',
+        options: priorityOpts,
+        defaultValue: 'Medium',
+      },
+      {
+        key: 'intervalDays',
+        label: 'Interval (days)',
+        type: 'number',
+        defaultValue: '90',
+        required: false,
+      },
+      {
+        key: 'intervalKm',
+        label: 'Interval (km)',
+        type: 'number',
+        required: false,
+      },
+      {
+        key: 'defaultVendorId',
+        label: 'Default vendor',
+        type: 'entity',
+        entity: 'vendorId',
+        required: false,
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: 'true',
+      },
+    ],
+  },
+  complianceDocTypes: {
+    id: 'complianceDocTypes',
+    title: 'Add document type',
+    submitLabel: 'Create type',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      {
+        key: 'entityType',
+        label: 'Entity type',
+        type: 'select',
+        options: entityTypeOpts,
+        defaultValue: 'vehicle',
+        required: true,
+      },
+      {
+        key: 'required',
+        label: 'Required',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'Optional' },
+          { value: 'true', label: 'Required' },
+        ],
+        defaultValue: 'false',
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  maintenanceReminders: {
+    id: 'maintenanceReminders',
+    title: 'Configure reminders',
+    submitLabel: 'Save settings',
+    fields: [
+      {
+        key: 'daysBefore',
+        label: 'Days before due',
+        type: 'number',
+        defaultValue: '7',
+        required: true,
+      },
+      {
+        key: 'recipients',
+        label: 'Recipients',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        hint: 'Comma or newline separated emails.',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'On' },
+          { value: 'false', label: 'Off' },
+        ],
+        defaultValue: 'true',
+      },
+    ],
+  },
   classes: {
     id: 'classes',
     title: 'Add vehicle class',
@@ -777,6 +953,13 @@ export const createFormSpecs: Record<string, FormSpec> = {
         label: 'Contact',
         type: 'entity',
         entity: 'user',
+        required: false,
+      },
+      {
+        key: 'branchId',
+        label: 'Branch',
+        type: 'entity',
+        entity: 'branchId',
         required: false,
       },
     ],
@@ -1037,6 +1220,7 @@ export const editFormSpecs = {
     vin?: string;
     classId?: string;
     groupId?: string;
+    branchId?: string;
     fuelType?: string;
     year?: string;
     color?: string;
@@ -1074,6 +1258,14 @@ export const editFormSpecs = {
         entity: 'vehicleGroup',
         required: false,
         defaultValue: defaults.groupId ?? '',
+      },
+      {
+        key: 'branchId',
+        label: 'Branch',
+        type: 'entity',
+        entity: 'branchId',
+        required: false,
+        defaultValue: defaults.branchId ?? '',
       },
       {
         key: 'fuelType',
@@ -1522,6 +1714,7 @@ export const editFormSpecs = {
     city?: string;
     contact?: string;
     hours?: string;
+    branchId?: string;
   }): FormSpec => ({
     id: 'edit-site',
     title: 'Edit site',
@@ -1562,6 +1755,14 @@ export const editFormSpecs = {
         key: 'hours',
         label: 'Hours',
         defaultValue: defaults.hours ?? '',
+      },
+      {
+        key: 'branchId',
+        label: 'Branch',
+        type: 'entity',
+        entity: 'branchId',
+        required: false,
+        defaultValue: defaults.branchId ?? '',
       },
     ],
   }),
@@ -2123,6 +2324,7 @@ export const editFormSpecs = {
     name?: string;
     role?: string;
     status?: string;
+    customRoleId?: string;
   }): FormSpec => ({
     id: 'edit-user',
     title: 'Edit user',
@@ -2135,6 +2337,13 @@ export const editFormSpecs = {
         type: 'select',
         options: roleOpts,
         defaultValue: defaults.role ?? 'Dispatcher',
+      },
+      {
+        key: 'customRoleId',
+        label: 'Custom role id',
+        required: false,
+        defaultValue: defaults.customRoleId ?? '',
+        hint: 'Optional — overrides built-in role when set.',
       },
       {
         key: 'status',
@@ -2153,11 +2362,34 @@ export const editFormSpecs = {
     status?: string;
     priority?: string;
     assignee?: string;
+    lineKind?: string;
+    lineDescription?: string;
+    lineQuantity?: string;
+    lineUnitCost?: string;
+    lineCurrency?: string;
+    attachmentStorageKey?: string;
+    attachmentName?: string;
+    attachmentKind?: string;
   }): FormSpec => ({
     id: 'edit-work-order',
     title: 'Update work order',
-    submitLabel: 'Save',
+    submitLabel: 'Apply',
     fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save' },
+          { value: 'addLine', label: 'Add line item' },
+          { value: 'submitApproval', label: 'Submit for approval' },
+          { value: 'approve', label: 'Approve' },
+          { value: 'reject', label: 'Reject' },
+          { value: 'addAttachment', label: 'Add attachment' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
       {
         key: 'status',
         label: 'Status',
@@ -2183,6 +2415,402 @@ export const editFormSpecs = {
         key: 'assignee',
         label: 'Assignee',
         defaultValue: defaults.assignee ?? '',
+      },
+      {
+        key: 'lineKind',
+        label: 'Line kind',
+        type: 'select',
+        options: [
+          { value: 'parts', label: 'Parts' },
+          { value: 'labour', label: 'Labour' },
+        ],
+        defaultValue: defaults.lineKind ?? 'parts',
+      },
+      {
+        key: 'lineDescription',
+        label: 'Line description',
+        defaultValue: defaults.lineDescription ?? '',
+      },
+      {
+        key: 'lineQuantity',
+        label: 'Quantity',
+        type: 'number',
+        defaultValue: defaults.lineQuantity ?? '1',
+      },
+      {
+        key: 'lineUnitCost',
+        label: 'Unit cost',
+        type: 'number',
+        defaultValue: defaults.lineUnitCost ?? '0',
+      },
+      {
+        key: 'lineCurrency',
+        label: 'Currency',
+        defaultValue: defaults.lineCurrency ?? 'MAD',
+      },
+      {
+        key: 'attachmentStorageKey',
+        label: 'Attachment storage key',
+        defaultValue: defaults.attachmentStorageKey ?? '',
+      },
+      {
+        key: 'attachmentName',
+        label: 'Attachment file name',
+        defaultValue: defaults.attachmentName ?? '',
+      },
+      {
+        key: 'attachmentKind',
+        label: 'Attachment kind',
+        defaultValue: defaults.attachmentKind ?? 'invoice',
+      },
+    ],
+  }),
+  editBranch: (defaults: {
+    name?: string;
+    code?: string;
+    address?: string;
+    city?: string;
+    contact?: string;
+    notes?: string;
+    memberUserIds?: string;
+  }): FormSpec => ({
+    id: 'edit-branch',
+    title: 'Edit branch',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'setMembers', label: 'Set members' },
+          { value: 'delete', label: 'Delete branch' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      { key: 'code', label: 'Code', defaultValue: defaults.code ?? '' },
+      {
+        key: 'address',
+        label: 'Address',
+        wide: true,
+        defaultValue: defaults.address ?? '',
+      },
+      { key: 'city', label: 'City', defaultValue: defaults.city ?? '' },
+      { key: 'contact', label: 'Contact', defaultValue: defaults.contact ?? '' },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+      {
+        key: 'memberUserIds',
+        label: 'Member user ids',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.memberUserIds ?? '',
+        hint: 'Comma-separated user ids (for Set members).',
+      },
+    ],
+  }),
+  editRole: (defaults: {
+    name?: string;
+    description?: string;
+    permissions?: string;
+  }): FormSpec => ({
+    id: 'edit-role',
+    title: 'Edit custom role',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete role' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'description',
+        label: 'Description',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.description ?? '',
+      },
+      {
+        key: 'permissions',
+        label: 'Permissions',
+        type: 'textarea',
+        wide: true,
+        required: true,
+        defaultValue: defaults.permissions ?? '',
+        hint: 'Comma-separated keys: vehicles.read, vehicles.write, drivers.read, drivers.write, jobs.read, jobs.write, work_orders.read, work_orders.write, work_orders.approve, catalog.write, users.admin, branches.admin, roles.admin',
+      },
+    ],
+  }),
+  editMaintenanceVendor: (defaults: {
+    name?: string;
+    contact?: string;
+    phone?: string;
+    email?: string;
+    address?: string;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-maintenance-vendor',
+    title: 'Edit vendor',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete vendor' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      { key: 'contact', label: 'Contact', defaultValue: defaults.contact ?? '' },
+      { key: 'phone', label: 'Phone', defaultValue: defaults.phone ?? '' },
+      {
+        key: 'email',
+        label: 'Email',
+        type: 'email',
+        defaultValue: defaults.email ?? '',
+      },
+      {
+        key: 'address',
+        label: 'Address',
+        wide: true,
+        defaultValue: defaults.address ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editMaintenanceTemplate: (defaults: {
+    name?: string;
+    serviceType?: string;
+    priority?: string;
+    intervalDays?: string;
+    intervalKm?: string;
+    defaultVendorId?: string;
+    notes?: string;
+    active?: boolean;
+    vehiclePlate?: string;
+    due?: string;
+    assignee?: string;
+  }): FormSpec => ({
+    id: 'edit-maintenance-template',
+    title: 'Manage service template',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'materialize', label: 'Materialize work order' },
+          { value: 'delete', label: 'Delete template' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'serviceType',
+        label: 'Service type',
+        type: 'select',
+        options: serviceTypeOpts,
+        defaultValue: defaults.serviceType ?? 'Service',
+      },
+      {
+        key: 'priority',
+        label: 'Priority',
+        type: 'select',
+        options: priorityOpts,
+        defaultValue: defaults.priority ?? 'Medium',
+      },
+      {
+        key: 'intervalDays',
+        label: 'Interval (days)',
+        type: 'number',
+        defaultValue: defaults.intervalDays ?? '',
+      },
+      {
+        key: 'intervalKm',
+        label: 'Interval (km)',
+        type: 'number',
+        defaultValue: defaults.intervalKm ?? '',
+      },
+      {
+        key: 'defaultVendorId',
+        label: 'Default vendor',
+        type: 'entity',
+        entity: 'vendorId',
+        defaultValue: defaults.defaultVendorId ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: defaults.active === false ? 'false' : 'true',
+      },
+      {
+        key: 'vehiclePlate',
+        label: 'Vehicle (materialize)',
+        type: 'entity',
+        entity: 'vehiclePlate',
+        defaultValue: defaults.vehiclePlate ?? '',
+      },
+      {
+        key: 'due',
+        label: 'Due (materialize)',
+        type: 'date',
+        defaultValue: defaults.due ?? dateOffset(7),
+      },
+      {
+        key: 'assignee',
+        label: 'Assignee (materialize)',
+        type: 'entity',
+        entity: 'user',
+        defaultValue: defaults.assignee ?? '',
+      },
+    ],
+  }),
+  editComplianceDocType: (defaults: {
+    name?: string;
+    entityType?: string;
+    required?: boolean;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-compliance-doc-type',
+    title: 'Edit document type',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete type' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'entityType',
+        label: 'Entity type',
+        type: 'select',
+        options: entityTypeOpts,
+        defaultValue: defaults.entityType ?? 'vehicle',
+      },
+      {
+        key: 'required',
+        label: 'Required',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'Optional' },
+          { value: 'true', label: 'Required' },
+        ],
+        defaultValue: defaults.required ? 'true' : 'false',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editMaintenanceReminders: (defaults: {
+    daysBefore?: string;
+    recipients?: string;
+    active?: boolean;
+  }): FormSpec => ({
+    id: 'edit-maintenance-reminders',
+    title: 'Configure reminders',
+    submitLabel: 'Save settings',
+    fields: [
+      {
+        key: 'daysBefore',
+        label: 'Days before due',
+        type: 'number',
+        required: true,
+        defaultValue: defaults.daysBefore ?? '7',
+      },
+      {
+        key: 'recipients',
+        label: 'Recipients',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.recipients ?? '',
+        hint: 'Comma or newline separated emails.',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'On' },
+          { value: 'false', label: 'Off' },
+        ],
+        defaultValue: defaults.active === false ? 'false' : 'true',
       },
     ],
   }),

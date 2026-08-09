@@ -60,6 +60,8 @@ export interface Site {
   hours: string;
   lat: number;
   lng: number;
+  /** Optional org branch (Enterprise). */
+  branchId?: string;
   /** @deprecated Prefer lat/lng. */
   x: number;
   /** @deprecated Prefer lat/lng. */
@@ -396,4 +398,61 @@ export function ticketStatusMeta(s: string): MetaTriple {
     closed: ['Closed', 'var(--muted)', 'var(--surface-2)'],
   };
   return m[s] ?? m.open;
+}
+
+export interface Branch {
+  id: string;
+  name: string;
+  code?: string;
+  address?: string;
+  city?: string;
+  contact?: string;
+  notes?: string;
+}
+
+export interface CustomRole {
+  id: string;
+  name: string;
+  description?: string;
+  permissions: string[];
+}
+
+export interface MaintenanceVendor {
+  id: string;
+  name: string;
+  contact?: string;
+  phone?: string;
+  email?: string;
+  address?: string;
+  notes?: string;
+}
+
+export interface MaintenanceTemplate {
+  id: string;
+  name: string;
+  serviceType: string;
+  priority: string;
+  intervalDays: number;
+  intervalKm: number;
+  defaultVendorId?: string;
+  notes?: string;
+  active: boolean;
+}
+
+export interface ComplianceDocType {
+  id: string;
+  name: string;
+  entityType: string;
+  required: boolean;
+  notes?: string;
+}
+
+export interface MaintenanceReminderSettings {
+  id: string;
+  tenantId: string;
+  daysBefore: number;
+  recipients: string[];
+  active: boolean;
+  lastRunAt?: string;
+  updatedAt?: string;
 }

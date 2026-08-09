@@ -65,6 +65,7 @@ export async function submitCreateFlow(
         classId?: string;
         groupId?: string;
         deviceId?: string;
+        branchId?: string;
         fuelType?: string;
         year?: number;
         color?: string;
@@ -78,6 +79,7 @@ export async function submitCreateFlow(
       if (s('classId').trim()) payload.classId = s('classId').trim();
       if (s('groupId').trim()) payload.groupId = s('groupId').trim();
       if (s('deviceId').trim()) payload.deviceId = s('deviceId').trim();
+      if (s('branchId').trim()) payload.branchId = s('branchId').trim();
       if (s('fuelType').trim()) payload.fuelType = s('fuelType').trim();
       if (s('year').trim()) payload.year = numOr(s('year'), 0) || undefined;
       if (s('color').trim()) payload.color = s('color').trim();
@@ -114,7 +116,7 @@ export async function submitCreateFlow(
       return api.createUser({
         name: s('name'),
         email: s('email'),
-        role: s('role') || 'Dispatcher',
+        role: s('customRoleId').trim() || s('role') || 'Dispatcher',
       });
     case 'apikeys':
       return api.createApiKey({
@@ -129,6 +131,60 @@ export async function submitCreateFlow(
         due: s('due'),
         assignee: s('assignee'),
         blocksDispatch: s('blocksDispatch') === 'true',
+      });
+    case 'branches':
+      return api.createBranch({
+        name: s('name'),
+        code: s('code') || undefined,
+        address: s('address') || undefined,
+        city: s('city') || undefined,
+        contact: s('contact') || undefined,
+        notes: s('notes') || undefined,
+      });
+    case 'roles':
+      return api.createRole({
+        name: s('name'),
+        description: s('description') || undefined,
+        permissions: s('permissions')
+          .split(/[,\n]+/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+      });
+    case 'maintenanceVendors':
+      return api.createMaintenanceVendor({
+        name: s('name'),
+        contact: s('contact') || undefined,
+        phone: s('phone') || undefined,
+        email: s('email') || undefined,
+        address: s('address') || undefined,
+        notes: s('notes') || undefined,
+      });
+    case 'maintenanceTemplates':
+      return api.createMaintenanceTemplate({
+        name: s('name'),
+        serviceType: s('serviceType') || 'Service',
+        priority: s('priority') || 'Medium',
+        intervalDays: s('intervalDays') ? Number(s('intervalDays')) : 0,
+        intervalKm: s('intervalKm') ? Number(s('intervalKm')) : 0,
+        defaultVendorId: s('defaultVendorId') || undefined,
+        notes: s('notes') || undefined,
+        active: s('active') !== 'false',
+      });
+    case 'complianceDocTypes':
+      return api.createComplianceDocType({
+        name: s('name'),
+        entityType: s('entityType') || 'vehicle',
+        required: s('required') === 'true',
+        notes: s('notes') || undefined,
+      });
+    case 'maintenanceReminders':
+      return api.patchMaintenanceReminderSettings({
+        daysBefore: s('daysBefore') ? Number(s('daysBefore')) : undefined,
+        recipients: s('recipients')
+          .split(/[,\n]+/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+        active: s('active') !== 'false',
       });
     case 'jobs': {
       const map = parseMapStopsValue(s('stopsMap'));
@@ -301,6 +357,7 @@ export async function submitCreateFlow(
         address: s('address'),
         city: s('city'),
         contact: s('contact'),
+        ...(s('branchId').trim() ? { branchId: s('branchId').trim() } : {}),
         ...(s('x') ? { x: numOr(s('x'), 50) } : {}),
         ...(s('y') ? { y: numOr(s('y'), 50) } : {}),
       });

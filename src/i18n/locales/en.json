@@ -2,11 +2,14 @@
   "nav": {
     "brandSub": "Fleet Control",
     "section": {
-      "operations": "Operations",
+      "live": "Live",
+      "dispatch": "Dispatch",
       "fleet": "Fleet",
-      "drivers": "Drivers",
-      "locations": "Locations",
-      "integrations": "Integrations",
+      "people": "People",
+      "maintenance": "Maintenance",
+      "fieldops": "Field ops",
+      "places": "Places",
+      "organization": "Organization",
       "devices": "Devices",
       "administration": "Administration"
     },
@@ -25,6 +28,10 @@
     "classes": "Vehicle Classes",
     "groups": "Vehicle Groups",
     "maintenance": "Maintenance",
+    "maintenanceVendors": "Vendors",
+    "maintenanceTemplates": "Service templates",
+    "complianceDocTypes": "Doc types",
+    "maintenanceReminders": "Reminders",
     "hardwareStock": "Hardware stock",
     "warranties": "Warranties",
     "rma": "RMA",
@@ -33,6 +40,7 @@
     "copairs": "Co-driver Pairs",
     "compliance": "Compliance",
     "sites": "Sites",
+    "branches": "Branches",
     "geofences": "Geofences",
     "webhooks": "Webhooks",
     "devices": "Devices",
@@ -41,6 +49,7 @@
     "firmware": "Firmware",
     "ota": "OTA Campaigns",
     "users": "Users & Roles",
+    "roles": "Custom roles",
     "billing": "Billing",
     "reports": "Reports",
     "sso": "SSO & SCIM",
@@ -1061,6 +1070,36 @@
       "primary": "Open ticket",
       "search": "Search subject, device…"
     },
+    "branches": {
+      "title": "Branches",
+      "primary": "Add branch",
+      "search": "Search name, code, city…"
+    },
+    "roles": {
+      "title": "Custom roles",
+      "primary": "Add role",
+      "search": "Search name, permission…"
+    },
+    "maintenanceVendors": {
+      "title": "Vendors",
+      "primary": "Add vendor",
+      "search": "Search name, contact…"
+    },
+    "maintenanceTemplates": {
+      "title": "Service templates",
+      "primary": "Add template",
+      "search": "Search name, type…"
+    },
+    "complianceDocTypes": {
+      "title": "Document types",
+      "primary": "Add type",
+      "search": "Search name, entity…"
+    },
+    "maintenanceReminders": {
+      "title": "Maintenance reminders",
+      "primary": "Configure reminders",
+      "search": "Search recipients…"
+    },
     "classes": {
       "title": "Vehicle Classes",
       "primary": "Add class",
@@ -1306,6 +1345,10 @@
     "alerts": "Live alert feed and rules",
     "vehicles": "Fleet vehicle registry",
     "maintenance": "Work orders and schedules",
+    "maintenanceVendors": "Workshops and service vendors",
+    "maintenanceTemplates": "Recurring service templates",
+    "complianceDocTypes": "Custom compliance document types",
+    "maintenanceReminders": "Maintenance due reminder windows",
     "hardwareStock": "Trackers and SIMs at sites",
     "warranties": "Hardware warranty records",
     "rma": "Return and replacement cases",
@@ -1315,6 +1358,7 @@
     "devices": "Telematics device fleet",
     "ota": "Over-the-air firmware rollouts",
     "users": "Users, roles and access",
+    "roles": "Custom roles and permissions",
     "audit": "System activity log",
     "apikeys": "Programmatic access keys",
     "assets": "Trailers, equipment and tracked assets",
@@ -1323,6 +1367,7 @@
     "copairs": "Co-driver pairings and history",
     "compliance": "IFTA, documents and compliance",
     "sites": "Depots, hubs and yards",
+    "branches": "Depots and subsidiaries",
     "geofences": "Zones, rules and map editor",
     "webhooks": "Outbound event integrations",
     "models": "Device model catalog",
@@ -1413,7 +1458,10 @@
       "installWorkflow": "Device install workflow",
       "hardwareStock": "Hardware & SIM stock",
       "warranty": "Warranty & RMA",
-      "support": "Support tickets"
+      "support": "Support tickets",
+      "branches": "Branches & depots",
+      "customRoles": "Custom roles",
+      "maintenanceDepth": "Maintenance depth"
     }
   },
   "compliance": {

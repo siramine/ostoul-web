@@ -2,11 +2,14 @@
   "nav": {
     "brandSub": "التحكم في الأسطول",
     "section": {
-      "operations": "العمليات",
+      "live": "مباشر",
+      "dispatch": "التوزيع",
       "fleet": "الأسطول",
-      "drivers": "السائقون",
-      "locations": "المواقع",
-      "integrations": "عمليات التكامل",
+      "people": "الأفراد",
+      "maintenance": "الصيانة",
+      "fieldops": "عمليات الميدان",
+      "places": "الأماكن",
+      "organization": "المنظمة",
       "devices": "الأجهزة",
       "administration": "الإدارة"
     },
@@ -25,6 +28,10 @@
     "classes": "فئات المركبات",
     "groups": "مجموعات المركبات",
     "maintenance": "الصيانة",
+    "maintenanceVendors": "الموردون",
+    "maintenanceTemplates": "قوالب الخدمة",
+    "complianceDocTypes": "أنواع المستندات",
+    "maintenanceReminders": "التذكيرات",
     "hardwareStock": "مخزون الأجهزة",
     "warranties": "الضمانات",
     "rma": "RMA",
@@ -33,6 +40,7 @@
     "copairs": "السائقين المساعدين",
     "compliance": "الامتثال",
     "sites": "المواقع",
+    "branches": "الفروع",
     "geofences": "الأسوار الجغرافية",
     "webhooks": "خطافات الويب",
     "devices": "الأجهزة",
@@ -41,6 +49,7 @@
     "firmware": "البرنامج الثابت",
     "ota": "حملات OTA",
     "users": "المستخدمون والأدوار",
+    "roles": "أدوار مخصصة",
     "billing": "الفوترة",
     "reports": "التقارير",
     "sso": "SSO وSCIM",
@@ -1038,6 +1047,36 @@
       "primary": "استلام مخزون",
       "search": "ابحث بـ IMEI أو الرقم التسلسلي أو الطراز…"
     },
+    "branches": {
+      "title": "الفروع",
+      "primary": "إضافة فرع",
+      "search": "ابحث بالاسم أو الرمز أو المدينة…"
+    },
+    "roles": {
+      "title": "أدوار مخصصة",
+      "primary": "إضافة دور",
+      "search": "ابحث بالاسم أو الصلاحية…"
+    },
+    "maintenanceVendors": {
+      "title": "الموردون",
+      "primary": "إضافة مورد",
+      "search": "ابحث بالاسم أو جهة الاتصال…"
+    },
+    "maintenanceTemplates": {
+      "title": "قوالب الخدمة",
+      "primary": "إضافة قالب",
+      "search": "ابحث بالاسم أو النوع…"
+    },
+    "complianceDocTypes": {
+      "title": "أنواع المستندات",
+      "primary": "إضافة نوع",
+      "search": "ابحث بالاسم أو الكيان…"
+    },
+    "maintenanceReminders": {
+      "title": "تذكيرات الصيانة",
+      "primary": "تهيئة التذكيرات",
+      "search": "ابحث بالمستلمين…"
+    },
     "classes": {
       "title": "فئات المركبات",
       "primary": "إضافة فئة",
@@ -1283,6 +1322,10 @@
     "alerts": "موجز التنبيهات المباشر والقواعد",
     "vehicles": "سجل مركبات الأسطول",
     "maintenance": "أوامر العمل والجداول",
+    "maintenanceVendors": "الورش وموردو الخدمة",
+    "maintenanceTemplates": "قوالب الخدمة المتكررة",
+    "complianceDocTypes": "أنواع مستندات الامتثال المخصصة",
+    "maintenanceReminders": "نوافذ تذكير استحقاق الصيانة",
     "hardwareStock": "أجهزة التتبع وبطاقات SIM في المواقع",
     "warranties": "سجلات ضمان الأجهزة",
     "rma": "حالات الإرجاع والاستبدال",
@@ -1292,6 +1335,7 @@
     "devices": "أسطول أجهزة التليماتية",
     "ota": "عمليات طرح البرنامج الثابت عبر الهواء",
     "users": "المستخدمون والأدوار والوصول",
+    "roles": "أدوار مخصصة وصلاحيات",
     "audit": "سجل نشاط النظام",
     "apikeys": "مفاتيح الوصول البرمجي",
     "assets": "المقطورات والمعدات والأصول المتتبعة",
@@ -1300,6 +1344,7 @@
     "copairs": "أزواج السائقين المساعدين والسجل",
     "compliance": "IFTA والمستندات والامتثال",
     "sites": "المستودعات والمراكز والساحات",
+    "branches": "المستودعات والفروع",
     "geofences": "المناطق والقواعد ومحرر الخريطة",
     "webhooks": "تكاملات الأحداث الصادرة",
     "models": "دليل طُرز الأجهزة",
@@ -1390,7 +1435,10 @@
       "installWorkflow": "سير عمل التثبيت",
       "hardwareStock": "مخزون الأجهزة و SIM",
       "warranty": "الضمان و RMA",
-      "support": "تذاكر الدعم"
+      "support": "تذاكر الدعم",
+      "branches": "الفروع والمستودعات",
+      "customRoles": "أدوار مخصصة",
+      "maintenanceDepth": "عمق الصيانة"
     }
   },
   "compliance": {

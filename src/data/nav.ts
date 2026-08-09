@@ -2,18 +2,21 @@ import type { NavGroup } from './types';
 
 export const NAV_GROUPS: NavGroup[] = [
   {
-    group: 'Operations',
+    group: 'Live',
     items: [
       { id: 'overview', label: 'Overview', icon: 'layout-dashboard' },
       { id: 'map', label: 'Live Map', icon: 'map' },
-      { id: 'jobs', label: 'Jobs', icon: 'file-text' },
-      { id: 'inbox', label: 'Inbox', icon: 'bell' },
-      { id: 'exceptions', label: 'Exceptions', icon: 'octagon-alert' },
-      { id: 'tickets', label: 'Support', icon: 'circle-help' },
-      { id: 'reliability', label: 'Reliability', icon: 'activity' },
-      { id: 'onboarding', label: 'Onboarding', icon: 'list-checks' },
-      { id: 'trips', label: 'Trips', icon: 'route' },
       { id: 'alerts', label: 'Alerts', icon: 'triangle-alert' },
+      { id: 'exceptions', label: 'Exceptions', icon: 'octagon-alert' },
+      { id: 'inbox', label: 'Inbox', icon: 'bell' },
+      { id: 'reliability', label: 'Reliability', icon: 'activity' },
+    ],
+  },
+  {
+    group: 'Dispatch',
+    items: [
+      { id: 'jobs', label: 'Jobs', icon: 'file-text' },
+      { id: 'trips', label: 'Trips', icon: 'route' },
     ],
   },
   {
@@ -23,43 +26,66 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'assets', label: 'Assets', icon: 'container' },
       { id: 'classes', label: 'Vehicle Classes', icon: 'layers' },
       { id: 'groups', label: 'Vehicle Groups', icon: 'folders' },
-      { id: 'maintenance', label: 'Maintenance', icon: 'wrench' },
-      { id: 'hardwareStock', label: 'Hardware stock', icon: 'box' },
-      { id: 'warranties', label: 'Warranties', icon: 'shield-check' },
-      { id: 'rma', label: 'RMA', icon: 'rotate-cw' },
       { id: 'fuelLogs', label: 'Fuel Logs', icon: 'fuel' },
     ],
   },
   {
-    group: 'Drivers',
+    group: 'People',
     items: [
       { id: 'drivers', label: 'Driver Roster', icon: 'users' },
       { id: 'copairs', label: 'Co-driver Pairs', icon: 'user-check' },
+    ],
+  },
+  {
+    group: 'Maintenance',
+    items: [
+      { id: 'maintenance', label: 'Maintenance', icon: 'wrench' },
+      { id: 'maintenanceVendors', label: 'Vendors', icon: 'building-2' },
+      { id: 'maintenanceTemplates', label: 'Service templates', icon: 'clipboard-list' },
+      { id: 'complianceDocTypes', label: 'Doc types', icon: 'file-text' },
+      { id: 'maintenanceReminders', label: 'Reminders', icon: 'bell' },
       { id: 'compliance', label: 'Compliance', icon: 'shield-check' },
     ],
   },
   {
-    group: 'Locations',
+    group: 'Field ops',
+    items: [
+      { id: 'hardwareStock', label: 'Hardware stock', icon: 'box' },
+      { id: 'warranties', label: 'Warranties', icon: 'shield-check' },
+      { id: 'rma', label: 'RMA', icon: 'rotate-cw' },
+      { id: 'install', label: 'Install', icon: 'hard-hat' },
+      { id: 'tickets', label: 'Support', icon: 'circle-help' },
+      { id: 'onboarding', label: 'Onboarding', icon: 'list-checks' },
+    ],
+  },
+  {
+    group: 'Places',
     items: [
       { id: 'sites', label: 'Sites', icon: 'building-2' },
       { id: 'geofences', label: 'Geofences', icon: 'hexagon' },
     ],
   },
   {
-    group: 'Integrations',
+    group: 'Organization',
     items: [
-      { id: 'webhooks', label: 'Webhooks', icon: 'webhook' },
+      { id: 'branches', label: 'Branches', icon: 'map-pin' },
+      { id: 'users', label: 'Users & Roles', icon: 'users' },
+      { id: 'roles', label: 'Custom roles', icon: 'shield-check' },
+    ],
+  },
+  {
+    group: 'Devices',
+    items: [
       { id: 'devices', label: 'Devices', icon: 'cpu' },
-      { id: 'install', label: 'Install', icon: 'hard-hat' },
       { id: 'models', label: 'Device Models', icon: 'box' },
       { id: 'firmware', label: 'Firmware', icon: 'memory-stick' },
       { id: 'ota', label: 'OTA Campaigns', icon: 'satellite-dish' },
+      { id: 'webhooks', label: 'Webhooks', icon: 'webhook' },
     ],
   },
   {
     group: 'Administration',
     items: [
-      { id: 'users', label: 'Users & Roles', icon: 'users' },
       { id: 'billing', label: 'Billing', icon: 'credit-card' },
       { id: 'reports', label: 'Reports', icon: 'scroll-text' },
       { id: 'sso', label: 'SSO & SCIM', icon: 'key-round' },

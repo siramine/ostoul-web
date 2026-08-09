@@ -578,6 +578,7 @@ export const api = {
     classId?: string;
     groupId?: string;
     deviceId?: string;
+    branchId?: string;
     fuelType?: string;
     year?: number;
     color?: string;
@@ -599,6 +600,7 @@ export const api = {
       groupId?: string;
       status?: string;
       deviceId?: string;
+      branchId?: string;
       fuelType?: string;
       year?: number;
       color?: string;
@@ -1590,6 +1592,185 @@ export const api = {
   addSupportTicketNote(id: string, body: Json) {
     return request<Record<string, unknown>>(`/support/tickets/${id}/notes`, {
       method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listBranches() {
+    return request<{ items: Record<string, unknown>[] }>('/branches');
+  },
+  createBranch(body: Json) {
+    return request<Record<string, unknown>>('/branches', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchBranch(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/branches/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteBranch(id: string) {
+    return request<void>(`/branches/${id}`, { method: 'DELETE' });
+  },
+  listBranchMembers(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(`/branches/${id}/members`);
+  },
+  setBranchMembers(id: string, userIds: string[]) {
+    return request<{ items: Record<string, unknown>[] }>(`/branches/${id}/members`, {
+      method: 'PUT',
+      body: JSON.stringify({ userIds }),
+    });
+  },
+  listMyBranches() {
+    return request<{ items: Record<string, unknown>[] }>('/me/branches');
+  },
+
+  listPermissions() {
+    return request<{ items: Record<string, unknown>[] }>('/permissions');
+  },
+  listRoles() {
+    return request<{ items: Record<string, unknown>[] }>('/roles');
+  },
+  createRole(body: Json) {
+    return request<Record<string, unknown>>('/roles', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchRole(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/roles/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteRole(id: string) {
+    return request<void>(`/roles/${id}`, { method: 'DELETE' });
+  },
+
+  listMaintenanceVendors() {
+    return request<{ items: Record<string, unknown>[] }>('/maintenance/vendors');
+  },
+  createMaintenanceVendor(body: Json) {
+    return request<Record<string, unknown>>('/maintenance/vendors', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchMaintenanceVendor(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/maintenance/vendors/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteMaintenanceVendor(id: string) {
+    return request<void>(`/maintenance/vendors/${id}`, { method: 'DELETE' });
+  },
+
+  listMaintenanceTemplates() {
+    return request<{ items: Record<string, unknown>[] }>('/maintenance/templates');
+  },
+  createMaintenanceTemplate(body: Json) {
+    return request<Record<string, unknown>>('/maintenance/templates', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchMaintenanceTemplate(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/maintenance/templates/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteMaintenanceTemplate(id: string) {
+    return request<void>(`/maintenance/templates/${id}`, { method: 'DELETE' });
+  },
+  materializeMaintenanceTemplate(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/maintenance/templates/${id}/materialize`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  listWorkOrderLines(workOrderId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/maintenance/work-orders/${workOrderId}/lines`,
+    );
+  },
+  addWorkOrderLine(workOrderId: string, body: Json) {
+    return request<Record<string, unknown>>(
+      `/maintenance/work-orders/${workOrderId}/lines`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+  deleteWorkOrderLine(workOrderId: string, lineId: string) {
+    return request<void>(
+      `/maintenance/work-orders/${workOrderId}/lines/${lineId}`,
+      { method: 'DELETE' },
+    );
+  },
+  submitWorkOrderApproval(workOrderId: string) {
+    return request<Record<string, unknown>>(
+      `/maintenance/work-orders/${workOrderId}/submit-approval`,
+      { method: 'POST', body: '{}' },
+    );
+  },
+  approveWorkOrder(workOrderId: string) {
+    return request<Record<string, unknown>>(
+      `/maintenance/work-orders/${workOrderId}/approve`,
+      { method: 'POST', body: '{}' },
+    );
+  },
+  rejectWorkOrder(workOrderId: string) {
+    return request<Record<string, unknown>>(
+      `/maintenance/work-orders/${workOrderId}/reject`,
+      { method: 'POST', body: '{}' },
+    );
+  },
+  listWorkOrderAttachments(workOrderId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/maintenance/work-orders/${workOrderId}/attachments`,
+    );
+  },
+  addWorkOrderAttachment(workOrderId: string, body: Json) {
+    return request<Record<string, unknown>>(
+      `/maintenance/work-orders/${workOrderId}/attachments`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+
+  listComplianceDocTypes() {
+    return request<{ items: Record<string, unknown>[] }>('/maintenance/doc-types');
+  },
+  createComplianceDocType(body: Json) {
+    return request<Record<string, unknown>>('/maintenance/doc-types', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchComplianceDocType(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/maintenance/doc-types/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteComplianceDocType(id: string) {
+    return request<void>(`/maintenance/doc-types/${id}`, { method: 'DELETE' });
+  },
+  verifyComplianceDocument(id: string, status: string) {
+    return request<Record<string, unknown>>(`/compliance/documents/${id}/verify`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    });
+  },
+
+  getMaintenanceReminderSettings() {
+    return request<Record<string, unknown>>('/maintenance/reminder-settings');
+  },
+  patchMaintenanceReminderSettings(body: Json) {
+    return request<Record<string, unknown>>('/maintenance/reminder-settings', {
+      method: 'PATCH',
       body: JSON.stringify(body),
     });
   },

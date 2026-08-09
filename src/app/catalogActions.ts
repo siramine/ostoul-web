@@ -5,11 +5,17 @@ import { dateInputToRFC3339 } from '../lib/forms/dates';
 import { formFile, formString } from '../lib/forms/types';
 import type {
   Asset,
+  Branch,
   CoPair,
+  ComplianceDocType,
+  CustomRole,
   DeviceModel,
   DeviceWarranty,
   FeatureFlag,
   InventoryItem,
+  MaintenanceReminderSettings,
+  MaintenanceTemplate,
+  MaintenanceVendor,
   RmaCase,
   SupportTicket,
   VehicleClass,
@@ -376,18 +382,24 @@ export async function manageUser(app: OstoulContextValue, u: User) {
   if (!(await requireConnected(app))) return;
   const id = u.userId || u.id || u.email;
   if (!id) return;
+  const builtIns = new Set(['Admin', 'Dispatcher', 'Manager', 'Viewer', 'Driver']);
+  const isCustom = Boolean(u.role && !builtIns.has(u.role));
   const values = await app.openForm(
     editFormSpecs.editUser({
       name: u.name,
-      role: u.role,
+      role: isCustom ? 'Dispatcher' : u.role,
       status: u.status,
+      customRoleId: isCustom ? u.role : '',
     }),
   );
   if (!values) return;
   try {
     await api.updateUser(id, {
       name: formString(values, 'name'),
-      role: formString(values, 'role'),
+      role:
+        formString(values, 'customRoleId').trim() ||
+        formString(values, 'role') ||
+        u.role,
       status: formString(values, 'status'),
     });
     await app.refreshCatalog(['users']);
@@ -415,12 +427,36 @@ export async function manageWorkOrder(app: OstoulContextValue, w: WorkOrder) {
     }),
   );
   if (!values) return;
+  const action = formString(values, 'action') || 'save';
   try {
-    await api.updateWorkOrder(w.id, {
-      status: formString(values, 'status'),
-      priority: formString(values, 'priority'),
-      assignee: formString(values, 'assignee'),
-    });
+    if (action === 'addLine') {
+      await api.addWorkOrderLine(w.id, {
+        kind: formString(values, 'lineKind') || 'parts',
+        description: formString(values, 'lineDescription'),
+        quantity: Number(formString(values, 'lineQuantity') || 1),
+        unitCost: Number(formString(values, 'lineUnitCost') || 0),
+        currency: formString(values, 'lineCurrency') || 'MAD',
+      });
+    } else if (action === 'submitApproval') {
+      await api.submitWorkOrderApproval(w.id);
+    } else if (action === 'approve') {
+      await api.approveWorkOrder(w.id);
+    } else if (action === 'reject') {
+      await api.rejectWorkOrder(w.id);
+    } else if (action === 'addAttachment') {
+      await api.addWorkOrderAttachment(w.id, {
+        storageKey: formString(values, 'attachmentStorageKey'),
+        originalName: formString(values, 'attachmentName'),
+        kind: formString(values, 'attachmentKind') || 'invoice',
+        sizeBytes: 0,
+      });
+    } else {
+      await api.updateWorkOrder(w.id, {
+        status: formString(values, 'status'),
+        priority: formString(values, 'priority'),
+        assignee: formString(values, 'assignee'),
+      });
+    }
     await app.refreshCatalog(['maintenance']);
     app.pushToast({
       tone: 'success',
@@ -585,6 +621,319 @@ export async function manageTicket(app: OstoulContextValue, t: SupportTicket) {
     app.pushToast({
       tone: 'danger',
       title: 'Ticket update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageBranch(app: OstoulContextValue, b: Branch) {
+  if (!(await requireConnected(app))) return;
+  let memberUserIds = '';
+  try {
+    const members = await api.listBranchMembers(b.id);
+    memberUserIds = (members.items || [])
+      .map((m) => String(m.userId || ''))
+      .filter(Boolean)
+      .join(', ');
+  } catch {
+    /* optional prefetch */
+  }
+  const values = await app.openForm(
+    editFormSpecs.editBranch({
+      name: b.name,
+      code: b.code,
+      address: b.address,
+      city: b.city,
+      contact: b.contact,
+      notes: b.notes,
+      memberUserIds,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete branch',
+        message: `Delete branch “${b.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteBranch(b.id);
+      await app.refreshCatalog(['branches']);
+      app.pushToast({ tone: 'success', title: 'Branch deleted', msg: b.name });
+      return;
+    }
+    if (action === 'setMembers') {
+      const userIds = formString(values, 'memberUserIds')
+        .split(/[,\n]+/)
+        .map((id) => id.trim())
+        .filter(Boolean);
+      await api.setBranchMembers(b.id, userIds);
+      await app.refreshCatalog(['branches']);
+      app.pushToast({ tone: 'success', title: 'Branch members updated', msg: b.name });
+      return;
+    }
+    await api.patchBranch(b.id, {
+      name: formString(values, 'name'),
+      code: formString(values, 'code') || undefined,
+      address: formString(values, 'address') || undefined,
+      city: formString(values, 'city') || undefined,
+      contact: formString(values, 'contact') || undefined,
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['branches']);
+    app.pushToast({ tone: 'success', title: 'Branch updated', msg: b.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Branch update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageRole(app: OstoulContextValue, r: CustomRole) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editRole({
+      name: r.name,
+      description: r.description,
+      permissions: (r.permissions || []).join(', '),
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete role',
+        message: `Delete role “${r.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteRole(r.id);
+      await app.refreshCatalog(['roles']);
+      app.pushToast({ tone: 'success', title: 'Role deleted', msg: r.name });
+      return;
+    }
+    await api.patchRole(r.id, {
+      name: formString(values, 'name'),
+      description: formString(values, 'description') || undefined,
+      permissions: formString(values, 'permissions')
+        .split(/[,\n]+/)
+        .map((p) => p.trim())
+        .filter(Boolean),
+    });
+    await app.refreshCatalog(['roles']);
+    app.pushToast({ tone: 'success', title: 'Role updated', msg: r.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Role update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageMaintenanceVendor(
+  app: OstoulContextValue,
+  v: MaintenanceVendor,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editMaintenanceVendor({
+      name: v.name,
+      contact: v.contact,
+      phone: v.phone,
+      email: v.email,
+      address: v.address,
+      notes: v.notes,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete vendor',
+        message: `Delete vendor “${v.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteMaintenanceVendor(v.id);
+      await app.refreshCatalog(['maintenanceVendors']);
+      app.pushToast({ tone: 'success', title: 'Vendor deleted', msg: v.name });
+      return;
+    }
+    await api.patchMaintenanceVendor(v.id, {
+      name: formString(values, 'name'),
+      contact: formString(values, 'contact') || undefined,
+      phone: formString(values, 'phone') || undefined,
+      email: formString(values, 'email') || undefined,
+      address: formString(values, 'address') || undefined,
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['maintenanceVendors']);
+    app.pushToast({ tone: 'success', title: 'Vendor updated', msg: v.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Vendor update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageMaintenanceTemplate(
+  app: OstoulContextValue,
+  t: MaintenanceTemplate,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editMaintenanceTemplate({
+      name: t.name,
+      serviceType: t.serviceType,
+      priority: t.priority,
+      intervalDays: String(t.intervalDays || ''),
+      intervalKm: String(t.intervalKm || ''),
+      defaultVendorId: t.defaultVendorId,
+      notes: t.notes,
+      active: t.active,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete template',
+        message: `Delete template “${t.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteMaintenanceTemplate(t.id);
+      await app.refreshCatalog(['maintenanceTemplates']);
+      app.pushToast({ tone: 'success', title: 'Template deleted', msg: t.name });
+      return;
+    }
+    if (action === 'materialize') {
+      await api.materializeMaintenanceTemplate(t.id, {
+        vehiclePlate: formString(values, 'vehiclePlate'),
+        due: formString(values, 'due'),
+        assignee: formString(values, 'assignee') || undefined,
+      });
+      await app.refreshCatalog(['maintenanceTemplates', 'maintenance']);
+      app.pushToast({
+        tone: 'success',
+        title: 'Work order created',
+        msg: formString(values, 'vehiclePlate') || t.name,
+      });
+      return;
+    }
+    await api.patchMaintenanceTemplate(t.id, {
+      name: formString(values, 'name'),
+      serviceType: formString(values, 'serviceType') || undefined,
+      priority: formString(values, 'priority') || undefined,
+      intervalDays: formString(values, 'intervalDays')
+        ? Number(formString(values, 'intervalDays'))
+        : undefined,
+      intervalKm: formString(values, 'intervalKm')
+        ? Number(formString(values, 'intervalKm'))
+        : undefined,
+      defaultVendorId: formString(values, 'defaultVendorId') || undefined,
+      notes: formString(values, 'notes') || undefined,
+      active: formString(values, 'active') !== 'false',
+    });
+    await app.refreshCatalog(['maintenanceTemplates']);
+    app.pushToast({ tone: 'success', title: 'Template updated', msg: t.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Template update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageComplianceDocType(
+  app: OstoulContextValue,
+  d: ComplianceDocType,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editComplianceDocType({
+      name: d.name,
+      entityType: d.entityType,
+      required: d.required,
+      notes: d.notes,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete document type',
+        message: `Delete type “${d.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteComplianceDocType(d.id);
+      await app.refreshCatalog(['complianceDocTypes']);
+      app.pushToast({ tone: 'success', title: 'Doc type deleted', msg: d.name });
+      return;
+    }
+    await api.patchComplianceDocType(d.id, {
+      name: formString(values, 'name'),
+      entityType: formString(values, 'entityType') || undefined,
+      required: formString(values, 'required') === 'true',
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['complianceDocTypes']);
+    app.pushToast({ tone: 'success', title: 'Doc type updated', msg: d.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Doc type update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageMaintenanceReminders(
+  app: OstoulContextValue,
+  s: MaintenanceReminderSettings,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editMaintenanceReminders({
+      daysBefore: String(s.daysBefore ?? 7),
+      recipients: (s.recipients || []).join(', '),
+      active: s.active,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.patchMaintenanceReminderSettings({
+      daysBefore: Number(formString(values, 'daysBefore') || 7),
+      recipients: formString(values, 'recipients')
+        .split(/[,\n]+/)
+        .map((p) => p.trim())
+        .filter(Boolean),
+      active: formString(values, 'active') !== 'false',
+    });
+    await app.refreshCatalog(['maintenanceReminders']);
+    app.pushToast({ tone: 'success', title: 'Reminders updated' });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Reminders update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }
