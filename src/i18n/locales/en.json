@@ -133,6 +133,10 @@
     "onboarding": "Onboarding",
     "stepsComplete": "{{completed}}/{{total}} steps complete",
     "continueSetup": "Continue setup",
+    "dueSoonTitle": "Due soon",
+    "dueSoonDetail": "{{workOrders}} work order(s) · {{docs}} compliance document(s)",
+    "dueSoonMaintenance": "Maintenance",
+    "dueSoonCompliance": "Compliance",
     "openLiveMap": "Open Live Map",
     "activeJobs": "Active Jobs",
     "allJobs": "All jobs",
@@ -184,7 +188,7 @@
       "addVehicle": "Add vehicle",
       "createGeofence": "Create geofence",
       "newJob": "New job",
-      "scheduleMaintenance": "Schedule maintenance",
+      "scheduleMaintenance": "New work order",
       "exportReport": "Export report"
     }
   },
@@ -372,7 +376,8 @@
   },
   "drivers": {
     "title": "Driver Roster",
-    "add": "Add driver"
+    "add": "Add driver",
+    "safetyComingSoon": "Driver scoring coming soon"
   },
   "reliability": {
     "title": "Fleet Reliability",
@@ -467,7 +472,28 @@
     "expiredStatus": "Expired",
     "activeMeta": "Active · ~{{m}}m · {{h}}h",
     "expires": "expires {{when}}",
-    "revoke": "Revoke"
+    "revoke": "Revoke",
+    "status": {
+      "draft": "Draft",
+      "unassigned": "Unassigned",
+      "assigned": "Assigned",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "failed": "Failed"
+    },
+    "stopKind": {
+      "pickup": "Pickup",
+      "delivery": "Delivery"
+    },
+    "stopStatus": {
+      "pending": "Pending",
+      "en_route": "En route",
+      "arrived": "Arrived",
+      "completed": "Completed",
+      "skipped": "Skipped",
+      "failed": "Failed"
+    }
   },
   "legal": {
     "termsLink": "Terms of Service",
@@ -610,7 +636,12 @@
     "emptyRuns": "No runs yet.",
     "planRequired": "Professional plan required",
     "planHint": "Scheduled reports are on Professional and Enterprise.",
-    "openBilling": "Open Billing"
+    "openBilling": "Open Billing",
+    "statusReady": "Sent",
+    "statusFailed": "Failed",
+    "statusRunning": "Running",
+    "errorSmtp": "Email not configured (SMTP)",
+    "errorNoRecipients": "No recipients sent"
   },
   "fuel": {
     "title": "Fuel logs",
@@ -1252,7 +1283,7 @@
     "vehicles": "Fleet vehicle registry",
     "maintenance": "Work orders and schedules",
     "fuelLogs": "Refill logs, variance tips and odometer",
-    "drivers": "Driver roster, jobs and safety",
+    "drivers": "Driver roster, jobs and compliance",
     "devices": "Telematics device fleet",
     "ota": "Over-the-air firmware rollouts",
     "users": "Users, roles and access",
@@ -1366,10 +1397,10 @@
     },
     "searchIfta": "Search plate, jurisdiction, date…",
     "searchDocs": "Search entity, document, status…",
-    "fileQuarter": "Export IFTA package",
+    "exportPackage": "Export IFTA package",
     "addDocument": "Add document",
     "uploadDocument": "Upload document",
-    "quarterFiling": "IFTA quarter export",
+    "quarterExport": "IFTA quarter export",
     "export": "Export",
     "exportStarted": "Export started — check your downloads",
     "downloadFailed": "Download failed",
@@ -2271,7 +2302,7 @@
     },
     "report-schedule": {
       "title": "Executive report schedule",
-      "description": "Email a daily or weekly operations summary. Day of week applies to weekly only. Language is the default; override per recipient with |en, |fr, or |ar.",
+      "description": "Email a daily or weekly operations summary (HTML). Day of week applies to weekly only. Language is the default; override per recipient with |en, |fr, or |ar. PDF attachments are not available yet.",
       "submit": "Save schedule",
       "defaultName": "Weekly executive report",
       "fields": {
@@ -2325,9 +2356,9 @@
       }
     },
     "schedule-service": {
-      "title": "Schedule service",
+      "title": "Create work order",
       "description": "Work order for {{plate}}",
-      "submit": "Schedule",
+      "submit": "Create",
       "fields": {
         "type": "Service type",
         "priority": "Priority",
@@ -2553,7 +2584,7 @@
         "assignee": "Assignee"
       }
     },
-    "file-ifta-quarter": {
+    "export-ifta-quarter": {
       "title": "IFTA quarter package",
       "description": "Pick a quarter to filter crossings and download a compliance export package. Jurisdiction filing/submission is not automated — export only.",
       "submit": "Export package",
@@ -2794,11 +2825,11 @@
     "smsUnavailable": "SMS unavailable",
     "smsUnavailableMsg": "Twilio is not configured on the API.",
     "workOrderCreated": "Work order created",
-    "workOrderCreatedMsg": "Scheduled successfully.",
+    "workOrderCreatedMsg": "Work order created.",
     "workOrderUpdated": "Work order updated",
     "workOrderUpdateFailed": "Work order update failed",
     "scheduleFailed": "Schedule failed",
-    "serviceScheduled": "Service scheduled",
+    "serviceScheduled": "Work order created",
     "planRequired": "Plan required",
     "trackingPlanMsg": "Tracking links require Professional or Enterprise.",
     "otaPlanMsg": "OTA campaigns require an Enterprise plan entitlement.",
@@ -2833,7 +2864,7 @@
     "previewFailed": "Preview failed",
     "scheduleUnavailable": "Schedule unavailable",
     "scheduleUnavailableMsg": "Report schedule form is not configured.",
-    "recipientsRequired": "Add at least one recipient email (one per line; optional |fr, |ar, or |pdf).",
+    "recipientsRequired": "Add at least one recipient email (one per line; optional |fr or |ar).",
     "scheduleCreated": "Schedule created",
     "runFailed": "Run failed",
     "viewSaved": "View saved",
@@ -2930,6 +2961,20 @@
     "alertAcked": "{{id}} acknowledged.",
     "alertResolved": "{{id}} resolved.",
     "alertAssigned": "{{id}} → {{assignee}}",
+    "alertRuleCreated": "Alert rule created",
+    "documentUploaded": "Document uploaded",
+    "ssoConnectionCreated": "SSO connection created",
+    "activated": "Activated",
+    "paused": "Paused",
+    "scimTokenRotated": "SCIM token rotated",
+    "scimTokenGenerated": "SCIM token generated",
+    "idpReachable": "IdP reachable",
+    "installationPassed": "Installation passed",
+    "installationFailed": "Installation failed",
+    "smsSent": "SMS sent",
+    "smsFailed": "SMS failed",
+    "createdSuccessfully": "Created successfully.",
+    "createdPhotoFailedMsg": "Created, but photo failed: {{error}}",
     "ruleEnabled": "Rule enabled",
     "ruleDisabled": "Rule disabled",
     "noApiId": "Rule has no API id."

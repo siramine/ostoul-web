@@ -25,7 +25,7 @@ export interface ComplianceViewProps {
   onToast?: (msg?: string) => void;
   onPrimary?: () => void;
   onExport?: () => void;
-  onFileQuarter?: () => void;
+  onExportPackage?: () => void;
   onSelectDoc?: (doc: ComplianceDoc) => void;
   onSelectCrossing?: (row: IftaCrossing) => void;
 }
@@ -40,7 +40,7 @@ export function ComplianceView({
   onToast,
   onPrimary,
   onExport,
-  onFileQuarter,
+  onExportPackage,
   onSelectDoc,
   onSelectCrossing,
 }: ComplianceViewProps) {
@@ -212,14 +212,14 @@ export function ComplianceView({
             <Button
               variant="secondary"
               onClick={() => {
-                if (onFileQuarter) {
-                  onFileQuarter();
+                if (onExportPackage) {
+                  onExportPackage();
                   return;
                 }
-                onToast?.(t('compliance.fileQuarter'));
+                onToast?.(t('compliance.exportPackage'));
               }}
             >
-              {t('compliance.fileQuarter')}
+              {t('compliance.exportPackage')}
             </Button>
           ) : onPrimary ? (
             <Button variant="secondary" onClick={handlePrimary}>

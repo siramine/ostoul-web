@@ -133,6 +133,10 @@
     "onboarding": "الإعداد الأولي",
     "stepsComplete": "اكتملت {{completed}} من {{total}} خطوة",
     "continueSetup": "متابعة الإعداد",
+    "dueSoonTitle": "مستحق قريبًا",
+    "dueSoonDetail": "{{workOrders}} أمر عمل · {{docs}} مستند امتثال",
+    "dueSoonMaintenance": "الصيانة",
+    "dueSoonCompliance": "الامتثال",
     "openLiveMap": "فتح الخريطة المباشرة",
     "activeJobs": "المهام النشطة",
     "allJobs": "جميع المهام",
@@ -184,7 +188,7 @@
       "addVehicle": "إضافة مركبة",
       "createGeofence": "إنشاء سياج جغرافي",
       "newJob": "مهمة جديدة",
-      "scheduleMaintenance": "جدولة الصيانة",
+      "scheduleMaintenance": "أمر عمل جديد",
       "exportReport": "تصدير التقرير"
     }
   },
@@ -372,7 +376,8 @@
   },
   "drivers": {
     "title": "قائمة السائقين",
-    "add": "إضافة سائق"
+    "add": "إضافة سائق",
+    "safetyComingSoon": "تقييم السائق قريباً"
   },
   "reliability": {
     "title": "موثوقية الأسطول",
@@ -467,7 +472,28 @@
     "loadFailed": "تعذر تحميل تفاصيل التتبع",
     "refreshError": "فشل التحديث المباشر: {{message}}",
     "podPhoto": "صورة إثبات التسليم",
-    "podSignature": "التوقيع"
+    "podSignature": "التوقيع",
+    "status": {
+      "draft": "مسودة",
+      "unassigned": "غير معيّن",
+      "assigned": "معيّن",
+      "in_progress": "قيد التنفيذ",
+      "completed": "مكتمل",
+      "cancelled": "ملغى",
+      "failed": "فشل"
+    },
+    "stopKind": {
+      "pickup": "استلام",
+      "delivery": "تسليم"
+    },
+    "stopStatus": {
+      "pending": "قيد الانتظار",
+      "en_route": "في الطريق",
+      "arrived": "وصل",
+      "completed": "مكتمل",
+      "skipped": "تم التخطي",
+      "failed": "فشل"
+    }
   },
   "legal": {
     "termsLink": "شروط الخدمة",
@@ -610,7 +636,12 @@
     "emptyRuns": "لا توجد عمليات تشغيل بعد.",
     "planRequired": "يلزم اشتراك Professional",
     "planHint": "التقارير المجدولة متاحة في خطتي Professional وEnterprise.",
-    "openBilling": "فتح الفوترة"
+    "openBilling": "فتح الفوترة",
+    "statusReady": "أُرسل",
+    "statusFailed": "فشل",
+    "statusRunning": "قيد التشغيل",
+    "errorSmtp": "البريد غير مهيأ (SMTP)",
+    "errorNoRecipients": "لم يُرسل إلى أي مستلمين"
   },
   "fuel": {
     "title": "سجلات الوقود",
@@ -1244,7 +1275,7 @@
     "vehicles": "سجل مركبات الأسطول",
     "maintenance": "أوامر العمل والجداول",
     "fuelLogs": "سجلات التعبئة ومؤشرات التباين وعداد المسافة",
-    "drivers": "قائمة السائقين والمهام والسلامة",
+    "drivers": "قائمة السائقين والمهام والامتثال",
     "devices": "أسطول أجهزة التليماتية",
     "ota": "عمليات طرح البرنامج الثابت عبر الهواء",
     "users": "المستخدمون والأدوار والوصول",
@@ -1358,10 +1389,10 @@
     },
     "searchIfta": "ابحث باللوحة أو الاختصاص القضائي أو التاريخ…",
     "searchDocs": "ابحث بالكيان أو المستند أو الحالة…",
-    "fileQuarter": "تصدير حزمة IFTA",
+    "exportPackage": "تصدير حزمة IFTA",
     "addDocument": "إضافة مستند",
     "uploadDocument": "رفع مستند",
-    "quarterFiling": "تصدير ربع IFTA",
+    "quarterExport": "تصدير ربع IFTA",
     "export": "تصدير",
     "exportStarted": "بدأ التصدير — تحقق من التنزيلات",
     "downloadFailed": "فشل التنزيل",
@@ -2263,7 +2294,7 @@
     },
     "report-schedule": {
       "title": "جدول التقرير التنفيذي",
-      "description": "أرسل بالبريد ملخصًا تشغيليًا يوميًا أو أسبوعيًا. ينطبق يوم الأسبوع على الجدول الأسبوعي فقط. اللغة هي الافتراضية؛ ويمكن تجاوزها لكل مستلم باستخدام |en أو |fr أو |ar.",
+      "description": "أرسل بالبريد ملخصًا تشغيليًا يوميًا أو أسبوعيًا (HTML). ينطبق يوم الأسبوع على الجدول الأسبوعي فقط. اللغة هي الافتراضية؛ ويمكن تجاوزها لكل مستلم باستخدام |en أو |fr أو |ar. مرفقات PDF غير متاحة بعد.",
       "submit": "حفظ الجدول",
       "defaultName": "التقرير التنفيذي الأسبوعي",
       "fields": {
@@ -2317,9 +2348,9 @@
       }
     },
     "schedule-service": {
-      "title": "جدولة الخدمة",
+      "title": "إنشاء أمر عمل",
       "description": "أمر عمل للمركبة {{plate}}",
-      "submit": "جدولة",
+      "submit": "إنشاء",
       "fields": {
         "type": "نوع الخدمة",
         "priority": "الأولوية",
@@ -2545,7 +2576,7 @@
         "assignee": "المكلّف"
       }
     },
-    "file-ifta-quarter": {
+    "export-ifta-quarter": {
       "title": "حزمة ربع IFTA",
       "description": "اختر ربعًا لتصفية المعابر وتنزيل حزمة تصدير الامتثال. تقديم/إرسال الإقرار للجهات غير مؤتمت — تصدير فقط.",
       "submit": "تصدير الحزمة",
@@ -2784,11 +2815,11 @@
     "smsUnavailable": "SMS غير متاحة",
     "smsUnavailableMsg": "لم تتم تهيئة Twilio على API.",
     "workOrderCreated": "تم إنشاء أمر العمل",
-    "workOrderCreatedMsg": "تمت الجدولة بنجاح.",
+    "workOrderCreatedMsg": "تم إنشاء أمر العمل.",
     "workOrderUpdated": "تم تحديث أمر العمل",
     "workOrderUpdateFailed": "فشل تحديث أمر العمل",
     "scheduleFailed": "فشلت الجدولة",
-    "serviceScheduled": "تمت جدولة الخدمة",
+    "serviceScheduled": "تم إنشاء أمر العمل",
     "planRequired": "يلزم اشتراك",
     "trackingPlanMsg": "روابط التتبع تتطلب Professional أو Enterprise.",
     "otaPlanMsg": "حملات OTA تتطلب استحقاق خطة Enterprise.",
@@ -2823,7 +2854,7 @@
     "previewFailed": "فشلت المعاينة",
     "scheduleUnavailable": "الجدولة غير متاحة",
     "scheduleUnavailableMsg": "نموذج جدولة التقرير غير مهيأ.",
-    "recipientsRequired": "أضف بريدًا إلكترونيًا واحدًا على الأقل للمستلم (واحد في كل سطر؛ ويمكن إضافة |fr أو |ar أو |pdf اختياريًا).",
+    "recipientsRequired": "أضف بريدًا إلكترونيًا واحدًا على الأقل للمستلم (واحد في كل سطر؛ ويمكن إضافة |fr أو |ar اختياريًا).",
     "scheduleCreated": "تم إنشاء الجدول",
     "runFailed": "فشل التشغيل",
     "viewSaved": "تم حفظ العرض",
@@ -2920,6 +2951,20 @@
     "alertAcked": "تم الإقرار بـ {{id}}.",
     "alertResolved": "تم حل {{id}}.",
     "alertAssigned": "{{id}} ← {{assignee}}",
+    "alertRuleCreated": "تم إنشاء قاعدة التنبيه",
+    "documentUploaded": "تم رفع المستند",
+    "ssoConnectionCreated": "تم إنشاء اتصال SSO",
+    "activated": "مفعّل",
+    "paused": "متوقف مؤقتاً",
+    "scimTokenRotated": "تم تدوير رمز SCIM",
+    "scimTokenGenerated": "تم إنشاء رمز SCIM",
+    "idpReachable": "مزود الهوية قابل للوصول",
+    "installationPassed": "نجح التركيب",
+    "installationFailed": "فشل التركيب",
+    "smsSent": "تم إرسال الرسالة النصية",
+    "smsFailed": "فشل إرسال الرسالة النصية",
+    "createdSuccessfully": "تم الإنشاء بنجاح.",
+    "createdPhotoFailedMsg": "تم الإنشاء، لكن فشل رفع الصورة: {{error}}",
     "ruleEnabled": "تم تفعيل القاعدة",
     "ruleDisabled": "تم تعطيل القاعدة",
     "noApiId": "لا تحتوي القاعدة على معرّف API.",

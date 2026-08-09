@@ -31,6 +31,7 @@ import {
 } from '../lib/meta';
 import { docMeta } from '../data/domains';
 import type { OstoulContextValue } from './OstoulProvider';
+import i18n from '../i18n';
 import { linkAsset, linkDevice, linkDriver, linkVehicle } from './entityLinks';
 
 type DetailKV = { key: string; value: string; onClick?: () => void };
@@ -680,7 +681,7 @@ export function buildEntityModel(app: OstoulContextValue) {
     actions = [
       'Edit',
       'Assign driver',
-      'Schedule service',
+      'Create work order',
       'Hitch trailer',
       'Unhitch trailer',
       'Pre-trip DVIR',
@@ -988,7 +989,6 @@ export function buildEntityModel(app: OstoulContextValue) {
     ];
     photoUrl = str('photoUrl') || undefined;
     metrics = [
-      ['Safety score', num('safety') || '—', num('safety') ? '/100' : '', 'shield-check'],
       ['Active jobs', String(activeJobCount), '', 'route'],
       ['Trips', String(tripCount), '', 'route'],
       [
@@ -997,6 +997,7 @@ export function buildEntityModel(app: OstoulContextValue) {
         distTotal ? 'km' : '',
         'activity',
       ],
+      ['Harsh events', String(harshTotal), '', 'shield-check'],
     ];
     related = [
       {
@@ -1207,8 +1208,14 @@ export function buildEntityModel(app: OstoulContextValue) {
           {
             id: 'score',
             cells: [
-              text('Safety score'),
-              text(num('safety') ? `${num('safety')} / 100` : '—', { mono: true }),
+              text(
+                String(
+                  i18n.t('drivers.safetyComingSoon', {
+                    defaultValue: 'Driver scoring coming soon',
+                  }),
+                ),
+              ),
+              text('—', { color: 'var(--muted)' }),
             ],
           },
           {
@@ -1515,7 +1522,7 @@ export function buildEntityModel(app: OstoulContextValue) {
             });
             return;
           }
-          if (a === 'Schedule service') {
+          if (a === 'Create work order') {
             const body = await app.openForm(
               editFormSpecs.scheduleService({ plate: str('plate') }),
             );
@@ -1533,7 +1540,7 @@ export function buildEntityModel(app: OstoulContextValue) {
             await app.refreshCatalog(['maintenance']);
             app.pushToast({
               tone: 'success',
-              title: 'Service scheduled',
+              title: 'Work order created',
               msg: str('plate'),
             });
             return;

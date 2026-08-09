@@ -133,6 +133,10 @@
     "onboarding": "Prise en main",
     "stepsComplete": "{{completed}}/{{total}} étapes terminées",
     "continueSetup": "Continuer la configuration",
+    "dueSoonTitle": "Échéances proches",
+    "dueSoonDetail": "{{workOrders}} ordre(s) de travail · {{docs}} document(s) de conformité",
+    "dueSoonMaintenance": "Maintenance",
+    "dueSoonCompliance": "Conformité",
     "openLiveMap": "Ouvrir la carte live",
     "activeJobs": "Missions actives",
     "allJobs": "Toutes les missions",
@@ -184,7 +188,7 @@
       "addVehicle": "Ajouter un véhicule",
       "createGeofence": "Créer une géofence",
       "newJob": "Nouvelle mission",
-      "scheduleMaintenance": "Planifier la maintenance",
+      "scheduleMaintenance": "Nouvel ordre de travail",
       "exportReport": "Exporter le rapport"
     }
   },
@@ -372,7 +376,8 @@
   },
   "drivers": {
     "title": "Conducteurs",
-    "add": "Ajouter un conducteur"
+    "add": "Ajouter un conducteur",
+    "safetyComingSoon": "Notation conducteur bientôt disponible"
   },
   "reliability": {
     "title": "Fiabilité flotte",
@@ -467,7 +472,28 @@
     "loadFailed": "Impossible de charger les détails du suivi",
     "refreshError": "Mise à jour en direct échouée : {{message}}",
     "podPhoto": "Photo POD",
-    "podSignature": "Signature"
+    "podSignature": "Signature",
+    "status": {
+      "draft": "Brouillon",
+      "unassigned": "Non assigné",
+      "assigned": "Assigné",
+      "in_progress": "En cours",
+      "completed": "Terminé",
+      "cancelled": "Annulé",
+      "failed": "Échoué"
+    },
+    "stopKind": {
+      "pickup": "Enlèvement",
+      "delivery": "Livraison"
+    },
+    "stopStatus": {
+      "pending": "En attente",
+      "en_route": "En route",
+      "arrived": "Arrivé",
+      "completed": "Terminé",
+      "skipped": "Ignoré",
+      "failed": "Échoué"
+    }
   },
   "legal": {
     "termsLink": "Conditions d'utilisation",
@@ -610,7 +636,12 @@
     "emptyRuns": "Aucune exécution.",
     "planRequired": "Offre Professionnelle requise",
     "planHint": "Les rapports planifiés sont inclus dans Professionnel et Entreprise.",
-    "openBilling": "Ouvrir la facturation"
+    "openBilling": "Ouvrir la facturation",
+    "statusReady": "Envoyé",
+    "statusFailed": "Échec",
+    "statusRunning": "En cours",
+    "errorSmtp": "E-mail non configuré (SMTP)",
+    "errorNoRecipients": "Aucun destinataire envoyé"
   },
   "fuel": {
     "title": "Journaux carburant",
@@ -1244,7 +1275,7 @@
     "vehicles": "Registre des véhicules de la flotte",
     "maintenance": "Ordres de travail et plannings",
     "fuelLogs": "Pleins, écarts et odomètre",
-    "drivers": "Effectif conducteurs, missions et sécurité",
+    "drivers": "Effectif conducteurs, missions et conformité",
     "devices": "Parc d'appareils télématiques",
     "ota": "Déploiements de firmware à distance",
     "users": "Utilisateurs, rôles et accès",
@@ -1358,10 +1389,10 @@
     },
     "searchIfta": "Rechercher plaque, juridiction, date…",
     "searchDocs": "Rechercher entité, document, statut…",
-    "fileQuarter": "Exporter le dossier IFTA",
+    "exportPackage": "Exporter le paquet IFTA",
     "addDocument": "Ajouter un document",
     "uploadDocument": "Téléverser un document",
-    "quarterFiling": "Export trimestriel IFTA",
+    "quarterExport": "Export trimestriel IFTA",
     "export": "Exporter",
     "exportStarted": "Export lancé — vérifiez vos téléchargements",
     "downloadFailed": "Échec du téléchargement",
@@ -2263,7 +2294,7 @@
     },
     "report-schedule": {
       "title": "Planning de rapport exécutif",
-      "description": "Envoyez par e-mail un résumé opérationnel quotidien ou hebdomadaire. Le jour de la semaine ne s'applique qu'au mode hebdomadaire. La langue est celle par défaut ; remplacez-la par destinataire avec |en, |fr ou |ar.",
+      "description": "Envoyez par e-mail un résumé opérationnel quotidien ou hebdomadaire (HTML). Le jour de la semaine ne s'applique qu'au mode hebdomadaire. La langue est celle par défaut ; remplacez-la par destinataire avec |en, |fr ou |ar. Les pièces jointes PDF ne sont pas encore disponibles.",
       "submit": "Enregistrer le planning",
       "defaultName": "Rapport exécutif hebdomadaire",
       "fields": {
@@ -2317,9 +2348,9 @@
       }
     },
     "schedule-service": {
-      "title": "Planifier un entretien",
+      "title": "Créer un ordre de travail",
       "description": "Ordre de travail pour {{plate}}",
-      "submit": "Planifier",
+      "submit": "Créer",
       "fields": {
         "type": "Type de prestation",
         "priority": "Priorité",
@@ -2545,10 +2576,10 @@
         "assignee": "Assigné à"
       }
     },
-    "file-ifta-quarter": {
-      "title": "Dossier trimestriel IFTA",
-      "description": "Choisissez un trimestre pour filtrer les franchissements et télécharger un dossier d'export de conformité. Le dépôt/déclaration juridictionnel n'est pas automatisé — export uniquement.",
-      "submit": "Exporter le dossier",
+    "export-ifta-quarter": {
+      "title": "Paquet trimestriel IFTA",
+      "description": "Choisissez un trimestre pour filtrer les franchissements et télécharger un paquet d'export de conformité. Le dépôt/déclaration juridictionnel n'est pas automatisé — export uniquement.",
+      "submit": "Exporter le paquet",
       "fields": {
         "year": "Année",
         "quarter": "Trimestre"
@@ -2784,11 +2815,11 @@
     "smsUnavailable": "SMS indisponible",
     "smsUnavailableMsg": "Twilio n'est pas configuré sur l'API.",
     "workOrderCreated": "Ordre de travail créé",
-    "workOrderCreatedMsg": "Planifié avec succès.",
+    "workOrderCreatedMsg": "Ordre de travail créé.",
     "workOrderUpdated": "Ordre de travail mis à jour",
     "workOrderUpdateFailed": "Échec de la mise à jour de l'ordre de travail",
     "scheduleFailed": "Échec de la planification",
-    "serviceScheduled": "Entretien planifié",
+    "serviceScheduled": "Ordre de travail créé",
     "planRequired": "Offre supérieure requise",
     "trackingPlanMsg": "Les liens de suivi nécessitent Professionnel ou Entreprise.",
     "otaPlanMsg": "Les campagnes OTA nécessitent l'offre Entreprise.",
@@ -2823,7 +2854,7 @@
     "previewFailed": "Échec de l'aperçu",
     "scheduleUnavailable": "Planning indisponible",
     "scheduleUnavailableMsg": "Le formulaire de planning de rapport n'est pas configuré.",
-    "recipientsRequired": "Ajoutez au moins un e-mail destinataire (un par ligne ; |fr, |ar ou |pdf en option).",
+    "recipientsRequired": "Ajoutez au moins un e-mail destinataire (un par ligne ; |fr ou |ar en option).",
     "scheduleCreated": "Planning créé",
     "runFailed": "Échec de l'exécution",
     "viewSaved": "Vue enregistrée",
@@ -2920,6 +2951,20 @@
     "alertAcked": "{{id}} acquittée.",
     "alertResolved": "{{id}} résolue.",
     "alertAssigned": "{{id}} → {{assignee}}",
+    "alertRuleCreated": "Règle d'alerte créée",
+    "documentUploaded": "Document téléversé",
+    "ssoConnectionCreated": "Connexion SSO créée",
+    "activated": "Activé",
+    "paused": "En pause",
+    "scimTokenRotated": "Jeton SCIM renouvelé",
+    "scimTokenGenerated": "Jeton SCIM généré",
+    "idpReachable": "IdP joignable",
+    "installationPassed": "Installation réussie",
+    "installationFailed": "Installation échouée",
+    "smsSent": "SMS envoyé",
+    "smsFailed": "Échec SMS",
+    "createdSuccessfully": "Créé avec succès.",
+    "createdPhotoFailedMsg": "Créé, mais la photo a échoué : {{error}}",
     "ruleEnabled": "Règle activée",
     "ruleDisabled": "Règle désactivée",
     "noApiId": "La règle n'a pas d'identifiant API.",

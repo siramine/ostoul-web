@@ -49,9 +49,22 @@ export interface ReportsViewProps {
 function formatRecipient(r: ReportRecipient): string {
   const bits = [r.email];
   if (r.locale) bits.push(r.locale);
-  if (r.includePdf) bits.push('pdf');
+  // PDF attachment is not available yet — do not surface includePdf as if it attaches.
   if (bits.length === 1) return r.email;
   return `${r.email} (${bits.slice(1).join(', ')})`;
+}
+
+function runStatusLabel(t: (key: string, opts?: Record<string, unknown>) => string, status: string): string {
+  switch (status) {
+    case 'ready':
+      return t('reports.statusReady', { defaultValue: 'Sent' });
+    case 'failed':
+      return t('reports.statusFailed', { defaultValue: 'Failed' });
+    case 'running':
+      return t('reports.statusRunning', { defaultValue: 'Running' });
+    default:
+      return status;
+  }
 }
 
 export function ReportsView({
@@ -204,9 +217,21 @@ export function ReportsView({
               <div>
                 <strong>{r.subject || r.id}</strong>
                 <div className={styles.muted}>
-                  {r.status}
+                  {runStatusLabel(t, r.status)}
                   {r.createdAt ? ` · ${new Date(r.createdAt).toLocaleString()}` : ''}
-                  {r.error ? ` · ${r.error}` : ''}
+                  {r.status === 'failed' && r.error
+                    ? ` · ${
+                        r.error === 'smtp_not_configured'
+                          ? t('reports.errorSmtp', {
+                              defaultValue: 'Email not configured (SMTP)',
+                            })
+                          : r.error === 'no_recipients_sent'
+                            ? t('reports.errorNoRecipients', {
+                                defaultValue: 'No recipients sent',
+                              })
+                            : r.error
+                      }`
+                    : ''}
                 </div>
               </div>
               {onViewRun && r.status === 'ready' ? (

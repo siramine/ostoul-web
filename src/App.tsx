@@ -1785,9 +1785,9 @@ function AuthenticatedApp() {
     }
   };
 
-  const handleFileIftaQuarter = async () => {
+  const handleExportIftaQuarter = async () => {
     if (!requireApi()) return;
-    const values = await app.openForm(editFormSpecs.fileIftaQuarter());
+    const values = await app.openForm(editFormSpecs.exportIftaQuarter());
     if (!values) return;
     const year = Number(formString(values, 'year'));
     const quarter = Number(formString(values, 'quarter'));
@@ -2125,6 +2125,16 @@ function AuthenticatedApp() {
             : null
         }
         onOpenOnboarding={() => app.navigate('onboarding')}
+        dueSoon={{
+          workOrders: app.catalog.maintenance.filter(
+            (w) => w.status === 'due-soon' || w.status === 'overdue',
+          ).length,
+          complianceDocs: app.catalog.complianceDocs.filter(
+            (d) => d.status === 'expiring' || d.status === 'expired',
+          ).length,
+        }}
+        onOpenMaintenance={() => app.navigate('maintenance')}
+        onOpenCompliance={() => app.navigate('compliance')}
         activeJobs={
           overviewCharts.loaded && app.apiConnected
             ? overviewCharts.activeJobs.map((j) => ({
@@ -2218,7 +2228,7 @@ function AuthenticatedApp() {
                         app.pushToast({
                           tone: 'success',
                           title: 'Work order created',
-                          msg: 'Scheduled successfully.',
+                          msg: 'Work order created.',
                         });
                         app.navigate('maintenance');
                       } catch (e) {
@@ -3970,8 +3980,8 @@ function AuthenticatedApp() {
             );
             return;
           }
-          if (msg === 'IFTA quarter export' || msg === 'IFTA quarter filing') {
-            void handleFileIftaQuarter();
+          if (msg === 'IFTA quarter export' || msg === 'Export IFTA package') {
+            void handleExportIftaQuarter();
             return;
           }
           if (msg === 'Export started — check your downloads') {
@@ -4001,7 +4011,7 @@ function AuthenticatedApp() {
             : undefined
         }
         onExport={() => void handleExport('compliance')}
-        onFileQuarter={() => void handleFileIftaQuarter()}
+        onExportPackage={() => void handleExportIftaQuarter()}
       />
     );
   } else if (app.view === 'sites') {

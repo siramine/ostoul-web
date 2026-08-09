@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { EmptyState } from '../components/ui/EmptyState';
 import { api, ApiError } from '../lib/api/client';
+import { setAppLocale, type AppLocale, isAppLocale } from '../i18n';
 import { LocationMap } from './LocationMap';
 import { LegalFooter } from './LegalPage';
 import styles from './views.module.css';
@@ -37,11 +38,42 @@ interface PublicView {
 const POLL_BASE_MS = 20_000;
 const POLL_MAX_MS = 120_000;
 
-function fmt(iso?: string) {
+const LOCALES: { id: AppLocale; label: string }[] = [
+  { id: 'en', label: 'EN' },
+  { id: 'fr', label: 'FR' },
+  { id: 'ar', label: 'AR' },
+];
+
+export function fmtTrackTime(iso: string | undefined, locale: string): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString();
+  const lang = locale.startsWith('ar') ? 'ar' : locale.startsWith('fr') ? 'fr' : 'en';
+  return d.toLocaleString(lang);
+}
+
+export function trackJobStatusLabel(
+  status: string,
+  t: (key: string, opts?: { defaultValue?: string }) => string,
+): string {
+  const key = `tracking.status.${status}`;
+  return t(key, { defaultValue: status.replace(/_/g, ' ') });
+}
+
+export function trackStopKindLabel(
+  kind: string,
+  t: (key: string, opts?: { defaultValue?: string }) => string,
+): string {
+  const key = `tracking.stopKind.${kind}`;
+  return t(key, { defaultValue: kind.replace(/_/g, ' ') });
+}
+
+export function trackStopStatusLabel(
+  status: string,
+  t: (key: string, opts?: { defaultValue?: string }) => string,
+): string {
+  const key = `tracking.stopStatus.${status}`;
+  return t(key, { defaultValue: status.replace(/_/g, ' ') });
 }
 
 function OstoulMark() {
@@ -71,14 +103,44 @@ function setRobotsNoIndex(enabled: boolean) {
   }
 }
 
+function PublicTrackLangSwitch({
+  language,
+  onChange,
+}: {
+  language: string;
+  onChange: (locale: AppLocale) => void;
+}) {
+  const current = isAppLocale(language) ? language : 'en';
+  return (
+    <div className={styles.publicTrackLang} role="group" aria-label="Language">
+      {LOCALES.map((loc) => (
+        <button
+          key={loc.id}
+          type="button"
+          className={
+            current === loc.id
+              ? `${styles.publicTrackLangBtn} ${styles.publicTrackLangBtnActive}`
+              : styles.publicTrackLangBtn
+          }
+          onClick={() => onChange(loc.id)}
+        >
+          {loc.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [view, setView] = useState<PublicView | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const failStreak = useRef(0);
   const timerRef = useRef<number | null>(null);
   const viewRef = useRef<PublicView | null>(null);
+
+  const fmt = (iso?: string) => fmtTrackTime(iso, i18n.language);
 
   useEffect(() => {
     setRobotsNoIndex(true);
@@ -142,17 +204,29 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
     };
   }, [token, t]);
 
+  const brandHeader = (
+    <div className={styles.publicTrackHeader}>
+      <div className={styles.loginBrand}>
+        <OstoulMark />
+        <div>
+          <h1 className={styles.loginTitle}>{view?.tenantName || 'Ostoul'}</h1>
+          <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
+        </div>
+      </div>
+      <PublicTrackLangSwitch
+        language={i18n.language}
+        onChange={(locale) => {
+          void setAppLocale(locale);
+        }}
+      />
+    </div>
+  );
+
   if (loading) {
     return (
       <div className={styles.publicTrackPage}>
         <div className={styles.publicTrackPanel}>
-          <div className={styles.loginBrand}>
-            <OstoulMark />
-            <div>
-              <h1 className={styles.loginTitle}>Ostoul</h1>
-              <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
-            </div>
-          </div>
+          {brandHeader}
           <EmptyState title={t('common.loading')} icon="map" />
           <LegalFooter />
         </div>
@@ -164,13 +238,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
     return (
       <div className={styles.publicTrackPage}>
         <div className={styles.publicTrackPanel}>
-          <div className={styles.loginBrand}>
-            <OstoulMark />
-            <div>
-              <h1 className={styles.loginTitle}>Ostoul</h1>
-              <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
-            </div>
-          </div>
+          {brandHeader}
           <EmptyState
             title={t('tracking.unavailable')}
             hint={error || t('tracking.expired')}
@@ -185,13 +253,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
   return (
     <div className={styles.publicTrackPage}>
       <div className={styles.publicTrackPanel}>
-        <div className={styles.loginBrand}>
-          <OstoulMark />
-          <div>
-            <h1 className={styles.loginTitle}>{view.tenantName || 'Ostoul'}</h1>
-            <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
-          </div>
-        </div>
+        {brandHeader}
         {error ? (
           <p className={styles.loginError} role="status">
             {t('tracking.refreshError', { message: error })}
@@ -199,7 +261,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
         ) : null}
         <h2 className={styles.pageTitleSm}>{view.reference || view.customerName}</h2>
         <p className={styles.pageSub}>
-          {view.customerName} · {view.status}
+          {view.customerName} · {trackJobStatusLabel(view.status, t)}
         </p>
         {view.delayNotice ? (
           <p className={styles.publicTrackDelay}>{view.delayNotice}</p>
@@ -256,10 +318,10 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             <li key={s.seq} className={styles.exceptionItem}>
               <div>
                 <strong>
-                  #{s.seq} {s.kind}
+                  #{s.seq} {trackStopKindLabel(s.kind, t)}
                 </strong>
                 <div className={styles.muted}>
-                  {s.address || '—'} · {s.status}
+                  {s.address || '—'} · {trackStopStatusLabel(s.status, t)}
                   {s.etaAt ? ` · ${t('tracking.eta')} ${fmt(s.etaAt)}` : ''}
                 </div>
               </div>

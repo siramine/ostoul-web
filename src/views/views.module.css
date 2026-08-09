@@ -508,6 +508,37 @@
   box-shadow: var(--shadow);
 }
 
+.publicTrackHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.publicTrackLang {
+  display: flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.publicTrackLangBtn {
+  border: 1px solid var(--border);
+  background: var(--canvas);
+  color: var(--text-2);
+  border-radius: var(--radius);
+  padding: 4px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.publicTrackLangBtnActive {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--accent-subtle);
+}
+
 .publicTrackDelay {
   color: var(--amber);
   margin-top: 8px;

@@ -8,7 +8,9 @@ const TITLE_KEYS: Record<string, string> = {
   "{{id}} resolved.": "toast.alertResolved",
   "Acknowledge failed": "toast.acknowledgeFailed",
   "Acknowledged": "toast.acknowledged",
+  "Activated": "toast.activated",
   "Alert load failed": "toast.alertLoadFailed",
+  "Alert rule created": "toast.alertRuleCreated",
   "API key action failed": "toast.apiKeyActionFailed",
   "API key revoked": "toast.apiKeyRevoked",
   "API key rotated": "toast.apiKeyRotated",
@@ -41,6 +43,7 @@ const TITLE_KEYS: Record<string, string> = {
   "Device assigned": "toast.deviceAssigned",
   "Device unassigned": "toast.deviceUnassigned",
   "Directory sync": "toast.directorySync",
+  "Document uploaded": "toast.documentUploaded",
   "Discard failed": "toast.discardFailed",
   "Dismiss failed": "toast.dismissFailed",
   "DLQ load failed": "toast.dlqLoadFailed",
@@ -72,12 +75,15 @@ const TITLE_KEYS: Record<string, string> = {
   "Group action failed": "toast.groupActionFailed",
   "Group deleted": "toast.groupDeleted",
   "Group updated": "toast.groupUpdated",
+  "IdP reachable": "toast.idpReachable",
   "Import complete": "toast.importComplete",
   "Import failed": "toast.importFailed",
   "Import preview failed": "toast.importPreviewFailed",
   "Inbox load failed": "toast.inboxLoadFailed",
   "Install session load failed": "toast.installSessionLoadFailed",
   "Installation created": "toast.installationCreated",
+  "Installation failed": "toast.installationFailed",
+  "Installation passed": "toast.installationPassed",
   "Installation started": "toast.installationStarted",
   "Installations load failed": "toast.installationsLoadFailed",
   "Invalid quarter": "toast.invalidQuarter",
@@ -109,6 +115,7 @@ const TITLE_KEYS: Record<string, string> = {
   "Organization updated": "toast.organizationUpdated",
   "Pairing update failed": "toast.pairingUpdateFailed",
   "Pairing updated": "toast.pairingUpdated",
+  "Paused": "toast.paused",
   "Photo upload failed": "toast.photoUploadFailed",
   "Place on map": "toast.placeOnMap",
   "Place site": "toast.placeSite",
@@ -143,6 +150,8 @@ const TITLE_KEYS: Record<string, string> = {
   "Schedule failed": "toast.scheduleFailed",
   "Schedule unavailable": "toast.scheduleUnavailable",
   "SCIM token failed": "toast.scimTokenFailed",
+  "SCIM token generated": "toast.scimTokenGenerated",
+  "SCIM token rotated": "toast.scimTokenRotated",
   "Select a geofence to update, or click New geofence.": "toast.selectGeofence",
   "Service scheduled": "toast.serviceScheduled",
   "Session cleared.": "toast.sessionCleared",
@@ -154,8 +163,11 @@ const TITLE_KEYS: Record<string, string> = {
   "Site created": "toast.siteCreated",
   "Site deleted": "toast.siteDeleted",
   "Site updated": "toast.siteUpdated",
+  "SMS failed": "toast.smsFailed",
+  "SMS sent": "toast.smsSent",
   "SMS unavailable": "toast.smsUnavailable",
   "SSO": "toast.sso",
+  "SSO connection created": "toast.ssoConnectionCreated",
   "SSO connection deleted": "toast.ssoDeleted",
   "SSO connection updated": "toast.ssoUpdated",
   "Start failed": "toast.startFailed",
@@ -213,6 +225,7 @@ const MSG_KEYS: Record<string, string> = {
   "Connect to the API to manage keys.": "toast.apiUnavailableKeysMsg",
   "Could not download compliance document.": "toast.downloadDocFailedMsg",
   "Created {{created}}, skipped {{skipped}}": "toast.importCompleteMsg",
+  "Created successfully.": "toast.createdSuccessfully",
   "Draft discarded.": "toast.undoMsg",
   "Enable feature flag ota.enabled to start OTA campaigns.": "toast.flagDisabledMsg",
   "Map follow disabled.": "toast.followOffMsg",
@@ -234,6 +247,7 @@ const MSG_KEYS: Record<string, string> = {
   "Rows {{rows}}, skipped {{skipped}}": "toast.dryRunCompleteMsg",
   "Rule has no API id.": "toast.noApiId",
   "Scheduled successfully.": "toast.workOrderCreatedMsg",
+  "Work order created.": "toast.workOrderCreatedMsg",
   "Select a geofence to update, or click New geofence.": "toast.selectGeofence",
   "Session cleared.": "toast.sessionCleared",
   "Signed in as {{email}}": "toast.connectedMsg",
@@ -248,13 +262,34 @@ const MSG_KEYS: Record<string, string> = {
 
 export function localizeToastTitle(title: string): string {
   const key = TITLE_KEYS[title];
-  return key ? String(i18n.t(key, { defaultValue: title })) : title;
+  if (key) return String(i18n.t(key, { defaultValue: title }));
+  const quarter = title.match(/^Q(\d+) (\d+)$/);
+  if (quarter) {
+    return String(
+      i18n.t('toast.quarterTitle', {
+        quarter: quarter[1],
+        year: quarter[2],
+        defaultValue: title,
+      }),
+    );
+  }
+  const failed = title.match(/^(.+) failed$/);
+  if (failed && !TITLE_KEYS[title]) {
+    return String(
+      i18n.t('toast.actionFailed', {
+        action: failed[1],
+        defaultValue: title,
+      }),
+    );
+  }
+  return title;
 }
 
 export function localizeToastMsg(msg: string | undefined): string | undefined {
   if (msg == null || msg === '') return msg;
   const key = MSG_KEYS[msg];
   if (key) return String(i18n.t(key, { defaultValue: msg }));
+
   const fitted = msg.match(/^(\d+) vehicles? in view$/);
   if (fitted) {
     return String(
@@ -264,5 +299,183 @@ export function localizeToastMsg(msg: string | undefined): string | undefined {
       }),
     );
   }
+
+  const building = msg.match(/^Building (.+) file…$/);
+  if (building) {
+    return String(
+      i18n.t('toast.exportQueuedMsg', {
+        type: building[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const download = msg.match(/^(.+) download started\.$/);
+  if (download) {
+    return String(
+      i18n.t('toast.exportReadyMsg', {
+        type: download[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const crossings = msg.match(
+    /^(\d+) crossing\(s\) in range — exporting compliance package\.$/,
+  );
+  if (crossings) {
+    return String(
+      i18n.t('toast.quarterMsg', {
+        count: Number(crossings[1]),
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const ackedCount = msg.match(/^(\d+) alert\(s\) acknowledged\.$/);
+  if (ackedCount) {
+    return String(
+      i18n.t('toast.acknowledgedCount', {
+        count: Number(ackedCount[1]),
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const resolvedCount = msg.match(/^(\d+) alert\(s\) resolved\.$/);
+  if (resolvedCount) {
+    return String(
+      i18n.t('toast.resolvedCount', {
+        count: Number(resolvedCount[1]),
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const ackedOne = msg.match(/^(.+) acknowledged\.$/);
+  if (ackedOne) {
+    return String(
+      i18n.t('toast.acknowledgedOne', {
+        id: ackedOne[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const resolvedOne = msg.match(/^(.+) resolved\.$/);
+  if (resolvedOne) {
+    return String(
+      i18n.t('toast.resolvedOne', {
+        id: resolvedOne[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const assigned = msg.match(/^(.+) → (.+)$/);
+  if (assigned) {
+    return String(
+      i18n.t('toast.assignedMsg', {
+        id: assigned[1],
+        assignee: assigned[2],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const signedIn = msg.match(/^Signed in as (.+)$/);
+  if (signedIn) {
+    return String(
+      i18n.t('toast.connectedMsg', {
+        email: signedIn[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const configure = msg.match(/^(.+) — Traccar custom command sent\.$/);
+  if (configure) {
+    return String(
+      i18n.t('toast.configureQueuedMsg', {
+        id: configure[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const reboot = msg.match(/^(.+) — Traccar deviceReboot sent\.$/);
+  if (reboot) {
+    return String(
+      i18n.t('toast.rebootQueuedMsg', {
+        id: reboot[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const requeued = msg.match(/^(\d+) device\(s\) re-queued\.$/);
+  if (requeued) {
+    return String(
+      i18n.t('toast.retryingFailuresMsg', {
+        count: Number(requeued[1]),
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const fleet = msg.match(
+    /^(.+)\. Check your connection or contact your administrator\.$/,
+  );
+  if (fleet) {
+    return String(
+      i18n.t('toast.fleetLoadFailedMsg', {
+        msg: fleet[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const relocate = msg.match(/^Click the map to relocate [“"](.+)[”"]\.$/);
+  if (relocate) {
+    return String(
+      i18n.t('toast.moveSiteMsg', {
+        name: relocate[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const dryRun = msg.match(/^Rows (\d+), skipped (\d+)$/);
+  if (dryRun) {
+    return String(
+      i18n.t('toast.dryRunCompleteMsg', {
+        rows: dryRun[1],
+        skipped: dryRun[2],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const imported = msg.match(/^Created (\d+), skipped (\d+)/);
+  if (imported) {
+    return String(
+      i18n.t('toast.importCompleteMsg', {
+        created: imported[1],
+        skipped: imported[2],
+        defaultValue: msg,
+      }),
+    );
+  }
+
+  const photoWarn = msg.match(/^Created, but photo failed: (.+)$/);
+  if (photoWarn) {
+    return String(
+      i18n.t('toast.createdPhotoFailedMsg', {
+        error: photoWarn[1],
+        defaultValue: msg,
+      }),
+    );
+  }
+
   return msg;
 }

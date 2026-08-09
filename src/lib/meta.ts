@@ -84,7 +84,7 @@ const SUBS_EN: Partial<Record<AppView, string>> = {
   vehicles: 'Fleet vehicle registry',
   maintenance: 'Work orders and schedules',
   fuelLogs: 'Refill logs, variance tips and odometer',
-  drivers: 'Driver roster, jobs and safety',
+  drivers: 'Driver roster, jobs and compliance',
   devices: 'Telematics device fleet',
   ota: 'Over-the-air firmware rollouts',
   users: 'Users, roles and access',

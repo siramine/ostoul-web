@@ -430,7 +430,6 @@ export function buildListModel(
       tt('list.drivers.col.status', 'Status'),
       tt('list.drivers.col.vehicle', 'Vehicle'),
       tt('list.drivers.col.license', 'License'),
-      tt('list.drivers.col.safety', 'Safety'),
       tt('list.drivers.col.lastTrip', 'Last trip'),
     );
     cat.drivers.forEach((d) => {
@@ -445,13 +444,6 @@ export function buildListModel(
             ? link(d.vehicle, openVeh, { mono: true })
             : text(d.vehicle || '—', { mono: true }),
           badge(licenseMeta(d.license)),
-          d.safety
-            ? bar(
-                d.safety,
-                String(d.safety),
-                d.safety >= 85 ? 'var(--green)' : d.safety >= 70 ? 'var(--amber)' : 'var(--red)',
-              )
-            : text('—', { color: 'var(--muted)' }),
           text(d.lastTrip || '—', { color: 'var(--text-2)' }),
         ],
         () => app.openDriver(d),

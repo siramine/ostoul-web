@@ -808,7 +808,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
     id: 'report-schedule',
     title: 'Executive report schedule',
     description:
-      'Email a daily or weekly operations summary. Day of week applies to weekly only. Language is the default; override per recipient with |en, |fr, or |ar.',
+      'Email a daily or weekly operations summary (HTML). Day of week applies to weekly only. Language is the default; override per recipient with |en, |fr, or |ar. PDF attachments are not available yet.',
     submitLabel: 'Save schedule',
     fields: [
       { key: 'name', label: 'Name', type: 'text', required: true, defaultValue: 'Weekly executive report' },
@@ -880,7 +880,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
         type: 'textarea',
         required: true,
         wide: true,
-        placeholder: 'ops@example.com\nmanager@example.com|fr\ncfo@example.com|ar|pdf',
+        placeholder: 'ops@example.com\nmanager@example.com|fr\ncfo@example.com|ar',
       },
     ],
   },
@@ -1050,11 +1050,11 @@ export const editFormSpecs = {
   }),
   scheduleService: (defaults: { plate?: string }): FormSpec => ({
     id: 'schedule-service',
-    title: 'Schedule service',
+    title: 'Create work order',
     description: defaults.plate
       ? `Work order for ${defaults.plate}`
       : undefined,
-    submitLabel: 'Schedule',
+    submitLabel: 'Create',
     fields: [
       {
         key: 'type',
@@ -1849,8 +1849,8 @@ export const editFormSpecs = {
       },
     ],
   }),
-  fileIftaQuarter: (): FormSpec => ({
-    id: 'file-ifta-quarter',
+  exportIftaQuarter: (): FormSpec => ({
+    id: 'export-ifta-quarter',
     title: 'IFTA quarter package',
     description:
       'Pick a quarter to filter crossings and download a compliance export package. Jurisdiction filing/submission is not automated — export only.',

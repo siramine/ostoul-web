@@ -74,6 +74,12 @@ export interface OverviewViewProps {
     ready: boolean;
   } | null;
   onOpenOnboarding?: () => void;
+  dueSoon?: {
+    workOrders: number;
+    complianceDocs: number;
+  } | null;
+  onOpenMaintenance?: () => void;
+  onOpenCompliance?: () => void;
 }
 
 function statDeltaClass(tone: StatCard['tone']): string {
@@ -108,6 +114,9 @@ export function OverviewView({
   onOpenBilling,
   onboardingBanner,
   onOpenOnboarding,
+  dueSoon,
+  onOpenMaintenance,
+  onOpenCompliance,
 }: OverviewViewProps) {
   const { t: tr } = useTranslation();
   const resolvedSubtitle = subtitle ?? tr('overview.subtitleDefault');
@@ -167,6 +176,36 @@ export function OverviewView({
           >
             {tr('overview.continueSetup')}
           </Button>
+        </div>
+      ) : null}
+
+      {dueSoon && (dueSoon.workOrders > 0 || dueSoon.complianceDocs > 0) ? (
+        <div className={`${styles.bannerWarn} ${styles.onboardingBanner}`}>
+          <strong>{tr('overview.dueSoonTitle')}</strong>
+          <span className={`${styles.muted} ${styles.onboardingBannerDetail}`}>
+            {tr('overview.dueSoonDetail', {
+              workOrders: dueSoon.workOrders,
+              docs: dueSoon.complianceDocs,
+            })}
+          </span>
+          {dueSoon.workOrders > 0 && onOpenMaintenance ? (
+            <Button
+              variant="secondary"
+              onClick={onOpenMaintenance}
+              className={styles.onboardingBannerAction}
+            >
+              {tr('overview.dueSoonMaintenance')}
+            </Button>
+          ) : null}
+          {dueSoon.complianceDocs > 0 && onOpenCompliance ? (
+            <Button
+              variant="secondary"
+              onClick={onOpenCompliance}
+              className={styles.onboardingBannerAction}
+            >
+              {tr('overview.dueSoonCompliance')}
+            </Button>
+          ) : null}
         </div>
       ) : null}
 

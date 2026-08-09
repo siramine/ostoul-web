@@ -147,6 +147,8 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['gdpr'];
     case 'sso':
       return ['sso'];
+    case 'overview':
+      return ['maintenance', 'complianceDocs'];
     default:
       return [];
   }
