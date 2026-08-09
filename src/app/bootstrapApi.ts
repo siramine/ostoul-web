@@ -212,7 +212,17 @@ export async function bootstrapCoreFromApi(
     indexed,
   );
 
-  const stats = await api.overviewStats();
+  let stats: ApiOverviewStats = {
+    activeVehicles: 0,
+    activeTrips: 0,
+    openAlerts: 0,
+    distanceKm24h: 0,
+  };
+  try {
+    stats = await api.overviewStats();
+  } catch {
+    /* Pro-only analytics entitlement — keep zeroed overview cards on starter */
+  }
   // Overview only shows a short recent list — don't pull the whole alerts table.
   const alertsPage = await api.listAlerts({ pageSize: 12 });
   const alerts = (alertsPage.items || []).map((a) =>

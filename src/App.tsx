@@ -1053,6 +1053,54 @@ function AuthenticatedApp() {
 
   const refreshOverviewCharts = async (opts?: { soft?: boolean }) => {
     const soft = opts?.soft === true;
+    const hasAnalytics = (app.entitlements || []).includes('analytics');
+    if (!hasAnalytics) {
+      try {
+        const jobsRes = await api
+          .listJobs({ status: 'in_progress' })
+          .catch(() => ({ items: [] as Record<string, unknown>[] }));
+        const activeJobs = (jobsRes.items || []).slice(0, 8).map((j) => {
+          const stops = Array.isArray(j.stops) ? j.stops : [];
+          const next = stops.find(
+            (s) =>
+              s &&
+              typeof s === 'object' &&
+              ['pending', 'en_route', 'arrived'].includes(
+                String((s as { status?: string }).status),
+              ),
+          ) as { etaAt?: string } | undefined;
+          return {
+            id: String(j.id || ''),
+            reference: String(j.reference || j.id || ''),
+            customerName: String(j.customerName || ''),
+            status: String(j.status || ''),
+            vehiclePlate: j.vehiclePlate ? String(j.vehiclePlate) : undefined,
+            driverName: j.driverName ? String(j.driverName) : undefined,
+            nextEta: next?.etaAt
+              ? new Date(String(next.etaAt)).toLocaleString()
+              : undefined,
+          };
+        });
+        if (!soft) {
+          setOverviewCharts((s) => ({
+            ...s,
+            loaded: true,
+            statusSegments: [],
+            trend: [],
+            activeTrips: [],
+            activeJobs,
+            recentAlerts: [],
+          }));
+        } else {
+          setOverviewCharts((s) => ({ ...s, activeJobs, loaded: true }));
+        }
+      } catch {
+        if (!soft) {
+          setOverviewCharts((s) => ({ ...s, loaded: true }));
+        }
+      }
+      return;
+    }
     try {
       const [statusRes, trendRes, activeRes, recentRes, jobsRes] = await Promise.all([
         api.overviewStatusDistribution(),
@@ -1156,7 +1204,7 @@ function AuthenticatedApp() {
     };
     // Do NOT depend on app.tick / plateByVehicle — both change on every SSE position.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.view, app.apiConnected]);
+  }, [app.view, app.apiConnected, app.entitlements]);
 
   useEffect(() => {
     if (!geofenceItems.length) {

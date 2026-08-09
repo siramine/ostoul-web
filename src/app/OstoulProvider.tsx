@@ -220,6 +220,7 @@ export interface OstoulActions {
     email: string;
     name: string;
     password: string;
+    acceptTerms: boolean;
   }) => Promise<void>;
   completeSsoLogin: (code: string, state: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -1392,7 +1393,11 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
 
           let stats = null as Awaited<ReturnType<typeof api.overviewStats>> | null;
           if (needsStats) {
-            stats = await api.overviewStats();
+            try {
+              stats = await api.overviewStats();
+            } catch {
+              stats = null;
+            }
             if (!apiConnectedRef.current) return;
           }
 
@@ -1656,6 +1661,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       email: string;
       name: string;
       password: string;
+      acceptTerms: boolean;
     }) => {
       const user = await signupWithCredentials(input);
       pendingRouteRef.current = parseLocation(

@@ -34,6 +34,8 @@ void i18n.use(initReactI18next).init({
   },
   lng: initial,
   fallbackLng: 'en',
+  // React already escapes interpolated values in JSX; enabling i18n escaping
+  // would double-encode (&amp;) and break legitimate copy.
   interpolation: { escapeValue: false },
 });
 

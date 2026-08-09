@@ -17,6 +17,7 @@ export interface LoginViewProps {
     email: string;
     name: string;
     password: string;
+    acceptTerms: boolean;
   }) => Promise<void>;
   onSsoComplete?: (code: string, state: string) => Promise<void>;
 }
@@ -29,11 +30,13 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
   const passwordId = useId();
   const orgId = useId();
   const nameId = useId();
+  const termsId = useId();
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [orgName, setOrgName] = useState('');
   const [name, setName] = useState('');
+  const [acceptTerms, setAcceptTerms] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingVerificationEmail, setPendingVerificationEmail] = useState<string | null>(
     null,
@@ -99,11 +102,16 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
           setError(t('auth.signupUnavailable'));
           return;
         }
+        if (!acceptTerms) {
+          setError(t('auth.acceptTermsRequired'));
+          return;
+        }
         await onSignup({
           orgName: orgName.trim(),
           email: email.trim(),
           name: name.trim(),
           password,
+          acceptTerms: true,
         });
       } else {
         await onLogin(email.trim(), password);
@@ -305,6 +313,29 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
           {mode === 'signup' ? (
             <p className={styles.loginHint}>{t('auth.passwordHint')}</p>
           ) : null}
+          {mode === 'signup' ? (
+            <label className={styles.loginConsent} htmlFor={termsId}>
+              <input
+                id={termsId}
+                type="checkbox"
+                checked={acceptTerms}
+                onChange={(e) => setAcceptTerms(e.target.checked)}
+                required
+                disabled={busy}
+              />
+              <span>
+                {t('auth.acceptTermsBefore')}{' '}
+                <a className={styles.legalInlineLink} href="/legal/terms" target="_blank" rel="noreferrer">
+                  {t('legal.termsLink')}
+                </a>{' '}
+                {t('auth.acceptTermsMiddle')}{' '}
+                <a className={styles.legalInlineLink} href="/legal/privacy" target="_blank" rel="noreferrer">
+                  {t('legal.privacyLink')}
+                </a>
+                {t('auth.acceptTermsAfter')}
+              </span>
+            </label>
+          ) : null}
           {mode === 'login' ? (
             <p className={styles.loginSwitch}>
               <a className={styles.loginSwitchBtn} href="/auth/forgot">
@@ -355,6 +386,7 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
                   disabled={busy}
                   onClick={() => {
                     setMode('signup');
+                    setAcceptTerms(false);
                     setError(null);
                   }}
                 >

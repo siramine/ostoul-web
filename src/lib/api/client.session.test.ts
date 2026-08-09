@@ -170,6 +170,7 @@ describe('signupWithCredentials', () => {
       email: 'admin@acme.test',
       name: 'Ada',
       password: 'a-very-long-secret',
+      acceptTerms: true,
     });
     expect(user.tenantId).toBe('org_acme');
     expect(getToken()).toBe('jwt-signup');
@@ -201,6 +202,7 @@ describe('signupWithCredentials', () => {
         email: 'admin@acme.test',
         name: 'Ada',
         password: 'a-very-long-secret',
+        acceptTerms: true,
       }),
     ).rejects.toBeInstanceOf(EmailVerificationRequiredError);
     expect(getToken()).toBeNull();

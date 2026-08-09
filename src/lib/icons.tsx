@@ -136,10 +136,20 @@ const svgStyle: CSSProperties = {
   flex: 'none',
 };
 
-export function Icon({ name, size = 18, className, style, ...rest }: IconProps) {
+export function Icon({
+  name,
+  size = 18,
+  className,
+  style,
+  children: _children,
+  dangerouslySetInnerHTML: _inject,
+  ...rest
+}: IconProps) {
+  // Compile-time catalog only — never accept caller-supplied SVG markup.
   const pathHtml = ICONS[name] ?? ICONS.dot;
   return (
     <svg
+      {...rest}
       width={size}
       height={size}
       viewBox="0 0 24 24"
@@ -151,7 +161,6 @@ export function Icon({ name, size = 18, className, style, ...rest }: IconProps) 
       className={className}
       style={{ ...svgStyle, ...style }}
       dangerouslySetInnerHTML={{ __html: pathHtml }}
-      {...rest}
     />
   );
 }

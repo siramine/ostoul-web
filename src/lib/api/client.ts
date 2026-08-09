@@ -371,7 +371,13 @@ export const api = {
       false,
     );
   },
-  signup(body: { orgName: string; email: string; name: string; password: string }) {
+  signup(body: {
+    orgName: string;
+    email: string;
+    name: string;
+    password: string;
+    acceptTerms: boolean;
+  }) {
     return request<SignupResponse>(
       '/auth/signup',
       { method: 'POST', body: JSON.stringify(body) },
@@ -1902,6 +1908,7 @@ export async function signupWithCredentials(input: {
   email: string;
   name: string;
   password: string;
+  acceptTerms: boolean;
 }): Promise<AuthUser> {
   const res = await api.signup(input);
   if (res.requiresEmailVerification) {
