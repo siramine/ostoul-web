@@ -1372,20 +1372,30 @@ export function buildListModel(
       'Model',
       'Manufacturer',
       'Protocol',
-      'Decoder',
       'Capabilities',
+      'Certifications',
       'Firmware',
     );
     cat.deviceModels.forEach((m) => {
+      const caps = [
+        m.capCan ? 'CAN' : '',
+        m.capFuelProbe ? 'Fuel' : '',
+        m.capCamera ? 'Cam' : '',
+        m.capTemp ? 'Temp' : '',
+        m.capIo ? 'I/O' : '',
+        m.capBackupBattery ? 'Batt' : '',
+      ]
+        .filter(Boolean)
+        .join(' · ');
       add(
         m.id,
-        [m.id, m.name, m.manufacturer, m.decoder].join(' '),
+        [m.id, m.name, m.manufacturer, m.decoder, m.certifications, m.protocolNotes].join(' '),
         [
           two(m.name, m.id),
           text(m.manufacturer, { color: 'var(--text-2)' }),
           text(m.protocol, { mono: true }),
-          text(m.decoder, { mono: true, color: 'var(--text-2)' }),
-          text(m.capabilities, { color: 'var(--muted)' }),
+          text(caps || m.capabilities || '—', { color: 'var(--muted)' }),
+          text(m.certifications || '—', { color: 'var(--text-2)' }),
           text(m.firmwareCompat, { mono: true, color: 'var(--text-2)' }),
         ],
         () => void manageModel(app, m),

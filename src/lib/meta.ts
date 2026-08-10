@@ -120,7 +120,7 @@ const SUBS_EN: Partial<Record<AppView, string>> = {
   branches: 'Depots and subsidiaries',
   geofences: 'Zones, rules and map editor',
   webhooks: 'Outbound event integrations',
-  models: 'Device model catalog',
+  models: 'Device model catalogue (capabilities, certs, compatibility)',
   firmware: 'Firmware releases and rollouts',
   sso: 'SSO, SAML and SCIM directory sync',
   billing: 'Plan and entitlements',

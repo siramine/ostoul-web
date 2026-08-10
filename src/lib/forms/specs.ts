@@ -1124,11 +1124,98 @@ export const createFormSpecs: Record<string, FormSpec> = {
   models: {
     id: 'models',
     title: 'Add device model',
+    description: 'SKU catalogue entry. Capability flags and compatibility need hardware_catalog (Professional+).',
     submitLabel: 'Add model',
     fields: [
       { key: 'name', label: 'Name', required: true },
       { key: 'manufacturer', label: 'Manufacturer', required: true },
-      { key: 'protocol', label: 'Protocol', defaultValue: 'teltonika' },
+      { key: 'protocol', label: 'Protocol', defaultValue: 'Ostoul-TCP' },
+      { key: 'decoder', label: 'Decoder', required: false, defaultValue: '' },
+      { key: 'firmwareCompat', label: 'Firmware compat', required: false, placeholder: 'e.g. 2.4.x' },
+      {
+        key: 'capCan',
+        label: 'CAN',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'capFuelProbe',
+        label: 'Fuel probe',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'capCamera',
+        label: 'Camera',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'capTemp',
+        label: 'Temperature',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'capIo',
+        label: 'I/O',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'capBackupBattery',
+        label: 'Backup battery',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'certifications',
+        label: 'Certifications',
+        required: false,
+        placeholder: 'e.g. CE, ANRT (MA)',
+        wide: true,
+      },
+      {
+        key: 'protocolNotes',
+        label: 'Protocol notes',
+        type: 'textarea',
+        required: false,
+        wide: true,
+      },
+      {
+        key: 'compatibilityRules',
+        label: 'Compatibility rules (JSON)',
+        type: 'textarea',
+        required: false,
+        defaultValue: '{}',
+        placeholder: '{"minFirmware":"2.4.0","sim":"4G"}',
+        hint: 'JSON object. Writing depth fields requires hardware_catalog.',
+        wide: true,
+      },
     ],
   },
   firmware: {
@@ -2541,9 +2628,21 @@ export const editFormSpecs = {
     name?: string;
     manufacturer?: string;
     protocol?: string;
+    decoder?: string;
+    firmwareCompat?: string;
+    capCan?: boolean;
+    capFuelProbe?: boolean;
+    capCamera?: boolean;
+    capTemp?: boolean;
+    capIo?: boolean;
+    capBackupBattery?: boolean;
+    certifications?: string;
+    protocolNotes?: string;
+    compatibilityRules?: string;
   }): FormSpec => ({
     id: 'edit-model',
     title: 'Edit device model',
+    description: 'Catalogue depth (flags, certs, compatibility) requires hardware_catalog.',
     submitLabel: 'Save',
     fields: [
       { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
@@ -2556,7 +2655,97 @@ export const editFormSpecs = {
       {
         key: 'protocol',
         label: 'Protocol',
-        defaultValue: defaults.protocol ?? 'teltonika',
+        defaultValue: defaults.protocol ?? 'Ostoul-TCP',
+      },
+      {
+        key: 'decoder',
+        label: 'Decoder',
+        defaultValue: defaults.decoder ?? '',
+      },
+      {
+        key: 'firmwareCompat',
+        label: 'Firmware compat',
+        defaultValue: defaults.firmwareCompat ?? '',
+      },
+      {
+        key: 'capCan',
+        label: 'CAN',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: defaults.capCan ? 'true' : 'false',
+      },
+      {
+        key: 'capFuelProbe',
+        label: 'Fuel probe',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: defaults.capFuelProbe ? 'true' : 'false',
+      },
+      {
+        key: 'capCamera',
+        label: 'Camera',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: defaults.capCamera ? 'true' : 'false',
+      },
+      {
+        key: 'capTemp',
+        label: 'Temperature',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: defaults.capTemp ? 'true' : 'false',
+      },
+      {
+        key: 'capIo',
+        label: 'I/O',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: defaults.capIo ? 'true' : 'false',
+      },
+      {
+        key: 'capBackupBattery',
+        label: 'Backup battery',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: defaults.capBackupBattery ? 'true' : 'false',
+      },
+      {
+        key: 'certifications',
+        label: 'Certifications',
+        defaultValue: defaults.certifications ?? '',
+        wide: true,
+      },
+      {
+        key: 'protocolNotes',
+        label: 'Protocol notes',
+        type: 'textarea',
+        defaultValue: defaults.protocolNotes ?? '',
+        wide: true,
+      },
+      {
+        key: 'compatibilityRules',
+        label: 'Compatibility rules (JSON)',
+        type: 'textarea',
+        defaultValue: defaults.compatibilityRules || '{}',
+        wide: true,
       },
       {
         key: 'action',

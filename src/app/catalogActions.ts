@@ -302,6 +302,17 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
       name: m.name,
       manufacturer: m.manufacturer,
       protocol: m.protocol,
+      decoder: m.decoder,
+      firmwareCompat: m.firmwareCompat,
+      capCan: m.capCan,
+      capFuelProbe: m.capFuelProbe,
+      capCamera: m.capCamera,
+      capTemp: m.capTemp,
+      capIo: m.capIo,
+      capBackupBattery: m.capBackupBattery,
+      certifications: m.certifications,
+      protocolNotes: m.protocolNotes,
+      compatibilityRules: m.compatibilityRules || '{}',
     }),
   );
   if (!values) return;
@@ -319,11 +330,28 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
       app.pushToast({ tone: 'success', title: 'Model deleted', msg: m.name });
       return;
     }
-    await api.updateDeviceModel(m.id, {
+    const hasCatalog = (app.entitlements || []).includes('hardware_catalog');
+    const payload: Record<string, unknown> = {
       name: formString(values, 'name'),
       manufacturer: formString(values, 'manufacturer'),
       protocol: formString(values, 'protocol'),
-    });
+      decoder: formString(values, 'decoder'),
+      firmwareCompat: formString(values, 'firmwareCompat'),
+    };
+    if (hasCatalog) {
+      payload.catalogDepth = true;
+      payload.capCan = formString(values, 'capCan') === 'true';
+      payload.capFuelProbe = formString(values, 'capFuelProbe') === 'true';
+      payload.capCamera = formString(values, 'capCamera') === 'true';
+      payload.capTemp = formString(values, 'capTemp') === 'true';
+      payload.capIo = formString(values, 'capIo') === 'true';
+      payload.capBackupBattery = formString(values, 'capBackupBattery') === 'true';
+      payload.certifications = formString(values, 'certifications');
+      payload.protocolNotes = formString(values, 'protocolNotes');
+      payload.compatibilityRules =
+        formString(values, 'compatibilityRules').trim() || '{}';
+    }
+    await api.updateDeviceModel(m.id, payload);
     await app.refreshCatalog(['deviceModels']);
     app.pushToast({
       tone: 'success',

@@ -403,12 +403,39 @@ export async function submitCreateFlow(
         events: s('events'),
         active: true,
       });
-    case 'models':
-      return api.createDeviceModel({
+    case 'models': {
+      const depth =
+        s('capCan') === 'true' ||
+        s('capFuelProbe') === 'true' ||
+        s('capCamera') === 'true' ||
+        s('capTemp') === 'true' ||
+        s('capIo') === 'true' ||
+        s('capBackupBattery') === 'true' ||
+        !!s('certifications').trim() ||
+        !!s('protocolNotes').trim() ||
+        (s('compatibilityRules').trim() !== '' &&
+          s('compatibilityRules').trim() !== '{}');
+      const payload: Record<string, unknown> = {
         name: s('name'),
         manufacturer: s('manufacturer'),
         protocol: s('protocol'),
-      });
+      };
+      if (s('decoder').trim()) payload.decoder = s('decoder').trim();
+      if (s('firmwareCompat').trim()) payload.firmwareCompat = s('firmwareCompat').trim();
+      if (depth) {
+        payload.catalogDepth = true;
+        payload.capCan = s('capCan') === 'true';
+        payload.capFuelProbe = s('capFuelProbe') === 'true';
+        payload.capCamera = s('capCamera') === 'true';
+        payload.capTemp = s('capTemp') === 'true';
+        payload.capIo = s('capIo') === 'true';
+        payload.capBackupBattery = s('capBackupBattery') === 'true';
+        payload.certifications = s('certifications');
+        payload.protocolNotes = s('protocolNotes');
+        payload.compatibilityRules = s('compatibilityRules').trim() || '{}';
+      }
+      return api.createDeviceModel(payload);
+    }
     case 'firmware':
       return api.createFirmware({
         version: s('version'),

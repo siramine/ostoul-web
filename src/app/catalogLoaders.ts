@@ -711,6 +711,15 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           decoder: str(m.decoder),
           capabilities: str(m.capabilities),
           firmwareCompat: str(m.firmwareCompat),
+          capCan: Boolean(m.capCan),
+          capFuelProbe: Boolean(m.capFuelProbe),
+          capCamera: Boolean(m.capCamera),
+          capTemp: Boolean(m.capTemp),
+          capIo: Boolean(m.capIo),
+          capBackupBattery: Boolean(m.capBackupBattery),
+          certifications: str(m.certifications),
+          protocolNotes: str(m.protocolNotes),
+          compatibilityRules: str(m.compatibilityRules) || '{}',
         })),
       };
     }

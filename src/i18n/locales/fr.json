@@ -1397,7 +1397,7 @@
     "branches": "Dépôts et filiales",
     "geofences": "Zones, règles et éditeur cartographique",
     "webhooks": "Intégrations d'événements sortants",
-    "models": "Catalogue de modèles d'appareils",
+    "models": "Catalogue de modèles (capacités, certifications, compatibilité)",
     "firmware": "Versions de firmware et déploiements",
     "sso": "SSO, SAML et synchronisation SCIM",
     "billing": "Offre et droits",
@@ -1490,7 +1490,8 @@
       "customRoles": "Rôles personnalisés",
       "maintenanceDepth": "Maintenance approfondie",
       "driverCompliance": "Conformité conducteurs",
-      "dispatchOps": "Ops dispatch"
+      "dispatchOps": "Ops dispatch",
+      "hardwareCatalog": "Catalogue hardware (métadonnées)"
     }
   },
   "compliance": {

@@ -110,6 +110,15 @@ export interface DeviceModel {
   decoder: string;
   capabilities: string;
   firmwareCompat: string;
+  capCan: boolean;
+  capFuelProbe: boolean;
+  capCamera: boolean;
+  capTemp: boolean;
+  capIo: boolean;
+  capBackupBattery: boolean;
+  certifications: string;
+  protocolNotes: string;
+  compatibilityRules: string;
 }
 
 export type FirmwareRollout = 'draft' | 'staged' | 'rolling' | 'stable' | 'deprecated';
