@@ -1491,7 +1491,10 @@
       "maintenanceDepth": "عمق الصيانة",
       "driverCompliance": "امتثال السائقين",
       "dispatchOps": "عمليات التوزيع",
-      "hardwareCatalog": "عمق كتالوج الأجهزة"
+      "hardwareCatalog": "عمق كتالوج الأجهزة",
+      "orgBranding": "هوية المؤسسة",
+      "savedViews": "عروض القوائم المحفوظة",
+      "dataGovernance": "حوكمة البيانات"
     }
   },
   "compliance": {

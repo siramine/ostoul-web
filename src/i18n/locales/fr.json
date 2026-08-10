@@ -1491,7 +1491,10 @@
       "maintenanceDepth": "Maintenance approfondie",
       "driverCompliance": "Conformité conducteurs",
       "dispatchOps": "Ops dispatch",
-      "hardwareCatalog": "Catalogue hardware (métadonnées)"
+      "hardwareCatalog": "Catalogue hardware (métadonnées)",
+      "orgBranding": "Image de marque",
+      "savedViews": "Vues de liste enregistrées",
+      "dataGovernance": "Gouvernance des données"
     }
   },
   "compliance": {

@@ -16,6 +16,7 @@ import type {
   InventoryItem,
   MaintenanceReminderSettings,
   DriverReminderSettings,
+  RetentionSettings,
   DriverTraining,
   DriverIncident,
   MaintenanceTemplate,
@@ -1002,6 +1003,59 @@ export async function manageDriverReminders(
     app.pushToast({
       tone: 'danger',
       title: 'Reminders update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageRetention(
+  app: OstoulContextValue,
+  s: RetentionSettings,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editRetention({
+      retentionDays: String(s.retentionDays ?? 90),
+      legalHold: s.legalHold,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.patchRetentionSettings({
+      retentionDays: Number(formString(values, 'retentionDays') || 90),
+      legalHold: formString(values, 'legalHold') === 'true',
+    });
+    await app.refreshCatalog(['retention']);
+    app.pushToast({ tone: 'success', title: 'Retention settings updated' });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Retention update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function restoreVehicleRow(
+  app: OstoulContextValue,
+  vehicleId: string,
+  plate: string,
+) {
+  if (!(await requireConnected(app))) return;
+  const ok = await app.confirm({
+    title: 'Restore vehicle',
+    message: `Restore ${plate} from soft-delete?`,
+    confirmLabel: 'Restore',
+  });
+  if (!ok) return;
+  try {
+    await api.restoreVehicle(vehicleId);
+    await app.refreshVehicles();
+    app.pushToast({ tone: 'success', title: 'Vehicle restored', msg: plate });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Restore failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

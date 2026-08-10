@@ -198,6 +198,11 @@ export async function submitCreateFlow(
           .filter(Boolean),
         active: s('active') !== 'false',
       });
+    case 'retention':
+      return api.patchRetentionSettings({
+        retentionDays: s('retentionDays') ? Number(s('retentionDays')) : undefined,
+        legalHold: s('legalHold') === 'true',
+      });
     case 'driverTraining':
       return api.createDriverTraining(s('driverId'), {
         courseName: s('courseName'),

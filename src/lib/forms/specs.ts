@@ -810,6 +810,33 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
     ],
   },
+  retention: {
+    id: 'retention',
+    title: 'Data retention',
+    description:
+      'Per-tenant position retention for prune-telemetry. Legal hold skips prune for this org.',
+    submitLabel: 'Save settings',
+    fields: [
+      {
+        key: 'retentionDays',
+        label: 'Retention days',
+        type: 'number',
+        defaultValue: '90',
+        required: true,
+        hint: 'Between 7 and 365. Timescale may still drop chunks at the cluster ceiling.',
+      },
+      {
+        key: 'legalHold',
+        label: 'Legal hold',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'Off — allow prune' },
+          { value: 'true', label: 'On — skip prune' },
+        ],
+        defaultValue: 'false',
+      },
+    ],
+  },
   driverTraining: {
     id: 'driverTraining',
     title: 'Add training',
@@ -3334,6 +3361,36 @@ export const editFormSpecs = {
       },
     ],
   }),
+  editRetention: (defaults: {
+    retentionDays?: string;
+    legalHold?: boolean;
+  }): FormSpec => ({
+    id: 'edit-retention',
+    title: 'Data retention',
+    description:
+      'Controls prune-telemetry for positions. Legal hold skips prune for this organization.',
+    submitLabel: 'Save settings',
+    fields: [
+      {
+        key: 'retentionDays',
+        label: 'Retention days',
+        type: 'number',
+        required: true,
+        defaultValue: defaults.retentionDays ?? '90',
+        hint: 'Between 7 and 365.',
+      },
+      {
+        key: 'legalHold',
+        label: 'Legal hold',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'Off — allow prune' },
+          { value: 'true', label: 'On — skip prune' },
+        ],
+        defaultValue: defaults.legalHold ? 'true' : 'false',
+      },
+    ],
+  }),
   editDriverTraining: (defaults: {
     courseName?: string;
     provider?: string;
@@ -3852,6 +3909,10 @@ export const editFormSpecs = {
     name?: string;
     plan?: string;
     orgId?: string;
+    reportHeader?: string;
+    reportFooter?: string;
+    hasLogo?: boolean;
+    brandingEnabled?: boolean;
   }): FormSpec => ({
     id: 'org-profile',
     title: 'Organization profile',
@@ -3867,6 +3928,50 @@ export const editFormSpecs = {
         required: true,
         wide: true,
       },
+      ...(defaults.brandingEnabled
+        ? [
+            {
+              key: 'reportHeader',
+              label: 'Report header',
+              type: 'textarea' as const,
+              defaultValue: defaults.reportHeader ?? '',
+              wide: true,
+              hint: 'Shown at the top of scheduled executive reports.',
+            },
+            {
+              key: 'reportFooter',
+              label: 'Report footer',
+              type: 'textarea' as const,
+              defaultValue: defaults.reportFooter ?? '',
+              wide: true,
+              hint: 'Shown at the bottom of scheduled executive reports.',
+            },
+            {
+              key: 'logo',
+              label: defaults.hasLogo ? 'Replace logo' : 'Organization logo',
+              type: 'file' as const,
+              accept: 'image/jpeg,image/png,image/webp',
+              required: false,
+              hint: defaults.hasLogo
+                ? 'Leave empty to keep the current logo.'
+                : 'JPEG, PNG, or WebP. Requires org_branding.',
+            },
+            ...(defaults.hasLogo
+              ? [
+                  {
+                    key: 'clearLogo',
+                    label: 'Remove logo',
+                    type: 'select' as const,
+                    options: [
+                      { value: 'keep', label: 'Keep current logo' },
+                      { value: 'clear', label: 'Remove logo' },
+                    ],
+                    defaultValue: 'keep',
+                  },
+                ]
+              : []),
+          ]
+        : []),
     ],
   }),
   messageDriver: (defaults: {

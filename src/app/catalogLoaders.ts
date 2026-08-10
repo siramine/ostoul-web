@@ -47,6 +47,7 @@ import type {
   ComplianceDocType,
   MaintenanceReminderSettings,
   DriverReminderSettings,
+  RetentionSettings,
   DriverTraining,
   DriverIncident,
   JobTemplate,
@@ -83,6 +84,7 @@ export interface CatalogSlice {
   complianceDocTypes: ComplianceDocType[];
   maintenanceReminders: MaintenanceReminderSettings[];
   driverReminders: DriverReminderSettings[];
+  retention: RetentionSettings[];
   driverTraining: DriverTraining[];
   driverIncidents: DriverIncident[];
   jobTemplates: JobTemplate[];
@@ -123,6 +125,7 @@ export const emptyCatalog = (): CatalogSlice => ({
   complianceDocTypes: [],
   maintenanceReminders: [],
   driverReminders: [],
+  retention: [],
   driverTraining: [],
   driverIncidents: [],
   jobTemplates: [],
@@ -192,6 +195,8 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['maintenanceReminders'];
     case 'driverReminders':
       return ['driverReminders'];
+    case 'retention':
+      return ['retention'];
     case 'driverTraining':
       return ['driverTraining', 'drivers'];
     case 'driverIncidents':
@@ -503,6 +508,20 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
             recipients,
             active: bool(res.active, true),
             lastRunAt: str(res.lastRunAt) || undefined,
+            updatedAt: str(res.updatedAt) || undefined,
+          },
+        ],
+      };
+    }
+    case 'retention': {
+      const res = await api.getRetentionSettings();
+      return {
+        retention: [
+          {
+            id: str(res.tenantId, 'settings'),
+            tenantId: str(res.tenantId),
+            retentionDays: num(res.retentionDays, 90),
+            legalHold: bool(res.legalHold, false),
             updatedAt: str(res.updatedAt) || undefined,
           },
         ],

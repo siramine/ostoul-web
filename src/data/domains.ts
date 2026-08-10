@@ -476,6 +476,14 @@ export interface DriverReminderSettings {
   updatedAt?: string;
 }
 
+export interface RetentionSettings {
+  id: string;
+  tenantId: string;
+  retentionDays: number;
+  legalHold: boolean;
+  updatedAt?: string;
+}
+
 export interface DriverTraining {
   id: string;
   driverId: string;

@@ -1514,7 +1514,10 @@
       "maintenanceDepth": "Maintenance depth",
       "driverCompliance": "Driver compliance",
       "dispatchOps": "Dispatch ops",
-      "hardwareCatalog": "Hardware catalogue depth"
+      "hardwareCatalog": "Hardware catalogue depth",
+      "orgBranding": "Organization branding",
+      "savedViews": "Saved list views",
+      "dataGovernance": "Data governance"
     }
   },
   "compliance": {

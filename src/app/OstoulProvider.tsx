@@ -1128,6 +1128,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         const page = await api.listVehicles({
           page: state.listPage,
           pageSize: state.listPageSize,
+          includeDeleted: state.listFilters?.deleted === 'include',
         });
         if (cancelled) return;
         if (!Object.keys(fleetNamesRef.current).length) {
@@ -1162,6 +1163,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     state.view,
     state.listPage,
     state.listPageSize,
+    state.listFilters?.deleted,
     pushToast,
   ]);
 
@@ -1545,8 +1547,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshVehicles = useCallback(async () => {
+    const includeDeleted = state.listFilters?.deleted === 'include';
     const [page, fleetNames] = await Promise.all([
-      api.listAllVehicles(500),
+      api.listAllVehicles(500, includeDeleted),
       Object.keys(fleetNamesRef.current).length
         ? Promise.resolve(fleetNamesRef.current)
         : loadFleetNames(),
@@ -1560,7 +1563,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       vehicles,
       plateByVehicle,
     }));
-  }, []);
+  }, [state.listFilters?.deleted]);
 
   // Restore full fleet whenever leaving the paginated vehicles list.
   const prevViewRef = useRef(state.view);

@@ -50,6 +50,7 @@ export type AppView =
   | 'billing'
   | 'flags'
   | 'gdpr'
+  | 'retention'
   | 'dlq'
   | 'roles'
   | 'maintenanceVendors'
@@ -148,6 +149,8 @@ export interface Vehicle {
   y: number;
   /** Currently hitched trailer/asset id when set. */
   hitchAssetId?: string;
+  /** Soft-delete timestamp when includeDeleted is used. */
+  deletedAt?: string;
 }
 
 export interface OverviewAlert {

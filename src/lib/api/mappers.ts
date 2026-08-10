@@ -167,6 +167,7 @@ export function mapVehicle(
     x,
     y,
     hitchAssetId: v.hitchAssetId || undefined,
+    deletedAt: v.deletedAt || undefined,
   };
 }
 

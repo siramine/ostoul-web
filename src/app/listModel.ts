@@ -43,6 +43,8 @@ import {
   manageInventoryItem,
   manageMaintenanceReminders,
   manageDriverReminders,
+  manageRetention,
+  restoreVehicleRow,
   manageDriverTraining,
   manageDriverIncident,
   manageJobTemplate,
@@ -84,6 +86,7 @@ const LIST_VIEWS: AppView[] = [
   'complianceDocTypes',
   'maintenanceReminders',
   'driverReminders',
+  'retention',
   'driverTraining',
   'driverIncidents',
   'jobTemplates',
@@ -373,6 +376,17 @@ export function buildListModel(
       { id: 'status', label: tt('list.filter.status', 'Status'), options: optsFrom(vehicles.map((v) => v.status)) },
       { id: 'group', label: tt('list.filter.group', 'Group'), options: optsFrom(vehicles.map((v) => v.group)) },
       { id: 'class', label: tt('list.filter.class', 'Class'), options: optsFrom(vehicles.map((v) => v.cls)) },
+      ...((app.entitlements || []).includes('data_governance')
+        ? [
+            {
+              id: 'deleted',
+              label: tt('list.filter.deleted', 'Deleted'),
+              options: [
+                { value: 'include', label: tt('list.filter.deletedInclude', 'Include deleted') },
+              ],
+            },
+          ]
+        : []),
     ];
     columns = cols(
       tt('list.vehicles.col.vehicle', 'Vehicle'),
@@ -388,16 +402,21 @@ export function buildListModel(
     vehicles.forEach((v) => {
       const m = statusMeta(v.status);
       const odoLabel = v.odo ? v.odo.toLocaleString('en-US') : '—';
+      const deleted = !!v.deletedAt;
       add(
         v.id,
-        [v.plate, v.driver, v.device, v.group, v.cls].join(' '),
+        [v.plate, v.driver, v.device, v.group, v.cls, deleted ? 'deleted' : ''].join(' '),
         [
-          two(v.plate, v.model || '—'),
+          two(v.plate, deleted ? 'Soft-deleted' : v.model || '—'),
           text(v.cls, { color: 'var(--text-2)' }),
           text(v.group, { color: 'var(--text-2)' }),
           text(v.driver, { color: 'var(--text-2)' }),
           text(v.device, { mono: true, color: 'var(--text-2)' }),
-          badge([m.label, m.color, m.bg]),
+          badge([
+            deleted ? 'Deleted' : m.label,
+            deleted ? 'var(--muted)' : m.color,
+            deleted ? 'var(--surface-2)' : m.bg,
+          ]),
           text(odoLabel, { mono: true }),
           v.fuel
             ? bar(
@@ -408,7 +427,9 @@ export function buildListModel(
             : text('—', { color: 'var(--muted)' }),
           text(v.updated, { color: 'var(--muted)' }),
         ],
-        () => app.openVehicleDetail(v),
+        deleted
+          ? () => void restoreVehicleRow(app, v.id, v.plate)
+          : () => app.openVehicleDetail(v),
         { status: v.status, group: v.group, class: v.cls },
       );
     });
@@ -1033,6 +1054,32 @@ export function buildListModel(
           }),
         ],
         () => void manageDriverReminders(app, s),
+      );
+    });
+  } else if (view === 'retention') {
+    title = tt('list.retention.title', 'Data retention');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.retention.length,
+      'settings',
+      'settings',
+    );
+    primaryLabel = tt('list.retention.primary', 'Configure retention');
+    ph = tt('list.retention.search', 'Search…');
+    columns = cols('Settings', 'Retention days', 'Legal hold', 'Updated');
+    cat.retention.forEach((s) => {
+      add(
+        s.id,
+        [s.id, String(s.retentionDays)].join(' '),
+        [
+          text('Position retention', { weight: 600 }),
+          text(String(s.retentionDays), { mono: true }),
+          text(s.legalHold ? 'On' : 'Off', {
+            color: s.legalHold ? 'var(--amber)' : 'var(--green)',
+          }),
+          text(s.updatedAt || '—', { color: 'var(--muted)' }),
+        ],
+        () => void manageRetention(app, s),
       );
     });
   } else if (view === 'driverTraining') {

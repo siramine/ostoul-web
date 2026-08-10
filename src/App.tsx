@@ -38,7 +38,7 @@ import { api, ApiError } from './lib/api/client';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
-import { formString } from './lib/forms/types';
+import { formFile, formString } from './lib/forms/types';
 import {
   listMapStyleOptions,
   readStoredMapStyleId,
@@ -386,8 +386,33 @@ function AuthenticatedApp() {
   useEffect(() => {
     if (!isListView(app.view)) return;
     setHiddenColumns(loadHiddenColumns(app.view));
-    setSavedViews(loadSavedViews(app.view));
-  }, [app.view]);
+    const cloud = (app.entitlements || []).includes('saved_views') && app.apiConnected;
+    if (!cloud) {
+      setSavedViews(loadSavedViews(app.view));
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await api.listSavedViews(app.view);
+        if (cancelled) return;
+        setSavedViews(
+          (res.items || []).map((v) => ({
+            id: v.id,
+            name: v.name,
+            query: v.query || '',
+            filters: v.filters || {},
+            hiddenColumns: v.hiddenColumns || [],
+          })),
+        );
+      } catch {
+        if (!cancelled) setSavedViews(loadSavedViews(app.view));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [app.view, app.apiConnected, app.entitlements]);
 
   useEffect(() => {
     const id = app.alertDrawer?.id;
@@ -1730,6 +1755,8 @@ function AuthenticatedApp() {
         return ['maintenanceReminders'];
       case 'driverReminders':
         return ['driverReminders'];
+      case 'retention':
+        return ['retention'];
       case 'driverTraining':
         return ['driverTraining', 'drivers'];
       case 'driverIncidents':
@@ -1785,6 +1812,7 @@ function AuthenticatedApp() {
       complianceDocTypes: 'maintenance_depth',
       maintenanceReminders: 'maintenance_depth',
       driverReminders: 'driver_compliance',
+      retention: 'data_governance',
       driverTraining: 'driver_compliance',
       driverIncidents: 'driver_compliance',
       jobTemplates: 'dispatch_ops',
@@ -2028,17 +2056,42 @@ function AuthenticatedApp() {
         });
         return;
       }
+      const brandingEnabled = (app.entitlements || []).includes('org_branding');
       const values = await app.openForm(
         editFormSpecs.orgProfile({
           name: match.name,
           plan: match.plan,
           orgId: match.id,
+          reportHeader: match.reportHeader,
+          reportFooter: match.reportFooter,
+          hasLogo: !!match.hasLogo,
+          brandingEnabled,
         }),
       );
       if (!values) return;
       const name = formString(values, 'name').trim();
-      if (!name || name === match.name) return;
-      const updated = await api.patchOrg({ name });
+      if (!name) return;
+      const patchBody: {
+        name: string;
+        updateBranding?: boolean;
+        reportHeader?: string;
+        reportFooter?: string;
+      } = { name };
+      if (brandingEnabled) {
+        patchBody.updateBranding = true;
+        patchBody.reportHeader = formString(values, 'reportHeader');
+        patchBody.reportFooter = formString(values, 'reportFooter');
+      }
+      const updated = await api.patchOrg(patchBody);
+      if (brandingEnabled) {
+        const clearLogo = formString(values, 'clearLogo') === 'clear';
+        const logo = formFile(values, 'logo');
+        if (clearLogo) {
+          await api.deleteOrgLogo();
+        } else if (logo) {
+          await api.uploadOrgLogo(logo);
+        }
+      }
       setCurrentOrg({
         id: updated.id,
         name: updated.name,
@@ -2047,7 +2100,9 @@ function AuthenticatedApp() {
       app.pushToast({
         tone: 'success',
         title: 'Organization updated',
-        msg: 'Organization profile saved.',
+        msg: brandingEnabled
+          ? 'Organization profile and branding saved.'
+          : 'Organization profile saved.',
       });
     } catch (e) {
       app.pushToast({
@@ -3866,29 +3921,84 @@ function AuthenticatedApp() {
               confirmLabel: 'Save',
             });
             if (!name?.trim()) return;
-            const next: SavedListView[] = [
-              ...savedViews,
-              {
-                id: `sv_${Date.now()}`,
-                name: name.trim(),
-                query: app.listQuery,
-                filters: { ...app.listFilters },
-                hiddenColumns: [...hiddenColumns],
-              },
-            ];
-            setSavedViews(next);
-            saveSavedViews(app.view, next);
-            app.pushToast({
-              tone: 'success',
-              title: 'View saved',
-              msg: name.trim(),
-            });
+            const cloud =
+              (app.entitlements || []).includes('saved_views') && app.apiConnected;
+            try {
+              if (cloud) {
+                const created = await api.createSavedView({
+                  view: app.view,
+                  name: name.trim(),
+                  query: app.listQuery,
+                  filters: { ...app.listFilters },
+                  hiddenColumns: [...hiddenColumns],
+                });
+                setSavedViews((prev) => [
+                  ...prev,
+                  {
+                    id: created.id,
+                    name: created.name,
+                    query: created.query || '',
+                    filters: created.filters || {},
+                    hiddenColumns: created.hiddenColumns || [],
+                  },
+                ]);
+              } else {
+                const next: SavedListView[] = [
+                  ...savedViews,
+                  {
+                    id: `sv_${Date.now()}`,
+                    name: name.trim(),
+                    query: app.listQuery,
+                    filters: { ...app.listFilters },
+                    hiddenColumns: [...hiddenColumns],
+                  },
+                ];
+                setSavedViews(next);
+                saveSavedViews(app.view, next);
+              }
+              app.pushToast({
+                tone: 'success',
+                title: 'View saved',
+                msg: name.trim(),
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Save failed',
+                msg:
+                  e instanceof ApiError
+                    ? e.message
+                    : e instanceof Error
+                      ? e.message
+                      : 'Request failed',
+              });
+            }
           })();
         }}
         onDeleteSavedView={(id) => {
-          const next = savedViews.filter((v) => v.id !== id);
-          setSavedViews(next);
-          saveSavedViews(app.view, next);
+          void (async () => {
+            const cloud =
+              (app.entitlements || []).includes('saved_views') && app.apiConnected;
+            try {
+              if (cloud) {
+                await api.deleteSavedView(id);
+              }
+              const next = savedViews.filter((v) => v.id !== id);
+              setSavedViews(next);
+              if (!cloud) saveSavedViews(app.view, next);
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Delete failed',
+                msg:
+                  e instanceof ApiError
+                    ? e.message
+                    : e instanceof Error
+                      ? e.message
+                      : 'Request failed',
+              });
+            }
+          })();
         }}
         page={app.listPage}
         pageSize={app.listPageSize}

@@ -189,6 +189,7 @@ export interface ApiVehicle {
   hitchAssetId?: string;
   hitchAssetName?: string;
   updatedAt: string;
+  deletedAt?: string;
   city?: string;
   odo?: number;
   fuel?: number;
@@ -541,24 +542,29 @@ export const api = {
     });
   },
 
-  listVehicles(opts: { page?: number; pageSize?: number } = {}) {
+  listVehicles(opts: {
+    page?: number;
+    pageSize?: number;
+    includeDeleted?: boolean;
+  } = {}) {
     const page = opts.page ?? 1;
     const pageSize = opts.pageSize ?? 100;
     const q = new URLSearchParams({
       page: String(page),
       pageSize: String(pageSize),
     });
+    if (opts.includeDeleted) q.set('includeDeleted', 'true');
     return request<Page<ApiVehicle>>(`/vehicles?${q}`);
   },
   /** Fetch every vehicle page until total is covered (pilot fleets ~500). */
-  async listAllVehicles(pageSize = 500) {
+  async listAllVehicles(pageSize = 500, includeDeleted = false) {
     const size = Math.min(Math.max(pageSize, 1), 1000);
-    const first = await this.listVehicles({ page: 1, pageSize: size });
+    const first = await this.listVehicles({ page: 1, pageSize: size, includeDeleted });
     const items = [...(first.items || [])];
     const total = first.total ?? items.length;
     let page = 2;
     while (items.length < total) {
-      const next = await this.listVehicles({ page, pageSize: size });
+      const next = await this.listVehicles({ page, pageSize: size, includeDeleted });
       const batch = next.items || [];
       if (batch.length === 0) break;
       items.push(...batch);
@@ -566,6 +572,38 @@ export const api = {
       if (page > 100) break;
     }
     return { items, total: first.total ?? items.length };
+  },
+
+  deleteVehicle(id: string) {
+    return request<void>(`/vehicles/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+  restoreVehicle(id: string) {
+    return request<void>(`/vehicles/${encodeURIComponent(id)}/restore`, {
+      method: 'POST',
+    });
+  },
+
+  getRetentionSettings() {
+    return request<{
+      tenantId: string;
+      retentionDays: number;
+      legalHold: boolean;
+      updatedAt?: string;
+    }>('/retention-settings');
+  },
+  patchRetentionSettings(body: {
+    retentionDays?: number;
+    legalHold?: boolean;
+  }) {
+    return request<{
+      tenantId: string;
+      retentionDays: number;
+      legalHold: boolean;
+      updatedAt?: string;
+    }>('/retention-settings', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
   },
   getVehicle(id: string) {
     return request<ApiVehicle>(`/vehicles/${id}`);
@@ -1487,20 +1525,90 @@ export const api = {
         plan?: string;
         role?: string;
         hq?: string;
+        reportHeader?: string;
+        reportFooter?: string;
+        hasLogo?: boolean;
       }>;
     }>('/orgs');
   },
 
-  patchOrg(body: { name: string }) {
+  patchOrg(body: {
+    name: string;
+    updateBranding?: boolean;
+    reportHeader?: string;
+    reportFooter?: string;
+  }) {
     return request<{
       id: string;
       name: string;
       plan?: string;
       role?: string;
       hq?: string;
+      reportHeader?: string;
+      reportFooter?: string;
+      hasLogo?: boolean;
     }>('/orgs', {
       method: 'PATCH',
       body: JSON.stringify(body),
+    });
+  },
+
+  uploadOrgLogo(file: File) {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<{
+      id: string;
+      name: string;
+      hasLogo?: boolean;
+      reportHeader?: string;
+      reportFooter?: string;
+    }>('/orgs/logo', { method: 'PUT', body: fd });
+  },
+
+  deleteOrgLogo() {
+    return request<{
+      id: string;
+      name: string;
+      hasLogo?: boolean;
+    }>('/orgs/logo', { method: 'DELETE' });
+  },
+
+  listSavedViews(view: string) {
+    return request<{
+      items: Array<{
+        id: string;
+        view: string;
+        name: string;
+        query: string;
+        filters: Record<string, string>;
+        hiddenColumns: string[];
+      }>;
+    }>(`/saved-views?view=${encodeURIComponent(view)}`);
+  },
+
+  createSavedView(body: {
+    view: string;
+    name: string;
+    query?: string;
+    filters?: Record<string, string>;
+    hiddenColumns?: string[];
+  }) {
+    return request<{
+      id: string;
+      view: string;
+      name: string;
+      query: string;
+      filters: Record<string, string>;
+      hiddenColumns: string[];
+    }>('/saved-views', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+
+  deleteSavedView(id: string) {
+    return request<void>(`/saved-views/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
     });
   },
 
