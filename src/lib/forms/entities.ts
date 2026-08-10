@@ -6,6 +6,7 @@ import type {
   DeviceWarranty,
   FirmwareRelease,
   Branch,
+  JobTemplate,
   MaintenanceVendor,
   Site,
   VehicleClass,
@@ -30,6 +31,7 @@ export interface EntityLists {
   warranties: DeviceWarranty[];
   branches: Branch[];
   maintenanceVendors: MaintenanceVendor[];
+  jobTemplates: JobTemplate[];
 }
 
 export function catalogKeysForEntities(
@@ -77,6 +79,9 @@ export function catalogKeysForEntities(
         break;
       case 'vendorId':
         keys.add('maintenanceVendors');
+        break;
+      case 'jobTemplateId':
+        keys.add('jobTemplates');
         break;
       default:
         break;
@@ -237,6 +242,13 @@ export function resolveEntityOptions(
         lists.maintenanceVendors.map((v) => ({
           value: v.id,
           label: v.contact ? `${v.name} · ${v.contact}` : v.name,
+        })),
+      );
+    case 'jobTemplateId':
+      return uniqOptions(
+        lists.jobTemplates.map((t) => ({
+          value: t.id,
+          label: t.customerName ? `${t.name} · ${t.customerName}` : t.name,
         })),
       );
     case 'complianceEntity': {

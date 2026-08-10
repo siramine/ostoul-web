@@ -352,6 +352,7 @@ export function FormModal({
       warranties: catalog.warranties,
       branches: catalog.branches,
       maintenanceVendors: catalog.maintenanceVendors,
+      jobTemplates: catalog.jobTemplates,
     }),
     [
       fleets,
@@ -367,6 +368,7 @@ export function FormModal({
       catalog.warranties,
       catalog.branches,
       catalog.maintenanceVendors,
+      catalog.jobTemplates,
       devices,
     ],
   );

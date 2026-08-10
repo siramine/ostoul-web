@@ -98,6 +98,9 @@ export async function submitCreateFlow(
       const created = await api.createDriver({
         name: s('name'),
         phone: s('phone'),
+        email: s('email') || undefined,
+        employeeId: s('employeeId') || undefined,
+        employmentStatus: s('employmentStatus') || 'active',
         license: s('license') || 'valid',
         licenseClass: s('licenseClass') || undefined,
         licenseNumber: s('licenseNumber') || undefined,
@@ -186,6 +189,84 @@ export async function submitCreateFlow(
           .filter(Boolean),
         active: s('active') !== 'false',
       });
+    case 'driverReminders':
+      return api.patchDriverReminderSettings({
+        daysBefore: s('daysBefore') ? Number(s('daysBefore')) : undefined,
+        recipients: s('recipients')
+          .split(/[,\n]+/)
+          .map((p) => p.trim())
+          .filter(Boolean),
+        active: s('active') !== 'false',
+      });
+    case 'driverTraining':
+      return api.createDriverTraining(s('driverId'), {
+        courseName: s('courseName'),
+        provider: s('provider') || undefined,
+        completedAt: s('completedAt') || undefined,
+        expiresAt: s('expiresAt') || undefined,
+        notes: s('notes') || undefined,
+      });
+    case 'driverIncidents':
+      return api.createDriverIncident(s('driverId'), {
+        occurredAt: s('occurredAt') || undefined,
+        severity: s('severity') || 'medium',
+        category: s('category'),
+        description: s('description') || undefined,
+        status: s('status') || 'open',
+      });
+    case 'jobTemplates': {
+      const map = parseMapStopsValue(s('stopsMap'));
+      const stops = [
+        {
+          seq: 1,
+          kind: 'pickup',
+          address: s('stop1Address'),
+          lat: map.pickup?.lat ?? 0,
+          lng: map.pickup?.lng ?? 0,
+        },
+        {
+          seq: 2,
+          kind: 'delivery',
+          address: s('stop2Address'),
+          lat: map.delivery?.lat ?? 0,
+          lng: map.delivery?.lng ?? 0,
+        },
+      ];
+      return api.createJobTemplate({
+        name: s('name'),
+        customerName: s('customerName') || undefined,
+        priority: s('priority') || 'Medium',
+        notes: s('notes') || undefined,
+        branchId: s('branchId') || undefined,
+        requiredPayloadKg: s('requiredPayloadKg')
+          ? Number(s('requiredPayloadKg'))
+          : undefined,
+        requiredLicenseClass: s('requiredLicenseClass') || undefined,
+        stops,
+        active: s('active') !== 'false',
+      });
+    }
+    case 'jobSchedules':
+      return api.createJobSchedule({
+        templateId: s('templateId'),
+        name: s('name') || undefined,
+        intervalDays: s('intervalDays') ? Number(s('intervalDays')) : 7,
+        nextRunAt: s('nextRunAt')
+          ? datetimeLocalToRFC3339(s('nextRunAt'))
+          : undefined,
+        active: s('active') !== 'false',
+      });
+    case 'jobFailureReasons':
+      return api.createJobFailureReason({
+        code: s('code'),
+        label: s('label'),
+        active: s('active') !== 'false',
+      });
+    case 'jobImport': {
+      const file = formFile(body, 'file');
+      if (!file) throw new Error('CSV file is required.');
+      return api.importJobsCSV(file);
+    }
     case 'jobs': {
       const map = parseMapStopsValue(s('stopsMap'));
       const stops = [

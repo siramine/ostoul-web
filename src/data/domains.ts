@@ -456,3 +456,75 @@ export interface MaintenanceReminderSettings {
   lastRunAt?: string;
   updatedAt?: string;
 }
+
+export interface DriverReminderSettings {
+  id: string;
+  tenantId: string;
+  daysBefore: number;
+  recipients: string[];
+  active: boolean;
+  lastRunAt?: string;
+  updatedAt?: string;
+}
+
+export interface DriverTraining {
+  id: string;
+  driverId: string;
+  driverName?: string;
+  courseName: string;
+  provider?: string;
+  completedAt?: string;
+  expiresAt?: string;
+  notes?: string;
+}
+
+export interface DriverIncident {
+  id: string;
+  driverId: string;
+  driverName?: string;
+  occurredAt?: string;
+  severity: string;
+  category: string;
+  description?: string;
+  status: string;
+  notes?: string;
+}
+
+export interface JobTemplateStop {
+  seq: number;
+  kind: string;
+  address: string;
+  lat: number;
+  lng: number;
+}
+
+export interface JobTemplate {
+  id: string;
+  name: string;
+  customerName?: string;
+  priority: string;
+  notes?: string;
+  branchId?: string;
+  requiredPayloadKg?: number;
+  requiredLicenseClass?: string;
+  stops: JobTemplateStop[];
+  active: boolean;
+}
+
+export interface JobSchedule {
+  id: string;
+  templateId: string;
+  templateName?: string;
+  name?: string;
+  intervalDays: number;
+  nextRunAt: string;
+  active: boolean;
+  lastRunAt?: string;
+}
+
+export interface JobFailureReason {
+  id: string;
+  code: string;
+  label: string;
+  active: boolean;
+}

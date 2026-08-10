@@ -17,6 +17,10 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'jobs', label: 'Jobs', icon: 'file-text' },
       { id: 'trips', label: 'Trips', icon: 'route' },
+      { id: 'jobTemplates', label: 'Templates', icon: 'clipboard-list' },
+      { id: 'jobSchedules', label: 'Recurring', icon: 'calendar' },
+      { id: 'jobFailureReasons', label: 'Failure reasons', icon: 'octagon-alert' },
+      { id: 'jobImport', label: 'Import jobs', icon: 'upload' },
     ],
   },
   {
@@ -33,6 +37,9 @@ export const NAV_GROUPS: NavGroup[] = [
     group: 'People',
     items: [
       { id: 'drivers', label: 'Driver Roster', icon: 'users' },
+      { id: 'driverReminders', label: 'Expiry reminders', icon: 'bell' },
+      { id: 'driverTraining', label: 'Training', icon: 'clipboard-list' },
+      { id: 'driverIncidents', label: 'Incidents', icon: 'triangle-alert' },
       { id: 'copairs', label: 'Co-driver Pairs', icon: 'user-check' },
     ],
   },

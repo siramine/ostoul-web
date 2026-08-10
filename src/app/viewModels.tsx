@@ -1671,6 +1671,9 @@ export function buildEntityModel(app: OstoulContextValue) {
               editFormSpecs.editDriver({
                 name: str('name'),
                 phone: str('phone'),
+                email: str('email'),
+                employeeId: str('employeeId'),
+                employmentStatus: str('employmentStatus') || 'active',
                 license: str('license') || 'valid',
                 licenseClass: str('licenseClass'),
                 licenseNumber: str('licenseNumber'),
@@ -1683,6 +1686,9 @@ export function buildEntityModel(app: OstoulContextValue) {
             await api.updateDriver(id, {
               name: formString(body, 'name'),
               phone: formString(body, 'phone'),
+              email: formString(body, 'email') || undefined,
+              employeeId: formString(body, 'employeeId') || undefined,
+              employmentStatus: formString(body, 'employmentStatus') || 'active',
               license: formString(body, 'license') || 'valid',
               licenseClass: formString(body, 'licenseClass') || undefined,
               licenseNumber: formString(body, 'licenseNumber') || undefined,

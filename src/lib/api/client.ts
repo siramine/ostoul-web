@@ -849,6 +849,81 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  getDriverReminderSettings() {
+    return request<Record<string, unknown>>('/drivers/reminder-settings');
+  },
+  patchDriverReminderSettings(body: Json) {
+    return request<Record<string, unknown>>('/drivers/reminder-settings', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listDriverDocuments(driverId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/drivers/${driverId}/documents`,
+    );
+  },
+  createDriverDocument(driverId: string, body: Json) {
+    return request<Record<string, unknown>>(`/drivers/${driverId}/documents`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteDriverDocument(driverId: string, docId: string) {
+    return request<void>(`/drivers/${driverId}/documents/${docId}`, {
+      method: 'DELETE',
+    });
+  },
+  listDriverTraining(driverId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/drivers/${driverId}/training`,
+    );
+  },
+  createDriverTraining(driverId: string, body: Json) {
+    return request<Record<string, unknown>>(`/drivers/${driverId}/training`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchDriverTraining(driverId: string, trainingId: string, body: Json) {
+    return request<Record<string, unknown>>(
+      `/drivers/${driverId}/training/${trainingId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      },
+    );
+  },
+  deleteDriverTraining(driverId: string, trainingId: string) {
+    return request<void>(`/drivers/${driverId}/training/${trainingId}`, {
+      method: 'DELETE',
+    });
+  },
+  listDriverIncidents(driverId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/drivers/${driverId}/incidents`,
+    );
+  },
+  createDriverIncident(driverId: string, body: Json) {
+    return request<Record<string, unknown>>(`/drivers/${driverId}/incidents`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchDriverIncident(driverId: string, incidentId: string, body: Json) {
+    return request<Record<string, unknown>>(
+      `/drivers/${driverId}/incidents/${incidentId}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify(body),
+      },
+    );
+  },
+  deleteDriverIncident(driverId: string, incidentId: string) {
+    return request<void>(`/drivers/${driverId}/incidents/${incidentId}`, {
+      method: 'DELETE',
+    });
+  },
   assignDriverVehicle(id: string, vehicleId: string) {
     return request<Record<string, unknown>>(`/drivers/${id}/assign-vehicle`, {
       method: 'POST',
@@ -904,6 +979,78 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+
+  listJobTemplates() {
+    return request<{ items: Record<string, unknown>[] }>('/dispatch/templates');
+  },
+  createJobTemplate(body: Json) {
+    return request<Record<string, unknown>>('/dispatch/templates', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchJobTemplate(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/dispatch/templates/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteJobTemplate(id: string) {
+    return request<void>(`/dispatch/templates/${id}`, { method: 'DELETE' });
+  },
+  materializeJobTemplate(id: string, body?: Json) {
+    return request<Record<string, unknown>>(`/dispatch/templates/${id}/materialize`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  listJobSchedules() {
+    return request<{ items: Record<string, unknown>[] }>('/dispatch/schedules');
+  },
+  createJobSchedule(body: Json) {
+    return request<Record<string, unknown>>('/dispatch/schedules', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchJobSchedule(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/dispatch/schedules/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteJobSchedule(id: string) {
+    return request<void>(`/dispatch/schedules/${id}`, { method: 'DELETE' });
+  },
+  listJobFailureReasons() {
+    return request<{ items: Record<string, unknown>[] }>('/dispatch/failure-reasons');
+  },
+  createJobFailureReason(body: Json) {
+    return request<Record<string, unknown>>('/dispatch/failure-reasons', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchJobFailureReason(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/dispatch/failure-reasons/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteJobFailureReason(id: string) {
+    return request<void>(`/dispatch/failure-reasons/${id}`, { method: 'DELETE' });
+  },
+  importJobsCSV(file: File) {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<{
+      created: number;
+      failed: number;
+      errors?: Array<{ line?: number; message?: string }>;
+      jobs?: Record<string, unknown>[];
+    }>('/dispatch/jobs/import', { method: 'POST', body: fd });
+  },
+
   addJobStop(
     jobId: string,
     body: {

@@ -55,7 +55,14 @@ export type AppView =
   | 'maintenanceVendors'
   | 'maintenanceTemplates'
   | 'complianceDocTypes'
-  | 'maintenanceReminders';
+  | 'maintenanceReminders'
+  | 'driverReminders'
+  | 'driverTraining'
+  | 'driverIncidents'
+  | 'jobTemplates'
+  | 'jobSchedules'
+  | 'jobFailureReasons'
+  | 'jobImport';
 
 export type VehicleStatus =
   | 'moving'
@@ -224,6 +231,9 @@ export interface Driver {
   status: DriverStatus;
   vehicle: string;
   phone: string;
+  email?: string;
+  employeeId?: string;
+  employmentStatus?: string;
   license: LicenseStatus;
   licenseClass?: string;
   licenseNumber?: string;

@@ -46,6 +46,12 @@ import type {
   MaintenanceTemplate,
   ComplianceDocType,
   MaintenanceReminderSettings,
+  DriverReminderSettings,
+  DriverTraining,
+  DriverIncident,
+  JobTemplate,
+  JobSchedule,
+  JobFailureReason,
 } from '../data/domains';
 import type { AppView } from '../data/types';
 
@@ -76,6 +82,12 @@ export interface CatalogSlice {
   maintenanceTemplates: MaintenanceTemplate[];
   complianceDocTypes: ComplianceDocType[];
   maintenanceReminders: MaintenanceReminderSettings[];
+  driverReminders: DriverReminderSettings[];
+  driverTraining: DriverTraining[];
+  driverIncidents: DriverIncident[];
+  jobTemplates: JobTemplate[];
+  jobSchedules: JobSchedule[];
+  jobFailureReasons: JobFailureReason[];
   sites: Site[];
   complianceDocs: ComplianceDoc[];
   iftaCrossings: IftaCrossing[];
@@ -110,6 +122,12 @@ export const emptyCatalog = (): CatalogSlice => ({
   maintenanceTemplates: [],
   complianceDocTypes: [],
   maintenanceReminders: [],
+  driverReminders: [],
+  driverTraining: [],
+  driverIncidents: [],
+  jobTemplates: [],
+  jobSchedules: [],
+  jobFailureReasons: [],
   sites: [],
   complianceDocs: [],
   iftaCrossings: [],
@@ -172,6 +190,20 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['complianceDocTypes'];
     case 'maintenanceReminders':
       return ['maintenanceReminders'];
+    case 'driverReminders':
+      return ['driverReminders'];
+    case 'driverTraining':
+      return ['driverTraining', 'drivers'];
+    case 'driverIncidents':
+      return ['driverIncidents', 'drivers'];
+    case 'jobTemplates':
+      return ['jobTemplates', 'branches'];
+    case 'jobSchedules':
+      return ['jobSchedules', 'jobTemplates'];
+    case 'jobFailureReasons':
+      return ['jobFailureReasons'];
+    case 'jobImport':
+      return [];
     case 'sites':
       return ['sites'];
     case 'users':
@@ -215,6 +247,9 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           status: str(d.status, 'off-duty') as DriverStatus,
           vehicle: str(d.vehiclePlate),
           phone: str(d.phone),
+          email: str(d.email) || undefined,
+          employeeId: str(d.employeeId) || undefined,
+          employmentStatus: str(d.employmentStatus) || undefined,
           license: str(d.license, 'valid') as LicenseStatus,
           licenseClass: str(d.licenseClass) || undefined,
           licenseNumber: str(d.licenseNumber) || undefined,
@@ -452,6 +487,143 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
             updatedAt: str(res.updatedAt) || undefined,
           },
         ],
+      };
+    }
+    case 'driverReminders': {
+      const res = await api.getDriverReminderSettings();
+      const recipients = Array.isArray(res.recipients)
+        ? (res.recipients as unknown[]).map((p) => String(p))
+        : [];
+      return {
+        driverReminders: [
+          {
+            id: str(res.tenantId, 'settings'),
+            tenantId: str(res.tenantId),
+            daysBefore: num(res.daysBefore, 7),
+            recipients,
+            active: bool(res.active, true),
+            lastRunAt: str(res.lastRunAt) || undefined,
+            updatedAt: str(res.updatedAt) || undefined,
+          },
+        ],
+      };
+    }
+    case 'driverTraining': {
+      const driversRes = await api.listDrivers();
+      const drivers = (driversRes.items || []).slice(0, 30);
+      const batches = await Promise.all(
+        drivers.map(async (d) => {
+          const driverId = str(d.id);
+          const driverName = str(d.name);
+          try {
+            const res = await api.listDriverTraining(driverId);
+            return (res.items || []).map((t) => ({
+              id: str(t.id),
+              driverId: str(t.driverId, driverId),
+              driverName,
+              courseName: str(t.courseName),
+              provider: str(t.provider) || undefined,
+              completedAt: str(t.completedAt) || undefined,
+              expiresAt: str(t.expiresAt) || undefined,
+              notes: str(t.notes) || undefined,
+            }));
+          } catch {
+            return [];
+          }
+        }),
+      );
+      return { driverTraining: batches.flat() };
+    }
+    case 'driverIncidents': {
+      const driversRes = await api.listDrivers();
+      const drivers = (driversRes.items || []).slice(0, 30);
+      const batches = await Promise.all(
+        drivers.map(async (d) => {
+          const driverId = str(d.id);
+          const driverName = str(d.name);
+          try {
+            const res = await api.listDriverIncidents(driverId);
+            return (res.items || []).map((t) => ({
+              id: str(t.id),
+              driverId: str(t.driverId, driverId),
+              driverName,
+              occurredAt: str(t.occurredAt) || undefined,
+              severity: str(t.severity, 'medium'),
+              category: str(t.category),
+              description: str(t.description) || undefined,
+              status: str(t.status, 'open'),
+              notes: str(t.notes) || undefined,
+            }));
+          } catch {
+            return [];
+          }
+        }),
+      );
+      return { driverIncidents: batches.flat() };
+    }
+    case 'jobTemplates': {
+      const res = await api.listJobTemplates();
+      return {
+        jobTemplates: (res.items || []).map((t) => {
+          const stopsRaw = Array.isArray(t.stops) ? t.stops : [];
+          const stops = stopsRaw.map((raw, idx) => {
+            const s = (raw || {}) as Record<string, unknown>;
+            return {
+              seq: num(s.seq, idx + 1),
+              kind: str(s.kind, 'pickup'),
+              address: str(s.address),
+              lat: num(s.lat),
+              lng: num(s.lng),
+            };
+          });
+          return {
+            id: str(t.id),
+            name: str(t.name),
+            customerName: str(t.customerName) || undefined,
+            priority: str(t.priority, 'Medium'),
+            notes: str(t.notes) || undefined,
+            branchId: str(t.branchId) || undefined,
+            requiredPayloadKg: num(t.requiredPayloadKg) || undefined,
+            requiredLicenseClass: str(t.requiredLicenseClass) || undefined,
+            stops,
+            active: bool(t.active, true),
+          };
+        }),
+      };
+    }
+    case 'jobSchedules': {
+      const [schedulesRes, templatesRes] = await Promise.all([
+        api.listJobSchedules(),
+        api.listJobTemplates(),
+      ]);
+      const templateNames = new Map(
+        (templatesRes.items || []).map((t) => [str(t.id), str(t.name)]),
+      );
+      return {
+        jobSchedules: (schedulesRes.items || []).map((s) => {
+          const templateId = str(s.templateId);
+          return {
+            id: str(s.id),
+            templateId,
+            templateName: templateNames.get(templateId),
+            name: str(s.name) || undefined,
+            intervalDays: num(s.intervalDays, 7),
+            nextRunAt: str(s.nextRunAt),
+            active: bool(s.active, true),
+            lastRunAt: str(s.lastRunAt) || undefined,
+          };
+        }),
+      };
+    }
+    case 'jobFailureReasons': {
+      const res = await api.listJobFailureReasons();
+      return {
+        jobFailureReasons: (res.items || []).map((f) => ({
+          id: str(f.id),
+          code: str(f.code),
+          label: str(f.label),
+          active: bool(f.active, true),
+        })),
       };
     }
     case 'sites': {

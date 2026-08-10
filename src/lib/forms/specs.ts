@@ -1,4 +1,4 @@
-import { dateOffset, toDateInputValue } from './dates';
+import { dateOffset, datetimeOffset, toDateInputValue, toDateTimeLocalValue } from './dates';
 import type { FormSpec } from './types';
 import { serializeMapStopsValue } from '../../components/overlays/MapStopsField';
 
@@ -176,6 +176,20 @@ export const createFormSpecs: Record<string, FormSpec> = {
     fields: [
       { key: 'name', label: 'Full name', required: true },
       { key: 'phone', label: 'Phone', required: true },
+      { key: 'email', label: 'Email', type: 'email', required: false },
+      { key: 'employeeId', label: 'Employee ID', required: false },
+      {
+        key: 'employmentStatus',
+        label: 'Employment status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'on_leave', label: 'On leave' },
+          { value: 'terminated', label: 'Terminated' },
+          { value: 'contractor', label: 'Contractor' },
+        ],
+        defaultValue: 'active',
+      },
       {
         key: 'license',
         label: 'License status',
@@ -761,6 +775,259 @@ export const createFormSpecs: Record<string, FormSpec> = {
           { value: 'false', label: 'Off' },
         ],
         defaultValue: 'true',
+      },
+    ],
+  },
+  driverReminders: {
+    id: 'driverReminders',
+    title: 'Configure expiry reminders',
+    submitLabel: 'Save settings',
+    fields: [
+      {
+        key: 'daysBefore',
+        label: 'Days before expiry',
+        type: 'number',
+        defaultValue: '7',
+        required: true,
+      },
+      {
+        key: 'recipients',
+        label: 'Recipients',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        hint: 'Comma or newline separated emails.',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'On' },
+          { value: 'false', label: 'Off' },
+        ],
+        defaultValue: 'true',
+      },
+    ],
+  },
+  driverTraining: {
+    id: 'driverTraining',
+    title: 'Add training',
+    submitLabel: 'Add training',
+    fields: [
+      {
+        key: 'driverId',
+        label: 'Driver',
+        type: 'entity',
+        entity: 'driverId',
+        required: true,
+      },
+      { key: 'courseName', label: 'Course name', required: true },
+      { key: 'provider', label: 'Provider', required: false },
+      {
+        key: 'completedAt',
+        label: 'Completed at',
+        type: 'date',
+        required: false,
+      },
+      {
+        key: 'expiresAt',
+        label: 'Expires at',
+        type: 'date',
+        required: false,
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  driverIncidents: {
+    id: 'driverIncidents',
+    title: 'Log incident',
+    submitLabel: 'Log incident',
+    fields: [
+      {
+        key: 'driverId',
+        label: 'Driver',
+        type: 'entity',
+        entity: 'driverId',
+        required: true,
+      },
+      {
+        key: 'occurredAt',
+        label: 'Occurred at',
+        type: 'date',
+        required: false,
+      },
+      {
+        key: 'severity',
+        label: 'Severity',
+        type: 'select',
+        options: [
+          { value: 'low', label: 'Low' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'high', label: 'High' },
+        ],
+        defaultValue: 'medium',
+        required: true,
+      },
+      { key: 'category', label: 'Category', required: true },
+      {
+        key: 'description',
+        label: 'Description',
+        type: 'textarea',
+        required: false,
+        wide: true,
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'open', label: 'Open' },
+          { value: 'closed', label: 'Closed' },
+        ],
+        defaultValue: 'open',
+      },
+    ],
+  },
+  jobTemplates: {
+    id: 'jobTemplates',
+    title: 'New job template',
+    description: 'Reusable pickup/delivery blueprint for dispatch.',
+    submitLabel: 'Create template',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'customerName', label: 'Customer', required: false },
+      {
+        key: 'priority',
+        label: 'Priority',
+        type: 'select',
+        options: priorityOpts,
+        defaultValue: 'Medium',
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+      {
+        key: 'branchId',
+        label: 'Branch',
+        type: 'entity',
+        entity: 'branchId',
+        required: false,
+      },
+      {
+        key: 'requiredPayloadKg',
+        label: 'Required payload (kg)',
+        type: 'number',
+        required: false,
+      },
+      {
+        key: 'requiredLicenseClass',
+        label: 'Required license class',
+        required: false,
+        hint: 'e.g. C, CE',
+      },
+      {
+        key: 'stop1Address',
+        label: 'Pickup address',
+        required: true,
+        wide: true,
+      },
+      {
+        key: 'stop2Address',
+        label: 'Delivery address',
+        required: true,
+        wide: true,
+      },
+      {
+        key: 'stopsMap',
+        label: 'Route on map',
+        type: 'mapStops',
+        required: true,
+        wide: true,
+        hint: 'Place both pickup (P) and delivery (D) pins.',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: 'true',
+      },
+    ],
+  },
+  jobSchedules: {
+    id: 'jobSchedules',
+    title: 'New recurring schedule',
+    submitLabel: 'Create schedule',
+    fields: [
+      {
+        key: 'templateId',
+        label: 'Template',
+        type: 'entity',
+        entity: 'jobTemplateId',
+        required: true,
+      },
+      { key: 'name', label: 'Name', required: false },
+      {
+        key: 'intervalDays',
+        label: 'Interval (days)',
+        type: 'number',
+        defaultValue: '7',
+        required: true,
+      },
+      {
+        key: 'nextRunAt',
+        label: 'Next run',
+        type: 'datetime',
+        defaultValue: datetimeOffset(1, 8, 0),
+        required: true,
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: 'true',
+      },
+    ],
+  },
+  jobFailureReasons: {
+    id: 'jobFailureReasons',
+    title: 'Add failure reason',
+    submitLabel: 'Create reason',
+    fields: [
+      { key: 'code', label: 'Code', required: true, hint: 'Stable machine key, e.g. customer_absent' },
+      { key: 'label', label: 'Label', required: true },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: 'true',
+      },
+    ],
+  },
+  jobImport: {
+    id: 'jobImport',
+    title: 'Import jobs (CSV)',
+    description:
+      'CSV headers: reference,customerName,priority,notes,pickupAddress,pickupLat,pickupLng,deliveryAddress,deliveryLat,deliveryLng,scheduledStart,requiredPayloadKg,requiredLicenseClass,branchId',
+    submitLabel: 'Import',
+    fields: [
+      {
+        key: 'file',
+        label: 'CSV file',
+        type: 'file',
+        accept: '.csv,text/csv',
+        required: true,
+        wide: true,
       },
     ],
   },
@@ -1570,6 +1837,9 @@ export const editFormSpecs = {
   editDriver: (defaults: {
     name?: string;
     phone?: string;
+    email?: string;
+    employeeId?: string;
+    employmentStatus?: string;
     license?: string;
     licenseClass?: string;
     licenseNumber?: string;
@@ -1592,6 +1862,31 @@ export const editFormSpecs = {
         label: 'Phone',
         required: true,
         defaultValue: defaults.phone ?? '',
+      },
+      {
+        key: 'email',
+        label: 'Email',
+        type: 'email',
+        required: false,
+        defaultValue: defaults.email ?? '',
+      },
+      {
+        key: 'employeeId',
+        label: 'Employee ID',
+        required: false,
+        defaultValue: defaults.employeeId ?? '',
+      },
+      {
+        key: 'employmentStatus',
+        label: 'Employment status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'on_leave', label: 'On leave' },
+          { value: 'terminated', label: 'Terminated' },
+          { value: 'contractor', label: 'Contractor' },
+        ],
+        defaultValue: defaults.employmentStatus || 'active',
       },
       {
         key: 'license',
@@ -2809,6 +3104,392 @@ export const editFormSpecs = {
         options: [
           { value: 'true', label: 'On' },
           { value: 'false', label: 'Off' },
+        ],
+        defaultValue: defaults.active === false ? 'false' : 'true',
+      },
+    ],
+  }),
+  editDriverReminders: (defaults: {
+    daysBefore?: string;
+    recipients?: string;
+    active?: boolean;
+  }): FormSpec => ({
+    id: 'edit-driver-reminders',
+    title: 'Configure expiry reminders',
+    submitLabel: 'Save settings',
+    fields: [
+      {
+        key: 'daysBefore',
+        label: 'Days before expiry',
+        type: 'number',
+        required: true,
+        defaultValue: defaults.daysBefore ?? '7',
+      },
+      {
+        key: 'recipients',
+        label: 'Recipients',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.recipients ?? '',
+        hint: 'Comma or newline separated emails.',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'On' },
+          { value: 'false', label: 'Off' },
+        ],
+        defaultValue: defaults.active === false ? 'false' : 'true',
+      },
+    ],
+  }),
+  editDriverTraining: (defaults: {
+    courseName?: string;
+    provider?: string;
+    completedAt?: string;
+    expiresAt?: string;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-driver-training',
+    title: 'Edit training',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete training' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'courseName',
+        label: 'Course name',
+        required: true,
+        defaultValue: defaults.courseName ?? '',
+      },
+      {
+        key: 'provider',
+        label: 'Provider',
+        defaultValue: defaults.provider ?? '',
+      },
+      {
+        key: 'completedAt',
+        label: 'Completed at',
+        type: 'date',
+        defaultValue: defaults.completedAt ?? '',
+      },
+      {
+        key: 'expiresAt',
+        label: 'Expires at',
+        type: 'date',
+        defaultValue: defaults.expiresAt ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editDriverIncident: (defaults: {
+    occurredAt?: string;
+    severity?: string;
+    category?: string;
+    description?: string;
+    status?: string;
+  }): FormSpec => ({
+    id: 'edit-driver-incident',
+    title: 'Edit incident',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete incident' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'occurredAt',
+        label: 'Occurred at',
+        type: 'date',
+        defaultValue: defaults.occurredAt ?? '',
+      },
+      {
+        key: 'severity',
+        label: 'Severity',
+        type: 'select',
+        options: [
+          { value: 'low', label: 'Low' },
+          { value: 'medium', label: 'Medium' },
+          { value: 'high', label: 'High' },
+        ],
+        defaultValue: defaults.severity || 'medium',
+      },
+      {
+        key: 'category',
+        label: 'Category',
+        required: true,
+        defaultValue: defaults.category ?? '',
+      },
+      {
+        key: 'description',
+        label: 'Description',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.description ?? '',
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'open', label: 'Open' },
+          { value: 'closed', label: 'Closed' },
+        ],
+        defaultValue: defaults.status || 'open',
+      },
+    ],
+  }),
+  editJobTemplate: (defaults: {
+    name?: string;
+    customerName?: string;
+    priority?: string;
+    notes?: string;
+    branchId?: string;
+    requiredPayloadKg?: string;
+    requiredLicenseClass?: string;
+    pickupAddress?: string;
+    deliveryAddress?: string;
+    pickup?: { lat: number; lng: number };
+    delivery?: { lat: number; lng: number };
+    active?: boolean;
+  }): FormSpec => ({
+    id: 'edit-job-template',
+    title: 'Manage job template',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'materialize', label: 'Materialize job' },
+          { value: 'delete', label: 'Delete template' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        required: true,
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'customerName',
+        label: 'Customer',
+        defaultValue: defaults.customerName ?? '',
+      },
+      {
+        key: 'priority',
+        label: 'Priority',
+        type: 'select',
+        options: priorityOpts,
+        defaultValue: defaults.priority || 'Medium',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+      {
+        key: 'branchId',
+        label: 'Branch',
+        type: 'entity',
+        entity: 'branchId',
+        required: false,
+        defaultValue: defaults.branchId ?? '',
+      },
+      {
+        key: 'requiredPayloadKg',
+        label: 'Required payload (kg)',
+        type: 'number',
+        defaultValue: defaults.requiredPayloadKg ?? '',
+      },
+      {
+        key: 'requiredLicenseClass',
+        label: 'Required license class',
+        defaultValue: defaults.requiredLicenseClass ?? '',
+      },
+      {
+        key: 'stop1Address',
+        label: 'Pickup address',
+        required: true,
+        wide: true,
+        defaultValue: defaults.pickupAddress ?? '',
+      },
+      {
+        key: 'stop2Address',
+        label: 'Delivery address',
+        required: true,
+        wide: true,
+        defaultValue: defaults.deliveryAddress ?? '',
+      },
+      {
+        key: 'stopsMap',
+        label: 'Route on map',
+        type: 'mapStops',
+        required: true,
+        wide: true,
+        hint: 'Re-place pickup (P) and delivery (D) pins to move locations.',
+        defaultValue: serializeMapStopsValue({
+          pickup: defaults.pickup,
+          delivery: defaults.delivery,
+        }),
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: defaults.active === false ? 'false' : 'true',
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle (materialize)',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: false,
+        defaultValue: '',
+      },
+      {
+        key: 'driverId',
+        label: 'Driver (materialize)',
+        type: 'entity',
+        entity: 'driverId',
+        required: false,
+        defaultValue: '',
+      },
+      {
+        key: 'reference',
+        label: 'Reference (materialize)',
+        required: false,
+        defaultValue: '',
+      },
+    ],
+  }),
+  editJobSchedule: (defaults: {
+    name?: string;
+    intervalDays?: string;
+    nextRunAt?: string;
+    active?: boolean;
+  }): FormSpec => ({
+    id: 'edit-job-schedule',
+    title: 'Edit recurring schedule',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete schedule' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'intervalDays',
+        label: 'Interval (days)',
+        type: 'number',
+        required: true,
+        defaultValue: defaults.intervalDays ?? '7',
+      },
+      {
+        key: 'nextRunAt',
+        label: 'Next run',
+        type: 'datetime',
+        required: true,
+        defaultValue: defaults.nextRunAt
+          ? toDateTimeLocalValue(defaults.nextRunAt)
+          : datetimeOffset(1, 8, 0),
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: defaults.active === false ? 'false' : 'true',
+      },
+    ],
+  }),
+  editJobFailureReason: (defaults: {
+    code?: string;
+    label?: string;
+    active?: boolean;
+  }): FormSpec => ({
+    id: 'edit-job-failure-reason',
+    title: 'Edit failure reason',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        options: [
+          { value: 'save', label: 'Save changes' },
+          { value: 'delete', label: 'Delete reason' },
+        ],
+        defaultValue: 'save',
+        required: true,
+      },
+      {
+        key: 'code',
+        label: 'Code',
+        required: true,
+        defaultValue: defaults.code ?? '',
+      },
+      {
+        key: 'label',
+        label: 'Label',
+        required: true,
+        defaultValue: defaults.label ?? '',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
         ],
         defaultValue: defaults.active === false ? 'false' : 'true',
       },

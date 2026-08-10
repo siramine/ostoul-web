@@ -1,8 +1,9 @@
 import type { OstoulContextValue } from './OstoulProvider';
 import { api } from '../lib/api/client';
 import { editFormSpecs } from '../lib/forms/specs';
-import { dateInputToRFC3339 } from '../lib/forms/dates';
+import { dateInputToRFC3339, datetimeLocalToRFC3339 } from '../lib/forms/dates';
 import { formFile, formString } from '../lib/forms/types';
+import { parseMapStopsValue } from '../components/overlays/MapStopsField';
 import type {
   Asset,
   Branch,
@@ -14,8 +15,14 @@ import type {
   FeatureFlag,
   InventoryItem,
   MaintenanceReminderSettings,
+  DriverReminderSettings,
+  DriverTraining,
+  DriverIncident,
   MaintenanceTemplate,
   MaintenanceVendor,
+  JobTemplate,
+  JobSchedule,
+  JobFailureReason,
   RmaCase,
   SupportTicket,
   VehicleClass,
@@ -934,6 +941,351 @@ export async function manageMaintenanceReminders(
     app.pushToast({
       tone: 'danger',
       title: 'Reminders update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageDriverReminders(
+  app: OstoulContextValue,
+  s: DriverReminderSettings,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editDriverReminders({
+      daysBefore: String(s.daysBefore ?? 7),
+      recipients: (s.recipients || []).join(', '),
+      active: s.active,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.patchDriverReminderSettings({
+      daysBefore: Number(formString(values, 'daysBefore') || 7),
+      recipients: formString(values, 'recipients')
+        .split(/[,\n]+/)
+        .map((p) => p.trim())
+        .filter(Boolean),
+      active: formString(values, 'active') !== 'false',
+    });
+    await app.refreshCatalog(['driverReminders']);
+    app.pushToast({ tone: 'success', title: 'Expiry reminders updated' });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Reminders update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageDriverTraining(
+  app: OstoulContextValue,
+  t: DriverTraining,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editDriverTraining({
+      courseName: t.courseName,
+      provider: t.provider,
+      completedAt: t.completedAt,
+      expiresAt: t.expiresAt,
+      notes: t.notes,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete training',
+        message: `Delete training “${t.courseName}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteDriverTraining(t.driverId, t.id);
+      await app.refreshCatalog(['driverTraining']);
+      app.pushToast({ tone: 'success', title: 'Training deleted', msg: t.courseName });
+      return;
+    }
+    await api.patchDriverTraining(t.driverId, t.id, {
+      courseName: formString(values, 'courseName'),
+      provider: formString(values, 'provider') || undefined,
+      completedAt: formString(values, 'completedAt') || undefined,
+      expiresAt: formString(values, 'expiresAt') || undefined,
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['driverTraining']);
+    app.pushToast({ tone: 'success', title: 'Training updated', msg: t.courseName });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Training update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageDriverIncident(
+  app: OstoulContextValue,
+  i: DriverIncident,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editDriverIncident({
+      occurredAt: i.occurredAt,
+      severity: i.severity,
+      category: i.category,
+      description: i.description,
+      status: i.status,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete incident',
+        message: `Delete incident “${i.category}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteDriverIncident(i.driverId, i.id);
+      await app.refreshCatalog(['driverIncidents']);
+      app.pushToast({ tone: 'success', title: 'Incident deleted', msg: i.category });
+      return;
+    }
+    await api.patchDriverIncident(i.driverId, i.id, {
+      occurredAt: formString(values, 'occurredAt') || undefined,
+      severity: formString(values, 'severity') || undefined,
+      category: formString(values, 'category'),
+      description: formString(values, 'description') || undefined,
+      status: formString(values, 'status') || undefined,
+    });
+    await app.refreshCatalog(['driverIncidents']);
+    app.pushToast({ tone: 'success', title: 'Incident updated', msg: i.category });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Incident update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+function templateStopsFromForm(values: {
+  stop1Address: string;
+  stop2Address: string;
+  stopsMap: string;
+}) {
+  const map = parseMapStopsValue(values.stopsMap);
+  return [
+    {
+      seq: 1,
+      kind: 'pickup',
+      address: values.stop1Address,
+      lat: map.pickup?.lat ?? 0,
+      lng: map.pickup?.lng ?? 0,
+    },
+    {
+      seq: 2,
+      kind: 'delivery',
+      address: values.stop2Address,
+      lat: map.delivery?.lat ?? 0,
+      lng: map.delivery?.lng ?? 0,
+    },
+  ];
+}
+
+export async function manageJobTemplate(
+  app: OstoulContextValue,
+  t: JobTemplate,
+) {
+  if (!(await requireConnected(app))) return;
+  const pickup = t.stops.find((s) => s.kind === 'pickup') || t.stops[0];
+  const delivery =
+    t.stops.find((s) => s.kind === 'delivery') || t.stops[1] || t.stops[0];
+  const values = await app.openForm(
+    editFormSpecs.editJobTemplate({
+      name: t.name,
+      customerName: t.customerName,
+      priority: t.priority,
+      notes: t.notes,
+      branchId: t.branchId,
+      requiredPayloadKg:
+        t.requiredPayloadKg != null ? String(t.requiredPayloadKg) : '',
+      requiredLicenseClass: t.requiredLicenseClass,
+      pickupAddress: pickup?.address,
+      deliveryAddress: delivery?.address,
+      pickup: pickup ? { lat: pickup.lat, lng: pickup.lng } : undefined,
+      delivery: delivery ? { lat: delivery.lat, lng: delivery.lng } : undefined,
+      active: t.active,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete template',
+        message: `Delete template “${t.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteJobTemplate(t.id);
+      await app.refreshCatalog(['jobTemplates']);
+      app.pushToast({ tone: 'success', title: 'Template deleted', msg: t.name });
+      return;
+    }
+    if (action === 'materialize') {
+      const body: Record<string, unknown> = {};
+      if (formString(values, 'reference').trim()) {
+        body.reference = formString(values, 'reference').trim();
+      }
+      if (formString(values, 'vehicleId').trim()) {
+        body.vehicleId = formString(values, 'vehicleId').trim();
+      }
+      if (formString(values, 'driverId').trim()) {
+        body.driverId = formString(values, 'driverId').trim();
+      }
+      const job = await api.materializeJobTemplate(t.id, body);
+      await app.refreshCatalog(['jobTemplates']);
+      app.pushToast({
+        tone: 'success',
+        title: 'Job created',
+        msg: String(job.reference || job.id || t.name),
+      });
+      return;
+    }
+    await api.patchJobTemplate(t.id, {
+      name: formString(values, 'name'),
+      customerName: formString(values, 'customerName') || undefined,
+      priority: formString(values, 'priority') || undefined,
+      notes: formString(values, 'notes') || undefined,
+      branchId: formString(values, 'branchId') || undefined,
+      requiredPayloadKg: formString(values, 'requiredPayloadKg')
+        ? Number(formString(values, 'requiredPayloadKg'))
+        : undefined,
+      requiredLicenseClass:
+        formString(values, 'requiredLicenseClass') || undefined,
+      stops: templateStopsFromForm({
+        stop1Address: formString(values, 'stop1Address'),
+        stop2Address: formString(values, 'stop2Address'),
+        stopsMap: formString(values, 'stopsMap'),
+      }),
+      active: formString(values, 'active') !== 'false',
+    });
+    await app.refreshCatalog(['jobTemplates']);
+    app.pushToast({ tone: 'success', title: 'Template updated', msg: t.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Template update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageJobSchedule(
+  app: OstoulContextValue,
+  s: JobSchedule,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editJobSchedule({
+      name: s.name,
+      intervalDays: String(s.intervalDays || 7),
+      nextRunAt: s.nextRunAt,
+      active: s.active,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete schedule',
+        message: `Delete schedule “${s.name || s.id}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteJobSchedule(s.id);
+      await app.refreshCatalog(['jobSchedules']);
+      app.pushToast({
+        tone: 'success',
+        title: 'Schedule deleted',
+        msg: s.name || s.id,
+      });
+      return;
+    }
+    await api.patchJobSchedule(s.id, {
+      name: formString(values, 'name') || undefined,
+      intervalDays: formString(values, 'intervalDays')
+        ? Number(formString(values, 'intervalDays'))
+        : undefined,
+      nextRunAt: formString(values, 'nextRunAt')
+        ? datetimeLocalToRFC3339(formString(values, 'nextRunAt'))
+        : undefined,
+      active: formString(values, 'active') !== 'false',
+    });
+    await app.refreshCatalog(['jobSchedules']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Schedule updated',
+      msg: s.name || s.id,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Schedule update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageJobFailureReason(
+  app: OstoulContextValue,
+  f: JobFailureReason,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editJobFailureReason({
+      code: f.code,
+      label: f.label,
+      active: f.active,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'delete') {
+      const ok = await app.confirm({
+        title: 'Delete failure reason',
+        message: `Delete reason “${f.code}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteJobFailureReason(f.id);
+      await app.refreshCatalog(['jobFailureReasons']);
+      app.pushToast({ tone: 'success', title: 'Reason deleted', msg: f.code });
+      return;
+    }
+    await api.patchJobFailureReason(f.id, {
+      code: formString(values, 'code'),
+      label: formString(values, 'label'),
+      active: formString(values, 'active') !== 'false',
+    });
+    await app.refreshCatalog(['jobFailureReasons']);
+    app.pushToast({ tone: 'success', title: 'Reason updated', msg: f.code });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Reason update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

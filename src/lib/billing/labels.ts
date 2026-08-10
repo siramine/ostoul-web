@@ -39,6 +39,8 @@ const ENTITLEMENT_KEYS: Record<string, string> = {
   branches: 'billing.entitlement.branches',
   custom_roles: 'billing.entitlement.customRoles',
   maintenance_depth: 'billing.entitlement.maintenanceDepth',
+  driver_compliance: 'billing.entitlement.driverCompliance',
+  dispatch_ops: 'billing.entitlement.dispatchOps',
 };
 
 type TFn = (key: string, opts?: { defaultValue?: string }) => string;

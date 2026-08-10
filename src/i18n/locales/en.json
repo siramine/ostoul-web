@@ -16,6 +16,10 @@
     "overview": "Overview",
     "map": "Live Map",
     "jobs": "Jobs",
+    "jobTemplates": "Templates",
+    "jobSchedules": "Recurring",
+    "jobFailureReasons": "Failure reasons",
+    "jobImport": "Import jobs",
     "inbox": "Inbox",
     "exceptions": "Exceptions",
     "tickets": "Support",
@@ -37,6 +41,9 @@
     "rma": "RMA",
     "fuelLogs": "Fuel Logs",
     "drivers": "Driver Roster",
+    "driverReminders": "Expiry reminders",
+    "driverTraining": "Training",
+    "driverIncidents": "Incidents",
     "copairs": "Co-driver Pairs",
     "compliance": "Compliance",
     "sites": "Sites",
@@ -1100,6 +1107,42 @@
       "primary": "Configure reminders",
       "search": "Search recipients…"
     },
+    "driverReminders": {
+      "title": "Expiry reminders",
+      "primary": "Configure reminders",
+      "search": "Search recipients…"
+    },
+    "driverTraining": {
+      "title": "Driver training",
+      "primary": "Add training",
+      "search": "Search course, driver…"
+    },
+    "driverIncidents": {
+      "title": "Driver incidents",
+      "primary": "Log incident",
+      "search": "Search driver, category…"
+    },
+    "jobTemplates": {
+      "title": "Job templates",
+      "primary": "Add template",
+      "search": "Search name, customer…"
+    },
+    "jobSchedules": {
+      "title": "Recurring schedules",
+      "primary": "Add schedule",
+      "search": "Search name, template…"
+    },
+    "jobFailureReasons": {
+      "title": "Failure reasons",
+      "primary": "Add reason",
+      "search": "Search code, label…"
+    },
+    "jobImport": {
+      "title": "Import jobs",
+      "primary": "Import CSV",
+      "subtitle": "Upload a CSV to create jobs in bulk",
+      "search": "Search…"
+    },
     "classes": {
       "title": "Vehicle Classes",
       "primary": "Add class",
@@ -1349,6 +1392,13 @@
     "maintenanceTemplates": "Recurring service templates",
     "complianceDocTypes": "Custom compliance document types",
     "maintenanceReminders": "Maintenance due reminder windows",
+    "driverReminders": "Licence and document expiry reminders",
+    "driverTraining": "Driver training and certifications",
+    "driverIncidents": "Manual driver incident registry",
+    "jobTemplates": "Reusable job blueprints",
+    "jobSchedules": "Recurring job materialization",
+    "jobFailureReasons": "Catalog of job failure reasons",
+    "jobImport": "Bulk create jobs from CSV",
     "hardwareStock": "Trackers and SIMs at sites",
     "warranties": "Hardware warranty records",
     "rma": "Return and replacement cases",
@@ -1461,7 +1511,9 @@
       "support": "Support tickets",
       "branches": "Branches & depots",
       "customRoles": "Custom roles",
-      "maintenanceDepth": "Maintenance depth"
+      "maintenanceDepth": "Maintenance depth",
+      "driverCompliance": "Driver compliance",
+      "dispatchOps": "Dispatch ops"
     }
   },
   "compliance": {
@@ -1866,6 +1918,11 @@
       "on": "On",
       "off": "Off",
       "active": "Active",
+      "on_leave": "On leave",
+      "terminated": "Terminated",
+      "contractor": "Contractor",
+      "open": "Open",
+      "closed": "Closed",
       "paused": "Paused",
       "scheduled": "Scheduled",
       "ended": "Ended",
@@ -1989,6 +2046,17 @@
       "licenseNumber": "License number",
       "licenseExpiry": "License expiry",
       "hireDate": "Hire date",
+      "employeeId": "Employee ID",
+      "employmentStatus": "Employment status",
+      "daysBefore": "Days before",
+      "courseName": "Course name",
+      "provider": "Provider",
+      "completedAt": "Completed at",
+      "expiresAt": "Expires at",
+      "occurredAt": "Occurred at",
+      "severity": "Severity",
+      "category": "Category",
+      "description": "Description",
       "year": "Year",
       "color": "Color",
       "scopes": "Scopes",
@@ -2035,6 +2103,12 @@
       "stop1Address": "Stop 1 address",
       "stop2Address": "Stop 2 address",
       "stopsMap": "Stops on map",
+      "branchId": "Branch",
+      "requiredPayloadKg": "Required payload (kg)",
+      "requiredLicenseClass": "Required license class",
+      "intervalDays": "Interval (days)",
+      "nextRunAt": "Next run",
+      "code": "Code",
       "assignedVehicle": "Assigned vehicle",
       "primaryDriver": "Primary driver",
       "coDriver": "Co-driver",
@@ -2119,6 +2193,9 @@
       "fields": {
         "name": "Full name",
         "phone": "Phone",
+        "email": "Email",
+        "employeeId": "Employee ID",
+        "employmentStatus": "Employment status",
         "license": "License status",
         "licenseClass": "License class",
         "licenseNumber": "License number",
@@ -2130,6 +2207,69 @@
       "ph": {
         "licenseClass": "e.g. C, CE"
       }
+    },
+    "driverReminders": {
+      "title": "Configure expiry reminders",
+      "submit": "Save settings",
+      "fields": {
+        "daysBefore": "Days before expiry",
+        "recipients": "Recipients",
+        "active": "Active"
+      }
+    },
+    "driverTraining": {
+      "title": "Add training",
+      "submit": "Add training",
+      "fields": {
+        "driverId": "Driver",
+        "courseName": "Course name",
+        "provider": "Provider",
+        "completedAt": "Completed at",
+        "expiresAt": "Expires at",
+        "notes": "Notes"
+      }
+    },
+    "driverIncidents": {
+      "title": "Log incident",
+      "submit": "Log incident",
+      "fields": {
+        "driverId": "Driver",
+        "occurredAt": "Occurred at",
+        "severity": "Severity",
+        "category": "Category",
+        "description": "Description",
+        "status": "Status"
+      }
+    },
+    "jobTemplates": {
+      "title": "New job template",
+      "description": "Reusable pickup/delivery blueprint for dispatch.",
+      "submit": "Create template"
+    },
+    "jobSchedules": {
+      "title": "New recurring schedule",
+      "submit": "Create schedule"
+    },
+    "jobFailureReasons": {
+      "title": "Add failure reason",
+      "submit": "Create reason"
+    },
+    "jobImport": {
+      "title": "Import jobs (CSV)",
+      "description": "CSV headers: reference,customerName,priority,notes,pickupAddress,pickupLat,pickupLng,deliveryAddress,deliveryLat,deliveryLng,scheduledStart,requiredPayloadKg,requiredLicenseClass,branchId",
+      "submit": "Import"
+    },
+    "edit-job-template": {
+      "title": "Manage job template",
+      "submit": "Apply"
+    },
+    "edit-job-schedule": {
+      "title": "Edit recurring schedule",
+      "submit": "Apply"
+    },
+    "edit-job-failure-reason": {
+      "title": "Edit failure reason",
+      "submit": "Apply"
     },
     "users": {
       "title": "Invite user",
@@ -2487,6 +2627,9 @@
       "fields": {
         "name": "Full name",
         "phone": "Phone",
+        "email": "Email",
+        "employeeId": "Employee ID",
+        "employmentStatus": "Employment status",
         "license": "License status",
         "licenseClass": "License class",
         "licenseNumber": "License number",

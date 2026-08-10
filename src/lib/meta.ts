@@ -68,6 +68,13 @@ export const BUILT_VIEWS: AppView[] = [
   'maintenanceTemplates',
   'complianceDocTypes',
   'maintenanceReminders',
+  'driverReminders',
+  'driverTraining',
+  'driverIncidents',
+  'jobTemplates',
+  'jobSchedules',
+  'jobFailureReasons',
+  'jobImport',
 ];
 
 export const PARENT_VIEW: Partial<Record<AppView, AppView>> = {
@@ -124,6 +131,13 @@ const SUBS_EN: Partial<Record<AppView, string>> = {
   maintenanceTemplates: 'Recurring service templates',
   complianceDocTypes: 'Custom compliance document types',
   maintenanceReminders: 'Maintenance due reminder windows',
+  driverReminders: 'Licence and document expiry reminders',
+  driverTraining: 'Driver training and certifications',
+  driverIncidents: 'Manual driver incident registry',
+  jobTemplates: 'Reusable job blueprints',
+  jobSchedules: 'Recurring job materialization',
+  jobFailureReasons: 'Catalog of job failure reasons',
+  jobImport: 'Bulk create jobs from CSV',
 };
 
 export function viewSubtitle(view: AppView): string | undefined {

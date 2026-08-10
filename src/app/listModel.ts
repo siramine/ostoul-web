@@ -42,6 +42,12 @@ import {
   manageGroup,
   manageInventoryItem,
   manageMaintenanceReminders,
+  manageDriverReminders,
+  manageDriverTraining,
+  manageDriverIncident,
+  manageJobTemplate,
+  manageJobSchedule,
+  manageJobFailureReason,
   manageMaintenanceTemplate,
   manageMaintenanceVendor,
   manageModel,
@@ -77,6 +83,13 @@ const LIST_VIEWS: AppView[] = [
   'maintenanceTemplates',
   'complianceDocTypes',
   'maintenanceReminders',
+  'driverReminders',
+  'driverTraining',
+  'driverIncidents',
+  'jobTemplates',
+  'jobSchedules',
+  'jobFailureReasons',
+  'jobImport',
   'ota',
   'assets',
   'classes',
@@ -995,6 +1008,221 @@ export function buildListModel(
         () => void manageMaintenanceReminders(app, s),
       );
     });
+  } else if (view === 'driverReminders') {
+    title = tt('list.driverReminders.title', 'Expiry reminders');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.driverReminders.length,
+      'settings',
+      'settings',
+    );
+    primaryLabel = tt('list.driverReminders.primary', 'Configure reminders');
+    ph = tt('list.driverReminders.search', 'Search recipients…');
+    columns = cols('Settings', 'Days before', 'Recipients', 'Active');
+    cat.driverReminders.forEach((s) => {
+      const recipients = (s.recipients || []).join(', ');
+      add(
+        s.id,
+        [s.id, recipients].join(' '),
+        [
+          text('Expiry reminder settings', { weight: 600 }),
+          text(String(s.daysBefore), { mono: true }),
+          text(recipients || '—', { color: 'var(--text-2)' }),
+          text(s.active ? 'On' : 'Off', {
+            color: s.active ? 'var(--green)' : 'var(--muted)',
+          }),
+        ],
+        () => void manageDriverReminders(app, s),
+      );
+    });
+  } else if (view === 'driverTraining') {
+    title = tt('list.driverTraining.title', 'Driver training');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.driverTraining.length,
+      'records',
+      'records',
+    );
+    primaryLabel = tt('list.driverTraining.primary', 'Add training');
+    ph = tt('list.driverTraining.search', 'Search course, driver…');
+    columns = cols('Course', 'Driver', 'Provider', 'Completed', 'Expires');
+    cat.driverTraining.forEach((t) => {
+      add(
+        t.id,
+        [t.id, t.courseName, t.driverName, t.provider, t.driverId].join(' '),
+        [
+          two(t.courseName, t.id),
+          text(t.driverName || t.driverId || '—'),
+          text(t.provider || '—', { color: 'var(--text-2)' }),
+          text(t.completedAt || '—', { mono: true }),
+          text(t.expiresAt || '—', { mono: true }),
+        ],
+        () => void manageDriverTraining(app, t),
+      );
+    });
+  } else if (view === 'driverIncidents') {
+    title = tt('list.driverIncidents.title', 'Driver incidents');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.driverIncidents.length,
+      'incidents',
+      'incidents',
+    );
+    primaryLabel = tt('list.driverIncidents.primary', 'Log incident');
+    ph = tt('list.driverIncidents.search', 'Search driver, category…');
+    filterDefs = [
+      {
+        id: 'severity',
+        label: tt('list.filter.severity', 'Severity'),
+        options: optsFrom(cat.driverIncidents.map((i) => i.severity)),
+      },
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.driverIncidents.map((i) => i.status)),
+      },
+    ];
+    columns = cols('Incident', 'Driver', 'Severity', 'Occurred', 'Status');
+    cat.driverIncidents.forEach((i) => {
+      add(
+        i.id,
+        [i.id, i.category, i.driverName, i.driverId, i.description].join(' '),
+        [
+          two(i.category || 'Incident', i.id),
+          text(i.driverName || i.driverId || '—'),
+          text(i.severity || '—', { color: 'var(--text-2)' }),
+          text(i.occurredAt || '—', { mono: true }),
+          text(i.status || '—', {
+            color: i.status === 'open' ? 'var(--amber)' : 'var(--muted)',
+          }),
+        ],
+        () => void manageDriverIncident(app, i),
+        { severity: i.severity, status: i.status },
+      );
+    });
+  } else if (view === 'jobTemplates') {
+    title = tt('list.jobTemplates.title', 'Job templates');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.jobTemplates.length,
+      'templates',
+      'templates',
+    );
+    primaryLabel = tt('list.jobTemplates.primary', 'Add template');
+    ph = tt('list.jobTemplates.search', 'Search name, customer…');
+    filterDefs = [
+      {
+        id: 'active',
+        label: tt('list.filter.active', 'Active'),
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+    ];
+    columns = cols('Template', 'Customer', 'Priority', 'Stops', 'Active');
+    cat.jobTemplates.forEach((t) => {
+      add(
+        t.id,
+        [t.id, t.name, t.customerName, t.priority].join(' '),
+        [
+          two(t.name, t.id),
+          text(t.customerName || '—', { color: 'var(--text-2)' }),
+          text(t.priority || '—'),
+          text(String(t.stops?.length || 0), { mono: true }),
+          text(t.active ? 'Yes' : 'No', {
+            color: t.active ? 'var(--green)' : 'var(--muted)',
+          }),
+        ],
+        () => void manageJobTemplate(app, t),
+        { active: String(t.active) },
+      );
+    });
+  } else if (view === 'jobSchedules') {
+    title = tt('list.jobSchedules.title', 'Recurring schedules');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.jobSchedules.length,
+      'schedules',
+      'schedules',
+    );
+    primaryLabel = tt('list.jobSchedules.primary', 'Add schedule');
+    ph = tt('list.jobSchedules.search', 'Search name, template…');
+    filterDefs = [
+      {
+        id: 'active',
+        label: tt('list.filter.active', 'Active'),
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+    ];
+    columns = cols('Schedule', 'Template', 'Interval', 'Next run', 'Active');
+    cat.jobSchedules.forEach((s) => {
+      add(
+        s.id,
+        [s.id, s.name, s.templateId, s.templateName].join(' '),
+        [
+          two(s.name || s.id, s.id),
+          text(s.templateName || s.templateId || '—', {
+            color: 'var(--text-2)',
+          }),
+          text(`${s.intervalDays}d`, { mono: true }),
+          text(s.nextRunAt || '—', { mono: true }),
+          text(s.active ? 'Yes' : 'No', {
+            color: s.active ? 'var(--green)' : 'var(--muted)',
+          }),
+        ],
+        () => void manageJobSchedule(app, s),
+        { active: String(s.active) },
+      );
+    });
+  } else if (view === 'jobFailureReasons') {
+    title = tt('list.jobFailureReasons.title', 'Failure reasons');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.jobFailureReasons.length,
+      'reasons',
+      'reasons',
+    );
+    primaryLabel = tt('list.jobFailureReasons.primary', 'Add reason');
+    ph = tt('list.jobFailureReasons.search', 'Search code, label…');
+    filterDefs = [
+      {
+        id: 'active',
+        label: tt('list.filter.active', 'Active'),
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+    ];
+    columns = cols('Reason', 'Code', 'Active');
+    cat.jobFailureReasons.forEach((f) => {
+      add(
+        f.id,
+        [f.id, f.code, f.label].join(' '),
+        [
+          two(f.label, f.id),
+          text(f.code, { mono: true, color: 'var(--text-2)' }),
+          text(f.active ? 'Yes' : 'No', {
+            color: f.active ? 'var(--green)' : 'var(--muted)',
+          }),
+        ],
+        () => void manageJobFailureReason(app, f),
+        { active: String(f.active) },
+      );
+    });
+  } else if (view === 'jobImport') {
+    title = tt('list.jobImport.title', 'Import jobs');
+    subtitle = tt(
+      'list.jobImport.subtitle',
+      'Upload a CSV to create jobs in bulk',
+    );
+    primaryLabel = tt('list.jobImport.primary', 'Import CSV');
+    ph = tt('list.jobImport.search', 'Search…');
+    columns = cols('Import');
   } else if (view === 'classes') {
     title = tt('list.classes.title', 'Vehicle Classes');
     subtitle = apiSubtitle(app.apiConnected, cat.classes.length, 'classes', 'classes');

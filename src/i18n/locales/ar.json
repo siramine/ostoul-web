@@ -16,6 +16,10 @@
     "overview": "نظرة عامة",
     "map": "الخريطة",
     "jobs": "المهام",
+    "jobTemplates": "القوالب",
+    "jobSchedules": "المتكررة",
+    "jobFailureReasons": "أسباب الفشل",
+    "jobImport": "استيراد المهام",
     "inbox": "صندوق الوارد",
     "exceptions": "الاستثناءات",
     "tickets": "الدعم",
@@ -37,6 +41,9 @@
     "rma": "RMA",
     "fuelLogs": "سجلات الوقود",
     "drivers": "قائمة السائقين",
+    "driverReminders": "تذكيرات الانتهاء",
+    "driverTraining": "التدريب",
+    "driverIncidents": "الحوادث",
     "copairs": "السائقين المساعدين",
     "compliance": "الامتثال",
     "sites": "المواقع",
@@ -1077,6 +1084,42 @@
       "primary": "تهيئة التذكيرات",
       "search": "ابحث بالمستلمين…"
     },
+    "driverReminders": {
+      "title": "تذكيرات الانتهاء",
+      "primary": "تهيئة التذكيرات",
+      "search": "ابحث بالمستلمين…"
+    },
+    "driverTraining": {
+      "title": "تدريب السائقين",
+      "primary": "إضافة تدريب",
+      "search": "ابحث بالدورة أو السائق…"
+    },
+    "driverIncidents": {
+      "title": "حوادث السائقين",
+      "primary": "تسجيل حادث",
+      "search": "ابحث بالسائق أو الفئة…"
+    },
+    "jobTemplates": {
+      "title": "قوالب المهام",
+      "primary": "إضافة قالب",
+      "search": "ابحث بالاسم أو العميل…"
+    },
+    "jobSchedules": {
+      "title": "الجداول المتكررة",
+      "primary": "إضافة جدول",
+      "search": "ابحث بالاسم أو القالب…"
+    },
+    "jobFailureReasons": {
+      "title": "أسباب الفشل",
+      "primary": "إضافة سبب",
+      "search": "ابحث بالرمز أو التسمية…"
+    },
+    "jobImport": {
+      "title": "استيراد المهام",
+      "primary": "استيراد CSV",
+      "subtitle": "ارفع ملف CSV لإنشاء المهام بالجملة",
+      "search": "بحث…"
+    },
     "classes": {
       "title": "فئات المركبات",
       "primary": "إضافة فئة",
@@ -1326,6 +1369,13 @@
     "maintenanceTemplates": "قوالب الخدمة المتكررة",
     "complianceDocTypes": "أنواع مستندات الامتثال المخصصة",
     "maintenanceReminders": "نوافذ تذكير استحقاق الصيانة",
+    "driverReminders": "تذكيرات انتهاء الرخصة والمستندات",
+    "driverTraining": "تدريب وشهادات السائقين",
+    "driverIncidents": "سجل حوادث السائقين اليدوي",
+    "jobTemplates": "قوالب مهام قابلة لإعادة الاستخدام",
+    "jobSchedules": "إنشاء المهام المتكررة",
+    "jobFailureReasons": "كتالوج أسباب فشل المهام",
+    "jobImport": "إنشاء المهام بالجملة من CSV",
     "hardwareStock": "أجهزة التتبع وبطاقات SIM في المواقع",
     "warranties": "سجلات ضمان الأجهزة",
     "rma": "حالات الإرجاع والاستبدال",
@@ -1438,7 +1488,9 @@
       "support": "تذاكر الدعم",
       "branches": "الفروع والمستودعات",
       "customRoles": "أدوار مخصصة",
-      "maintenanceDepth": "عمق الصيانة"
+      "maintenanceDepth": "عمق الصيانة",
+      "driverCompliance": "امتثال السائقين",
+      "dispatchOps": "عمليات التوزيع"
     }
   },
   "compliance": {
@@ -1843,6 +1895,11 @@
       "on": "تشغيل",
       "off": "إيقاف",
       "active": "نشط",
+      "on_leave": "في إجازة",
+      "terminated": "منتهي الخدمة",
+      "contractor": "متعاقد",
+      "open": "مفتوح",
+      "closed": "مغلق",
       "paused": "متوقف مؤقتًا",
       "scheduled": "مجدول",
       "ended": "منتهي",
@@ -1966,6 +2023,17 @@
       "licenseNumber": "رقم الرخصة",
       "licenseExpiry": "انتهاء صلاحية الرخصة",
       "hireDate": "تاريخ التوظيف",
+      "employeeId": "رقم الموظف",
+      "employmentStatus": "حالة التوظيف",
+      "daysBefore": "أيام قبل",
+      "courseName": "اسم الدورة",
+      "provider": "المزود",
+      "completedAt": "تاريخ الإكمال",
+      "expiresAt": "تاريخ الانتهاء",
+      "occurredAt": "تاريخ الحدوث",
+      "severity": "الخطورة",
+      "category": "الفئة",
+      "description": "الوصف",
       "year": "السنة",
       "color": "اللون",
       "scopes": "النطاقات",
@@ -2012,6 +2080,12 @@
       "stop1Address": "عنوان التوقف 1",
       "stop2Address": "عنوان التوقف 2",
       "stopsMap": "التوقفات على الخريطة",
+      "branchId": "الفرع",
+      "requiredPayloadKg": "الحمولة المطلوبة (كغ)",
+      "requiredLicenseClass": "فئة الرخصة المطلوبة",
+      "intervalDays": "الفاصل (أيام)",
+      "nextRunAt": "التشغيل التالي",
+      "code": "الرمز",
       "assignedVehicle": "المركبة المعيّنة",
       "primaryDriver": "السائق الأساسي",
       "coDriver": "السائق المساعد",
@@ -2096,6 +2170,9 @@
       "fields": {
         "name": "الاسم الكامل",
         "phone": "الهاتف",
+        "email": "البريد الإلكتروني",
+        "employeeId": "رقم الموظف",
+        "employmentStatus": "حالة التوظيف",
         "license": "حالة الرخصة",
         "licenseClass": "فئة الرخصة",
         "licenseNumber": "رقم الرخصة",
@@ -2107,6 +2184,69 @@
       "ph": {
         "licenseClass": "مثال: C، CE"
       }
+    },
+    "driverReminders": {
+      "title": "تهيئة تذكيرات الانتهاء",
+      "submit": "حفظ الإعدادات",
+      "fields": {
+        "daysBefore": "أيام قبل الانتهاء",
+        "recipients": "المستلمون",
+        "active": "نشط"
+      }
+    },
+    "driverTraining": {
+      "title": "إضافة تدريب",
+      "submit": "إضافة تدريب",
+      "fields": {
+        "driverId": "السائق",
+        "courseName": "اسم الدورة",
+        "provider": "المزود",
+        "completedAt": "تاريخ الإكمال",
+        "expiresAt": "تاريخ الانتهاء",
+        "notes": "ملاحظات"
+      }
+    },
+    "driverIncidents": {
+      "title": "تسجيل حادث",
+      "submit": "تسجيل حادث",
+      "fields": {
+        "driverId": "السائق",
+        "occurredAt": "تاريخ الحدوث",
+        "severity": "الخطورة",
+        "category": "الفئة",
+        "description": "الوصف",
+        "status": "الحالة"
+      }
+    },
+    "jobTemplates": {
+      "title": "قالب مهمة جديد",
+      "description": "مخطط قابل لإعادة الاستخدام للاستلام والتسليم.",
+      "submit": "إنشاء القالب"
+    },
+    "jobSchedules": {
+      "title": "جدول متكرر جديد",
+      "submit": "إنشاء الجدول"
+    },
+    "jobFailureReasons": {
+      "title": "إضافة سبب فشل",
+      "submit": "إنشاء السبب"
+    },
+    "jobImport": {
+      "title": "استيراد المهام (CSV)",
+      "description": "رؤوس CSV: reference,customerName,priority,notes,pickupAddress,pickupLat,pickupLng,deliveryAddress,deliveryLat,deliveryLng,scheduledStart,requiredPayloadKg,requiredLicenseClass,branchId",
+      "submit": "استيراد"
+    },
+    "edit-job-template": {
+      "title": "إدارة قالب المهمة",
+      "submit": "تطبيق"
+    },
+    "edit-job-schedule": {
+      "title": "تعديل الجدول المتكرر",
+      "submit": "تطبيق"
+    },
+    "edit-job-failure-reason": {
+      "title": "تعديل سبب الفشل",
+      "submit": "تطبيق"
     },
     "users": {
       "title": "دعوة مستخدم",
@@ -2464,6 +2604,9 @@
       "fields": {
         "name": "الاسم الكامل",
         "phone": "الهاتف",
+        "email": "البريد الإلكتروني",
+        "employeeId": "رقم الموظف",
+        "employmentStatus": "حالة التوظيف",
         "license": "حالة الرخصة",
         "licenseClass": "فئة الرخصة",
         "licenseNumber": "رقم الرخصة",

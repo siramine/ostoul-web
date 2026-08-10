@@ -1728,6 +1728,20 @@ function AuthenticatedApp() {
         return ['complianceDocTypes'];
       case 'maintenanceReminders':
         return ['maintenanceReminders'];
+      case 'driverReminders':
+        return ['driverReminders'];
+      case 'driverTraining':
+        return ['driverTraining', 'drivers'];
+      case 'driverIncidents':
+        return ['driverIncidents', 'drivers'];
+      case 'jobTemplates':
+        return ['jobTemplates', 'branches'];
+      case 'jobSchedules':
+        return ['jobSchedules', 'jobTemplates'];
+      case 'jobFailureReasons':
+        return ['jobFailureReasons'];
+      case 'jobImport':
+        return [];
       case 'webhooks':
         return ['webhooks'];
       case 'models':
@@ -1770,6 +1784,13 @@ function AuthenticatedApp() {
       maintenanceTemplates: 'maintenance_depth',
       complianceDocTypes: 'maintenance_depth',
       maintenanceReminders: 'maintenance_depth',
+      driverReminders: 'driver_compliance',
+      driverTraining: 'driver_compliance',
+      driverIncidents: 'driver_compliance',
+      jobTemplates: 'dispatch_ops',
+      jobSchedules: 'dispatch_ops',
+      jobFailureReasons: 'dispatch_ops',
+      jobImport: 'dispatch_ops',
     };
     const need = entitlementForView[app.view];
     if (need && !(app.entitlements || []).includes(need)) {
@@ -1796,12 +1817,20 @@ function AuthenticatedApp() {
         typeof (created as { photoWarning?: unknown }).photoWarning === 'string'
           ? (created as { photoWarning: string }).photoWarning
           : null;
+      const importSummary =
+        app.view === 'jobImport' &&
+        created &&
+        typeof created === 'object' &&
+        'created' in created
+          ? `Created ${Number((created as { created?: unknown }).created) || 0}` +
+            `, failed ${Number((created as { failed?: unknown }).failed) || 0}.`
+          : null;
       app.pushToast({
         tone: photoWarning ? 'warning' : 'success',
         title: listModel?.primaryLabel || 'Created',
         msg: photoWarning
           ? `Created, but photo failed: ${photoWarning}`
-          : 'Created successfully.',
+          : importSummary || 'Created successfully.',
       });
     } catch (e) {
       app.pushToast({

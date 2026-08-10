@@ -16,6 +16,10 @@
     "overview": "Vue d'ensemble",
     "map": "Carte live",
     "jobs": "Missions",
+    "jobTemplates": "Modèles",
+    "jobSchedules": "Récurrents",
+    "jobFailureReasons": "Motifs d'échec",
+    "jobImport": "Importer missions",
     "inbox": "Boîte de réception",
     "exceptions": "Exceptions",
     "tickets": "Support",
@@ -37,6 +41,9 @@
     "rma": "RMA",
     "fuelLogs": "Carburant",
     "drivers": "Conducteurs",
+    "driverReminders": "Rappels d'expiration",
+    "driverTraining": "Formations",
+    "driverIncidents": "Incidents",
     "copairs": "Binômes",
     "compliance": "Conformité",
     "sites": "Sites",
@@ -1077,6 +1084,42 @@
       "primary": "Configurer les rappels",
       "search": "Rechercher destinataires…"
     },
+    "driverReminders": {
+      "title": "Rappels d'expiration",
+      "primary": "Configurer les rappels",
+      "search": "Rechercher destinataires…"
+    },
+    "driverTraining": {
+      "title": "Formations conducteurs",
+      "primary": "Ajouter une formation",
+      "search": "Rechercher cours, conducteur…"
+    },
+    "driverIncidents": {
+      "title": "Incidents conducteurs",
+      "primary": "Enregistrer un incident",
+      "search": "Rechercher conducteur, catégorie…"
+    },
+    "jobTemplates": {
+      "title": "Modèles de mission",
+      "primary": "Ajouter un modèle",
+      "search": "Rechercher nom, client…"
+    },
+    "jobSchedules": {
+      "title": "Plannings récurrents",
+      "primary": "Ajouter un planning",
+      "search": "Rechercher nom, modèle…"
+    },
+    "jobFailureReasons": {
+      "title": "Motifs d'échec",
+      "primary": "Ajouter un motif",
+      "search": "Rechercher code, libellé…"
+    },
+    "jobImport": {
+      "title": "Importer des missions",
+      "primary": "Importer CSV",
+      "subtitle": "Téléverser un CSV pour créer des missions en masse",
+      "search": "Rechercher…"
+    },
     "classes": {
       "title": "Classes de véhicules",
       "primary": "Ajouter une classe",
@@ -1326,6 +1369,13 @@
     "maintenanceTemplates": "Modèles d'entretien récurrents",
     "complianceDocTypes": "Types de documents de conformité",
     "maintenanceReminders": "Fenêtres de rappel d'entretien",
+    "driverReminders": "Rappels d'expiration permis et documents",
+    "driverTraining": "Formations et certifications conducteurs",
+    "driverIncidents": "Registre manuel des incidents conducteurs",
+    "jobTemplates": "Modèles de mission réutilisables",
+    "jobSchedules": "Matérialisation récurrente des missions",
+    "jobFailureReasons": "Catalogue des motifs d'échec",
+    "jobImport": "Création en masse de missions depuis un CSV",
     "hardwareStock": "Traceurs et SIM sur les sites",
     "warranties": "Garanties matériel",
     "rma": "Retours et remplacements",
@@ -1438,7 +1488,9 @@
       "support": "Tickets support",
       "branches": "Agences et dépôts",
       "customRoles": "Rôles personnalisés",
-      "maintenanceDepth": "Maintenance approfondie"
+      "maintenanceDepth": "Maintenance approfondie",
+      "driverCompliance": "Conformité conducteurs",
+      "dispatchOps": "Ops dispatch"
     }
   },
   "compliance": {
@@ -1843,6 +1895,11 @@
       "on": "Activé",
       "off": "Désactivé",
       "active": "Actif",
+      "on_leave": "En congé",
+      "terminated": "Licencié",
+      "contractor": "Contractuel",
+      "open": "Ouvert",
+      "closed": "Fermé",
       "paused": "En pause",
       "scheduled": "Planifié",
       "ended": "Terminé",
@@ -1966,6 +2023,17 @@
       "licenseNumber": "Numéro de permis",
       "licenseExpiry": "Expiration du permis",
       "hireDate": "Date d'embauche",
+      "employeeId": "Matricule",
+      "employmentStatus": "Statut d'emploi",
+      "daysBefore": "Jours avant",
+      "courseName": "Nom du cours",
+      "provider": "Organisme",
+      "completedAt": "Terminé le",
+      "expiresAt": "Expire le",
+      "occurredAt": "Survenu le",
+      "severity": "Gravité",
+      "category": "Catégorie",
+      "description": "Description",
       "year": "Année",
       "color": "Couleur",
       "scopes": "Portées",
@@ -2012,6 +2080,12 @@
       "stop1Address": "Adresse arrêt 1",
       "stop2Address": "Adresse arrêt 2",
       "stopsMap": "Arrêts sur la carte",
+      "branchId": "Agence",
+      "requiredPayloadKg": "Charge requise (kg)",
+      "requiredLicenseClass": "Classe de permis requise",
+      "intervalDays": "Intervalle (jours)",
+      "nextRunAt": "Prochaine exécution",
+      "code": "Code",
       "assignedVehicle": "Véhicule assigné",
       "primaryDriver": "Conducteur principal",
       "coDriver": "Co-conducteur",
@@ -2096,6 +2170,9 @@
       "fields": {
         "name": "Nom complet",
         "phone": "Téléphone",
+        "email": "E-mail",
+        "employeeId": "Matricule",
+        "employmentStatus": "Statut d'emploi",
         "license": "Statut du permis",
         "licenseClass": "Catégorie de permis",
         "licenseNumber": "Numéro de permis",
@@ -2107,6 +2184,69 @@
       "ph": {
         "licenseClass": "ex. C, CE"
       }
+    },
+    "driverReminders": {
+      "title": "Configurer les rappels d'expiration",
+      "submit": "Enregistrer",
+      "fields": {
+        "daysBefore": "Jours avant expiration",
+        "recipients": "Destinataires",
+        "active": "Actif"
+      }
+    },
+    "driverTraining": {
+      "title": "Ajouter une formation",
+      "submit": "Ajouter",
+      "fields": {
+        "driverId": "Conducteur",
+        "courseName": "Nom du cours",
+        "provider": "Organisme",
+        "completedAt": "Terminé le",
+        "expiresAt": "Expire le",
+        "notes": "Notes"
+      }
+    },
+    "driverIncidents": {
+      "title": "Enregistrer un incident",
+      "submit": "Enregistrer",
+      "fields": {
+        "driverId": "Conducteur",
+        "occurredAt": "Survenu le",
+        "severity": "Gravité",
+        "category": "Catégorie",
+        "description": "Description",
+        "status": "Statut"
+      }
+    },
+    "jobTemplates": {
+      "title": "Nouveau modèle de mission",
+      "description": "Modèle réutilisable pickup/livraison pour le dispatch.",
+      "submit": "Créer le modèle"
+    },
+    "jobSchedules": {
+      "title": "Nouveau planning récurrent",
+      "submit": "Créer le planning"
+    },
+    "jobFailureReasons": {
+      "title": "Ajouter un motif d'échec",
+      "submit": "Créer le motif"
+    },
+    "jobImport": {
+      "title": "Importer des missions (CSV)",
+      "description": "En-têtes CSV : reference,customerName,priority,notes,pickupAddress,pickupLat,pickupLng,deliveryAddress,deliveryLat,deliveryLng,scheduledStart,requiredPayloadKg,requiredLicenseClass,branchId",
+      "submit": "Importer"
+    },
+    "edit-job-template": {
+      "title": "Gérer le modèle de mission",
+      "submit": "Appliquer"
+    },
+    "edit-job-schedule": {
+      "title": "Modifier le planning récurrent",
+      "submit": "Appliquer"
+    },
+    "edit-job-failure-reason": {
+      "title": "Modifier le motif d'échec",
+      "submit": "Appliquer"
     },
     "users": {
       "title": "Inviter un utilisateur",
@@ -2464,6 +2604,9 @@
       "fields": {
         "name": "Nom complet",
         "phone": "Téléphone",
+        "email": "E-mail",
+        "employeeId": "Matricule",
+        "employmentStatus": "Statut d'emploi",
         "license": "Statut du permis",
         "licenseClass": "Catégorie de permis",
         "licenseNumber": "Numéro de permis",
