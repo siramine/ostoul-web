@@ -8,9 +8,9 @@ import {
   type DataTableColumn,
   type DataTableRow,
 } from '../components/ui/DataTable';
-import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
-import { ActionMenu, type ActionMenuItem } from '../components/ui/ActionMenu';
+import type { ActionMenuItem } from '../components/ui/ActionMenu';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import { Panel } from '../components/ui/Panel';
 import { LocationMap } from './LocationMap';
 import styles from './views.module.css';
@@ -43,6 +43,8 @@ export interface EntityAction {
   id: string;
   label: string;
   primary?: boolean;
+  icon?: IconName;
+  tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger';
   onClick: () => void;
 }
 
@@ -196,23 +198,36 @@ export function EntityDetailView({
             </div>
           </div>
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-            {actions.map((a) => (
-              <Button key={a.id} variant={a.primary ? 'primary' : 'secondary'} onClick={a.onClick}>
-                {a.label}
-              </Button>
-            ))}
-            {moreActions && moreActions.length > 0 ? (
-              <ActionMenu
-                label={t('entity.moreActions')}
-                trigger="icon"
-                align="right"
-                items={moreActions}
-              />
-            ) : onMore ? (
-              <IconButton label={t('entity.moreActions')} onClick={onMore}>
-                <Icon name="ellipsis" size={16} />
-              </IconButton>
-            ) : null}
+            {(() => {
+              const rowActions: RowAction[] = actions.map((a) => ({
+                id: a.id,
+                label: a.label,
+                icon: a.icon ?? (a.primary ? 'pencil' : 'settings'),
+                tone: a.tone ?? (a.primary ? 'accent' : 'neutral'),
+                primary: a.primary,
+                onClick: a.onClick,
+              }));
+              const overflow: RowAction[] = (moreActions || []).map((m) => ({
+                id: m.id,
+                label: m.label,
+                icon: m.icon ?? 'ellipsis',
+                tone: m.danger ? 'danger' : 'neutral',
+                disabled: m.disabled,
+                onClick: m.onSelect,
+              }));
+              const combined = [...rowActions, ...overflow];
+              if (combined.length > 0) {
+                return <RowActions actions={combined} size="md" />;
+              }
+              if (onMore) {
+                return (
+                  <IconButton label={t('entity.moreActions')} onClick={onMore}>
+                    <Icon name="ellipsis" size={16} />
+                  </IconButton>
+                );
+              }
+              return null;
+            })()}
           </div>
         </div>
         <div className={styles.entityTabs} role="tablist">

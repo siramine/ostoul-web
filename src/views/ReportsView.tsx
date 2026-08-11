@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import styles from './views.module.css';
 
 export interface ReportRecipient {
@@ -190,16 +191,28 @@ export function ReportsView({
                 </div>
               </div>
               <div className={styles.stopActions}>
-                {onRun ? (
-                  <button type="button" className={styles.linkBtn} onClick={() => onRun(s.id)}>
-                    {t('reports.runNow')}
-                  </button>
-                ) : null}
-                {onDelete ? (
-                  <button type="button" className={styles.linkBtn} onClick={() => onDelete(s.id)}>
-                    {t('common.delete')}
-                  </button>
-                ) : null}
+                {(() => {
+                  const actions: RowAction[] = [];
+                  if (onRun) {
+                    actions.push({
+                      id: 'run',
+                      label: t('reports.runNow'),
+                      icon: 'play',
+                      tone: 'accent',
+                      onClick: () => onRun(s.id),
+                    });
+                  }
+                  if (onDelete) {
+                    actions.push({
+                      id: 'delete',
+                      label: t('common.delete'),
+                      icon: 'trash',
+                      tone: 'danger',
+                      onClick: () => onDelete(s.id),
+                    });
+                  }
+                  return actions.length > 0 ? <RowActions actions={actions} /> : null;
+                })()}
               </div>
             </li>
           ))}
@@ -235,16 +248,20 @@ export function ReportsView({
                 </div>
               </div>
               {onViewRun && r.status === 'ready' ? (
-                <button
-                  type="button"
-                  className={styles.linkBtn}
-                  onClick={() => {
-                    setShowPreview(true);
-                    onViewRun(r.id);
-                  }}
-                >
-                  {t('reports.viewHtml')}
-                </button>
+                <RowActions
+                  actions={[
+                    {
+                      id: 'view',
+                      label: t('reports.viewHtml'),
+                      icon: 'eye',
+                      tone: 'accent',
+                      onClick: () => {
+                        setShowPreview(true);
+                        onViewRun(r.id);
+                      },
+                    },
+                  ]}
+                />
               ) : null}
             </li>
           ))}

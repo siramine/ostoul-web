@@ -3,6 +3,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
+import { RowActions } from '../components/ui/RowActions';
 import styles from './views.module.css';
 
 export interface InboxMessageRow {
@@ -101,9 +102,17 @@ export function InboxView({
                     <p className={styles.inboxBody}>{m.body}</p>
                   </div>
                   {m.jobId && onOpenJob ? (
-                    <Button variant="ghost" onClick={() => onOpenJob(m.jobId!)}>
-                      {t('inbox.openJob')}
-                    </Button>
+                    <RowActions
+                      actions={[
+                        {
+                          id: 'job',
+                          label: t('inbox.openJob'),
+                          icon: 'clipboard-list',
+                          tone: 'accent',
+                          onClick: () => onOpenJob(m.jobId!),
+                        },
+                      ]}
+                    />
                   ) : null}
                 </li>
               );

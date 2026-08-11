@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import { api } from '../lib/api/client';
 import { formatDateTime } from '../i18n/format';
 import { LocationMap, type LocationMapPoint } from './LocationMap';
@@ -219,46 +220,77 @@ export function JobDetailView({
           </p>
         </div>
         <div className={styles.pageActions}>
-          {allowWrite && !isDriver && onEdit ? (
-            <Button variant="secondary" onClick={onEdit}>
-              {t('jobs.edit')}
-            </Button>
-          ) : null}
-          {allowWrite && !isDriver && onAssign && job.status !== 'completed' ? (
-            <Button variant="secondary" onClick={onAssign}>
-              {t('jobs.assign')}
-            </Button>
-          ) : null}
-          {allowWrite && onStatus && job.status === 'assigned' ? (
-            <Button variant="primary" onClick={() => onStatus('in_progress')}>
-              {t('jobs.start')}
-            </Button>
-          ) : null}
-          {allowWrite && onStatus && job.status === 'in_progress' ? (
-            <Button variant="secondary" onClick={() => onStatus('completed')}>
-              {t('jobs.completeJob')}
-            </Button>
-          ) : null}
-          {allowWrite && onAddFuel ? (
-            <Button variant="ghost" onClick={onAddFuel}>
-              {t('jobs.logFuel')}
-            </Button>
-          ) : null}
-          {onShowOnMap ? (
-            <Button variant="ghost" onClick={onShowOnMap}>
-              {t('jobs.showOnMap')}
-            </Button>
-          ) : null}
-          {allowWrite && !isDriver && onShareTracking ? (
-            <Button variant="ghost" onClick={onShareTracking}>
-              {t('tracking.share')}
-            </Button>
-          ) : null}
-          {allowWrite && onSubmitDvir ? (
-            <Button variant="ghost" onClick={onSubmitDvir}>
-              {t('jobs.preTripDvir')}
-            </Button>
-          ) : null}
+          {(() => {
+            const actions: RowAction[] = [];
+            if (allowWrite && !isDriver && onEdit) {
+              actions.push({
+                id: 'edit',
+                label: t('jobs.edit'),
+                icon: 'pencil',
+                onClick: onEdit,
+              });
+            }
+            if (allowWrite && !isDriver && onAssign && job.status !== 'completed') {
+              actions.push({
+                id: 'assign',
+                label: t('jobs.assign'),
+                icon: 'user-plus',
+                onClick: onAssign,
+              });
+            }
+            if (allowWrite && onStatus && job.status === 'assigned') {
+              actions.push({
+                id: 'start',
+                label: t('jobs.start'),
+                icon: 'play',
+                tone: 'accent',
+                primary: true,
+                onClick: () => onStatus('in_progress'),
+              });
+            }
+            if (allowWrite && onStatus && job.status === 'in_progress') {
+              actions.push({
+                id: 'complete',
+                label: t('jobs.completeJob'),
+                icon: 'check',
+                tone: 'success',
+                onClick: () => onStatus('completed'),
+              });
+            }
+            if (allowWrite && onAddFuel) {
+              actions.push({
+                id: 'fuel',
+                label: t('jobs.logFuel'),
+                icon: 'fuel',
+                onClick: onAddFuel,
+              });
+            }
+            if (onShowOnMap) {
+              actions.push({
+                id: 'map',
+                label: t('jobs.showOnMap'),
+                icon: 'map',
+                onClick: onShowOnMap,
+              });
+            }
+            if (allowWrite && !isDriver && onShareTracking) {
+              actions.push({
+                id: 'share',
+                label: t('tracking.share'),
+                icon: 'share-2',
+                onClick: onShareTracking,
+              });
+            }
+            if (allowWrite && onSubmitDvir) {
+              actions.push({
+                id: 'dvir',
+                label: t('jobs.preTripDvir'),
+                icon: 'clipboard-list',
+                onClick: onSubmitDvir,
+              });
+            }
+            return <RowActions actions={actions} size="md" />;
+          })()}
         </div>
       </div>
 
@@ -453,28 +485,47 @@ export function JobDetailView({
                     )}
                   </div>
                   <div className={styles.stopActions}>
-                    {allowWrite && onArriveStop && s.status === 'pending' ? (
-                      <Button variant="ghost" onClick={() => onArriveStop(s.id)}>
-                        Arrive
-                      </Button>
-                    ) : null}
-                    {allowWrite &&
-                    onSubmitPod &&
-                    s.kind === 'delivery' &&
-                    s.status !== 'completed' ? (
-                      <Button variant="primary" onClick={() => onSubmitPod(s.id)}>
-                        POD
-                      </Button>
-                    ) : null}
-                    {allowWrite &&
-                    onCompleteStop &&
-                    s.kind !== 'delivery' &&
-                    s.status !== 'completed' &&
-                    s.status !== 'skipped' ? (
-                      <Button variant="secondary" onClick={() => onCompleteStop(s.id)}>
-                        Complete
-                      </Button>
-                    ) : null}
+                    {(() => {
+                      const actions: RowAction[] = [];
+                      if (allowWrite && onArriveStop && s.status === 'pending') {
+                        actions.push({
+                          id: 'arrive',
+                          label: 'Arrive',
+                          icon: 'log-in',
+                          onClick: () => onArriveStop(s.id),
+                        });
+                      }
+                      if (
+                        allowWrite &&
+                        onSubmitPod &&
+                        s.kind === 'delivery' &&
+                        s.status !== 'completed'
+                      ) {
+                        actions.push({
+                          id: 'pod',
+                          label: 'POD',
+                          icon: 'clipboard-list',
+                          tone: 'accent',
+                          onClick: () => onSubmitPod(s.id),
+                        });
+                      }
+                      if (
+                        allowWrite &&
+                        onCompleteStop &&
+                        s.kind !== 'delivery' &&
+                        s.status !== 'completed' &&
+                        s.status !== 'skipped'
+                      ) {
+                        actions.push({
+                          id: 'complete',
+                          label: 'Complete',
+                          icon: 'check',
+                          tone: 'success',
+                          onClick: () => onCompleteStop(s.id),
+                        });
+                      }
+                      return actions.length > 0 ? <RowActions actions={actions} /> : null;
+                    })()}
                   </div>
                 </li>
               ))}
@@ -520,31 +571,38 @@ export function JobDetailView({
                         </div>
                       ) : null}
                     </div>
-                    <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-                      {url && !revoked && !expired ? (
-                        <>
-                          <Button
-                            variant="ghost"
-                            onClick={() => {
+                    <div className={styles.stopActions}>
+                      {(() => {
+                        const actions: RowAction[] = [];
+                        if (url && !revoked && !expired) {
+                          actions.push({
+                            id: 'copy',
+                            label: t('tracking.copy'),
+                            icon: 'copy',
+                            onClick: () => {
                               void navigator.clipboard?.writeText(url).catch(() => undefined);
                               onCopyTrackingLink?.(url);
-                            }}
-                          >
-                            {t('tracking.copy')}
-                          </Button>
-                          <Button
-                            variant="ghost"
-                            onClick={() => window.open(url, '_blank', 'noopener,noreferrer')}
-                          >
-                            {t('tracking.open')}
-                          </Button>
-                        </>
-                      ) : null}
-                      {allowWrite && !revoked && !expired && onRevokeTrackingLink ? (
-                        <Button variant="ghost" onClick={() => onRevokeTrackingLink(link.id)}>
-                          {t('tracking.revoke')}
-                        </Button>
-                      ) : null}
+                            },
+                          });
+                          actions.push({
+                            id: 'open',
+                            label: t('tracking.open'),
+                            icon: 'external-link',
+                            tone: 'accent',
+                            onClick: () => window.open(url, '_blank', 'noopener,noreferrer'),
+                          });
+                        }
+                        if (allowWrite && !revoked && !expired && onRevokeTrackingLink) {
+                          actions.push({
+                            id: 'revoke',
+                            label: t('tracking.revoke'),
+                            icon: 'ban',
+                            tone: 'danger',
+                            onClick: () => onRevokeTrackingLink(link.id),
+                          });
+                        }
+                        return actions.length > 0 ? <RowActions actions={actions} /> : null;
+                      })()}
                     </div>
                   </li>
                 );

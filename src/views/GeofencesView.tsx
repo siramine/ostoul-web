@@ -5,6 +5,7 @@ import { Icon } from '../lib/icons';
 import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
+import { RowActions } from '../components/ui/RowActions';
 import {
   LocationMap,
   mapHaversineM,
@@ -329,14 +330,18 @@ export function GeofencesView({
               <div className={styles.geoDetailHeader}>
                 <div className={styles.geoDetailTitle}>{selected.name}</div>
                 {onDelete ? (
-                  <Button
-                    variant="danger"
-                    onClick={() => onDelete(selected.id)}
-                    aria-label={t('geofences.deleteAria', { name: selected.name })}
-                  >
-                    <Icon name="trash" size={14} style={{ marginRight: 6 }} />
-                    {t('common.delete')}
-                  </Button>
+                  <RowActions
+                    actions={[
+                      {
+                        id: 'delete',
+                        label: t('common.delete'),
+                        icon: 'trash',
+                        tone: 'danger',
+                        onClick: () => onDelete(selected.id),
+                      },
+                    ]}
+                    size="md"
+                  />
                 ) : null}
               </div>
               <div className={styles.geoDetailGrid}>

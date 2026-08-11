@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import styles from './views.module.css';
 
 export interface SsoViewProps {
@@ -123,53 +124,53 @@ export function SsoView({
                     </div>
                   </dl>
                   <div className={styles.ssoCardActions}>
-                    <Button
-                      variant="secondary"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onTestConnection?.(c.id);
-                        onToast?.(t('ssoPage.testConnection') + ` · ${c.name}`);
-                      }}
-                    >
-                      {t('ssoPage.testConnection')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onSync?.(c.id);
-                        onToast?.(t('ssoPage.syncNow') + ` · ${c.name}`);
-                      }}
-                      disabled={c.status === 'draft'}
-                    >
-                      <Icon name="rotate-cw" size={14} style={{ marginRight: 6 }} />
-                      {t('ssoPage.syncNow')}
-                    </Button>
-                    {onRotateScimToken ? (
-                      <Button
-                        variant="ghost"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onRotateScimToken(c);
-                        }}
-                      >
-                        {c.scimTokenConfigured
-                          ? t('ssoPage.rotateToken')
-                          : t('ssoPage.generateToken')}
-                      </Button>
-                    ) : null}
-                    {onDelete ? (
-                      <Button
-                        variant="ghost"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onDelete(c);
-                        }}
-                        style={{ color: 'var(--red)' }}
-                      >
-                        {t('common.delete')}
-                      </Button>
-                    ) : null}
+                    {(() => {
+                      const actions: RowAction[] = [];
+                      if (onTestConnection) {
+                        actions.push({
+                          id: 'test',
+                          label: t('ssoPage.testConnection'),
+                          icon: 'activity',
+                          tone: 'accent',
+                          onClick: () => {
+                            onTestConnection(c.id);
+                            onToast?.(t('ssoPage.testConnection') + ` · ${c.name}`);
+                          },
+                        });
+                      }
+                      if (onSync) {
+                        actions.push({
+                          id: 'sync',
+                          label: t('ssoPage.syncNow'),
+                          icon: 'rotate-cw',
+                          disabled: c.status === 'draft',
+                          onClick: () => {
+                            onSync(c.id);
+                            onToast?.(t('ssoPage.syncNow') + ` · ${c.name}`);
+                          },
+                        });
+                      }
+                      if (onRotateScimToken) {
+                        actions.push({
+                          id: 'rotate',
+                          label: c.scimTokenConfigured
+                            ? t('ssoPage.rotateToken')
+                            : t('ssoPage.generateToken'),
+                          icon: 'key-round',
+                          onClick: () => onRotateScimToken(c),
+                        });
+                      }
+                      if (onDelete) {
+                        actions.push({
+                          id: 'delete',
+                          label: t('common.delete'),
+                          icon: 'trash',
+                          tone: 'danger',
+                          onClick: () => onDelete(c),
+                        });
+                      }
+                      return <RowActions actions={actions} />;
+                    })()}
                   </div>
                 </article>
               );

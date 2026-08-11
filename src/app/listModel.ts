@@ -4,6 +4,7 @@ import type {
   DataTableColumn,
   DataTableRow,
 } from '../components/ui/DataTable';
+import type { RowAction } from '../components/ui/RowActions';
 import type { FilterMenuOption } from '../components/ui/FilterMenu';
 import {
   assetMeta,
@@ -34,42 +35,66 @@ import i18n from '../i18n';
 import type { OstoulContextValue } from './OstoulProvider';
 import { linkDriver, linkVehicle } from './entityLinks';
 import { api } from '../lib/api/client';
-import { editFormSpecs } from '../lib/forms/specs';
-import type { ApiKey } from '../data/types';
 import {
-  manageAsset,
-  manageBranch,
-  manageClass,
   manageCoPair,
-  manageComplianceDocType,
-  manageFlag,
-  manageGroup,
-  manageInventoryItem,
   manageMaintenanceReminders,
   manageDriverReminders,
   manageRetention,
   restoreVehicleRow,
+  manageRentalCustomer,
+  manageRentalRatePlan,
+  manageUser,
+  manageWarranty,
+  manageRentalAgreement,
+  manageStolenCase,
+  manageImmobilizeRequest,
+  manageInventoryItem,
+  manageRma,
+  manageTicket,
+  manageWorkOrder,
+  manageAsset,
+  manageClass,
+  manageGroup,
+  manageWebhook,
+  manageModel,
+  manageFlag,
+  manageBranch,
+  manageRole,
+  manageMaintenanceVendor,
+  manageMaintenanceTemplate,
+  manageComplianceDocType,
   manageDriverTraining,
   manageDriverIncident,
   manageJobTemplate,
   manageJobSchedule,
   manageJobFailureReason,
-  manageMaintenanceTemplate,
-  manageMaintenanceVendor,
-  manageModel,
-  manageRma,
-  manageRentalAgreement,
-  manageImmobilizeRequest,
-  manageStolenCase,
-  manageRentalCustomer,
-  manageRentalRatePlan,
-  manageRole,
-  manageTicket,
-  manageUser,
-  manageWarranty,
-  manageWebhook,
-  manageWorkOrder,
 } from './catalogActions';
+import {
+  apiKeyRowActions,
+  assetRowActions,
+  branchRowActions,
+  classRowActions,
+  complianceDocTypeRowActions,
+  driverIncidentRowActions,
+  driverTrainingRowActions,
+  flagRowActions,
+  groupRowActions,
+  immobilizeRequestRowActions,
+  inventoryItemRowActions,
+  jobFailureReasonRowActions,
+  jobScheduleRowActions,
+  jobTemplateRowActions,
+  maintenanceTemplateRowActions,
+  modelRowActions,
+  rentalAgreementRowActions,
+  roleRowActions,
+  rmaRowActions,
+  stolenCaseRowActions,
+  ticketRowActions,
+  vendorRowActions,
+  webhookRowActions,
+  workOrderRowActions,
+} from './catalogRowActions';
 
 function tt(key: string, fallback: string, opts?: Record<string, unknown>): string {
   return String(i18n.t(key, { defaultValue: fallback, ...opts }));
@@ -124,54 +149,6 @@ const LIST_VIEWS: AppView[] = [
 
 export function isListView(view: AppView): boolean {
   return LIST_VIEWS.includes(view);
-}
-
-async function manageApiKey(app: OstoulContextValue, k: ApiKey) {
-  if (!app.apiConnected) {
-    app.pushToast({
-      tone: 'danger',
-      title: 'API unavailable',
-      msg: 'Connect to the API to manage keys.',
-    });
-    return;
-  }
-  const values = await app.openForm(editFormSpecs.manageApiKey({ name: k.name }));
-  if (!values) return;
-  try {
-    if (String(values.action) === 'revoke') {
-      const ok = await app.confirm({
-        title: 'Revoke API key',
-        message: `Revoke API key “${k.name}”? This cannot be undone.`,
-        confirmLabel: 'Revoke',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.revokeApiKey(k.id);
-      await app.refreshCatalog(['apiKeys']);
-      app.pushToast({
-        tone: 'success',
-        title: 'API key revoked',
-        msg: k.name,
-      });
-      return;
-    }
-    const res = await api.rotateApiKey(k.id);
-    await app.refreshCatalog(['apiKeys']);
-    const secret = String(res.secret || res.key || res.token || res.rawKey || '');
-    app.pushToast({
-      tone: 'success',
-      title: 'API key rotated',
-      msg: secret
-        ? `New secret (copy now): ${secret}`
-        : 'New secret issued — copy it from the API response if shown once.',
-    });
-  } catch (e) {
-    app.pushToast({
-      tone: 'danger',
-      title: 'API key action failed',
-      msg: e instanceof Error ? e.message : 'Request failed',
-    });
-  }
 }
 
 function text(
@@ -315,6 +292,7 @@ export function buildListModel(
     cells: DataTableCell[],
     onClick?: () => void,
     filterVals?: Record<string, string>,
+    rowActions?: RowAction[],
   ) => {
     if (q && !searchText.toLowerCase().includes(q)) return;
     if (filterVals) {
@@ -333,6 +311,23 @@ export function buildListModel(
     cells.forEach((c, i) => {
       cellMap[`c${i}`] = c;
     });
+    const actions =
+      rowActions && rowActions.length > 0
+        ? rowActions
+        : onClick
+          ? [
+              {
+                id: 'open',
+                label: tt('common.edit', 'Edit'),
+                icon: 'pencil' as const,
+                tone: 'accent' as const,
+                onClick,
+              },
+            ]
+          : [];
+    if (actions.length > 0) {
+      cellMap.actions = { kind: 'actions', actions };
+    }
     rows.push({ id, cells: cellMap, onClick });
   };
 
@@ -602,10 +597,9 @@ export function buildListModel(
             ? badge(['Active', 'var(--green)', 'var(--green-subtle)'])
             : badge(['Revoked', 'var(--muted)', 'var(--surface-2)'], false),
         ],
-        k.status === 'active' && k.id
-          ? () => void manageApiKey(app, k)
-          : undefined,
+        undefined,
         { status: k.status },
+        apiKeyRowActions(app, k),
       );
     });
   } else if (view === 'maintenance') {
@@ -651,8 +645,9 @@ export function buildListModel(
           text(w.cost || '—', { mono: true }),
           badge(mtMeta(w.status)),
         ],
-        () => void manageWorkOrder(app, w),
+        () => void manageWorkOrder(app, w, 'edit'),
         { status: w.status, priority: w.priority, vehicle: w.vehicle },
+        workOrderRowActions(app, w),
       );
     });
   } else if (view === 'ota') {
@@ -723,8 +718,9 @@ export function buildListModel(
           text(a.plate ?? '—', { mono: true, color: 'var(--muted)' }),
           badge(assetMeta(a.status)),
         ],
-        () => void manageAsset(app, a),
+        () => void manageAsset(app, a, 'edit'),
         { type: a.type, status: a.status, site: a.site },
+        assetRowActions(app, a),
       );
     });
   } else if (view === 'hardwareStock') {
@@ -764,8 +760,9 @@ export function buildListModel(
           text(it.vehicleId || '—', { mono: true }),
           badge(inventoryStatusMeta(it.status)),
         ],
-        () => void manageInventoryItem(app, it),
+        () => void manageInventoryItem(app, it, 'edit'),
         { status: it.status, site: it.siteId },
+        inventoryItemRowActions(app, it),
       );
     });
   } else if (view === 'warranties') {
@@ -825,8 +822,9 @@ export function buildListModel(
           text(c.replacementDeviceId || '—', { mono: true }),
           badge(rmaStatusMeta(c.status)),
         ],
-        () => void manageRma(app, c),
+        () => void manageRma(app, c, 'edit'),
         { status: c.status },
+        rmaRowActions(app, c),
       );
     });
   } else if (view === 'tickets') {
@@ -863,8 +861,9 @@ export function buildListModel(
           text(t.slaDueAt || '—', { color: 'var(--muted)' }),
           badge(ticketStatusMeta(t.status)),
         ],
-        () => void manageTicket(app, t),
+        () => void manageTicket(app, t, 'edit'),
         { status: t.status, severity: t.severity },
+        ticketRowActions(app, t),
       );
     });
   } else if (view === 'rentalCustomers') {
@@ -980,8 +979,9 @@ export function buildListModel(
           text(window, { color: 'var(--muted)' }),
           badge(rentalAgreementStatusMeta(a.status)),
         ],
-        () => void manageRentalAgreement(app, a),
+        () => void manageRentalAgreement(app, a, 'edit'),
         { status: a.status },
+        rentalAgreementRowActions(app, a),
       );
     });
   } else if (view === 'rentalAvailability') {
@@ -1032,8 +1032,9 @@ export function buildListModel(
           }),
           text((a.graceEndsAt || '—').slice(0, 16), { color: 'var(--red)' }),
         ],
-        () => void manageRentalAgreement(app, a),
+        () => void manageRentalAgreement(app, a, 'edit'),
         { status: 'overdue' },
+        rentalAgreementRowActions(app, a),
       );
     });
   } else if (view === 'rentalStolen') {
@@ -1077,8 +1078,9 @@ export function buildListModel(
           }),
           text((c.declaredAt || '').slice(0, 16) || '—', { color: 'var(--muted)' }),
         ],
-        () => void manageStolenCase(app, c),
+        () => void manageStolenCase(app, c, 'edit'),
         { status: c.status },
+        stolenCaseRowActions(app, c),
       );
     });
   } else if (view === 'rentalUtilization') {
@@ -1133,9 +1135,22 @@ export function buildListModel(
               endAt: row.endAt,
               currency: row.currency,
             } as RentalAgreement);
-          void manageRentalAgreement(app, a);
+          void manageRentalAgreement(app, a, 'edit');
         },
         { status: row.status },
+        rentalAgreementRowActions(
+          app,
+          cat.rentalAgreements.find((x) => x.id === row.agreementId) ||
+            ({
+              id: row.agreementId,
+              customerId: row.customerId,
+              vehicleId: row.vehicleId,
+              status: row.status,
+              startAt: row.startAt,
+              endAt: row.endAt,
+              currency: row.currency,
+            } as RentalAgreement),
+        ),
       );
     });
   } else if (view === 'immobilizeRequests') {
@@ -1170,8 +1185,9 @@ export function buildListModel(
           text(r.reason || '—', { color: 'var(--text-2)' }),
           text((r.createdAt || '').slice(0, 16) || '—', { color: 'var(--muted)' }),
         ],
-        () => void manageImmobilizeRequest(app, r),
+        () => void manageImmobilizeRequest(app, r, 'edit'),
         { status: r.status },
+        immobilizeRequestRowActions(app, r),
       );
     });
   } else if (view === 'branches') {
@@ -1202,8 +1218,9 @@ export function buildListModel(
           text(b.city || '—', { color: 'var(--text-2)' }),
           text(b.contact || '—', { color: 'var(--text-2)' }),
         ],
-        () => void manageBranch(app, b),
+        () => void manageBranch(app, b, 'edit'),
         { city: b.city || '' },
+        branchRowActions(app, b),
       );
     });
   } else if (view === 'roles') {
@@ -1222,7 +1239,9 @@ export function buildListModel(
           text(perms || '—', { color: 'var(--text-2)' }),
           text(r.description || '—', { color: 'var(--muted)' }),
         ],
-        () => void manageRole(app, r),
+        () => void manageRole(app, r, 'edit'),
+        undefined,
+        roleRowActions(app, r),
       );
     });
   } else if (view === 'maintenanceVendors') {
@@ -1246,7 +1265,9 @@ export function buildListModel(
           text(v.phone || '—', { mono: true }),
           text(v.email || '—', { color: 'var(--text-2)' }),
         ],
-        () => void manageMaintenanceVendor(app, v),
+        () => void manageMaintenanceVendor(app, v, 'edit'),
+        undefined,
+        vendorRowActions(app, v),
       );
     });
   } else if (view === 'maintenanceTemplates') {
@@ -1289,8 +1310,9 @@ export function buildListModel(
             color: t.active ? 'var(--green)' : 'var(--muted)',
           }),
         ],
-        () => void manageMaintenanceTemplate(app, t),
+        () => void manageMaintenanceTemplate(app, t, 'edit'),
         { active: String(t.active) },
+        maintenanceTemplateRowActions(app, t),
       );
     });
   } else if (view === 'complianceDocTypes') {
@@ -1322,8 +1344,9 @@ export function buildListModel(
             color: d.required ? 'var(--amber)' : 'var(--muted)',
           }),
         ],
-        () => void manageComplianceDocType(app, d),
+        () => void manageComplianceDocType(app, d, 'edit'),
         { entityType: d.entityType },
+        complianceDocTypeRowActions(app, d),
       );
     });
   } else if (view === 'maintenanceReminders') {
@@ -1428,7 +1451,9 @@ export function buildListModel(
           text(t.completedAt || '—', { mono: true }),
           text(t.expiresAt || '—', { mono: true }),
         ],
-        () => void manageDriverTraining(app, t),
+        () => void manageDriverTraining(app, t, 'edit'),
+        undefined,
+        driverTrainingRowActions(app, t),
       );
     });
   } else if (view === 'driverIncidents') {
@@ -1467,8 +1492,9 @@ export function buildListModel(
             color: i.status === 'open' ? 'var(--amber)' : 'var(--muted)',
           }),
         ],
-        () => void manageDriverIncident(app, i),
+        () => void manageDriverIncident(app, i, 'edit'),
         { severity: i.severity, status: i.status },
+        driverIncidentRowActions(app, i),
       );
     });
   } else if (view === 'jobTemplates') {
@@ -1505,8 +1531,9 @@ export function buildListModel(
             color: t.active ? 'var(--green)' : 'var(--muted)',
           }),
         ],
-        () => void manageJobTemplate(app, t),
+        () => void manageJobTemplate(app, t, 'edit'),
         { active: String(t.active) },
+        jobTemplateRowActions(app, t),
       );
     });
   } else if (view === 'jobSchedules') {
@@ -1545,8 +1572,9 @@ export function buildListModel(
             color: s.active ? 'var(--green)' : 'var(--muted)',
           }),
         ],
-        () => void manageJobSchedule(app, s),
+        () => void manageJobSchedule(app, s, 'edit'),
         { active: String(s.active) },
+        jobScheduleRowActions(app, s),
       );
     });
   } else if (view === 'jobFailureReasons') {
@@ -1581,8 +1609,9 @@ export function buildListModel(
             color: f.active ? 'var(--green)' : 'var(--muted)',
           }),
         ],
-        () => void manageJobFailureReason(app, f),
+        () => void manageJobFailureReason(app, f, 'edit'),
         { active: String(f.active) },
+        jobFailureReasonRowActions(app, f),
       );
     });
   } else if (view === 'jobImport') {
@@ -1614,8 +1643,9 @@ export function buildListModel(
           text(String(c.vehicleCount), { mono: true }),
           text(c.markerColor, { mono: true, color: c.markerColor }),
         ],
-        () => void manageClass(app, c),
+        () => void manageClass(app, c, 'edit'),
         { fuel: c.fuelType },
+        classRowActions(app, c),
       );
     });
   } else if (view === 'groups') {
@@ -1640,8 +1670,9 @@ export function buildListModel(
           text(String(g.vehicleCount), { mono: true }),
           text(g.manager, { color: 'var(--text-2)' }),
         ],
-        () => void manageGroup(app, g),
+        () => void manageGroup(app, g, 'edit'),
         { region: g.region },
+        groupRowActions(app, g),
       );
     });
   } else if (view === 'copairs') {
@@ -1726,8 +1757,9 @@ export function buildListModel(
               : ['Paused', 'var(--amber)', 'var(--amber-subtle)'],
           ),
         ],
-        () => void manageWebhook(app, w),
+        () => void manageWebhook(app, w, 'edit'),
         { status: w.active ? 'active' : 'paused', event: w.events },
+        webhookRowActions(app, w),
       );
     });
   } else if (view === 'models') {
@@ -1770,8 +1802,9 @@ export function buildListModel(
           text(m.certifications || '—', { color: 'var(--text-2)' }),
           text(m.firmwareCompat, { mono: true, color: 'var(--text-2)' }),
         ],
-        () => void manageModel(app, m),
+        () => void manageModel(app, m, 'edit'),
         { manufacturer: m.manufacturer, protocol: m.protocol },
+        modelRowActions(app, m),
       );
     });
   } else if (view === 'firmware') {
@@ -1840,8 +1873,9 @@ export function buildListModel(
               : ['Off', 'var(--muted)', 'var(--surface-2)'],
           ),
         ],
-        () => void manageFlag(app, f),
+        () => void manageFlag(app, f, 'edit'),
         { env: f.env, state: f.enabled ? 'on' : 'off' },
+        flagRowActions(app, f),
       );
     });
   } else if (view === 'gdpr') {
@@ -1889,6 +1923,10 @@ export function buildListModel(
         { type: r.type, status: r.status },
       );
     });
+  }
+
+  if (rows.some((r) => r.cells.actions) && !columns.some((c) => c.id === 'actions')) {
+    columns = [...columns, { id: 'actions', label: '', align: 'right' }];
   }
 
   return {

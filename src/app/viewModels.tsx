@@ -1864,12 +1864,30 @@ export function buildEntityModel(app: OstoulContextValue) {
     parent,
     tabs: tabs.map((t, ix) => ({ id: tabKeys[ix]!, label: t })),
     activeTab: tab,
-    actions: actions.map((a, ix) => ({
-      id: a,
-      label: a,
-      primary: ix === 0,
-      onClick: () => entityAction(a),
-    })),
+    actions: actions.map((a, ix) => {
+      const icon =
+        a === 'Edit'
+          ? ('pencil' as const)
+          : a.includes('Assign')
+            ? ('user-plus' as const)
+            : a.includes('work order') || a.includes('DVIR')
+              ? ('clipboard-list' as const)
+              : a.includes('Hitch') || a.includes('Unhitch')
+                ? ('link' as const)
+                : a.includes('Install') || a.includes('Replace')
+                  ? ('cpu' as const)
+                  : a.includes('Map')
+                    ? ('map' as const)
+                    : ('settings' as const);
+      return {
+        id: a,
+        label: a,
+        primary: ix === 0,
+        icon,
+        tone: ix === 0 ? ('accent' as const) : ('neutral' as const),
+        onClick: () => entityAction(a),
+      };
+    }),
     details: details,
     metrics: metrics.map(([label, value, unit, icon]) => ({ label, value, unit, icon })),
     related: related,

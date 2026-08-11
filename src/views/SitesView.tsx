@@ -6,6 +6,7 @@ import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
 import { Panel } from '../components/ui/Panel';
 import { SearchInput } from '../components/ui/SearchInput';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import { LocationMap, type LocationMapDraft } from './LocationMap';
 import styles from './views.module.css';
 
@@ -281,21 +282,35 @@ export function SitesView({
                   >
                     {selectedMeta.label}
                   </Badge>
-                  {onRelocate ? (
-                    <Button variant="secondary" onClick={() => onRelocate(selected)}>
-                      {t('sites.moveOnMap')}
-                    </Button>
-                  ) : null}
-                  {onEdit ? (
-                    <Button variant="secondary" onClick={() => onEdit(selected)}>
-                      {t('sites.edit')}
-                    </Button>
-                  ) : null}
-                  {onDelete ? (
-                    <Button variant="danger" onClick={() => onDelete(selected)}>
-                      {t('sites.delete')}
-                    </Button>
-                  ) : null}
+                  {(() => {
+                    const actions: RowAction[] = [];
+                    if (onRelocate) {
+                      actions.push({
+                        id: 'relocate',
+                        label: t('sites.moveOnMap'),
+                        icon: 'map-pin',
+                        onClick: () => onRelocate(selected),
+                      });
+                    }
+                    if (onEdit) {
+                      actions.push({
+                        id: 'edit',
+                        label: t('sites.edit'),
+                        icon: 'pencil',
+                        onClick: () => onEdit(selected),
+                      });
+                    }
+                    if (onDelete) {
+                      actions.push({
+                        id: 'delete',
+                        label: t('sites.delete'),
+                        icon: 'trash',
+                        tone: 'danger',
+                        onClick: () => onDelete(selected),
+                      });
+                    }
+                    return actions.length > 0 ? <RowActions actions={actions} size="md" /> : null;
+                  })()}
                 </div>
               }
               className={styles.sitesDetailPanel}

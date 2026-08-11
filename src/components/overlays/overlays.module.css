@@ -585,6 +585,33 @@
   line-height: 1.35;
 }
 
+.formMultiList {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-height: 168px;
+  overflow: auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.formMultiOption {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text);
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.formMultiOption input {
+  margin-top: 2px;
+  flex: none;
+}
+
 .formFileRow {
   display: flex;
   align-items: flex-start;

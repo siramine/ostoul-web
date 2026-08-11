@@ -1,6 +1,7 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { Badge } from './Badge';
 import { ProgressBar } from './ProgressBar';
+import { RowActions, type RowAction } from './RowActions';
 import styles from './ui.module.css';
 
 export type DataTableAlign = 'left' | 'right';
@@ -47,12 +48,20 @@ export interface DataTableBarCell {
   color: string;
 }
 
+export interface DataTableActionsCell {
+  kind: 'actions';
+  actions: RowAction[];
+  maxInline?: number;
+  menuLabel?: string;
+}
+
 export type DataTableCell =
   | DataTableTextCell
   | DataTableLinkCell
   | DataTableTwoLineCell
   | DataTableBadgeCell
-  | DataTableBarCell;
+  | DataTableBarCell
+  | DataTableActionsCell;
 
 export interface DataTableRow {
   id: string;
@@ -81,6 +90,10 @@ function tdStyle(cell: DataTableCell, align?: DataTableAlign): CSSProperties {
   if (cell.kind === 'text') {
     if (cell.color) base.color = cell.color;
     if (cell.weight) base.fontWeight = cell.weight;
+  }
+  if (cell.kind === 'actions') {
+    base.width = 1;
+    base.whiteSpace = 'nowrap';
   }
   return base;
 }
@@ -131,6 +144,14 @@ function renderCell(cell: DataTableCell): ReactNode {
         <div className={styles.barCell}>
           <ProgressBar pct={cell.pct} label={cell.label} color={cell.color} />
         </div>
+      );
+    case 'actions':
+      return (
+        <RowActions
+          actions={cell.actions}
+          maxInline={cell.maxInline}
+          menuLabel={cell.menuLabel}
+        />
       );
     default:
       return null;

@@ -721,6 +721,7 @@
     "copied": "تم النسخ",
     "refresh": "تحديث",
     "edit": "تعديل",
+    "actions": "إجراءات",
     "prev": "السابق",
     "next": "التالي",
     "pageOf": "الصفحة {{page}} من {{pageCount}}",

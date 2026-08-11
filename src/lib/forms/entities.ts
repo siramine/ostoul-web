@@ -2,12 +2,15 @@ import type { CatalogSlice } from '../../app/catalogLoaders';
 import type { Driver, User, Vehicle } from '../../data/types';
 import type {
   Asset,
+  CustomRole,
   DeviceModel,
   DeviceWarranty,
   FirmwareRelease,
   Branch,
+  Geofence,
   JobTemplate,
   MaintenanceVendor,
+  RentalAgreement,
   RentalCustomer,
   RentalRatePlan,
   Site,
@@ -36,6 +39,9 @@ export interface EntityLists {
   jobTemplates: JobTemplate[];
   rentalCustomers: RentalCustomer[];
   rentalRatePlans: RentalRatePlan[];
+  rentalAgreements: RentalAgreement[];
+  roles: CustomRole[];
+  geofences: Geofence[];
 }
 
 export function catalogKeysForEntities(
@@ -92,6 +98,16 @@ export function catalogKeysForEntities(
         break;
       case 'rentalRatePlanId':
         keys.add('rentalRatePlans');
+        break;
+      case 'rentalAgreementId':
+        keys.add('rentalAgreements');
+        keys.add('rentalCustomers');
+        break;
+      case 'customRoleId':
+        keys.add('roles');
+        break;
+      case 'geofenceId':
+        // Loaded in FormModal (not catalog).
         break;
       default:
         break;
@@ -275,6 +291,35 @@ export function resolveEntityOptions(
           label: `${p.name} · ${p.currency}`,
         })),
       );
+    case 'rentalAgreementId':
+      return uniqOptions(
+        lists.rentalAgreements.map((a) => {
+          const customer = lists.rentalCustomers.find((c) => c.id === a.customerId);
+          const vehicle = a.vehicleId
+            ? lists.vehicles.find((v) => v.id === a.vehicleId)
+            : undefined;
+          const parts = [
+            customer?.name || a.customerId.slice(0, 8),
+            a.status,
+            vehicle?.plate,
+          ].filter(Boolean);
+          return { value: a.id, label: parts.join(' · ') };
+        }),
+      );
+    case 'customRoleId':
+      return uniqOptions(
+        lists.roles.map((r) => ({
+          value: r.id,
+          label: r.description ? `${r.name} · ${r.description}` : r.name,
+        })),
+      );
+    case 'geofenceId':
+      return uniqOptions(
+        lists.geofences.map((g) => ({
+          value: g.id,
+          label: g.active ? g.name : `${g.name} (inactive)`,
+        })),
+      );
     case 'complianceEntity': {
       const kind = formString(values, 'entityType').toLowerCase() || 'vehicle';
       if (kind === 'driver') return resolveEntityOptions('driver', lists, values);
@@ -284,6 +329,18 @@ export function resolveEntityOptions(
     default:
       return [];
   }
+}
+
+/** Parse multi-select values stored as comma/whitespace-separated ids. */
+export function parseMultiValues(raw: string): string[] {
+  return raw
+    .split(/[,\s]+/)
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
+export function joinMultiValues(ids: string[]): string {
+  return ids.filter(Boolean).join(', ');
 }
 
 export function optionsForField(

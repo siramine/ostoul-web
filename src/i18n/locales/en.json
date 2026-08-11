@@ -721,6 +721,7 @@
     "copied": "Copied",
     "refresh": "Refresh",
     "edit": "Edit",
+    "actions": "Actions",
     "prev": "Prev",
     "next": "Next",
     "pageOf": "Page {{page}} of {{pageCount}}",

@@ -39,6 +39,9 @@ export type FormEntity =
   | 'jobTemplateId'
   | 'rentalCustomerId'
   | 'rentalRatePlanId'
+  | 'rentalAgreementId'
+  | 'customRoleId'
+  | 'geofenceId'
   /** Resolves from sibling `entityType` field (vehicle | driver | asset). */
   | 'complianceEntity';
 
@@ -57,6 +60,11 @@ export interface FormField {
   options?: FormFieldOption[];
   /** When type is `entity`, which live list to bind. */
   entity?: FormEntity;
+  /**
+   * Multi-select for `select` / `entity` fields.
+   * Value is stored as a comma-separated string of option values.
+   */
+  multiple?: boolean;
   hint?: string;
   /** Full-width row spanning both columns when layout is grid */
   wide?: boolean;

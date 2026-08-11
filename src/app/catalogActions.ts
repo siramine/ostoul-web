@@ -35,7 +35,7 @@ import type {
   VehicleGroup,
   Webhook,
 } from '../data/domains';
-import type { User, WorkOrder } from '../data/types';
+import type { ApiKey, User, WorkOrder } from '../data/types';
 
 async function requireConnected(app: OstoulContextValue): Promise<boolean> {
   if (app.apiConnected) return true;
@@ -47,8 +47,81 @@ async function requireConnected(app: OstoulContextValue): Promise<boolean> {
   return false;
 }
 
-export async function manageAsset(app: OstoulContextValue, a: Asset) {
+function isFieldEdit(preferredAction?: string): boolean {
+  return !preferredAction || preferredAction === 'edit' || preferredAction === 'save';
+}
+
+export async function manageApiKey(
+  app: OstoulContextValue,
+  k: ApiKey,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
+  const action = preferredAction || 'rotate';
+  try {
+    if (action === 'revoke') {
+      const ok = await app.confirm({
+        title: 'Revoke API key',
+        message: `Revoke API key “${k.name}”? This cannot be undone.`,
+        confirmLabel: 'Revoke',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.revokeApiKey(k.id);
+      await app.refreshCatalog(['apiKeys']);
+      app.pushToast({
+        tone: 'success',
+        title: 'API key revoked',
+        msg: k.name,
+      });
+      return;
+    }
+    const res = await api.rotateApiKey(k.id);
+    await app.refreshCatalog(['apiKeys']);
+    const secret = String(res.secret || res.key || res.token || res.rawKey || '');
+    app.pushToast({
+      tone: 'success',
+      title: 'API key rotated',
+      msg: secret
+        ? `New secret (copy now): ${secret}`
+        : 'New secret issued — copy it from the API response if shown once.',
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'API key action failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageAsset(
+  app: OstoulContextValue,
+  a: Asset,
+  preferredAction?: string,
+) {
+  if (!(await requireConnected(app))) return;
+  if (preferredAction === 'delete') {
+    try {
+      const ok = await app.confirm({
+        title: 'Delete asset',
+        message: `Delete asset “${a.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteAsset(a.id);
+      await app.refreshCatalog(['assets']);
+      app.pushToast({ tone: 'success', title: 'Asset deleted', msg: a.name });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Asset action failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   const values = await app.openForm(
     editFormSpecs.editAsset({
       name: a.name,
@@ -62,21 +135,7 @@ export async function manageAsset(app: OstoulContextValue, a: Asset) {
     }),
   );
   if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'delete') {
-      const ok = await app.confirm({
-        title: 'Delete asset',
-        message: `Delete asset “${a.name}”?`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.deleteAsset(a.id);
-      await app.refreshCatalog(['assets']);
-      app.pushToast({ tone: 'success', title: 'Asset deleted', msg: a.name });
-      return;
-    }
     await api.updateAsset(a.id, {
       name: formString(values, 'name'),
       type: formString(values, 'type'),
@@ -119,19 +178,14 @@ export async function manageAsset(app: OstoulContextValue, a: Asset) {
   }
 }
 
-export async function manageClass(app: OstoulContextValue, c: VehicleClass) {
+export async function manageClass(
+  app: OstoulContextValue,
+  c: VehicleClass,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editClass({
-      name: c.name,
-      capacity: c.capacity,
-      fuelType: c.fuelType,
-      markerColor: c.markerColor,
-    }),
-  );
-  if (!values) return;
-  try {
-    if (formString(values, 'action') === 'delete') {
+  if (preferredAction === 'delete') {
+    try {
       const ok = await app.confirm({
         title: 'Delete class',
         message: `Delete class “${c.name}”?`,
@@ -142,8 +196,25 @@ export async function manageClass(app: OstoulContextValue, c: VehicleClass) {
       await api.deleteVehicleClass(c.id);
       await app.refreshCatalog(['classes']);
       app.pushToast({ tone: 'success', title: 'Class deleted', msg: c.name });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Class action failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editClass({
+      name: c.name,
+      capacity: c.capacity,
+      fuelType: c.fuelType,
+      markerColor: c.markerColor,
+    }),
+  );
+  if (!values) return;
+  try {
     await api.updateVehicleClass(c.id, {
       name: formString(values, 'name'),
       capacity: formString(values, 'capacity'),
@@ -165,18 +236,14 @@ export async function manageClass(app: OstoulContextValue, c: VehicleClass) {
   }
 }
 
-export async function manageGroup(app: OstoulContextValue, g: VehicleGroup) {
+export async function manageGroup(
+  app: OstoulContextValue,
+  g: VehicleGroup,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editGroup({
-      name: g.name,
-      manager: g.manager,
-      region: g.region,
-    }),
-  );
-  if (!values) return;
-  try {
-    if (formString(values, 'action') === 'delete') {
+  if (preferredAction === 'delete') {
+    try {
       const ok = await app.confirm({
         title: 'Delete group',
         message: `Delete group “${g.name}”?`,
@@ -187,8 +254,24 @@ export async function manageGroup(app: OstoulContextValue, g: VehicleGroup) {
       await api.deleteVehicleGroup(g.id);
       await app.refreshCatalog(['groups']);
       app.pushToast({ tone: 'success', title: 'Group deleted', msg: g.name });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Group action failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editGroup({
+      name: g.name,
+      manager: g.manager,
+      region: g.region,
+    }),
+  );
+  if (!values) return;
+  try {
     await api.updateVehicleGroup(g.id, {
       name: formString(values, 'name'),
       manager: formString(values, 'manager'),
@@ -232,8 +315,33 @@ export async function manageCoPair(app: OstoulContextValue, p: CoPair) {
   }
 }
 
-export async function manageWebhook(app: OstoulContextValue, w: Webhook) {
+export async function manageWebhook(
+  app: OstoulContextValue,
+  w: Webhook,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
+  if (preferredAction === 'delete') {
+    try {
+      const ok = await app.confirm({
+        title: 'Delete webhook',
+        message: `Delete webhook “${w.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteWebhook(w.id);
+      await app.refreshCatalog(['webhooks']);
+      app.pushToast({ tone: 'success', title: 'Webhook deleted', msg: w.name });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Webhook action failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   let deliveriesSummary = 'No recent deliveries.';
   try {
     const res = await api.listWebhookDeliveries(w.id);
@@ -267,19 +375,6 @@ export async function manageWebhook(app: OstoulContextValue, w: Webhook) {
   );
   if (!values) return;
   try {
-    if (formString(values, 'action') === 'delete') {
-      const ok = await app.confirm({
-        title: 'Delete webhook',
-        message: `Delete webhook “${w.name}”?`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.deleteWebhook(w.id);
-      await app.refreshCatalog(['webhooks']);
-      app.pushToast({ tone: 'success', title: 'Webhook deleted', msg: w.name });
-      return;
-    }
     await api.updateWebhook(w.id, {
       name: formString(values, 'name'),
       endpoint: formString(values, 'endpoint'),
@@ -301,8 +396,33 @@ export async function manageWebhook(app: OstoulContextValue, w: Webhook) {
   }
 }
 
-export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
+export async function manageModel(
+  app: OstoulContextValue,
+  m: DeviceModel,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
+  if (preferredAction === 'delete') {
+    try {
+      const ok = await app.confirm({
+        title: 'Delete model',
+        message: `Delete model “${m.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteDeviceModel(m.id);
+      await app.refreshCatalog(['deviceModels']);
+      app.pushToast({ tone: 'success', title: 'Model deleted', msg: m.name });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Model action failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   const values = await app.openForm(
     editFormSpecs.editModel({
       name: m.name,
@@ -324,19 +444,6 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
   );
   if (!values) return;
   try {
-    if (formString(values, 'action') === 'delete') {
-      const ok = await app.confirm({
-        title: 'Delete model',
-        message: `Delete model “${m.name}”?`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.deleteDeviceModel(m.id);
-      await app.refreshCatalog(['deviceModels']);
-      app.pushToast({ tone: 'success', title: 'Model deleted', msg: m.name });
-      return;
-    }
     const hasCatalog = (app.entitlements || []).includes('hardware_catalog');
     const payload: Record<string, unknown> = {
       name: formString(values, 'name'),
@@ -375,19 +482,14 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
   }
 }
 
-export async function manageFlag(app: OstoulContextValue, f: FeatureFlag) {
+export async function manageFlag(
+  app: OstoulContextValue,
+  f: FeatureFlag,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editFlag({
-      name: f.name,
-      env: f.env,
-      enabled: f.enabled,
-      rolloutPct: f.rolloutPct,
-    }),
-  );
-  if (!values) return;
-  try {
-    if (formString(values, 'action') === 'delete') {
+  if (preferredAction === 'delete') {
+    try {
       const ok = await app.confirm({
         title: 'Delete flag',
         message: `Delete flag “${f.name}”?`,
@@ -398,8 +500,25 @@ export async function manageFlag(app: OstoulContextValue, f: FeatureFlag) {
       await api.deleteFeatureFlag(f.id);
       await app.refreshCatalog(['flags']);
       app.pushToast({ tone: 'success', title: 'Flag deleted', msg: f.name });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Flag action failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editFlag({
+      name: f.name,
+      env: f.env,
+      enabled: f.enabled,
+      rolloutPct: f.rolloutPct,
+    }),
+  );
+  if (!values) return;
+  try {
     await api.updateFeatureFlag(f.id, {
       name: formString(values, 'name'),
       env: formString(values, 'env'),
@@ -460,19 +579,16 @@ export async function manageUser(app: OstoulContextValue, u: User) {
   }
 }
 
-export async function manageWorkOrder(app: OstoulContextValue, w: WorkOrder) {
+export async function manageWorkOrder(
+  app: OstoulContextValue,
+  w: WorkOrder,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editWorkOrder({
-      status: w.status,
-      priority: w.priority,
-      assignee: w.assignee,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'addLine') {
+    if (preferredAction === 'addLine') {
+      const values = await app.openForm(editFormSpecs.workOrderAddLine());
+      if (!values) return;
       await api.addWorkOrderLine(w.id, {
         kind: formString(values, 'lineKind') || 'parts',
         description: formString(values, 'lineDescription'),
@@ -480,25 +596,28 @@ export async function manageWorkOrder(app: OstoulContextValue, w: WorkOrder) {
         unitCost: Number(formString(values, 'lineUnitCost') || 0),
         currency: formString(values, 'lineCurrency') || 'MAD',
       });
-    } else if (action === 'submitApproval') {
+    } else if (preferredAction === 'submitApproval') {
       await api.submitWorkOrderApproval(w.id);
-    } else if (action === 'approve') {
+    } else if (preferredAction === 'approve') {
       await api.approveWorkOrder(w.id);
-    } else if (action === 'reject') {
+    } else if (preferredAction === 'reject') {
       await api.rejectWorkOrder(w.id);
-    } else if (action === 'addAttachment') {
-      await api.addWorkOrderAttachment(w.id, {
-        storageKey: formString(values, 'attachmentStorageKey'),
-        originalName: formString(values, 'attachmentName'),
-        kind: formString(values, 'attachmentKind') || 'invoice',
-        sizeBytes: 0,
-      });
-    } else {
+    } else if (isFieldEdit(preferredAction)) {
+      const values = await app.openForm(
+        editFormSpecs.editWorkOrder({
+          status: w.status,
+          priority: w.priority,
+          assignee: w.assignee,
+        }),
+      );
+      if (!values) return;
       await api.updateWorkOrder(w.id, {
         status: formString(values, 'status'),
         priority: formString(values, 'priority'),
         assignee: formString(values, 'assignee'),
       });
+    } else {
+      return;
     }
     await app.refreshCatalog(['maintenance']);
     app.pushToast({
@@ -518,37 +637,51 @@ export async function manageWorkOrder(app: OstoulContextValue, w: WorkOrder) {
 export async function manageInventoryItem(
   app: OstoulContextValue,
   it: InventoryItem,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editInventoryItem({
-      notes: it.notes,
-      status: it.status,
-      reservedFor: it.reservedFor,
-      vehicleId: it.vehicleId,
-      deviceId: it.deviceId,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'reserve') {
+    if (preferredAction === 'reserve') {
+      const values = await app.openForm(
+        editFormSpecs.inventoryReserve({ reservedFor: it.reservedFor }),
+      );
+      if (!values) return;
       await api.reserveHardwareStockItem(it.id, {
         reservedFor: formString(values, 'reservedFor') || undefined,
       });
-    } else if (action === 'assign') {
+    } else if (preferredAction === 'assign') {
+      const values = await app.openForm(
+        editFormSpecs.inventoryAssign({
+          vehicleId: it.vehicleId,
+          deviceId: it.deviceId,
+        }),
+      );
+      if (!values) return;
       await api.assignHardwareStockItem(it.id, {
         vehicleId: formString(values, 'vehicleId'),
         deviceId: formString(values, 'deviceId') || undefined,
       });
-    } else if (action === 'return') {
+    } else if (preferredAction === 'return') {
       await api.returnHardwareStockItem(it.id);
-    } else if (action === 'retire') {
+    } else if (preferredAction === 'retire') {
+      const ok = await app.confirm({
+        title: 'Retire stock item',
+        message: `Retire hardware stock item “${it.id}”?`,
+        confirmLabel: 'Retire',
+        danger: true,
+      });
+      if (!ok) return;
       await api.retireHardwareStockItem(it.id);
-    } else {
+    } else if (isFieldEdit(preferredAction)) {
+      const values = await app.openForm(
+        editFormSpecs.editInventoryItem({ notes: it.notes }),
+      );
+      if (!values) return;
       await api.updateHardwareStockItem(it.id, {
         notes: formString(values, 'notes') || undefined,
       });
+    } else {
+      return;
     }
     await app.refreshCatalog(['hardwareStockItems', 'sites']);
     app.pushToast({ tone: 'success', title: 'Hardware stock updated', msg: it.id });
@@ -682,111 +815,86 @@ export async function manageRentalRatePlan(
 export async function manageRentalAgreement(
   app: OstoulContextValue,
   a: RentalAgreement,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
-  let breachSummary = '';
+  const refreshKeys: Array<
+    | 'rentalAgreements'
+    | 'rentalAvailability'
+    | 'rentalOverdue'
+    | 'rentalUtilization'
+    | 'rentalStolen'
+    | 'immobilizeRequests'
+  > = [
+    'rentalAgreements',
+    'rentalAvailability',
+    'rentalOverdue',
+    'rentalUtilization',
+    'rentalStolen',
+    'immobilizeRequests',
+  ];
+
   try {
-    const res = await api.listRentalBreaches(a.id);
-    const items = res.items || [];
-    if (items.length) {
-      breachSummary = items
-        .slice(0, 8)
-        .map((b) => {
-          const kind = String(b.kind || 'breach');
-          const at = String(b.occurredAt || '').slice(0, 16);
-          const extra =
-            kind === 'mileage'
-              ? ` ${b.distanceKm ?? '?'}/${b.limitKm ?? '?'} km`
-              : b.geofenceId
-                ? ` ${b.geofenceId}`
-                : '';
-          return `${kind}${extra} @ ${at || '—'}`;
-        })
-        .join('\n');
-      if (items.length > 8) breachSummary += `\n… +${items.length - 8} more`;
-    } else {
-      breachSummary = '(none)';
-    }
-  } catch {
-    breachSummary = '(unavailable)';
-  }
-  let chargeSummary = '';
-  try {
-    const res = await api.listRentalCharges(a.id);
-    const items = res.items || [];
-    if (items.length) {
-      const total = items.reduce(
-        (sum, c) => sum + Number(c.amountCents || 0),
-        0,
-      );
-      const currency = String(items[0]?.currency || a.currency || 'MAD');
-      chargeSummary = items
-        .slice(0, 10)
-        .map((c) => {
-          const kind = String(c.kind || 'charge');
-          const label = String(c.label || '');
-          const amt = (Number(c.amountCents || 0) / 100).toFixed(2);
-          return `${kind}${label ? ` (${label})` : ''}: ${amt} ${currency}`;
-        })
-        .join('\n');
-      if (items.length > 10) chargeSummary += `\n… +${items.length - 10} more`;
-      chargeSummary += `\n— total ${(total / 100).toFixed(2)} ${currency} (draft)`;
-    } else {
-      chargeSummary = '(none — use Recompute charges)';
-    }
-  } catch {
-    chargeSummary = '(unavailable)';
-  }
-  const values = await app.openForm(
-    editFormSpecs.editRentalAgreement({
-      status: a.status,
-      vehicleId: a.vehicleId,
-      ratePlanId: a.ratePlanId,
-      startAt: a.startAt,
-      endAt: a.endAt,
-      mileageLimitKm: a.mileageLimitKm,
-      overdueGraceMinutes: a.overdueGraceMinutes,
-      geofenceIds: (a.geofenceIds || []).join(', '),
-      breaches: breachSummary,
-      charges: chargeSummary,
-      notes: a.notes,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
-  try {
-    if (action === 'reserve') await api.reserveRentalAgreement(a.id);
-    else if (action === 'activate') await api.activateRentalAgreement(a.id);
-    else if (action === 'cancel') await api.cancelRentalAgreement(a.id);
-    else if (action === 'close') await api.closeRentalAgreement(a.id);
-    else if (action === 'checkout') {
+    if (preferredAction === 'reserve') {
+      await api.reserveRentalAgreement(a.id);
+    } else if (preferredAction === 'activate') {
+      await api.activateRentalAgreement(a.id);
+    } else if (preferredAction === 'cancel') {
+      const ok = await app.confirm({
+        title: 'Cancel agreement',
+        message: `Cancel rental agreement ${a.id}?`,
+        confirmLabel: 'Cancel agreement',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.cancelRentalAgreement(a.id);
+    } else if (preferredAction === 'close') {
+      const ok = await app.confirm({
+        title: 'Close agreement',
+        message: `Close rental agreement ${a.id}?`,
+        confirmLabel: 'Close',
+      });
+      if (!ok) return;
+      await api.closeRentalAgreement(a.id);
+    } else if (preferredAction === 'recomputeCharges') {
+      await api.recomputeRentalCharges(a.id);
+    } else if (preferredAction === 'checkout') {
+      const values = await app.openForm(editFormSpecs.rentalCheckout());
+      if (!values) return;
       const odo = formString(values, 'odoKm');
       await api.checkoutRentalAgreement(a.id, {
         odoKm: odo ? Number(odo) : undefined,
         fuelLevel: formString(values, 'fuelLevel') || undefined,
         notes: formString(values, 'notes') || undefined,
       });
-    } else if (action === 'return') {
+    } else if (preferredAction === 'return') {
+      const values = await app.openForm(editFormSpecs.rentalReturn());
+      if (!values) return;
       const odo = formString(values, 'odoKm');
       await api.returnRentalAgreement(a.id, {
         odoKm: odo ? Number(odo) : undefined,
         fuelLevel: formString(values, 'fuelLevel') || undefined,
         notes: formString(values, 'notes') || undefined,
       });
-    } else if (action === 'extend') {
+    } else if (preferredAction === 'extend') {
+      const values = await app.openForm(
+        editFormSpecs.rentalExtend({ endAt: a.endAt }),
+      );
+      if (!values) return;
       const endAt = formString(values, 'endAt');
       if (!endAt) throw new Error('endAt required to extend');
       await api.extendRentalAgreement(a.id, {
         endAt: datetimeLocalToRFC3339(endAt),
       });
-    } else if (action === 'damage') {
-      const label = formString(values, 'damageLabel') || 'Damage';
-      const cents = Number(formString(values, 'damageCents') || 0);
-      await api.createRentalDamage(a.id, {
-        notes: formString(values, 'notes') || undefined,
-        costLines: cents ? [{ label, amountCents: cents }] : [],
-      });
-    } else if (action === 'setLimits') {
+    } else if (preferredAction === 'setLimits') {
+      const values = await app.openForm(
+        editFormSpecs.rentalSetLimits({
+          mileageLimitKm: a.mileageLimitKm,
+          overdueGraceMinutes: a.overdueGraceMinutes,
+          geofenceIds: (a.geofenceIds || []).join(', '),
+        }),
+      );
+      if (!values) return;
       const mileageRaw = formString(values, 'mileageLimitKm');
       const graceRaw = formString(values, 'overdueGraceMinutes');
       const geoRaw = formString(values, 'geofenceIds');
@@ -800,9 +908,18 @@ export async function manageRentalAgreement(
         overdueGraceMinutes: graceRaw ? Number(graceRaw) : undefined,
         geofenceIds,
       });
-    } else if (action === 'recomputeCharges') {
-      await api.recomputeRentalCharges(a.id);
-    } else if (action === 'declareStolen') {
+    } else if (preferredAction === 'damage') {
+      const values = await app.openForm(editFormSpecs.rentalDamage());
+      if (!values) return;
+      const label = formString(values, 'damageLabel') || 'Damage';
+      const cents = Number(formString(values, 'damageCents') || 0);
+      await api.createRentalDamage(a.id, {
+        notes: formString(values, 'notes') || undefined,
+        costLines: cents ? [{ label, amountCents: cents }] : [],
+      });
+    } else if (preferredAction === 'declareStolen') {
+      const values = await app.openForm(editFormSpecs.rentalDeclareStolen());
+      if (!values) return;
       const notes = formString(values, 'stolenNotes');
       const requestImmobilize =
         formString(values, 'requestImmobilizeOnStolen') === 'yes';
@@ -820,7 +937,9 @@ export async function manageRentalAgreement(
       const policeRef = notes.includes('|')
         ? notes.split('|')[0]?.trim()
         : undefined;
-      const caseNotes = policeRef ? notes.split('|').slice(1).join('|').trim() : notes;
+      const caseNotes = policeRef
+        ? notes.split('|').slice(1).join('|').trim()
+        : notes;
       const created = await api.declareRentalStolen(a.id, {
         notes: caseNotes || undefined,
         policeRef: policeRef || undefined,
@@ -841,7 +960,9 @@ export async function manageRentalAgreement(
           : String(created.id || a.id),
       });
       return;
-    } else if (action === 'requestImmobilize') {
+    } else if (preferredAction === 'requestImmobilize') {
+      const values = await app.openForm(editFormSpecs.rentalRequestImmobilize());
+      if (!values) return;
       const reason = formString(values, 'immobilizeReason');
       if (!reason) throw new Error('immobilize reason required');
       if (!a.vehicleId) throw new Error('agreement has no vehicle');
@@ -851,16 +972,74 @@ export async function manageRentalAgreement(
         agreementId: a.id,
       });
       if (!ok) return;
-      await app.refreshCatalog([
-        'rentalAgreements',
-        'rentalAvailability',
-        'rentalOverdue',
-        'rentalUtilization',
-        'rentalStolen',
-        'immobilizeRequests',
-      ]);
+      await app.refreshCatalog(refreshKeys);
       return;
-    } else {
+    } else if (isFieldEdit(preferredAction)) {
+      let breachSummary = '';
+      try {
+        const res = await api.listRentalBreaches(a.id);
+        const items = res.items || [];
+        if (items.length) {
+          breachSummary = items
+            .slice(0, 8)
+            .map((b) => {
+              const kind = String(b.kind || 'breach');
+              const at = String(b.occurredAt || '').slice(0, 16);
+              const extra =
+                kind === 'mileage'
+                  ? ` ${b.distanceKm ?? '?'}/${b.limitKm ?? '?'} km`
+                  : b.geofenceId
+                    ? ` ${b.geofenceId}`
+                    : '';
+              return `${kind}${extra} @ ${at || '—'}`;
+            })
+            .join('\n');
+          if (items.length > 8) breachSummary += `\n… +${items.length - 8} more`;
+        } else {
+          breachSummary = '(none)';
+        }
+      } catch {
+        breachSummary = '(unavailable)';
+      }
+      let chargeSummary = '';
+      try {
+        const res = await api.listRentalCharges(a.id);
+        const items = res.items || [];
+        if (items.length) {
+          const total = items.reduce(
+            (sum, c) => sum + Number(c.amountCents || 0),
+            0,
+          );
+          const currency = String(items[0]?.currency || a.currency || 'MAD');
+          chargeSummary = items
+            .slice(0, 10)
+            .map((c) => {
+              const kind = String(c.kind || 'charge');
+              const label = String(c.label || '');
+              const amt = (Number(c.amountCents || 0) / 100).toFixed(2);
+              return `${kind}${label ? ` (${label})` : ''}: ${amt} ${currency}`;
+            })
+            .join('\n');
+          if (items.length > 10) chargeSummary += `\n… +${items.length - 10} more`;
+          chargeSummary += `\n— total ${(total / 100).toFixed(2)} ${currency} (draft)`;
+        } else {
+          chargeSummary = '(none — use Recompute charges)';
+        }
+      } catch {
+        chargeSummary = '(unavailable)';
+      }
+      const values = await app.openForm(
+        editFormSpecs.editRentalAgreement({
+          vehicleId: a.vehicleId,
+          ratePlanId: a.ratePlanId,
+          startAt: a.startAt,
+          endAt: a.endAt,
+          breaches: breachSummary,
+          charges: chargeSummary,
+          notes: a.notes,
+        }),
+      );
+      if (!values) return;
       await api.updateRentalAgreement(a.id, {
         vehicleId: formString(values, 'vehicleId') || undefined,
         ratePlanId: formString(values, 'ratePlanId') || undefined,
@@ -872,15 +1051,10 @@ export async function manageRentalAgreement(
           : undefined,
         notes: formString(values, 'notes') || undefined,
       });
+    } else {
+      return;
     }
-    await app.refreshCatalog([
-      'rentalAgreements',
-      'rentalAvailability',
-      'rentalOverdue',
-      'rentalUtilization',
-      'rentalStolen',
-      'immobilizeRequests',
-    ]);
+    await app.refreshCatalog(refreshKeys);
     app.pushToast({ tone: 'success', title: 'Agreement updated', msg: a.id });
   } catch (e) {
     app.pushToast({
@@ -942,6 +1116,7 @@ export async function requestImmobilize(
 export async function manageImmobilizeRequest(
   app: OstoulContextValue,
   req: ImmobilizeRequest,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
   if (!(app.entitlements || []).includes('immobilize')) {
@@ -952,18 +1127,18 @@ export async function manageImmobilizeRequest(
     });
     return;
   }
-  const values = await app.openForm(
-    editFormSpecs.editImmobilizeRequest({
-      status: req.status,
-      vehicleId: req.vehicleId,
-      reason: req.reason,
-      agreementId: req.agreementId,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'approve';
+  if (isFieldEdit(preferredAction)) {
+    await app.openForm(
+      editFormSpecs.editImmobilizeRequest({
+        vehicleId: req.vehicleId,
+        reason: req.reason,
+        agreementId: req.agreementId,
+      }),
+    );
+    return;
+  }
   try {
-    if (action === 'approve') {
+    if (preferredAction === 'approve') {
       const ok = await app.confirm({
         title: 'Approve immobilize',
         message: `${IMMOBILIZE_SPEED_GATE_MESSAGE}\n\nApprove request ${req.id} for vehicle ${req.vehicleId}?`,
@@ -972,11 +1147,13 @@ export async function manageImmobilizeRequest(
       });
       if (!ok) return;
       await api.approveImmobilizeRequest(req.id);
-    } else if (action === 'reject') {
+    } else if (preferredAction === 'reject') {
+      const values = await app.openForm(editFormSpecs.immobilizeReject());
+      if (!values) return;
       await api.rejectImmobilizeRequest(req.id, {
         reason: formString(values, 'rejectReason') || undefined,
       });
-    } else if (action === 'restore') {
+    } else if (preferredAction === 'restore') {
       const ok = await app.confirm({
         title: 'Restore mobility',
         message: `Restore mobility for vehicle ${req.vehicleId}? This queues a live Traccar engineResume command.`,
@@ -985,6 +1162,8 @@ export async function manageImmobilizeRequest(
       });
       if (!ok) return;
       await api.restoreImmobilizeRequest(req.id);
+    } else {
+      return;
     }
     await app.refreshCatalog(['immobilizeRequests', 'rentalStolen']);
     app.pushToast({ tone: 'success', title: 'Immobilize updated', msg: req.id });
@@ -1000,6 +1179,7 @@ export async function manageImmobilizeRequest(
 export async function manageStolenCase(
   app: OstoulContextValue,
   c: RentalStolenCase,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
   if (!(app.entitlements || []).includes('rental')) {
@@ -1010,23 +1190,26 @@ export async function manageStolenCase(
     });
     return;
   }
-  const values = await app.openForm(
-    editFormSpecs.editStolenCase({
-      status: c.status,
-      agreementId: c.agreementId,
-      vehicleId: c.vehicleId,
-      customerId: c.customerId,
-      policeRef: c.policeRef,
-      notes: c.notes,
-      immobilizeRequestId: c.immobilizeRequestId,
-      immobilizeSkippedReason: c.immobilizeSkippedReason,
-      resolution: c.resolution,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'view';
+  if (isFieldEdit(preferredAction) || preferredAction === 'view') {
+    await app.openForm(
+      editFormSpecs.editStolenCase({
+        agreementId: c.agreementId,
+        vehicleId: c.vehicleId,
+        customerId: c.customerId,
+        policeRef: c.policeRef,
+        notes: c.notes,
+        immobilizeRequestId: c.immobilizeRequestId,
+        immobilizeSkippedReason: c.immobilizeSkippedReason,
+      }),
+    );
+    return;
+  }
   try {
-    if (action === 'resolve') {
+    if (preferredAction === 'resolve') {
+      const values = await app.openForm(
+        editFormSpecs.stolenResolve({ resolution: c.resolution }),
+      );
+      if (!values) return;
       const ok = await app.confirm({
         title: 'Resolve stolen case',
         message: `Resolve case ${c.id} for agreement ${c.agreementId}?`,
@@ -1039,7 +1222,9 @@ export async function manageStolenCase(
         notes: formString(values, 'notes') || undefined,
         agreementStatus: formString(values, 'agreementStatus') || 'closed',
       });
-    } else if (action === 'requestImmobilize') {
+    } else if (preferredAction === 'requestImmobilize') {
+      const values = await app.openForm(editFormSpecs.stolenRequestImmobilize());
+      if (!values) return;
       const reason = formString(values, 'immobilizeReason') || 'Stolen vehicle';
       if (!(app.entitlements || []).includes('immobilize')) {
         app.pushToast({
@@ -1083,29 +1268,39 @@ export async function manageStolenCase(
   }
 }
 
-export async function manageRma(app: OstoulContextValue, c: RmaCase) {
+export async function manageRma(
+  app: OstoulContextValue,
+  c: RmaCase,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editRma({
-      status: c.status,
-      notes: c.notes,
-      replacementDeviceId: c.replacementDeviceId,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'approve') await api.approveRma(c.id);
-    else if (action === 'reject') await api.rejectRma(c.id);
-    else if (action === 'replace') {
+    if (preferredAction === 'approve') {
+      await api.approveRma(c.id);
+    } else if (preferredAction === 'reject') {
+      await api.rejectRma(c.id);
+    } else if (preferredAction === 'close') {
+      await api.closeRma(c.id);
+    } else if (preferredAction === 'replace') {
+      const values = await app.openForm(
+        editFormSpecs.rmaReplace({
+          replacementDeviceId: c.replacementDeviceId,
+        }),
+      );
+      if (!values) return;
       await api.replaceRma(c.id, {
         replacementDeviceId: formString(values, 'replacementDeviceId'),
       });
-    } else if (action === 'close') await api.closeRma(c.id);
-    else {
+    } else if (isFieldEdit(preferredAction)) {
+      const values = await app.openForm(
+        editFormSpecs.editRma({ notes: c.notes }),
+      );
+      if (!values) return;
       await api.updateRma(c.id, {
         notes: formString(values, 'notes') || undefined,
       });
+    } else {
+      return;
     }
     await app.refreshCatalog(['rma']);
     app.pushToast({ tone: 'success', title: 'RMA updated', msg: c.id });
@@ -1118,33 +1313,40 @@ export async function manageRma(app: OstoulContextValue, c: RmaCase) {
   }
 }
 
-export async function manageTicket(app: OstoulContextValue, t: SupportTicket) {
+export async function manageTicket(
+  app: OstoulContextValue,
+  t: SupportTicket,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editTicket({
-      status: t.status,
-      severity: t.severity,
-      assigneeUserId: t.assigneeUserId,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'note') {
+    if (preferredAction === 'note') {
+      const values = await app.openForm(editFormSpecs.ticketNote());
+      if (!values) return;
       await api.addSupportTicketNote(t.id, {
         body: formString(values, 'note'),
         internal: true,
       });
-    } else if (action === 'resolve') {
+    } else if (preferredAction === 'resolve') {
       await api.resolveSupportTicket(t.id);
-    } else if (action === 'close') {
+    } else if (preferredAction === 'close') {
       await api.closeSupportTicket(t.id);
-    } else {
+    } else if (isFieldEdit(preferredAction)) {
+      const values = await app.openForm(
+        editFormSpecs.editTicket({
+          status: t.status,
+          severity: t.severity,
+          assigneeUserId: t.assigneeUserId,
+        }),
+      );
+      if (!values) return;
       await api.updateSupportTicket(t.id, {
         status: formString(values, 'status') || undefined,
         severity: formString(values, 'severity') || undefined,
         assigneeUserId: formString(values, 'assigneeUserId') || undefined,
       });
+    } else {
+      return;
     }
     await app.refreshCatalog(['tickets']);
     app.pushToast({ tone: 'success', title: 'Ticket updated', msg: t.id });
@@ -1157,33 +1359,14 @@ export async function manageTicket(app: OstoulContextValue, t: SupportTicket) {
   }
 }
 
-export async function manageBranch(app: OstoulContextValue, b: Branch) {
+export async function manageBranch(
+  app: OstoulContextValue,
+  b: Branch,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
-  let memberUserIds = '';
-  try {
-    const members = await api.listBranchMembers(b.id);
-    memberUserIds = (members.items || [])
-      .map((m) => String(m.userId || ''))
-      .filter(Boolean)
-      .join(', ');
-  } catch {
-    /* optional prefetch */
-  }
-  const values = await app.openForm(
-    editFormSpecs.editBranch({
-      name: b.name,
-      code: b.code,
-      address: b.address,
-      city: b.city,
-      contact: b.contact,
-      notes: b.notes,
-      memberUserIds,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
-  try {
-    if (action === 'delete') {
+  if (preferredAction === 'delete') {
+    try {
       const ok = await app.confirm({
         title: 'Delete branch',
         message: `Delete branch “${b.name}”?`,
@@ -1194,18 +1377,63 @@ export async function manageBranch(app: OstoulContextValue, b: Branch) {
       await api.deleteBranch(b.id);
       await app.refreshCatalog(['branches']);
       app.pushToast({ tone: 'success', title: 'Branch deleted', msg: b.name });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Branch update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
-    if (action === 'setMembers') {
+    return;
+  }
+  if (preferredAction === 'setMembers') {
+    let memberUserIds = '';
+    try {
+      const members = await api.listBranchMembers(b.id);
+      memberUserIds = (members.items || [])
+        .map((m) => String(m.userId || ''))
+        .filter(Boolean)
+        .join(', ');
+    } catch {
+      /* optional prefetch */
+    }
+    const values = await app.openForm(
+      editFormSpecs.branchSetMembers({ memberUserIds }),
+    );
+    if (!values) return;
+    try {
       const userIds = formString(values, 'memberUserIds')
         .split(/[,\n]+/)
         .map((id) => id.trim())
         .filter(Boolean);
       await api.setBranchMembers(b.id, userIds);
       await app.refreshCatalog(['branches']);
-      app.pushToast({ tone: 'success', title: 'Branch members updated', msg: b.name });
-      return;
+      app.pushToast({
+        tone: 'success',
+        title: 'Branch members updated',
+        msg: b.name,
+      });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Branch update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editBranch({
+      name: b.name,
+      code: b.code,
+      address: b.address,
+      city: b.city,
+      contact: b.contact,
+      notes: b.notes,
+    }),
+  );
+  if (!values) return;
+  try {
     await api.patchBranch(b.id, {
       name: formString(values, 'name'),
       code: formString(values, 'code') || undefined,
@@ -1225,19 +1453,14 @@ export async function manageBranch(app: OstoulContextValue, b: Branch) {
   }
 }
 
-export async function manageRole(app: OstoulContextValue, r: CustomRole) {
+export async function manageRole(
+  app: OstoulContextValue,
+  r: CustomRole,
+  preferredAction?: string,
+) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editRole({
-      name: r.name,
-      description: r.description,
-      permissions: (r.permissions || []).join(', '),
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
-  try {
-    if (action === 'delete') {
+  if (preferredAction === 'delete') {
+    try {
       const ok = await app.confirm({
         title: 'Delete role',
         message: `Delete role “${r.name}”?`,
@@ -1248,8 +1471,24 @@ export async function manageRole(app: OstoulContextValue, r: CustomRole) {
       await api.deleteRole(r.id);
       await app.refreshCatalog(['roles']);
       app.pushToast({ tone: 'success', title: 'Role deleted', msg: r.name });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Role update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editRole({
+      name: r.name,
+      description: r.description,
+      permissions: (r.permissions || []).join(', '),
+    }),
+  );
+  if (!values) return;
+  try {
     await api.patchRole(r.id, {
       name: formString(values, 'name'),
       description: formString(values, 'description') || undefined,
@@ -1272,8 +1511,30 @@ export async function manageRole(app: OstoulContextValue, r: CustomRole) {
 export async function manageMaintenanceVendor(
   app: OstoulContextValue,
   v: MaintenanceVendor,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
+  if (preferredAction === 'delete') {
+    try {
+      const ok = await app.confirm({
+        title: 'Delete vendor',
+        message: `Delete vendor “${v.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteMaintenanceVendor(v.id);
+      await app.refreshCatalog(['maintenanceVendors']);
+      app.pushToast({ tone: 'success', title: 'Vendor deleted', msg: v.name });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Vendor update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   const values = await app.openForm(
     editFormSpecs.editMaintenanceVendor({
       name: v.name,
@@ -1285,21 +1546,7 @@ export async function manageMaintenanceVendor(
     }),
   );
   if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'delete') {
-      const ok = await app.confirm({
-        title: 'Delete vendor',
-        message: `Delete vendor “${v.name}”?`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.deleteMaintenanceVendor(v.id);
-      await app.refreshCatalog(['maintenanceVendors']);
-      app.pushToast({ tone: 'success', title: 'Vendor deleted', msg: v.name });
-      return;
-    }
     await api.patchMaintenanceVendor(v.id, {
       name: formString(values, 'name'),
       contact: formString(values, 'contact') || undefined,
@@ -1322,8 +1569,30 @@ export async function manageMaintenanceVendor(
 export async function manageMaintenanceTemplate(
   app: OstoulContextValue,
   t: MaintenanceTemplate,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
+  if (preferredAction === 'delete') {
+    try {
+      const ok = await app.confirm({
+        title: 'Delete template',
+        message: `Delete template “${t.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteMaintenanceTemplate(t.id);
+      await app.refreshCatalog(['maintenanceTemplates']);
+      app.pushToast({ tone: 'success', title: 'Template deleted', msg: t.name });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Template update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   const values = await app.openForm(
     editFormSpecs.editMaintenanceTemplate({
       name: t.name,
@@ -1337,22 +1606,8 @@ export async function manageMaintenanceTemplate(
     }),
   );
   if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'delete') {
-      const ok = await app.confirm({
-        title: 'Delete template',
-        message: `Delete template “${t.name}”?`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.deleteMaintenanceTemplate(t.id);
-      await app.refreshCatalog(['maintenanceTemplates']);
-      app.pushToast({ tone: 'success', title: 'Template deleted', msg: t.name });
-      return;
-    }
-    if (action === 'materialize') {
+    if (preferredAction === 'materialize') {
       await api.materializeMaintenanceTemplate(t.id, {
         vehiclePlate: formString(values, 'vehiclePlate'),
         due: formString(values, 'due'),
@@ -1394,20 +1649,11 @@ export async function manageMaintenanceTemplate(
 export async function manageComplianceDocType(
   app: OstoulContextValue,
   d: ComplianceDocType,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editComplianceDocType({
-      name: d.name,
-      entityType: d.entityType,
-      required: d.required,
-      notes: d.notes,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
-  try {
-    if (action === 'delete') {
+  if (preferredAction === 'delete') {
+    try {
       const ok = await app.confirm({
         title: 'Delete document type',
         message: `Delete type “${d.name}”?`,
@@ -1418,8 +1664,25 @@ export async function manageComplianceDocType(
       await api.deleteComplianceDocType(d.id);
       await app.refreshCatalog(['complianceDocTypes']);
       app.pushToast({ tone: 'success', title: 'Doc type deleted', msg: d.name });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Doc type update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editComplianceDocType({
+      name: d.name,
+      entityType: d.entityType,
+      required: d.required,
+      notes: d.notes,
+    }),
+  );
+  if (!values) return;
+  try {
     await api.patchComplianceDocType(d.id, {
       name: formString(values, 'name'),
       entityType: formString(values, 'entityType') || undefined,
@@ -1559,8 +1822,34 @@ export async function restoreVehicleRow(
 export async function manageDriverTraining(
   app: OstoulContextValue,
   t: DriverTraining,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
+  if (preferredAction === 'delete') {
+    try {
+      const ok = await app.confirm({
+        title: 'Delete training',
+        message: `Delete training “${t.courseName}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteDriverTraining(t.driverId, t.id);
+      await app.refreshCatalog(['driverTraining']);
+      app.pushToast({
+        tone: 'success',
+        title: 'Training deleted',
+        msg: t.courseName,
+      });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Training update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   const values = await app.openForm(
     editFormSpecs.editDriverTraining({
       courseName: t.courseName,
@@ -1571,21 +1860,7 @@ export async function manageDriverTraining(
     }),
   );
   if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'delete') {
-      const ok = await app.confirm({
-        title: 'Delete training',
-        message: `Delete training “${t.courseName}”?`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.deleteDriverTraining(t.driverId, t.id);
-      await app.refreshCatalog(['driverTraining']);
-      app.pushToast({ tone: 'success', title: 'Training deleted', msg: t.courseName });
-      return;
-    }
     await api.patchDriverTraining(t.driverId, t.id, {
       courseName: formString(values, 'courseName'),
       provider: formString(values, 'provider') || undefined,
@@ -1594,7 +1869,11 @@ export async function manageDriverTraining(
       notes: formString(values, 'notes') || undefined,
     });
     await app.refreshCatalog(['driverTraining']);
-    app.pushToast({ tone: 'success', title: 'Training updated', msg: t.courseName });
+    app.pushToast({
+      tone: 'success',
+      title: 'Training updated',
+      msg: t.courseName,
+    });
   } catch (e) {
     app.pushToast({
       tone: 'danger',
@@ -1607,8 +1886,34 @@ export async function manageDriverTraining(
 export async function manageDriverIncident(
   app: OstoulContextValue,
   i: DriverIncident,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
+  if (preferredAction === 'delete') {
+    try {
+      const ok = await app.confirm({
+        title: 'Delete incident',
+        message: `Delete incident “${i.category}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteDriverIncident(i.driverId, i.id);
+      await app.refreshCatalog(['driverIncidents']);
+      app.pushToast({
+        tone: 'success',
+        title: 'Incident deleted',
+        msg: i.category,
+      });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Incident update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   const values = await app.openForm(
     editFormSpecs.editDriverIncident({
       occurredAt: i.occurredAt,
@@ -1619,21 +1924,7 @@ export async function manageDriverIncident(
     }),
   );
   if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'delete') {
-      const ok = await app.confirm({
-        title: 'Delete incident',
-        message: `Delete incident “${i.category}”?`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.deleteDriverIncident(i.driverId, i.id);
-      await app.refreshCatalog(['driverIncidents']);
-      app.pushToast({ tone: 'success', title: 'Incident deleted', msg: i.category });
-      return;
-    }
     await api.patchDriverIncident(i.driverId, i.id, {
       occurredAt: formString(values, 'occurredAt') || undefined,
       severity: formString(values, 'severity') || undefined,
@@ -1642,7 +1933,11 @@ export async function manageDriverIncident(
       status: formString(values, 'status') || undefined,
     });
     await app.refreshCatalog(['driverIncidents']);
-    app.pushToast({ tone: 'success', title: 'Incident updated', msg: i.category });
+    app.pushToast({
+      tone: 'success',
+      title: 'Incident updated',
+      msg: i.category,
+    });
   } catch (e) {
     app.pushToast({
       tone: 'danger',
@@ -1679,8 +1974,30 @@ function templateStopsFromForm(values: {
 export async function manageJobTemplate(
   app: OstoulContextValue,
   t: JobTemplate,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
+  if (preferredAction === 'delete') {
+    try {
+      const ok = await app.confirm({
+        title: 'Delete template',
+        message: `Delete template “${t.name}”?`,
+        confirmLabel: 'Delete',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.deleteJobTemplate(t.id);
+      await app.refreshCatalog(['jobTemplates']);
+      app.pushToast({ tone: 'success', title: 'Template deleted', msg: t.name });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Template update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   const pickup = t.stops.find((s) => s.kind === 'pickup') || t.stops[0];
   const delivery =
     t.stops.find((s) => s.kind === 'delivery') || t.stops[1] || t.stops[0];
@@ -1702,22 +2019,8 @@ export async function manageJobTemplate(
     }),
   );
   if (!values) return;
-  const action = formString(values, 'action') || 'save';
   try {
-    if (action === 'delete') {
-      const ok = await app.confirm({
-        title: 'Delete template',
-        message: `Delete template “${t.name}”?`,
-        confirmLabel: 'Delete',
-        danger: true,
-      });
-      if (!ok) return;
-      await api.deleteJobTemplate(t.id);
-      await app.refreshCatalog(['jobTemplates']);
-      app.pushToast({ tone: 'success', title: 'Template deleted', msg: t.name });
-      return;
-    }
-    if (action === 'materialize') {
+    if (preferredAction === 'materialize') {
       const body: Record<string, unknown> = {};
       if (formString(values, 'reference').trim()) {
         body.reference = formString(values, 'reference').trim();
@@ -1769,20 +2072,11 @@ export async function manageJobTemplate(
 export async function manageJobSchedule(
   app: OstoulContextValue,
   s: JobSchedule,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editJobSchedule({
-      name: s.name,
-      intervalDays: String(s.intervalDays || 7),
-      nextRunAt: s.nextRunAt,
-      active: s.active,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
-  try {
-    if (action === 'delete') {
+  if (preferredAction === 'delete') {
+    try {
       const ok = await app.confirm({
         title: 'Delete schedule',
         message: `Delete schedule “${s.name || s.id}”?`,
@@ -1797,8 +2091,25 @@ export async function manageJobSchedule(
         title: 'Schedule deleted',
         msg: s.name || s.id,
       });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Schedule update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editJobSchedule({
+      name: s.name,
+      intervalDays: String(s.intervalDays || 7),
+      nextRunAt: s.nextRunAt,
+      active: s.active,
+    }),
+  );
+  if (!values) return;
+  try {
     await api.patchJobSchedule(s.id, {
       name: formString(values, 'name') || undefined,
       intervalDays: formString(values, 'intervalDays')
@@ -1827,19 +2138,11 @@ export async function manageJobSchedule(
 export async function manageJobFailureReason(
   app: OstoulContextValue,
   f: JobFailureReason,
+  preferredAction?: string,
 ) {
   if (!(await requireConnected(app))) return;
-  const values = await app.openForm(
-    editFormSpecs.editJobFailureReason({
-      code: f.code,
-      label: f.label,
-      active: f.active,
-    }),
-  );
-  if (!values) return;
-  const action = formString(values, 'action') || 'save';
-  try {
-    if (action === 'delete') {
+  if (preferredAction === 'delete') {
+    try {
       const ok = await app.confirm({
         title: 'Delete failure reason',
         message: `Delete reason “${f.code}”?`,
@@ -1850,8 +2153,24 @@ export async function manageJobFailureReason(
       await api.deleteJobFailureReason(f.id);
       await app.refreshCatalog(['jobFailureReasons']);
       app.pushToast({ tone: 'success', title: 'Reason deleted', msg: f.code });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Reason update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editJobFailureReason({
+      code: f.code,
+      label: f.label,
+      active: f.active,
+    }),
+  );
+  if (!values) return;
+  try {
     await api.patchJobFailureReason(f.id, {
       code: formString(values, 'code'),
       label: formString(values, 'label'),

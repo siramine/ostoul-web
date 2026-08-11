@@ -9,6 +9,7 @@ import { FilterMenu } from '../components/ui/FilterMenu';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import { MetaBadge } from './shared';
 import styles from './views.module.css';
 
@@ -663,25 +664,27 @@ export function AlertsView({
                   <Badge color={sm.color} background={sm.bg} dot>
                     {sm.label}
                   </Badge>
-                  {onEdit ? (
-                    <Button
-                      variant="ghost"
-                      onClick={onEdit}
-                      aria-label={t('alerts.editAria', { name: rule.name })}
-                    >
-                      {t('alerts.edit')}
-                    </Button>
-                  ) : null}
-                  {onDelete ? (
-                    <Button
-                      variant="ghost"
-                      onClick={onDelete}
-                      aria-label={t('alerts.deleteAria', { name: rule.name })}
-                      style={{ color: 'var(--red)' }}
-                    >
-                      {t('alerts.delete')}
-                    </Button>
-                  ) : null}
+                  {(() => {
+                    const actions: RowAction[] = [];
+                    if (onEdit) {
+                      actions.push({
+                        id: 'edit',
+                        label: t('alerts.edit'),
+                        icon: 'pencil',
+                        onClick: onEdit,
+                      });
+                    }
+                    if (onDelete) {
+                      actions.push({
+                        id: 'delete',
+                        label: t('alerts.delete'),
+                        icon: 'trash',
+                        tone: 'danger',
+                        onClick: onDelete,
+                      });
+                    }
+                    return actions.length > 0 ? <RowActions actions={actions} /> : null;
+                  })()}
                   <ToggleSwitch
                     checked={rule.active}
                     onChange={() => onToggle()}

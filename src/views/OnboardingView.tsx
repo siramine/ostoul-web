@@ -1,9 +1,9 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { StatusPill } from '../components/ui/Badge';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import styles from './views.module.css';
 
 export interface OnboardingStepRow {
@@ -150,24 +150,46 @@ export function OnboardingView({
                   </div>
                 </div>
                 <div className={styles.stopActions}>
-                  {onGoTo && onboardingStepTargetView(s.id) ? (
-                    <Button variant="ghost" onClick={() => onGoTo(s.id)}>
-                      {t('onboarding.goTo')}
-                    </Button>
-                  ) : null}
-                  {s.status !== 'complete' &&
-                  s.status !== 'dismissed' &&
-                  s.status !== 'blocked' &&
-                  onComplete ? (
-                    <Button variant="ghost" onClick={() => onComplete(s.id)}>
-                      {t('onboarding.complete')}
-                    </Button>
-                  ) : null}
-                  {s.optional && s.status !== 'dismissed' && s.status !== 'complete' && onDismiss ? (
-                    <Button variant="ghost" onClick={() => onDismiss(s.id)}>
-                      {t('onboarding.dismiss')}
-                    </Button>
-                  ) : null}
+                  {(() => {
+                    const actions: RowAction[] = [];
+                    if (onGoTo && onboardingStepTargetView(s.id)) {
+                      actions.push({
+                        id: 'goto',
+                        label: t('onboarding.goTo'),
+                        icon: 'arrow-right',
+                        tone: 'accent',
+                        onClick: () => onGoTo(s.id),
+                      });
+                    }
+                    if (
+                      s.status !== 'complete' &&
+                      s.status !== 'dismissed' &&
+                      s.status !== 'blocked' &&
+                      onComplete
+                    ) {
+                      actions.push({
+                        id: 'complete',
+                        label: t('onboarding.complete'),
+                        icon: 'check',
+                        tone: 'success',
+                        onClick: () => onComplete(s.id),
+                      });
+                    }
+                    if (
+                      s.optional &&
+                      s.status !== 'dismissed' &&
+                      s.status !== 'complete' &&
+                      onDismiss
+                    ) {
+                      actions.push({
+                        id: 'dismiss',
+                        label: t('onboarding.dismiss'),
+                        icon: 'x',
+                        onClick: () => onDismiss(s.id),
+                      });
+                    }
+                    return actions.length > 0 ? <RowActions actions={actions} /> : null;
+                  })()}
                 </div>
               </li>
             );

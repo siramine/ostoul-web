@@ -81,6 +81,7 @@ export function JobsView({
       { id: 'driver', label: t('jobs.driver') },
       { id: 'stops', label: t('jobs.stops'), align: 'right' },
       { id: 'eta', label: t('overview.col.eta') },
+      { id: 'actions', label: '', align: 'right' },
     ],
     [t],
   );
@@ -105,10 +106,22 @@ export function JobsView({
               mono: true,
             },
             eta: { kind: 'text', value: j.nextEta || '—', mono: true },
+            actions: {
+              kind: 'actions',
+              actions: [
+                {
+                  id: 'open',
+                  label: t('common.edit'),
+                  icon: 'pencil',
+                  tone: 'accent',
+                  onClick: () => onOpenJob(j.id),
+                },
+              ],
+            },
           },
         };
       }),
-    [rows, onOpenJob],
+    [rows, onOpenJob, t],
   );
 
   const statusOptions = STATUS_OPTS.map((s) => ({

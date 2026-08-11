@@ -498,3 +498,106 @@
 .actionMenuDanger {
   color: var(--red);
 }
+
+.filterMenuItemLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.filterMenuItemIcon {
+  flex: none;
+  opacity: 0.85;
+}
+
+.rowActions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  flex-wrap: nowrap;
+}
+
+.rowActionBtn {
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+  transition:
+    border-color 0.15s var(--ease),
+    background 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.rowActionBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.rowActionSm {
+  width: 26px;
+  height: 26px;
+  min-width: 26px;
+  min-height: 26px;
+}
+
+.rowActionMd {
+  width: 30px;
+  height: 30px;
+  min-width: 30px;
+  min-height: 30px;
+}
+
+.rowActionNeutral {
+  color: var(--text-2);
+}
+
+.rowActionNeutral:hover:not(:disabled) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.rowActionAccent {
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 35%, var(--border));
+  background: color-mix(in srgb, var(--accent-subtle) 70%, var(--surface));
+}
+
+.rowActionAccent:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+}
+
+.rowActionSuccess {
+  color: var(--green);
+  border-color: color-mix(in srgb, var(--green) 35%, var(--border));
+  background: color-mix(in srgb, var(--green-subtle, var(--surface-2)) 70%, var(--surface));
+}
+
+.rowActionSuccess:hover:not(:disabled) {
+  border-color: var(--green);
+}
+
+.rowActionWarning {
+  color: var(--amber);
+  border-color: color-mix(in srgb, var(--amber) 35%, var(--border));
+  background: color-mix(in srgb, var(--amber-subtle) 70%, var(--surface));
+}
+
+.rowActionWarning:hover:not(:disabled) {
+  border-color: var(--amber);
+}
+
+.rowActionDanger {
+  color: var(--red);
+  border-color: color-mix(in srgb, var(--red) 35%, var(--border));
+  background: color-mix(in srgb, var(--red-subtle) 70%, var(--surface));
+}
+
+.rowActionDanger:hover:not(:disabled) {
+  border-color: var(--red);
+  background: var(--red-subtle);
+}

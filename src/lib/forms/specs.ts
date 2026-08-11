@@ -234,9 +234,11 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
       {
         key: 'customRoleId',
-        label: 'Custom role id',
+        label: 'Custom role',
+        type: 'entity',
+        entity: 'customRoleId',
         required: false,
-        hint: 'Optional — overrides built-in role when set (from Custom roles).',
+        hint: 'Optional — overrides built-in role when set.',
       },
     ],
   },
@@ -631,7 +633,9 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
       {
         key: 'agreementId',
-        label: 'Agreement ID (optional)',
+        label: 'Agreement',
+        type: 'entity',
+        entity: 'rentalAgreementId',
         required: false,
       },
       {
@@ -740,7 +744,10 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
       {
         key: 'geofenceIds',
-        label: 'Allowed geofence IDs (comma-separated)',
+        label: 'Allowed geofences',
+        type: 'entity',
+        entity: 'geofenceId',
+        multiple: true,
         required: false,
         wide: true,
       },
@@ -2368,24 +2375,6 @@ export const editFormSpecs = {
       },
     ],
   }),
-  manageApiKey: (defaults: { name?: string }): FormSpec => ({
-    id: 'manage-api-key',
-    title: defaults.name ? `API key · ${defaults.name}` : 'Manage API key',
-    submitLabel: 'Apply',
-    fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'rotate', label: 'Rotate (issue new secret)' },
-          { value: 'revoke', label: 'Revoke permanently' },
-        ],
-        defaultValue: 'rotate',
-        required: true,
-      },
-    ],
-  }),
   editAsset: (defaults: {
     name?: string;
     type?: string;
@@ -2454,68 +2443,58 @@ export const editFormSpecs = {
         accept: 'image/jpeg,image/png,image/webp',
         wide: true,
       },
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete asset' },
-        ],
-        defaultValue: 'save',
-      },
     ],
   }),
   editInventoryItem: (defaults: {
     notes?: string;
-    status?: string;
-    reservedFor?: string;
-    vehicleId?: string;
-    deviceId?: string;
   }): FormSpec => ({
     id: 'edit-hardware-stock-item',
-    title: 'Manage hardware stock',
-    submitLabel: 'Apply',
+    title: 'Edit hardware stock',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save notes' },
-          { value: 'reserve', label: 'Reserve' },
-          { value: 'assign', label: 'Assign to vehicle' },
-          { value: 'return', label: 'Return to stock' },
-          { value: 'retire', label: 'Retire' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
-      {
-        key: 'reservedFor',
-        label: 'Reserved for',
-        defaultValue: defaults.reservedFor ?? '',
-      },
-      {
-        key: 'vehicleId',
-        label: 'Vehicle (assign)',
-        type: 'entity',
-        entity: 'vehicleId',
-        defaultValue: defaults.vehicleId ?? '',
-      },
-      {
-        key: 'deviceId',
-        label: 'Device (assign)',
-        type: 'entity',
-        entity: 'deviceId',
-        defaultValue: defaults.deviceId ?? '',
-      },
       {
         key: 'notes',
         label: 'Notes',
         type: 'textarea',
         wide: true,
         defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  inventoryReserve: (defaults: { reservedFor?: string } = {}): FormSpec => ({
+    id: 'inventory-reserve',
+    title: 'Reserve stock',
+    submitLabel: 'Reserve',
+    fields: [
+      {
+        key: 'reservedFor',
+        label: 'Reserved for',
+        defaultValue: defaults.reservedFor ?? '',
+      },
+    ],
+  }),
+  inventoryAssign: (defaults: {
+    vehicleId?: string;
+    deviceId?: string;
+  } = {}): FormSpec => ({
+    id: 'inventory-assign',
+    title: 'Assign to vehicle',
+    submitLabel: 'Assign',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+        defaultValue: defaults.vehicleId ?? '',
+      },
+      {
+        key: 'deviceId',
+        label: 'Device',
+        type: 'entity',
+        entity: 'deviceId',
+        defaultValue: defaults.deviceId ?? '',
       },
     ],
   }),
@@ -2669,68 +2648,18 @@ export const editFormSpecs = {
     ],
   }),
   editRentalAgreement: (defaults: {
-    status?: string;
     vehicleId?: string;
     ratePlanId?: string;
     startAt?: string;
     endAt?: string;
-    mileageLimitKm?: number;
-    overdueGraceMinutes?: number;
-    geofenceIds?: string;
     breaches?: string;
     charges?: string;
     notes?: string;
   }): FormSpec => ({
     id: 'edit-rental-agreement',
-    title: 'Manage agreement',
-    submitLabel: 'Apply',
+    title: 'Edit agreement',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        required: true,
-        options: [
-          { value: 'save', label: 'Save fields' },
-          { value: 'reserve', label: 'Reserve' },
-          { value: 'activate', label: 'Activate' },
-          { value: 'checkout', label: 'Checkout' },
-          { value: 'return', label: 'Return' },
-          { value: 'extend', label: 'Extend end' },
-          { value: 'setLimits', label: 'Set limits / geofences' },
-          { value: 'damage', label: 'Log damage' },
-          { value: 'recomputeCharges', label: 'Recompute charges' },
-          { value: 'declareStolen', label: 'Declare stolen' },
-          { value: 'requestImmobilize', label: 'Request immobilize' },
-          { value: 'cancel', label: 'Cancel' },
-          { value: 'close', label: 'Close' },
-        ],
-        defaultValue: 'save',
-      },
-      {
-        key: 'stolenNotes',
-        label: 'Stolen notes / police ref',
-        type: 'textarea',
-        wide: true,
-        defaultValue: '',
-      },
-      {
-        key: 'requestImmobilizeOnStolen',
-        label: 'Also request immobilize (Enterprise)',
-        type: 'select',
-        options: [
-          { value: 'no', label: 'No' },
-          { value: 'yes', label: 'Yes — create immobilize request' },
-        ],
-        defaultValue: 'no',
-      },
-      {
-        key: 'immobilizeReason',
-        label: 'Immobilize reason (required for request)',
-        type: 'textarea',
-        wide: true,
-        defaultValue: '',
-      },
       {
         key: 'breaches',
         label: 'Limit breaches',
@@ -2767,10 +2696,74 @@ export const editFormSpecs = {
       },
       {
         key: 'endAt',
-        label: 'End / extend to',
+        label: 'End',
         type: 'datetime',
         defaultValue: defaults.endAt ? toDateTimeLocalValue(defaults.endAt) : '',
       },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  rentalCheckout: (): FormSpec => ({
+    id: 'rental-checkout',
+    title: 'Checkout',
+    submitLabel: 'Checkout',
+    fields: [
+      { key: 'odoKm', label: 'Odometer (km)', defaultValue: '' },
+      { key: 'fuelLevel', label: 'Fuel level', defaultValue: '' },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: '',
+      },
+    ],
+  }),
+  rentalReturn: (): FormSpec => ({
+    id: 'rental-return',
+    title: 'Return vehicle',
+    submitLabel: 'Return',
+    fields: [
+      { key: 'odoKm', label: 'Odometer (km)', defaultValue: '' },
+      { key: 'fuelLevel', label: 'Fuel level', defaultValue: '' },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: '',
+      },
+    ],
+  }),
+  rentalExtend: (defaults: { endAt?: string } = {}): FormSpec => ({
+    id: 'rental-extend',
+    title: 'Extend agreement',
+    submitLabel: 'Extend',
+    fields: [
+      {
+        key: 'endAt',
+        label: 'New end',
+        type: 'datetime',
+        required: true,
+        defaultValue: defaults.endAt ? toDateTimeLocalValue(defaults.endAt) : '',
+      },
+    ],
+  }),
+  rentalSetLimits: (defaults: {
+    mileageLimitKm?: number;
+    overdueGraceMinutes?: number;
+    geofenceIds?: string;
+  } = {}): FormSpec => ({
+    id: 'rental-set-limits',
+    title: 'Set limits / geofences',
+    submitLabel: 'Save limits',
+    fields: [
       {
         key: 'mileageLimitKm',
         label: 'Mileage limit (km)',
@@ -2787,54 +2780,82 @@ export const editFormSpecs = {
       },
       {
         key: 'geofenceIds',
-        label: 'Allowed geofence IDs (comma-separated)',
+        label: 'Allowed geofences',
+        type: 'entity',
+        entity: 'geofenceId',
+        multiple: true,
+        required: false,
         defaultValue: defaults.geofenceIds ?? '',
         wide: true,
       },
-      { key: 'odoKm', label: 'Odometer (km)', defaultValue: '' },
-      { key: 'fuelLevel', label: 'Fuel level', defaultValue: '' },
-      { key: 'damageLabel', label: 'Damage label', defaultValue: '' },
+    ],
+  }),
+  rentalDamage: (): FormSpec => ({
+    id: 'rental-damage',
+    title: 'Log damage',
+    submitLabel: 'Log damage',
+    fields: [
+      { key: 'damageLabel', label: 'Damage label', defaultValue: 'Damage' },
       { key: 'damageCents', label: 'Damage amount (cents)', defaultValue: '0' },
       {
         key: 'notes',
         label: 'Notes',
         type: 'textarea',
         wide: true,
-        defaultValue: defaults.notes ?? '',
+        defaultValue: '',
+      },
+    ],
+  }),
+  rentalDeclareStolen: (): FormSpec => ({
+    id: 'rental-declare-stolen',
+    title: 'Declare stolen',
+    submitLabel: 'Declare stolen',
+    fields: [
+      {
+        key: 'stolenNotes',
+        label: 'Notes / police ref (ref|notes)',
+        type: 'textarea',
+        wide: true,
+        defaultValue: '',
+      },
+      {
+        key: 'requestImmobilizeOnStolen',
+        label: 'Also request immobilize (Enterprise)',
+        type: 'select',
+        options: [
+          { value: 'no', label: 'No' },
+          { value: 'yes', label: 'Yes — create immobilize request' },
+        ],
+        defaultValue: 'no',
+      },
+    ],
+  }),
+  rentalRequestImmobilize: (): FormSpec => ({
+    id: 'rental-request-immobilize',
+    title: 'Request immobilize',
+    submitLabel: 'Request',
+    fields: [
+      {
+        key: 'immobilizeReason',
+        label: 'Reason',
+        type: 'textarea',
+        wide: true,
+        required: true,
+        defaultValue: '',
       },
     ],
   }),
   editImmobilizeRequest: (defaults: {
-    status?: string;
     vehicleId?: string;
     reason?: string;
     agreementId?: string;
   }): FormSpec => ({
     id: 'edit-immobilize-request',
-    title: 'Manage immobilize request',
+    title: 'Immobilize request',
     description:
       'Approve re-checks speed (must be 0). Approve and restore send live Traccar engineStop / engineResume via the immobilize worker.',
-    submitLabel: 'Apply',
+    submitLabel: 'Close',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        required: true,
-        options: [
-          { value: 'approve', label: 'Approve' },
-          { value: 'reject', label: 'Reject' },
-          { value: 'restore', label: 'Restore mobility' },
-        ],
-        defaultValue:
-          defaults.status === 'pending_approval'
-            ? 'approve'
-            : defaults.status === 'acked' ||
-                defaults.status === 'approved' ||
-                defaults.status === 'failed'
-              ? 'restore'
-              : 'reject',
-      },
       {
         key: 'vehicleId',
         label: 'Vehicle',
@@ -2852,6 +2873,13 @@ export const editFormSpecs = {
         wide: true,
         defaultValue: defaults.reason ?? '',
       },
+    ],
+  }),
+  immobilizeReject: (): FormSpec => ({
+    id: 'immobilize-reject',
+    title: 'Reject immobilize',
+    submitLabel: 'Reject',
+    fields: [
       {
         key: 'rejectReason',
         label: 'Reject reason (optional)',
@@ -2862,7 +2890,6 @@ export const editFormSpecs = {
     ],
   }),
   editStolenCase: (defaults: {
-    status?: string;
     agreementId?: string;
     vehicleId?: string;
     customerId?: string;
@@ -2870,7 +2897,6 @@ export const editFormSpecs = {
     notes?: string;
     immobilizeRequestId?: string;
     immobilizeSkippedReason?: string;
-    resolution?: string;
   }): FormSpec => ({
     id: 'edit-stolen-case',
     title: 'Stolen case',
@@ -2878,24 +2904,9 @@ export const editFormSpecs = {
       ? `Immobilize skipped: ${defaults.immobilizeSkippedReason}`
       : defaults.immobilizeRequestId
         ? `Linked immobilize request: ${defaults.immobilizeRequestId}`
-        : 'Declare from an active agreement. Optional immobilize uses Enterprise entitlement + speed gate.',
-    submitLabel: 'Apply',
+        : 'Stolen case details.',
+    submitLabel: 'Close',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        required: true,
-        options:
-          defaults.status === 'open'
-            ? [
-                { value: 'view', label: 'View only' },
-                { value: 'resolve', label: 'Resolve case' },
-                { value: 'requestImmobilize', label: 'Request immobilize' },
-              ]
-            : [{ value: 'view', label: 'View only' }],
-        defaultValue: defaults.status === 'open' ? 'resolve' : 'view',
-      },
       {
         key: 'agreementId',
         label: 'Agreement',
@@ -2928,6 +2939,13 @@ export const editFormSpecs = {
         label: 'Immobilize request',
         defaultValue: defaults.immobilizeRequestId ?? '—',
       },
+    ],
+  }),
+  stolenResolve: (defaults: { resolution?: string } = {}): FormSpec => ({
+    id: 'stolen-resolve',
+    title: 'Resolve stolen case',
+    submitLabel: 'Resolve',
+    fields: [
       {
         key: 'resolution',
         label: 'Resolution',
@@ -2950,8 +2968,22 @@ export const editFormSpecs = {
         defaultValue: 'closed',
       },
       {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: '',
+      },
+    ],
+  }),
+  stolenRequestImmobilize: (): FormSpec => ({
+    id: 'stolen-request-immobilize',
+    title: 'Request immobilize',
+    submitLabel: 'Request',
+    fields: [
+      {
         key: 'immobilizeReason',
-        label: 'Immobilize reason (if requesting)',
+        label: 'Reason',
         type: 'textarea',
         wide: true,
         defaultValue: 'Stolen vehicle',
@@ -2959,35 +2991,12 @@ export const editFormSpecs = {
     ],
   }),
   editRma: (defaults: {
-    status?: string;
     notes?: string;
-    replacementDeviceId?: string;
   }): FormSpec => ({
     id: 'edit-rma',
-    title: 'Manage RMA',
-    submitLabel: 'Apply',
+    title: 'Edit RMA',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save notes' },
-          { value: 'approve', label: 'Approve' },
-          { value: 'reject', label: 'Reject' },
-          { value: 'replace', label: 'Replace device' },
-          { value: 'close', label: 'Close' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
-      {
-        key: 'replacementDeviceId',
-        label: 'Replacement device',
-        type: 'entity',
-        entity: 'deviceId',
-        defaultValue: defaults.replacementDeviceId ?? '',
-      },
       {
         key: 'notes',
         label: 'Notes',
@@ -2997,29 +3006,30 @@ export const editFormSpecs = {
       },
     ],
   }),
+  rmaReplace: (defaults: { replacementDeviceId?: string } = {}): FormSpec => ({
+    id: 'rma-replace',
+    title: 'Replace device',
+    submitLabel: 'Replace',
+    fields: [
+      {
+        key: 'replacementDeviceId',
+        label: 'Replacement device',
+        type: 'entity',
+        entity: 'deviceId',
+        required: true,
+        defaultValue: defaults.replacementDeviceId ?? '',
+      },
+    ],
+  }),
   editTicket: (defaults: {
     status?: string;
     severity?: string;
     assigneeUserId?: string;
-    note?: string;
   }): FormSpec => ({
     id: 'edit-ticket',
-    title: 'Manage support ticket',
-    submitLabel: 'Apply',
+    title: 'Edit support ticket',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save' },
-          { value: 'note', label: 'Add internal note' },
-          { value: 'resolve', label: 'Resolve' },
-          { value: 'close', label: 'Close' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'status',
         label: 'Status',
@@ -3052,12 +3062,20 @@ export const editFormSpecs = {
         entity: 'userId',
         defaultValue: defaults.assigneeUserId ?? '',
       },
+    ],
+  }),
+  ticketNote: (): FormSpec => ({
+    id: 'ticket-note',
+    title: 'Add internal note',
+    submitLabel: 'Add note',
+    fields: [
       {
         key: 'note',
         label: 'Note body',
         type: 'textarea',
         wide: true,
-        defaultValue: defaults.note ?? '',
+        required: true,
+        defaultValue: '',
       },
     ],
   }),
@@ -3086,16 +3104,6 @@ export const editFormSpecs = {
         type: 'color',
         defaultValue: defaults.markerColor ?? '#3d7ea6',
       },
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete class' },
-        ],
-        defaultValue: 'save',
-      },
     ],
   }),
   editGroup: (defaults: {
@@ -3110,16 +3118,6 @@ export const editFormSpecs = {
       { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
       { key: 'manager', label: 'Manager', defaultValue: defaults.manager ?? '' },
       { key: 'region', label: 'Region', defaultValue: defaults.region ?? '' },
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete group' },
-        ],
-        defaultValue: 'save',
-      },
     ],
   }),
   editCoPair: (defaults: { status?: string }): FormSpec => ({
@@ -3183,16 +3181,6 @@ export const editFormSpecs = {
         wide: true,
         defaultValue: defaults.deliveriesSummary ?? 'No recent deliveries.',
         hint: 'Read-only delivery log from the API',
-      },
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete webhook' },
-        ],
-        defaultValue: 'save',
       },
     ],
   }),
@@ -3330,16 +3318,6 @@ export const editFormSpecs = {
         defaultValue: defaults.compatibilityRules || '{}',
         wide: true,
       },
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete model' },
-        ],
-        defaultValue: 'save',
-      },
     ],
   }),
   editFlag: (defaults: {
@@ -3375,16 +3353,6 @@ export const editFormSpecs = {
         label: 'Rollout %',
         defaultValue: String(defaults.rolloutPct ?? 0),
       },
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete flag' },
-        ],
-        defaultValue: 'save',
-      },
     ],
   }),
   editUser: (defaults: {
@@ -3407,7 +3375,9 @@ export const editFormSpecs = {
       },
       {
         key: 'customRoleId',
-        label: 'Custom role id',
+        label: 'Custom role',
+        type: 'entity',
+        entity: 'customRoleId',
         required: false,
         defaultValue: defaults.customRoleId ?? '',
         hint: 'Optional — overrides built-in role when set.',
@@ -3429,34 +3399,11 @@ export const editFormSpecs = {
     status?: string;
     priority?: string;
     assignee?: string;
-    lineKind?: string;
-    lineDescription?: string;
-    lineQuantity?: string;
-    lineUnitCost?: string;
-    lineCurrency?: string;
-    attachmentStorageKey?: string;
-    attachmentName?: string;
-    attachmentKind?: string;
   }): FormSpec => ({
     id: 'edit-work-order',
-    title: 'Update work order',
-    submitLabel: 'Apply',
+    title: 'Edit work order',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save' },
-          { value: 'addLine', label: 'Add line item' },
-          { value: 'submitApproval', label: 'Submit for approval' },
-          { value: 'approve', label: 'Approve' },
-          { value: 'reject', label: 'Reject' },
-          { value: 'addAttachment', label: 'Add attachment' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'status',
         label: 'Status',
@@ -3483,6 +3430,13 @@ export const editFormSpecs = {
         label: 'Assignee',
         defaultValue: defaults.assignee ?? '',
       },
+    ],
+  }),
+  workOrderAddLine: (): FormSpec => ({
+    id: 'work-order-add-line',
+    title: 'Add line item',
+    submitLabel: 'Add line',
+    fields: [
       {
         key: 'lineKind',
         label: 'Line kind',
@@ -3491,44 +3445,29 @@ export const editFormSpecs = {
           { value: 'parts', label: 'Parts' },
           { value: 'labour', label: 'Labour' },
         ],
-        defaultValue: defaults.lineKind ?? 'parts',
+        defaultValue: 'parts',
       },
       {
         key: 'lineDescription',
         label: 'Line description',
-        defaultValue: defaults.lineDescription ?? '',
+        defaultValue: '',
       },
       {
         key: 'lineQuantity',
         label: 'Quantity',
         type: 'number',
-        defaultValue: defaults.lineQuantity ?? '1',
+        defaultValue: '1',
       },
       {
         key: 'lineUnitCost',
         label: 'Unit cost',
         type: 'number',
-        defaultValue: defaults.lineUnitCost ?? '0',
+        defaultValue: '0',
       },
       {
         key: 'lineCurrency',
         label: 'Currency',
-        defaultValue: defaults.lineCurrency ?? 'MAD',
-      },
-      {
-        key: 'attachmentStorageKey',
-        label: 'Attachment storage key',
-        defaultValue: defaults.attachmentStorageKey ?? '',
-      },
-      {
-        key: 'attachmentName',
-        label: 'Attachment file name',
-        defaultValue: defaults.attachmentName ?? '',
-      },
-      {
-        key: 'attachmentKind',
-        label: 'Attachment kind',
-        defaultValue: defaults.attachmentKind ?? 'invoice',
+        defaultValue: 'MAD',
       },
     ],
   }),
@@ -3539,24 +3478,11 @@ export const editFormSpecs = {
     city?: string;
     contact?: string;
     notes?: string;
-    memberUserIds?: string;
   }): FormSpec => ({
     id: 'edit-branch',
     title: 'Edit branch',
-    submitLabel: 'Apply',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'setMembers', label: 'Set members' },
-          { value: 'delete', label: 'Delete branch' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'name',
         label: 'Name',
@@ -3579,13 +3505,22 @@ export const editFormSpecs = {
         wide: true,
         defaultValue: defaults.notes ?? '',
       },
+    ],
+  }),
+  branchSetMembers: (defaults: { memberUserIds?: string } = {}): FormSpec => ({
+    id: 'branch-set-members',
+    title: 'Set branch members',
+    submitLabel: 'Save members',
+    fields: [
       {
         key: 'memberUserIds',
-        label: 'Member user ids',
-        type: 'textarea',
+        label: 'Members',
+        type: 'entity',
+        entity: 'userId',
+        multiple: true,
+        required: false,
         wide: true,
         defaultValue: defaults.memberUserIds ?? '',
-        hint: 'Comma-separated user ids (for Set members).',
       },
     ],
   }),
@@ -3596,19 +3531,8 @@ export const editFormSpecs = {
   }): FormSpec => ({
     id: 'edit-role',
     title: 'Edit custom role',
-    submitLabel: 'Apply',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete role' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'name',
         label: 'Name',
@@ -3643,19 +3567,8 @@ export const editFormSpecs = {
   }): FormSpec => ({
     id: 'edit-maintenance-vendor',
     title: 'Edit vendor',
-    submitLabel: 'Apply',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete vendor' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'name',
         label: 'Name',
@@ -3699,21 +3612,9 @@ export const editFormSpecs = {
     assignee?: string;
   }): FormSpec => ({
     id: 'edit-maintenance-template',
-    title: 'Manage service template',
-    submitLabel: 'Apply',
+    title: 'Edit service template',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'materialize', label: 'Materialize work order' },
-          { value: 'delete', label: 'Delete template' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'name',
         label: 'Name',
@@ -3800,19 +3701,8 @@ export const editFormSpecs = {
   }): FormSpec => ({
     id: 'edit-compliance-doc-type',
     title: 'Edit document type',
-    submitLabel: 'Apply',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete type' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'name',
         label: 'Name',
@@ -3959,17 +3849,6 @@ export const editFormSpecs = {
     submitLabel: 'Apply',
     fields: [
       {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete training' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
-      {
         key: 'courseName',
         label: 'Course name',
         required: true,
@@ -4012,17 +3891,6 @@ export const editFormSpecs = {
     title: 'Edit incident',
     submitLabel: 'Apply',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete incident' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'occurredAt',
         label: 'Occurred at',
@@ -4080,21 +3948,9 @@ export const editFormSpecs = {
     active?: boolean;
   }): FormSpec => ({
     id: 'edit-job-template',
-    title: 'Manage job template',
-    submitLabel: 'Apply',
+    title: 'Edit job template',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'materialize', label: 'Materialize job' },
-          { value: 'delete', label: 'Delete template' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'name',
         label: 'Name',
@@ -4207,19 +4063,8 @@ export const editFormSpecs = {
   }): FormSpec => ({
     id: 'edit-job-schedule',
     title: 'Edit recurring schedule',
-    submitLabel: 'Apply',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete schedule' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'name',
         label: 'Name',
@@ -4260,19 +4105,8 @@ export const editFormSpecs = {
   }): FormSpec => ({
     id: 'edit-job-failure-reason',
     title: 'Edit failure reason',
-    submitLabel: 'Apply',
+    submitLabel: 'Save',
     fields: [
-      {
-        key: 'action',
-        label: 'Action',
-        type: 'select',
-        options: [
-          { value: 'save', label: 'Save changes' },
-          { value: 'delete', label: 'Delete reason' },
-        ],
-        defaultValue: 'save',
-        required: true,
-      },
       {
         key: 'code',
         label: 'Code',

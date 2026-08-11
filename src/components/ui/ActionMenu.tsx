@@ -9,6 +9,7 @@ export interface ActionMenuItem {
   id: string;
   label: string;
   onSelect: () => void;
+  icon?: IconName;
   checked?: boolean;
   danger?: boolean;
   disabled?: boolean;
@@ -20,6 +21,8 @@ export interface ActionMenuProps {
   icon?: IconName;
   /** button = secondary Button; icon = IconButton with ellipsis */
   trigger?: 'button' | 'icon';
+  /** Smaller icon trigger for table rows / dense toolbars. */
+  compact?: boolean;
   align?: 'left' | 'right';
   children?: ReactNode;
 }
@@ -29,6 +32,7 @@ export function ActionMenu({
   items,
   icon = 'chevron-down',
   trigger = 'button',
+  compact = false,
   align = 'left',
   children,
 }: ActionMenuProps) {
@@ -55,15 +59,32 @@ export function ActionMenu({
   return (
     <div className={styles.filterMenu} ref={rootRef}>
       {trigger === 'icon' ? (
-        <IconButton
-          label={label}
-          aria-haspopup="menu"
-          aria-expanded={open}
-          aria-controls={menuId}
-          onClick={() => setOpen((o) => !o)}
-        >
-          {children ?? <Icon name="ellipsis" size={16} />}
-        </IconButton>
+        compact ? (
+          <button
+            type="button"
+            title={label}
+            aria-label={label}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={menuId}
+            className={[styles.rowActionBtn, styles.rowActionSm, styles.rowActionNeutral].join(
+              ' ',
+            )}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {children ?? <Icon name="ellipsis" size={14} />}
+          </button>
+        ) : (
+          <IconButton
+            label={label}
+            aria-haspopup="menu"
+            aria-expanded={open}
+            aria-controls={menuId}
+            onClick={() => setOpen((o) => !o)}
+          >
+            {children ?? <Icon name="ellipsis" size={16} />}
+          </IconButton>
+        )
       ) : (
         <Button
           variant="secondary"
@@ -121,7 +142,16 @@ export function ActionMenu({
                     setOpen(false);
                   }}
                 >
-                  {item.label}
+                  <span className={styles.filterMenuItemLabel}>
+                    {item.icon ? (
+                      <Icon
+                        name={item.icon}
+                        size={14}
+                        className={styles.filterMenuItemIcon}
+                      />
+                    ) : null}
+                    {item.label}
+                  </span>
                   {item.checked != null ? (
                     item.checked ? (
                       <Icon name="check" size={12} />

@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next';
 import { Badge } from '../components/ui/Badge';
-import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import styles from './views.module.css';
 
 export interface ExceptionRow {
@@ -86,21 +86,36 @@ export function ExceptionsView({
                     </div>
                   </div>
                   <div className={styles.stopActions}>
-                    {r.jobId && onOpenJob ? (
-                      <Button variant="ghost" onClick={() => onOpenJob(r.jobId!)}>
-                        {t('exceptions.openJob')}
-                      </Button>
-                    ) : null}
-                    {r.vehicleId && onOpenVehicle ? (
-                      <Button variant="ghost" onClick={() => onOpenVehicle(r.vehicleId!)}>
-                        {t('exceptions.openVehicle')}
-                      </Button>
-                    ) : null}
-                    {r.alertId && onOpenAlert ? (
-                      <Button variant="ghost" onClick={() => onOpenAlert(r.alertId!)}>
-                        {t('exceptions.openAlert')}
-                      </Button>
-                    ) : null}
+                    {(() => {
+                      const actions: RowAction[] = [];
+                      if (r.jobId && onOpenJob) {
+                        actions.push({
+                          id: 'job',
+                          label: t('exceptions.openJob'),
+                          icon: 'clipboard-list',
+                          tone: 'accent',
+                          onClick: () => onOpenJob(r.jobId!),
+                        });
+                      }
+                      if (r.vehicleId && onOpenVehicle) {
+                        actions.push({
+                          id: 'vehicle',
+                          label: t('exceptions.openVehicle'),
+                          icon: 'truck',
+                          onClick: () => onOpenVehicle(r.vehicleId!),
+                        });
+                      }
+                      if (r.alertId && onOpenAlert) {
+                        actions.push({
+                          id: 'alert',
+                          label: t('exceptions.openAlert'),
+                          icon: 'triangle-alert',
+                          tone: 'warning',
+                          onClick: () => onOpenAlert(r.alertId!),
+                        });
+                      }
+                      return actions.length > 0 ? <RowActions actions={actions} /> : null;
+                    })()}
                   </div>
                 </li>
               );

@@ -2,13 +2,17 @@ import type { TFunction } from 'i18next';
 import { useEffect, useId, useMemo, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { CatalogSlice } from '../../app/catalogLoaders';
+import { loadGeofencesFromApi } from '../../app/bootstrapApi';
+import type { Geofence } from '../../data/domains';
 import type { Vehicle } from '../../data/types';
 import { api, type ApiDevice, type ApiFleet } from '../../lib/api/client';
 import { Icon } from '../../lib/icons';
 import {
   catalogKeysForEntities,
   entitiesInSpec,
+  joinMultiValues,
   optionsForField,
+  parseMultiValues,
   type EntityLists,
 } from '../../lib/forms/entities';
 import {
@@ -159,6 +163,40 @@ function FieldControl({
 
   const str = typeof value === 'string' ? value : '';
 
+  if ((type === 'select' || type === 'entity') && field.multiple) {
+    const selected = new Set(parseMultiValues(str));
+    return (
+      <div
+        id={id}
+        className={styles.formMultiList}
+        role="group"
+        aria-label={label}
+      >
+        {options.map((opt) => {
+          const checked = selected.has(opt.value);
+          return (
+            <label key={opt.value} className={styles.formMultiOption}>
+              <input
+                type="checkbox"
+                checked={checked}
+                disabled={disabled}
+                onChange={() => {
+                  const next = new Set(selected);
+                  if (checked) next.delete(opt.value);
+                  else next.add(opt.value);
+                  onChange(joinMultiValues([...next]));
+                }}
+              />
+              <span>
+                {t(`forms.opts.${opt.value}`, { defaultValue: opt.label })}
+              </span>
+            </label>
+          );
+        })}
+      </div>
+    );
+  }
+
   if (type === 'select' || type === 'entity') {
     const emptyLabel =
       field.required === false
@@ -283,6 +321,7 @@ export function FormModal({
   const [localError, setLocalError] = useState<string | null>(null);
   const [fleets, setFleets] = useState<ApiFleet[]>([]);
   const [devices, setDevices] = useState<ApiDevice[]>([]);
+  const [geofences, setGeofences] = useState<Geofence[]>([]);
   const [loadingEntities, setLoadingEntities] = useState(false);
 
   useEffect(() => {
@@ -314,6 +353,10 @@ export function FormModal({
         if (entities.includes('deviceId')) {
           const res = await api.listDevices();
           if (!cancelled) setDevices(res.items || []);
+        }
+        if (entities.includes('geofenceId')) {
+          const list = await loadGeofencesFromApi();
+          if (!cancelled) setGeofences(list);
         }
       } catch {
         /* empty options handled in UI */
@@ -355,6 +398,9 @@ export function FormModal({
       jobTemplates: catalog.jobTemplates,
       rentalCustomers: catalog.rentalCustomers,
       rentalRatePlans: catalog.rentalRatePlans,
+      rentalAgreements: catalog.rentalAgreements,
+      roles: catalog.roles,
+      geofences,
     }),
     [
       fleets,
@@ -373,7 +419,10 @@ export function FormModal({
       catalog.jobTemplates,
       catalog.rentalCustomers,
       catalog.rentalRatePlans,
+      catalog.rentalAgreements,
+      catalog.roles,
       devices,
+      geofences,
     ],
   );
 
@@ -405,6 +454,15 @@ export function FormModal({
           t('form.noEntitiesAvailable', {
             defaultValue: 'No {{field}} available yet. Load or create some first.',
             field: fieldLabel(t, field).toLowerCase(),
+          }),
+        );
+        return;
+      }
+      if (field.multiple && !parseMultiValues(formString(values, field.key)).length) {
+        setLocalError(
+          t('form.required', {
+            defaultValue: '{{field}} is required.',
+            field: fieldLabel(t, field),
           }),
         );
         return;
@@ -473,12 +531,15 @@ export function FormModal({
                 type === 'mapStops' ||
                 spec.fields.length === 1;
               const options = optionsForField(field, lists, values);
-              const FieldWrap = type === 'mapStops' ? 'div' : 'label';
+              const FieldWrap =
+                type === 'mapStops' || field.multiple ? 'div' : 'label';
               return (
                 <FieldWrap
                   key={field.key}
                   className={wide ? styles.formFieldWide : styles.formField}
-                  {...(type === 'mapStops' ? {} : { htmlFor: id })}
+                  {...(type === 'mapStops' || field.multiple
+                    ? {}
+                    : { htmlFor: id })}
                 >
                   <span className={styles.formLabel}>
                     {fieldLabel(t, field)}

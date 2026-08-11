@@ -4109,6 +4109,7 @@ function AuthenticatedApp() {
             {
               id: 'copy-title',
               label: 'Copy title',
+              icon: 'copy',
               onSelect: () => {
                 void navigator.clipboard?.writeText(entity.title);
                 app.pushToast({
@@ -4121,6 +4122,7 @@ function AuthenticatedApp() {
             {
               id: 'export',
               label: 'Export related',
+              icon: 'download',
               onSelect: () =>
                 void handleExport(
                   entity.entityKind === 'vehicle'
@@ -4135,6 +4137,7 @@ function AuthenticatedApp() {
             items.push({
               id: 'open-map',
               label: 'Show on map',
+              icon: 'map',
               onSelect: () => {
                 const v = app.vehicles.find((x) => x.plate === entity.title);
                 if (v) {
@@ -4164,6 +4167,7 @@ function AuthenticatedApp() {
           {
             id: 'copy-id',
             label: 'Copy trip ID',
+            icon: 'copy',
             onSelect: () => {
               void navigator.clipboard?.writeText(trip.tripId);
               app.pushToast({
@@ -4176,6 +4180,7 @@ function AuthenticatedApp() {
           {
             id: 'open-vehicle',
             label: `Open vehicle ${trip.plate || ''}`.trim(),
+            icon: 'truck',
             onSelect: () => {
               const v = app.vehicles.find((x) => x.plate === trip.plate);
               if (v) app.openVehicleDetail(v);
@@ -4185,6 +4190,7 @@ function AuthenticatedApp() {
           {
             id: 'export',
             label: 'Export trip',
+            icon: 'download',
             onSelect: () => void handleExport('trips'),
           },
         ]}

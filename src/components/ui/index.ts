@@ -33,6 +33,7 @@ export type { ToggleSwitchProps } from './ToggleSwitch';
 
 export { DataTable } from './DataTable';
 export type {
+  DataTableActionsCell,
   DataTableAlign,
   DataTableBadgeCell,
   DataTableBarCell,
@@ -43,3 +44,9 @@ export type {
   DataTableTextCell,
   DataTableTwoLineCell,
 } from './DataTable';
+
+export { ActionMenu } from './ActionMenu';
+export type { ActionMenuItem, ActionMenuProps } from './ActionMenu';
+
+export { RowActions } from './RowActions';
+export type { RowAction, RowActionTone, RowActionsProps } from './RowActions';

@@ -5,7 +5,8 @@ import { Icon } from '../lib/icons';
 import { Sparkline } from '../lib/charts';
 import { Button } from '../components/ui/Button';
 import { IconButton } from '../components/ui/IconButton';
-import { ActionMenu, type ActionMenuItem } from '../components/ui/ActionMenu';
+import type { ActionMenuItem } from '../components/ui/ActionMenu';
+import { RowActions, type RowAction } from '../components/ui/RowActions';
 import { Panel } from '../components/ui/Panel';
 import { TripRouteMap, type TripRoutePoint } from './TripRouteMap';
 import styles from './views.module.css';
@@ -155,23 +156,47 @@ export function TripDetailView({
             {driver} · {plate} · {routeLabel}
           </div>
         </div>
-        <div style={{ display: 'flex', gap: 8 }}>
-          <Button variant="secondary" onClick={onExport}>
-            <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
-            {t('trips.export')}
-          </Button>
-          {moreActions && moreActions.length > 0 ? (
-            <ActionMenu
-              label={t('trips.more')}
-              trigger="icon"
-              align="right"
-              items={moreActions}
-            />
-          ) : onMore ? (
-            <IconButton label={t('trips.more')} onClick={onMore}>
-              <Icon name="ellipsis" size={16} />
-            </IconButton>
-          ) : null}
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          {(() => {
+            const actions: RowAction[] = [];
+            if (onExport) {
+              actions.push({
+                id: 'export',
+                label: t('trips.export'),
+                icon: 'download',
+                tone: 'accent',
+                onClick: onExport,
+              });
+            }
+            for (const m of moreActions || []) {
+              actions.push({
+                id: m.id,
+                label: m.label,
+                icon: m.icon ?? 'ellipsis',
+                tone: m.danger ? 'danger' : 'neutral',
+                disabled: m.disabled,
+                onClick: m.onSelect,
+              });
+            }
+            if (actions.length > 1) {
+              return <RowActions actions={actions} size="md" />;
+            }
+            return (
+              <>
+                {onExport ? (
+                  <Button variant="secondary" onClick={onExport}>
+                    <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
+                    {t('trips.export')}
+                  </Button>
+                ) : null}
+                {onMore ? (
+                  <IconButton label={t('trips.more')} onClick={onMore}>
+                    <Icon name="ellipsis" size={16} />
+                  </IconButton>
+                ) : null}
+              </>
+            );
+          })()}
         </div>
       </div>
 
