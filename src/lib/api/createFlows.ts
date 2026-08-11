@@ -380,6 +380,53 @@ export async function submitCreateFlow(
           ? datetimeLocalToRFC3339(s('slaDueAt'))
           : undefined,
       });
+    case 'rentalCustomers':
+      return api.createRentalCustomer({
+        name: s('name'),
+        email: s('email') || undefined,
+        phone: s('phone') || undefined,
+        nationalId: s('nationalId') || undefined,
+        licenseNo: s('licenseNo') || undefined,
+        docsNotes: s('docsNotes') || undefined,
+        blacklisted: s('blacklisted') === 'true',
+        notes: s('notes') || undefined,
+      });
+    case 'rentalRatePlans':
+      return api.createRentalRatePlan({
+        name: s('name'),
+        currency: s('currency') || 'MAD',
+        dailyCents: Number(s('dailyCents') || 0),
+        hourlyCents: Number(s('hourlyCents') || 0),
+        perKmCents: Number(s('perKmCents') || 0),
+        overtimeCents: Number(s('overtimeCents') || 0),
+        excessKmCents: Number(s('excessKmCents') || 0),
+        includedKmPerDay: Number(s('includedKmPerDay') || 0),
+        notes: s('notes') || undefined,
+      });
+    case 'rentalAgreements':
+      return api.createRentalAgreement({
+        customerId: s('customerId'),
+        vehicleId: s('vehicleId') || undefined,
+        ratePlanId: s('ratePlanId') || undefined,
+        branchId: s('branchId') || undefined,
+        startAt: s('startAt') ? datetimeLocalToRFC3339(s('startAt')) : undefined,
+        endAt: s('endAt') ? datetimeLocalToRFC3339(s('endAt')) : undefined,
+        depositCents: Number(s('depositCents') || 0),
+        currency: s('currency') || 'MAD',
+        mileageLimitKm: s('mileageLimitKm')
+          ? Number(s('mileageLimitKm'))
+          : undefined,
+        overdueGraceMinutes: s('overdueGraceMinutes')
+          ? Number(s('overdueGraceMinutes'))
+          : undefined,
+        geofenceIds: s('geofenceIds')
+          ? s('geofenceIds')
+              .split(/[,\s]+/)
+              .map((x) => x.trim())
+              .filter(Boolean)
+          : undefined,
+        notes: s('notes') || undefined,
+      });
     case 'classes':
       return api.createVehicleClass({
         name: s('name'),

@@ -39,6 +39,10 @@ import type {
   InventoryItem,
   DeviceWarranty,
   RmaCase,
+  RentalCustomer,
+  RentalRatePlan,
+  RentalAgreement,
+  RentalVehicleBlock,
   SupportTicket,
   Branch,
   CustomRole,
@@ -66,6 +70,37 @@ function bool(v: unknown, fallback = false): boolean {
   return typeof v === 'boolean' ? v : fallback;
 }
 
+function mapRentalAgreement(a: Record<string, unknown>): RentalAgreement {
+  const geofenceIds = Array.isArray(a.geofenceIds)
+    ? a.geofenceIds.map((id) => str(id)).filter(Boolean)
+    : undefined;
+  return {
+    id: str(a.id),
+    customerId: str(a.customerId),
+    vehicleId: str(a.vehicleId) || undefined,
+    ratePlanId: str(a.ratePlanId) || undefined,
+    branchId: str(a.branchId) || undefined,
+    status: str(a.status, 'draft'),
+    startAt: str(a.startAt) || undefined,
+    endAt: str(a.endAt) || undefined,
+    depositCents: num(a.depositCents),
+    currency: str(a.currency) || undefined,
+    odoBaselineKm:
+      typeof a.odoBaselineKm === 'number' ? a.odoBaselineKm : undefined,
+    fuelBaseline: str(a.fuelBaseline) || undefined,
+    mileageLimitKm:
+      typeof a.mileageLimitKm === 'number' ? a.mileageLimitKm : undefined,
+    overdueGraceMinutes:
+      typeof a.overdueGraceMinutes === 'number'
+        ? a.overdueGraceMinutes
+        : undefined,
+    geofenceIds,
+    notes: str(a.notes) || undefined,
+    overdueSince: str(a.overdueSince) || undefined,
+    graceEndsAt: str(a.graceEndsAt) || undefined,
+  };
+}
+
 export interface CatalogSlice {
   drivers: Driver[];
   assets: Asset[];
@@ -76,6 +111,11 @@ export interface CatalogSlice {
   hardwareStockItems: InventoryItem[];
   warranties: DeviceWarranty[];
   rma: RmaCase[];
+  rentalCustomers: RentalCustomer[];
+  rentalRatePlans: RentalRatePlan[];
+  rentalAgreements: RentalAgreement[];
+  rentalAvailability: RentalVehicleBlock[];
+  rentalOverdue: RentalAgreement[];
   tickets: SupportTicket[];
   branches: Branch[];
   roles: CustomRole[];
@@ -117,6 +157,11 @@ export const emptyCatalog = (): CatalogSlice => ({
   hardwareStockItems: [],
   warranties: [],
   rma: [],
+  rentalCustomers: [],
+  rentalRatePlans: [],
+  rentalAgreements: [],
+  rentalAvailability: [],
+  rentalOverdue: [],
   tickets: [],
   branches: [],
   roles: [],
@@ -179,6 +224,16 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['warranties'];
     case 'rma':
       return ['rma'];
+    case 'rentalCustomers':
+      return ['rentalCustomers'];
+    case 'rentalRatePlans':
+      return ['rentalRatePlans'];
+    case 'rentalAgreements':
+      return ['rentalAgreements', 'rentalCustomers', 'rentalRatePlans'];
+    case 'rentalAvailability':
+      return ['rentalAvailability'];
+    case 'rentalOverdue':
+      return ['rentalOverdue', 'rentalCustomers'];
     case 'tickets':
       return ['tickets'];
     case 'branches':
@@ -385,6 +440,68 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           currency: str(c.currency) || undefined,
           replacementDeviceId: str(c.replacementDeviceId) || undefined,
           notes: str(c.notes) || undefined,
+        })),
+      };
+    }
+    case 'rentalCustomers': {
+      const res = await api.listRentalCustomers();
+      return {
+        rentalCustomers: (res.items || []).map((c) => ({
+          id: str(c.id),
+          name: str(c.name),
+          email: str(c.email) || undefined,
+          phone: str(c.phone) || undefined,
+          nationalId: str(c.nationalId) || undefined,
+          licenseNo: str(c.licenseNo) || undefined,
+          docsNotes: str(c.docsNotes) || undefined,
+          blacklisted: bool(c.blacklisted),
+          notes: str(c.notes) || undefined,
+        })),
+      };
+    }
+    case 'rentalRatePlans': {
+      const res = await api.listRentalRatePlans();
+      return {
+        rentalRatePlans: (res.items || []).map((p) => ({
+          id: str(p.id),
+          name: str(p.name),
+          currency: str(p.currency, 'MAD'),
+          dailyCents: num(p.dailyCents),
+          hourlyCents: num(p.hourlyCents),
+          perKmCents: num(p.perKmCents),
+          overtimeCents: num(p.overtimeCents),
+          excessKmCents: num(p.excessKmCents),
+          includedKmPerDay: num(p.includedKmPerDay),
+          active: bool(p.active, true),
+          notes: str(p.notes) || undefined,
+        })),
+      };
+    }
+    case 'rentalAgreements': {
+      const res = await api.listRentalAgreements();
+      return {
+        rentalAgreements: (res.items || []).map(mapRentalAgreement),
+      };
+    }
+    case 'rentalOverdue': {
+      const res = await api.listRentalOverdue();
+      return {
+        rentalOverdue: (res.items || []).map(mapRentalAgreement),
+      };
+    }
+    case 'rentalAvailability': {
+      const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+      const to = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const res = await api.listRentalAvailability(from, to);
+      return {
+        rentalAvailability: (res.items || []).map((b) => ({
+          id: str(b.id),
+          vehicleId: str(b.vehicleId),
+          agreementId: str(b.agreementId) || undefined,
+          kind: str(b.kind, 'reserved'),
+          startAt: str(b.startAt),
+          endAt: str(b.endAt),
+          notes: str(b.notes) || undefined,
         })),
       };
     }

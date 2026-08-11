@@ -12,6 +12,7 @@ import {
   inventoryStatusMeta,
   pairMeta,
   rmaStatusMeta,
+  rentalAgreementStatusMeta,
   ticketSeverityMeta,
   ticketStatusMeta,
   warrantyStatusMeta,
@@ -54,6 +55,9 @@ import {
   manageMaintenanceVendor,
   manageModel,
   manageRma,
+  manageRentalAgreement,
+  manageRentalCustomer,
+  manageRentalRatePlan,
   manageRole,
   manageTicket,
   manageUser,
@@ -79,6 +83,11 @@ const LIST_VIEWS: AppView[] = [
   'warranties',
   'rma',
   'tickets',
+  'rentalCustomers',
+  'rentalRatePlans',
+  'rentalAgreements',
+  'rentalAvailability',
+  'rentalOverdue',
   'branches',
   'roles',
   'maintenanceVendors',
@@ -848,6 +857,175 @@ export function buildListModel(
         ],
         () => void manageTicket(app, t),
         { status: t.status, severity: t.severity },
+      );
+    });
+  } else if (view === 'rentalCustomers') {
+    title = tt('list.rentalCustomers.title', 'Customers');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.rentalCustomers.length,
+      'customers',
+      'customers',
+    );
+    primaryLabel = tt('list.rentalCustomers.primary', 'Add customer');
+    ph = tt('list.rentalCustomers.search', 'Search name, email, phone…');
+    filterDefs = [
+      {
+        id: 'blacklisted',
+        label: tt('list.filter.blacklisted', 'Blacklisted'),
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+    ];
+    columns = cols('Customer', 'Email', 'Phone', 'License', 'Status');
+    cat.rentalCustomers.forEach((c) => {
+      add(
+        c.id,
+        [c.id, c.name, c.email, c.phone].join(' '),
+        [
+          two(c.name, c.id),
+          text(c.email || '—'),
+          text(c.phone || '—'),
+          text(c.licenseNo || '—', { mono: true }),
+          badge(
+            c.blacklisted
+              ? ['Blacklisted', 'var(--red)', 'var(--red-subtle)']
+              : ['OK', 'var(--green)', 'var(--green-subtle)'],
+          ),
+        ],
+        () => void manageRentalCustomer(app, c),
+        { blacklisted: String(c.blacklisted) },
+      );
+    });
+  } else if (view === 'rentalRatePlans') {
+    title = tt('list.rentalRatePlans.title', 'Rate plans');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.rentalRatePlans.length,
+      'plans',
+      'plans',
+    );
+    primaryLabel = tt('list.rentalRatePlans.primary', 'Add rate plan');
+    ph = tt('list.rentalRatePlans.search', 'Search name…');
+    filterDefs = [
+      {
+        id: 'active',
+        label: tt('list.filter.active', 'Active'),
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+    ];
+    columns = cols('Plan', 'Daily', 'Per km', 'Included km', 'Status');
+    cat.rentalRatePlans.forEach((p) => {
+      add(
+        p.id,
+        [p.id, p.name].join(' '),
+        [
+          two(p.name, p.id),
+          text(`${p.dailyCents} ${p.currency}`, { mono: true }),
+          text(String(p.perKmCents), { mono: true }),
+          text(String(p.includedKmPerDay)),
+          badge(
+            p.active
+              ? ['Active', 'var(--green)', 'var(--green-subtle)']
+              : ['Inactive', 'var(--muted)', 'var(--surface-2)'],
+          ),
+        ],
+        () => void manageRentalRatePlan(app, p),
+        { active: String(p.active) },
+      );
+    });
+  } else if (view === 'rentalAgreements') {
+    title = tt('list.rentalAgreements.title', 'Agreements');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.rentalAgreements.length,
+      'agreements',
+      'agreements',
+    );
+    primaryLabel = tt('list.rentalAgreements.primary', 'New agreement');
+    ph = tt('list.rentalAgreements.search', 'Search customer, vehicle…');
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.rentalAgreements.map((a) => a.status)),
+      },
+    ];
+    columns = cols('Agreement', 'Customer', 'Vehicle', 'Window', 'Status');
+    cat.rentalAgreements.forEach((a) => {
+      const window =
+        a.startAt || a.endAt
+          ? `${(a.startAt || '—').slice(0, 10)} → ${(a.endAt || '—').slice(0, 10)}`
+          : '—';
+      add(
+        a.id,
+        [a.id, a.customerId, a.vehicleId].join(' '),
+        [
+          text(a.id, { weight: 600, mono: true }),
+          text(a.customerId, { mono: true }),
+          text(a.vehicleId || '—', { mono: true }),
+          text(window, { color: 'var(--muted)' }),
+          badge(rentalAgreementStatusMeta(a.status)),
+        ],
+        () => void manageRentalAgreement(app, a),
+        { status: a.status },
+      );
+    });
+  } else if (view === 'rentalAvailability') {
+    title = tt('list.rentalAvailability.title', 'Availability');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.rentalAvailability.length,
+      'blocks',
+      'blocks',
+    );
+    ph = tt('list.rentalAvailability.search', 'Search vehicle, agreement…');
+    columns = cols('Block', 'Vehicle', 'Kind', 'From', 'To');
+    cat.rentalAvailability.forEach((b) => {
+      add(
+        b.id,
+        [b.id, b.vehicleId, b.agreementId, b.kind].join(' '),
+        [
+          text(b.id, { weight: 600, mono: true }),
+          text(b.vehicleId, { mono: true }),
+          text(b.kind),
+          text((b.startAt || '').slice(0, 16), { color: 'var(--muted)' }),
+          text((b.endAt || '').slice(0, 16), { color: 'var(--muted)' }),
+        ],
+        undefined,
+        { kind: b.kind },
+      );
+    });
+  } else if (view === 'rentalOverdue') {
+    title = tt('list.rentalOverdue.title', 'Overdue');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.rentalOverdue.length,
+      'overdue',
+      'overdue',
+    );
+    ph = tt('list.rentalOverdue.search', 'Search customer, vehicle…');
+    columns = cols('Agreement', 'Customer', 'Vehicle', 'Ended', 'Grace ended');
+    cat.rentalOverdue.forEach((a) => {
+      add(
+        a.id,
+        [a.id, a.customerId, a.vehicleId].join(' '),
+        [
+          text(a.id, { weight: 600, mono: true }),
+          text(a.customerId, { mono: true }),
+          text(a.vehicleId || '—', { mono: true }),
+          text((a.endAt || a.overdueSince || '—').slice(0, 16), {
+            color: 'var(--muted)',
+          }),
+          text((a.graceEndsAt || '—').slice(0, 16), { color: 'var(--red)' }),
+        ],
+        () => void manageRentalAgreement(app, a),
+        { status: 'overdue' },
       );
     });
   } else if (view === 'branches') {

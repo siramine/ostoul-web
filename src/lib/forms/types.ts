@@ -37,6 +37,8 @@ export type FormEntity =
   | 'branchId'
   | 'vendorId'
   | 'jobTemplateId'
+  | 'rentalCustomerId'
+  | 'rentalRatePlanId'
   /** Resolves from sibling `entityType` field (vehicle | driver | asset). */
   | 'complianceEntity';
 

@@ -8,6 +8,7 @@
       "people": "الأفراد",
       "maintenance": "الصيانة",
       "fieldops": "عمليات الميدان",
+      "rental": "التأجير",
       "places": "الأماكن",
       "organization": "المنظمة",
       "devices": "الأجهزة",
@@ -23,6 +24,11 @@
     "inbox": "صندوق الوارد",
     "exceptions": "الاستثناءات",
     "tickets": "الدعم",
+    "rentalCustomers": "العملاء",
+    "rentalRatePlans": "خطط الأسعار",
+    "rentalAgreements": "العقود",
+    "rentalAvailability": "التوفر",
+    "rentalOverdue": "المتأخرة",
     "reliability": "الموثوقية",
     "onboarding": "الإعداد الأولي",
     "trips": "الرحلات",
@@ -1380,6 +1386,11 @@
     "warranties": "سجلات ضمان الأجهزة",
     "rma": "حالات الإرجاع والاستبدال",
     "tickets": "تذاكر الدعم واتفاقية مستوى الخدمة",
+    "rentalCustomers": "عملاء التأجير والقائمة السوداء",
+    "rentalRatePlans": "أسعار يومية وساعية ولكل كم",
+    "rentalAgreements": "العقود والتسليم والإرجاع",
+    "rentalAvailability": "حجوزات المركبات والتعارضات",
+    "rentalOverdue": "عقود نشطة بعد النهاية + المهلة",
     "fuelLogs": "سجلات التعبئة ومؤشرات التباين وعداد المسافة",
     "drivers": "قائمة السائقين والمهام والامتثال",
     "devices": "أسطول أجهزة التليماتية",
@@ -1494,7 +1505,10 @@
       "hardwareCatalog": "عمق كتالوج الأجهزة",
       "orgBranding": "هوية المؤسسة",
       "savedViews": "عروض القوائم المحفوظة",
-      "dataGovernance": "حوكمة البيانات"
+      "dataGovernance": "حوكمة البيانات",
+      "rental": "تأجير المركبات",
+      "schoolTransport": "النقل المدرسي",
+      "immobilize": "التثبيت عن بُعد"
     }
   },
   "compliance": {

@@ -14,6 +14,9 @@ import type {
   DeviceWarranty,
   FeatureFlag,
   InventoryItem,
+  RentalAgreement,
+  RentalCustomer,
+  RentalRatePlan,
   MaintenanceReminderSettings,
   DriverReminderSettings,
   RetentionSettings,
@@ -583,6 +586,211 @@ export async function manageWarranty(
     app.pushToast({
       tone: 'danger',
       title: 'Warranty update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageRentalCustomer(
+  app: OstoulContextValue,
+  c: RentalCustomer,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editRentalCustomer({
+      name: c.name,
+      email: c.email,
+      phone: c.phone,
+      nationalId: c.nationalId,
+      licenseNo: c.licenseNo,
+      docsNotes: c.docsNotes,
+      blacklisted: c.blacklisted,
+      notes: c.notes,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateRentalCustomer(c.id, {
+      name: formString(values, 'name') || undefined,
+      email: formString(values, 'email') || undefined,
+      phone: formString(values, 'phone') || undefined,
+      nationalId: formString(values, 'nationalId') || undefined,
+      licenseNo: formString(values, 'licenseNo') || undefined,
+      docsNotes: formString(values, 'docsNotes') || undefined,
+      blacklisted: formString(values, 'blacklisted') === 'true',
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['rentalCustomers']);
+    app.pushToast({ tone: 'success', title: 'Customer updated', msg: c.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Customer update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageRentalRatePlan(
+  app: OstoulContextValue,
+  p: RentalRatePlan,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editRentalRatePlan({
+      name: p.name,
+      currency: p.currency,
+      dailyCents: p.dailyCents,
+      hourlyCents: p.hourlyCents,
+      perKmCents: p.perKmCents,
+      overtimeCents: p.overtimeCents,
+      excessKmCents: p.excessKmCents,
+      includedKmPerDay: p.includedKmPerDay,
+      active: p.active,
+      notes: p.notes,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateRentalRatePlan(p.id, {
+      name: formString(values, 'name') || undefined,
+      currency: formString(values, 'currency') || undefined,
+      dailyCents: Number(formString(values, 'dailyCents') || 0),
+      hourlyCents: Number(formString(values, 'hourlyCents') || 0),
+      perKmCents: Number(formString(values, 'perKmCents') || 0),
+      overtimeCents: Number(formString(values, 'overtimeCents') || 0),
+      excessKmCents: Number(formString(values, 'excessKmCents') || 0),
+      includedKmPerDay: Number(formString(values, 'includedKmPerDay') || 0),
+      active: formString(values, 'active') !== 'false',
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['rentalRatePlans']);
+    app.pushToast({ tone: 'success', title: 'Rate plan updated', msg: p.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Rate plan update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageRentalAgreement(
+  app: OstoulContextValue,
+  a: RentalAgreement,
+) {
+  if (!(await requireConnected(app))) return;
+  let breachSummary = '';
+  try {
+    const res = await api.listRentalBreaches(a.id);
+    const items = res.items || [];
+    if (items.length) {
+      breachSummary = items
+        .slice(0, 8)
+        .map((b) => {
+          const kind = String(b.kind || 'breach');
+          const at = String(b.occurredAt || '').slice(0, 16);
+          const extra =
+            kind === 'mileage'
+              ? ` ${b.distanceKm ?? '?'}/${b.limitKm ?? '?'} km`
+              : b.geofenceId
+                ? ` ${b.geofenceId}`
+                : '';
+          return `${kind}${extra} @ ${at || '—'}`;
+        })
+        .join('\n');
+      if (items.length > 8) breachSummary += `\n… +${items.length - 8} more`;
+    } else {
+      breachSummary = '(none)';
+    }
+  } catch {
+    breachSummary = '(unavailable)';
+  }
+  const values = await app.openForm(
+    editFormSpecs.editRentalAgreement({
+      status: a.status,
+      vehicleId: a.vehicleId,
+      ratePlanId: a.ratePlanId,
+      startAt: a.startAt,
+      endAt: a.endAt,
+      mileageLimitKm: a.mileageLimitKm,
+      overdueGraceMinutes: a.overdueGraceMinutes,
+      geofenceIds: (a.geofenceIds || []).join(', '),
+      breaches: breachSummary,
+      notes: a.notes,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'save';
+  try {
+    if (action === 'reserve') await api.reserveRentalAgreement(a.id);
+    else if (action === 'activate') await api.activateRentalAgreement(a.id);
+    else if (action === 'cancel') await api.cancelRentalAgreement(a.id);
+    else if (action === 'close') await api.closeRentalAgreement(a.id);
+    else if (action === 'checkout') {
+      const odo = formString(values, 'odoKm');
+      await api.checkoutRentalAgreement(a.id, {
+        odoKm: odo ? Number(odo) : undefined,
+        fuelLevel: formString(values, 'fuelLevel') || undefined,
+        notes: formString(values, 'notes') || undefined,
+      });
+    } else if (action === 'return') {
+      const odo = formString(values, 'odoKm');
+      await api.returnRentalAgreement(a.id, {
+        odoKm: odo ? Number(odo) : undefined,
+        fuelLevel: formString(values, 'fuelLevel') || undefined,
+        notes: formString(values, 'notes') || undefined,
+      });
+    } else if (action === 'extend') {
+      const endAt = formString(values, 'endAt');
+      if (!endAt) throw new Error('endAt required to extend');
+      await api.extendRentalAgreement(a.id, {
+        endAt: datetimeLocalToRFC3339(endAt),
+      });
+    } else if (action === 'damage') {
+      const label = formString(values, 'damageLabel') || 'Damage';
+      const cents = Number(formString(values, 'damageCents') || 0);
+      await api.createRentalDamage(a.id, {
+        notes: formString(values, 'notes') || undefined,
+        costLines: cents ? [{ label, amountCents: cents }] : [],
+      });
+    } else if (action === 'setLimits') {
+      const mileageRaw = formString(values, 'mileageLimitKm');
+      const graceRaw = formString(values, 'overdueGraceMinutes');
+      const geoRaw = formString(values, 'geofenceIds');
+      const geofenceIds = geoRaw
+        .split(/[,\s]+/)
+        .map((s) => s.trim())
+        .filter(Boolean);
+      await api.setRentalAgreementLimits(a.id, {
+        mileageLimitKm: mileageRaw ? Number(mileageRaw) : undefined,
+        clearMileageLimit: mileageRaw === '' || mileageRaw === '0',
+        overdueGraceMinutes: graceRaw ? Number(graceRaw) : undefined,
+        geofenceIds,
+      });
+    } else {
+      await api.updateRentalAgreement(a.id, {
+        vehicleId: formString(values, 'vehicleId') || undefined,
+        ratePlanId: formString(values, 'ratePlanId') || undefined,
+        startAt: formString(values, 'startAt')
+          ? datetimeLocalToRFC3339(formString(values, 'startAt'))
+          : undefined,
+        endAt: formString(values, 'endAt')
+          ? datetimeLocalToRFC3339(formString(values, 'endAt'))
+          : undefined,
+        notes: formString(values, 'notes') || undefined,
+      });
+    }
+    await app.refreshCatalog([
+      'rentalAgreements',
+      'rentalAvailability',
+      'rentalOverdue',
+    ]);
+    app.pushToast({ tone: 'success', title: 'Agreement updated', msg: a.id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Agreement update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

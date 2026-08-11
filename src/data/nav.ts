@@ -66,6 +66,16 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    group: 'Rental',
+    items: [
+      { id: 'rentalCustomers', label: 'Customers', icon: 'users' },
+      { id: 'rentalRatePlans', label: 'Rate plans', icon: 'scroll-text' },
+      { id: 'rentalAgreements', label: 'Agreements', icon: 'file-text' },
+      { id: 'rentalAvailability', label: 'Availability', icon: 'calendar' },
+      { id: 'rentalOverdue', label: 'Overdue', icon: 'clock' },
+    ],
+  },
+  {
     group: 'Places',
     items: [
       { id: 'sites', label: 'Sites', icon: 'building-2' },

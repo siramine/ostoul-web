@@ -1812,6 +1812,138 @@ export const api = {
     });
   },
 
+  listRentalCustomers(params?: { q?: string; blacklisted?: boolean }) {
+    const q = new URLSearchParams();
+    if (params?.q) q.set('q', params.q);
+    if (params?.blacklisted != null) q.set('blacklisted', String(params.blacklisted));
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/customers${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createRentalCustomer(body: Json) {
+    return request<Record<string, unknown>>('/rental/customers', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateRentalCustomer(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rental/customers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listRentalRatePlans(params?: { active?: boolean }) {
+    const q = new URLSearchParams();
+    if (params?.active != null) q.set('active', String(params.active));
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/rate-plans${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createRentalRatePlan(body: Json) {
+    return request<Record<string, unknown>>('/rental/rate-plans', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateRentalRatePlan(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rental/rate-plans/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listRentalAgreements(params?: { status?: string; customerId?: string; vehicleId?: string }) {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    if (params?.customerId) q.set('customerId', params.customerId);
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/agreements${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createRentalAgreement(body: Json) {
+    return request<Record<string, unknown>>('/rental/agreements', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateRentalAgreement(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  reserveRentalAgreement(id: string) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/reserve`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  activateRentalAgreement(id: string) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/activate`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  cancelRentalAgreement(id: string) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/cancel`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  closeRentalAgreement(id: string) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/close`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  checkoutRentalAgreement(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/checkout`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  returnRentalAgreement(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/return`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  extendRentalAgreement(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/extend`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  createRentalDamage(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/damage`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  listRentalBreaches(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/agreements/${id}/breaches`,
+    );
+  },
+  setRentalAgreementLimits(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/rental/agreements/${id}/limits`, {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  },
+  listRentalOverdue() {
+    return request<{ items: Record<string, unknown>[] }>('/rental/overdue');
+  },
+  listRentalAvailability(from: string, to: string, params?: { branchId?: string; vehicleId?: string }) {
+    const q = new URLSearchParams({ from, to });
+    if (params?.branchId) q.set('branchId', params.branchId);
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    return request<{ items: Record<string, unknown>[] }>(`/rental/availability?${q}`);
+  },
+
   listSupportTickets() {
     return request<{ items: Record<string, unknown>[] }>('/support/tickets');
   },

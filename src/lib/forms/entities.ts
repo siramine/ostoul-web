@@ -8,6 +8,8 @@ import type {
   Branch,
   JobTemplate,
   MaintenanceVendor,
+  RentalCustomer,
+  RentalRatePlan,
   Site,
   VehicleClass,
   VehicleGroup,
@@ -32,6 +34,8 @@ export interface EntityLists {
   branches: Branch[];
   maintenanceVendors: MaintenanceVendor[];
   jobTemplates: JobTemplate[];
+  rentalCustomers: RentalCustomer[];
+  rentalRatePlans: RentalRatePlan[];
 }
 
 export function catalogKeysForEntities(
@@ -82,6 +86,12 @@ export function catalogKeysForEntities(
         break;
       case 'jobTemplateId':
         keys.add('jobTemplates');
+        break;
+      case 'rentalCustomerId':
+        keys.add('rentalCustomers');
+        break;
+      case 'rentalRatePlanId':
+        keys.add('rentalRatePlans');
         break;
       default:
         break;
@@ -249,6 +259,20 @@ export function resolveEntityOptions(
         lists.jobTemplates.map((t) => ({
           value: t.id,
           label: t.customerName ? `${t.name} · ${t.customerName}` : t.name,
+        })),
+      );
+    case 'rentalCustomerId':
+      return uniqOptions(
+        lists.rentalCustomers.map((c) => ({
+          value: c.id,
+          label: c.email ? `${c.name} · ${c.email}` : c.name,
+        })),
+      );
+    case 'rentalRatePlanId':
+      return uniqOptions(
+        lists.rentalRatePlans.map((p) => ({
+          value: p.id,
+          label: `${p.name} · ${p.currency}`,
         })),
       );
     case 'complianceEntity': {

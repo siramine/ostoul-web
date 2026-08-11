@@ -1741,6 +1741,16 @@ function AuthenticatedApp() {
         return ['rma'];
       case 'tickets':
         return ['tickets'];
+      case 'rentalCustomers':
+        return ['rentalCustomers'];
+      case 'rentalRatePlans':
+        return ['rentalRatePlans'];
+      case 'rentalAgreements':
+        return ['rentalAgreements', 'rentalCustomers', 'rentalRatePlans'];
+      case 'rentalAvailability':
+        return ['rentalAvailability'];
+      case 'rentalOverdue':
+        return ['rentalOverdue', 'rentalCustomers'];
       case 'branches':
         return ['branches'];
       case 'roles':
@@ -1805,6 +1815,11 @@ function AuthenticatedApp() {
       warranties: 'warranty',
       rma: 'warranty',
       tickets: 'support',
+      rentalCustomers: 'rental',
+      rentalRatePlans: 'rental',
+      rentalAgreements: 'rental',
+      rentalAvailability: 'rental',
+      rentalOverdue: 'rental',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',

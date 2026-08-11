@@ -8,6 +8,7 @@
       "people": "People",
       "maintenance": "Maintenance",
       "fieldops": "Field ops",
+      "rental": "Rental",
       "places": "Places",
       "organization": "Organization",
       "devices": "Devices",
@@ -23,6 +24,11 @@
     "inbox": "Inbox",
     "exceptions": "Exceptions",
     "tickets": "Support",
+    "rentalCustomers": "Customers",
+    "rentalRatePlans": "Rate plans",
+    "rentalAgreements": "Agreements",
+    "rentalAvailability": "Availability",
+    "rentalOverdue": "Overdue",
     "reliability": "Reliability",
     "onboarding": "Onboarding",
     "trips": "Trips",
@@ -1077,6 +1083,29 @@
       "primary": "Open ticket",
       "search": "Search subject, device…"
     },
+    "rentalCustomers": {
+      "title": "Customers",
+      "primary": "Add customer",
+      "search": "Search name, email, phone…"
+    },
+    "rentalRatePlans": {
+      "title": "Rate plans",
+      "primary": "Add rate plan",
+      "search": "Search name…"
+    },
+    "rentalAgreements": {
+      "title": "Agreements",
+      "primary": "New agreement",
+      "search": "Search customer, vehicle…"
+    },
+    "rentalAvailability": {
+      "title": "Availability",
+      "search": "Search vehicle, agreement…"
+    },
+    "rentalOverdue": {
+      "title": "Overdue",
+      "search": "Search customer, vehicle…"
+    },
     "branches": {
       "title": "Branches",
       "primary": "Add branch",
@@ -1403,6 +1432,11 @@
     "warranties": "Hardware warranty records",
     "rma": "Return and replacement cases",
     "tickets": "Support tickets and SLA",
+    "rentalCustomers": "Rental customers and blacklist",
+    "rentalRatePlans": "Daily, hourly, and excess-km rates",
+    "rentalAgreements": "Agreements, checkout, and returns",
+    "rentalAvailability": "Vehicle blocks and conflicts",
+    "rentalOverdue": "Active agreements past end + grace",
     "fuelLogs": "Refill logs, variance tips and odometer",
     "drivers": "Driver roster, jobs and compliance",
     "devices": "Telematics device fleet",
@@ -1517,7 +1551,10 @@
       "hardwareCatalog": "Hardware catalogue depth",
       "orgBranding": "Organization branding",
       "savedViews": "Saved list views",
-      "dataGovernance": "Data governance"
+      "dataGovernance": "Data governance",
+      "rental": "Vehicle rental",
+      "schoolTransport": "School transport",
+      "immobilize": "Remote immobilization"
     }
   },
   "compliance": {

@@ -8,6 +8,7 @@
       "people": "Personnel",
       "maintenance": "Maintenance",
       "fieldops": "Ops terrain",
+      "rental": "Location",
       "places": "Lieux",
       "organization": "Organisation",
       "devices": "Appareils",
@@ -23,6 +24,11 @@
     "inbox": "Boîte de réception",
     "exceptions": "Exceptions",
     "tickets": "Support",
+    "rentalCustomers": "Clients",
+    "rentalRatePlans": "Tarifs",
+    "rentalAgreements": "Contrats",
+    "rentalAvailability": "Disponibilité",
+    "rentalOverdue": "Retards",
     "reliability": "Fiabilité",
     "onboarding": "Prise en main",
     "trips": "Trajets",
@@ -1380,6 +1386,11 @@
     "warranties": "Garanties matériel",
     "rma": "Retours et remplacements",
     "tickets": "Tickets support et SLA",
+    "rentalCustomers": "Clients location et liste noire",
+    "rentalRatePlans": "Tarifs journaliers, horaires et km",
+    "rentalAgreements": "Contrats, départ et retour",
+    "rentalAvailability": "Blocs véhicules et conflits",
+    "rentalOverdue": "Contrats actifs après fin + grâce",
     "fuelLogs": "Pleins, écarts et odomètre",
     "drivers": "Effectif conducteurs, missions et conformité",
     "devices": "Parc d'appareils télématiques",
@@ -1494,7 +1505,10 @@
       "hardwareCatalog": "Catalogue hardware (métadonnées)",
       "orgBranding": "Image de marque",
       "savedViews": "Vues de liste enregistrées",
-      "dataGovernance": "Gouvernance des données"
+      "dataGovernance": "Gouvernance des données",
+      "rental": "Location de véhicules",
+      "schoolTransport": "Transport scolaire",
+      "immobilize": "Immobilisation à distance"
     }
   },
   "compliance": {

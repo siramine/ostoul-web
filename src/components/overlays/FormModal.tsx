@@ -353,6 +353,8 @@ export function FormModal({
       branches: catalog.branches,
       maintenanceVendors: catalog.maintenanceVendors,
       jobTemplates: catalog.jobTemplates,
+      rentalCustomers: catalog.rentalCustomers,
+      rentalRatePlans: catalog.rentalRatePlans,
     }),
     [
       fleets,
@@ -369,6 +371,8 @@ export function FormModal({
       catalog.branches,
       catalog.maintenanceVendors,
       catalog.jobTemplates,
+      catalog.rentalCustomers,
+      catalog.rentalRatePlans,
       devices,
     ],
   );

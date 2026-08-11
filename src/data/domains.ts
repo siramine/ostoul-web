@@ -357,6 +357,109 @@ export function rmaStatusMeta(s: string): MetaTriple {
   return m[s] ?? m.open;
 }
 
+export interface RentalCustomer {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  nationalId?: string;
+  licenseNo?: string;
+  docsNotes?: string;
+  blacklisted: boolean;
+  notes?: string;
+}
+
+export interface RentalRatePlan {
+  id: string;
+  name: string;
+  currency: string;
+  dailyCents: number;
+  hourlyCents: number;
+  perKmCents: number;
+  overtimeCents: number;
+  excessKmCents: number;
+  includedKmPerDay: number;
+  active: boolean;
+  notes?: string;
+}
+
+export type RentalAgreementStatus =
+  | 'draft'
+  | 'reserved'
+  | 'active'
+  | 'returned'
+  | 'closed'
+  | 'cancelled'
+  | 'stolen';
+
+export interface RentalAgreement {
+  id: string;
+  customerId: string;
+  vehicleId?: string;
+  ratePlanId?: string;
+  branchId?: string;
+  status: RentalAgreementStatus | string;
+  startAt?: string;
+  endAt?: string;
+  depositCents?: number;
+  currency?: string;
+  odoBaselineKm?: number;
+  fuelBaseline?: string;
+  mileageLimitKm?: number;
+  overdueGraceMinutes?: number;
+  geofenceIds?: string[];
+  notes?: string;
+  overdueSince?: string;
+  graceEndsAt?: string;
+}
+
+export interface RentalLimitBreach {
+  id: string;
+  agreementId: string;
+  kind: string;
+  geofenceId?: string;
+  distanceKm?: number;
+  limitKm?: number;
+  detail?: Record<string, unknown>;
+  alertId?: string;
+  occurredAt: string;
+  createdAt?: string;
+}
+
+export interface RentalVehicleBlock {
+  id: string;
+  vehicleId: string;
+  agreementId?: string;
+  kind: string;
+  startAt: string;
+  endAt: string;
+  notes?: string;
+}
+
+export function rentalAgreementStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    draft: ['Draft', 'var(--muted)', 'var(--surface-2)'],
+    reserved: ['Reserved', 'var(--blue)', 'var(--blue-subtle)'],
+    active: ['Active', 'var(--green)', 'var(--green-subtle)'],
+    returned: ['Returned', 'var(--amber)', 'var(--amber-subtle)'],
+    closed: ['Closed', 'var(--muted)', 'var(--surface-2)'],
+    cancelled: ['Cancelled', 'var(--red)', 'var(--red-subtle)'],
+    stolen: ['Stolen', 'var(--red)', 'var(--red-subtle)'],
+    overdue: ['Overdue', 'var(--red)', 'var(--red-subtle)'],
+  };
+  return m[s] ?? m.draft;
+}
+
+export function rentalBreachKindMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    mileage: ['Mileage', 'var(--amber)', 'var(--amber-subtle)'],
+    geofence: ['Geofence', 'var(--red)', 'var(--red-subtle)'],
+    region: ['Region', 'var(--red)', 'var(--red-subtle)'],
+    overdue: ['Overdue', 'var(--red)', 'var(--red-subtle)'],
+  };
+  return m[s] ?? ['Breach', 'var(--muted)', 'var(--surface-2)'];
+}
+
 export type SupportTicketSeverity = 'low' | 'medium' | 'high' | 'critical';
 export type SupportTicketStatus =
   | 'open'

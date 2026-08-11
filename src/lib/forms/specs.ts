@@ -615,6 +615,110 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
     ],
   },
+  rentalCustomers: {
+    id: 'rentalCustomers',
+    title: 'Add rental customer',
+    submitLabel: 'Create',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'email', label: 'Email', required: false },
+      { key: 'phone', label: 'Phone', required: false },
+      { key: 'nationalId', label: 'National ID', required: false },
+      { key: 'licenseNo', label: 'License no.', required: false },
+      {
+        key: 'blacklisted',
+        label: 'Blacklisted',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+      { key: 'docsNotes', label: 'Docs notes', type: 'textarea', required: false, wide: true },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  rentalRatePlans: {
+    id: 'rentalRatePlans',
+    title: 'Add rate plan',
+    submitLabel: 'Create',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'currency', label: 'Currency', defaultValue: 'MAD' },
+      { key: 'dailyCents', label: 'Daily (cents)', defaultValue: '0' },
+      { key: 'hourlyCents', label: 'Hourly (cents)', defaultValue: '0' },
+      { key: 'perKmCents', label: 'Per km (cents)', defaultValue: '0' },
+      { key: 'overtimeCents', label: 'Overtime (cents)', defaultValue: '0' },
+      { key: 'excessKmCents', label: 'Excess km (cents)', defaultValue: '0' },
+      { key: 'includedKmPerDay', label: 'Included km / day', defaultValue: '0' },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  rentalAgreements: {
+    id: 'rentalAgreements',
+    title: 'New agreement',
+    submitLabel: 'Create draft',
+    fields: [
+      {
+        key: 'customerId',
+        label: 'Customer',
+        type: 'entity',
+        entity: 'rentalCustomerId',
+        required: true,
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: false,
+      },
+      {
+        key: 'ratePlanId',
+        label: 'Rate plan',
+        type: 'entity',
+        entity: 'rentalRatePlanId',
+        required: false,
+      },
+      {
+        key: 'branchId',
+        label: 'Branch',
+        type: 'entity',
+        entity: 'branchId',
+        required: false,
+      },
+      {
+        key: 'startAt',
+        label: 'Start',
+        type: 'datetime',
+        required: false,
+        defaultValue: datetimeOffset(0),
+      },
+      {
+        key: 'endAt',
+        label: 'End',
+        type: 'datetime',
+        required: false,
+        defaultValue: datetimeOffset(3),
+      },
+      { key: 'depositCents', label: 'Deposit (cents)', defaultValue: '0' },
+      { key: 'currency', label: 'Currency', defaultValue: 'MAD' },
+      { key: 'mileageLimitKm', label: 'Mileage limit (km)', required: false },
+      {
+        key: 'overdueGraceMinutes',
+        label: 'Overdue grace (minutes)',
+        defaultValue: '60',
+      },
+      {
+        key: 'geofenceIds',
+        label: 'Allowed geofence IDs (comma-separated)',
+        required: false,
+        wide: true,
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
   branches: {
     id: 'branches',
     title: 'Add branch',
@@ -2410,6 +2514,219 @@ export const editFormSpecs = {
         type: 'textarea',
         wide: true,
         defaultValue: defaults.terms ?? '',
+      },
+    ],
+  }),
+  editRentalCustomer: (defaults: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    nationalId?: string;
+    licenseNo?: string;
+    docsNotes?: string;
+    blacklisted?: boolean;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-rental-customer',
+    title: 'Edit customer',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      { key: 'email', label: 'Email', defaultValue: defaults.email ?? '' },
+      { key: 'phone', label: 'Phone', defaultValue: defaults.phone ?? '' },
+      { key: 'nationalId', label: 'National ID', defaultValue: defaults.nationalId ?? '' },
+      { key: 'licenseNo', label: 'License no.', defaultValue: defaults.licenseNo ?? '' },
+      {
+        key: 'blacklisted',
+        label: 'Blacklisted',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: defaults.blacklisted ? 'true' : 'false',
+      },
+      {
+        key: 'docsNotes',
+        label: 'Docs notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.docsNotes ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editRentalRatePlan: (defaults: {
+    name?: string;
+    currency?: string;
+    dailyCents?: number;
+    hourlyCents?: number;
+    perKmCents?: number;
+    overtimeCents?: number;
+    excessKmCents?: number;
+    includedKmPerDay?: number;
+    active?: boolean;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-rental-rate-plan',
+    title: 'Edit rate plan',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      { key: 'currency', label: 'Currency', defaultValue: defaults.currency ?? 'MAD' },
+      {
+        key: 'dailyCents',
+        label: 'Daily (cents)',
+        defaultValue: String(defaults.dailyCents ?? 0),
+      },
+      {
+        key: 'hourlyCents',
+        label: 'Hourly (cents)',
+        defaultValue: String(defaults.hourlyCents ?? 0),
+      },
+      {
+        key: 'perKmCents',
+        label: 'Per km (cents)',
+        defaultValue: String(defaults.perKmCents ?? 0),
+      },
+      {
+        key: 'overtimeCents',
+        label: 'Overtime (cents)',
+        defaultValue: String(defaults.overtimeCents ?? 0),
+      },
+      {
+        key: 'excessKmCents',
+        label: 'Excess km (cents)',
+        defaultValue: String(defaults.excessKmCents ?? 0),
+      },
+      {
+        key: 'includedKmPerDay',
+        label: 'Included km / day',
+        defaultValue: String(defaults.includedKmPerDay ?? 0),
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: defaults.active === false ? 'false' : 'true',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editRentalAgreement: (defaults: {
+    status?: string;
+    vehicleId?: string;
+    ratePlanId?: string;
+    startAt?: string;
+    endAt?: string;
+    mileageLimitKm?: number;
+    overdueGraceMinutes?: number;
+    geofenceIds?: string;
+    breaches?: string;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-rental-agreement',
+    title: 'Manage agreement',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'save', label: 'Save fields' },
+          { value: 'reserve', label: 'Reserve' },
+          { value: 'activate', label: 'Activate' },
+          { value: 'checkout', label: 'Checkout' },
+          { value: 'return', label: 'Return' },
+          { value: 'extend', label: 'Extend end' },
+          { value: 'setLimits', label: 'Set limits / geofences' },
+          { value: 'damage', label: 'Log damage' },
+          { value: 'cancel', label: 'Cancel' },
+          { value: 'close', label: 'Close' },
+        ],
+        defaultValue: 'save',
+      },
+      {
+        key: 'breaches',
+        label: 'Limit breaches',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.breaches ?? '(none)',
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        defaultValue: defaults.vehicleId ?? '',
+      },
+      {
+        key: 'ratePlanId',
+        label: 'Rate plan',
+        type: 'entity',
+        entity: 'rentalRatePlanId',
+        defaultValue: defaults.ratePlanId ?? '',
+      },
+      {
+        key: 'startAt',
+        label: 'Start',
+        type: 'datetime',
+        defaultValue: defaults.startAt ? toDateTimeLocalValue(defaults.startAt) : '',
+      },
+      {
+        key: 'endAt',
+        label: 'End / extend to',
+        type: 'datetime',
+        defaultValue: defaults.endAt ? toDateTimeLocalValue(defaults.endAt) : '',
+      },
+      {
+        key: 'mileageLimitKm',
+        label: 'Mileage limit (km)',
+        defaultValue:
+          defaults.mileageLimitKm != null ? String(defaults.mileageLimitKm) : '',
+      },
+      {
+        key: 'overdueGraceMinutes',
+        label: 'Overdue grace (minutes)',
+        defaultValue:
+          defaults.overdueGraceMinutes != null
+            ? String(defaults.overdueGraceMinutes)
+            : '60',
+      },
+      {
+        key: 'geofenceIds',
+        label: 'Allowed geofence IDs (comma-separated)',
+        defaultValue: defaults.geofenceIds ?? '',
+        wide: true,
+      },
+      { key: 'odoKm', label: 'Odometer (km)', defaultValue: '' },
+      { key: 'fuelLevel', label: 'Fuel level', defaultValue: '' },
+      { key: 'damageLabel', label: 'Damage label', defaultValue: '' },
+      { key: 'damageCents', label: 'Damage amount (cents)', defaultValue: '0' },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
       },
     ],
   }),
