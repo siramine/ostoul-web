@@ -17,6 +17,8 @@ import type {
   RentalAgreement,
   RentalCustomer,
   RentalRatePlan,
+  ImmobilizeRequest,
+  RentalStolenCase,
   MaintenanceReminderSettings,
   DriverReminderSettings,
   RetentionSettings,
@@ -314,6 +316,7 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
       capTemp: m.capTemp,
       capIo: m.capIo,
       capBackupBattery: m.capBackupBattery,
+      capImmobilize: m.capImmobilize,
       certifications: m.certifications,
       protocolNotes: m.protocolNotes,
       compatibilityRules: m.compatibilityRules || '{}',
@@ -350,6 +353,7 @@ export async function manageModel(app: OstoulContextValue, m: DeviceModel) {
       payload.capTemp = formString(values, 'capTemp') === 'true';
       payload.capIo = formString(values, 'capIo') === 'true';
       payload.capBackupBattery = formString(values, 'capBackupBattery') === 'true';
+      payload.capImmobilize = formString(values, 'capImmobilize') === 'true';
       payload.certifications = formString(values, 'certifications');
       payload.protocolNotes = formString(values, 'protocolNotes');
       payload.compatibilityRules =
@@ -706,6 +710,33 @@ export async function manageRentalAgreement(
   } catch {
     breachSummary = '(unavailable)';
   }
+  let chargeSummary = '';
+  try {
+    const res = await api.listRentalCharges(a.id);
+    const items = res.items || [];
+    if (items.length) {
+      const total = items.reduce(
+        (sum, c) => sum + Number(c.amountCents || 0),
+        0,
+      );
+      const currency = String(items[0]?.currency || a.currency || 'MAD');
+      chargeSummary = items
+        .slice(0, 10)
+        .map((c) => {
+          const kind = String(c.kind || 'charge');
+          const label = String(c.label || '');
+          const amt = (Number(c.amountCents || 0) / 100).toFixed(2);
+          return `${kind}${label ? ` (${label})` : ''}: ${amt} ${currency}`;
+        })
+        .join('\n');
+      if (items.length > 10) chargeSummary += `\n… +${items.length - 10} more`;
+      chargeSummary += `\n— total ${(total / 100).toFixed(2)} ${currency} (draft)`;
+    } else {
+      chargeSummary = '(none — use Recompute charges)';
+    }
+  } catch {
+    chargeSummary = '(unavailable)';
+  }
   const values = await app.openForm(
     editFormSpecs.editRentalAgreement({
       status: a.status,
@@ -717,6 +748,7 @@ export async function manageRentalAgreement(
       overdueGraceMinutes: a.overdueGraceMinutes,
       geofenceIds: (a.geofenceIds || []).join(', '),
       breaches: breachSummary,
+      charges: chargeSummary,
       notes: a.notes,
     }),
   );
@@ -768,6 +800,66 @@ export async function manageRentalAgreement(
         overdueGraceMinutes: graceRaw ? Number(graceRaw) : undefined,
         geofenceIds,
       });
+    } else if (action === 'recomputeCharges') {
+      await api.recomputeRentalCharges(a.id);
+    } else if (action === 'declareStolen') {
+      const notes = formString(values, 'stolenNotes');
+      const requestImmobilize =
+        formString(values, 'requestImmobilizeOnStolen') === 'yes';
+      const ok = await app.confirm({
+        title: 'Declare stolen',
+        message: `Mark agreement ${a.id} as stolen?${
+          requestImmobilize
+            ? '\n\nAn immobilize request will be created if entitlement and safety gates allow (stationary vehicle + capable device).'
+            : ''
+        }`,
+        confirmLabel: 'Declare stolen',
+        danger: true,
+      });
+      if (!ok) return;
+      const policeRef = notes.includes('|')
+        ? notes.split('|')[0]?.trim()
+        : undefined;
+      const caseNotes = policeRef ? notes.split('|').slice(1).join('|').trim() : notes;
+      const created = await api.declareRentalStolen(a.id, {
+        notes: caseNotes || undefined,
+        policeRef: policeRef || undefined,
+        requestImmobilize,
+      });
+      await app.refreshCatalog([
+        'rentalAgreements',
+        'rentalStolen',
+        'rentalOverdue',
+        'immobilizeRequests',
+      ]);
+      const skipped = String(created.immobilizeSkippedReason || '');
+      app.pushToast({
+        tone: skipped ? 'warning' : 'success',
+        title: 'Stolen declared',
+        msg: skipped
+          ? `${String(created.id || a.id)} (immobilize skipped: ${skipped})`
+          : String(created.id || a.id),
+      });
+      return;
+    } else if (action === 'requestImmobilize') {
+      const reason = formString(values, 'immobilizeReason');
+      if (!reason) throw new Error('immobilize reason required');
+      if (!a.vehicleId) throw new Error('agreement has no vehicle');
+      const ok = await requestImmobilize(app, {
+        vehicleId: a.vehicleId,
+        reason,
+        agreementId: a.id,
+      });
+      if (!ok) return;
+      await app.refreshCatalog([
+        'rentalAgreements',
+        'rentalAvailability',
+        'rentalOverdue',
+        'rentalUtilization',
+        'rentalStolen',
+        'immobilizeRequests',
+      ]);
+      return;
     } else {
       await api.updateRentalAgreement(a.id, {
         vehicleId: formString(values, 'vehicleId') || undefined,
@@ -785,12 +877,207 @@ export async function manageRentalAgreement(
       'rentalAgreements',
       'rentalAvailability',
       'rentalOverdue',
+      'rentalUtilization',
+      'rentalStolen',
+      'immobilizeRequests',
     ]);
     app.pushToast({ tone: 'success', title: 'Agreement updated', msg: a.id });
   } catch (e) {
     app.pushToast({
       tone: 'danger',
       title: 'Agreement update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+const IMMOBILIZE_SPEED_GATE_MESSAGE =
+  'Only immobilize when the vehicle is stationary (speed 0 km/h). If the vehicle is moving, the API returns 409 unsafe_to_immobilize. The assigned device model must have Immobilize capability. After approval, the worker sends a live Traccar engineStop; restore sends engineResume.';
+
+export async function requestImmobilize(
+  app: OstoulContextValue,
+  opts: { vehicleId: string; reason: string; agreementId?: string },
+): Promise<boolean> {
+  if (!(await requireConnected(app))) return false;
+  if (!(app.entitlements || []).includes('immobilize')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'Remote immobilize requires the immobilize entitlement (Enterprise).',
+    });
+    return false;
+  }
+  const ok = await app.confirm({
+    title: 'Confirm immobilize',
+    message: `${IMMOBILIZE_SPEED_GATE_MESSAGE}\n\nVehicle: ${opts.vehicleId}${
+      opts.agreementId ? `\nAgreement: ${opts.agreementId}` : ''
+    }\nReason: ${opts.reason}`,
+    confirmLabel: 'Request immobilize',
+    danger: true,
+  });
+  if (!ok) return false;
+  try {
+    const created = await api.createImmobilizeRequest({
+      vehicleId: opts.vehicleId,
+      reason: opts.reason,
+      agreementId: opts.agreementId,
+    });
+    await app.refreshCatalog(['immobilizeRequests']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Immobilize requested',
+      msg: String(created.id || opts.vehicleId),
+    });
+    return true;
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Immobilize request failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+    return false;
+  }
+}
+
+export async function manageImmobilizeRequest(
+  app: OstoulContextValue,
+  req: ImmobilizeRequest,
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('immobilize')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'Remote immobilize requires the immobilize entitlement (Enterprise).',
+    });
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editImmobilizeRequest({
+      status: req.status,
+      vehicleId: req.vehicleId,
+      reason: req.reason,
+      agreementId: req.agreementId,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'approve';
+  try {
+    if (action === 'approve') {
+      const ok = await app.confirm({
+        title: 'Approve immobilize',
+        message: `${IMMOBILIZE_SPEED_GATE_MESSAGE}\n\nApprove request ${req.id} for vehicle ${req.vehicleId}?`,
+        confirmLabel: 'Approve',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.approveImmobilizeRequest(req.id);
+    } else if (action === 'reject') {
+      await api.rejectImmobilizeRequest(req.id, {
+        reason: formString(values, 'rejectReason') || undefined,
+      });
+    } else if (action === 'restore') {
+      const ok = await app.confirm({
+        title: 'Restore mobility',
+        message: `Restore mobility for vehicle ${req.vehicleId}? This queues a live Traccar engineResume command.`,
+        confirmLabel: 'Restore',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.restoreImmobilizeRequest(req.id);
+    }
+    await app.refreshCatalog(['immobilizeRequests', 'rentalStolen']);
+    app.pushToast({ tone: 'success', title: 'Immobilize updated', msg: req.id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Immobilize update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageStolenCase(
+  app: OstoulContextValue,
+  c: RentalStolenCase,
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('rental')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'Stolen cases require the rental entitlement (Professional+).',
+    });
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editStolenCase({
+      status: c.status,
+      agreementId: c.agreementId,
+      vehicleId: c.vehicleId,
+      customerId: c.customerId,
+      policeRef: c.policeRef,
+      notes: c.notes,
+      immobilizeRequestId: c.immobilizeRequestId,
+      immobilizeSkippedReason: c.immobilizeSkippedReason,
+      resolution: c.resolution,
+    }),
+  );
+  if (!values) return;
+  const action = formString(values, 'action') || 'view';
+  try {
+    if (action === 'resolve') {
+      const ok = await app.confirm({
+        title: 'Resolve stolen case',
+        message: `Resolve case ${c.id} for agreement ${c.agreementId}?`,
+        confirmLabel: 'Resolve',
+        danger: true,
+      });
+      if (!ok) return;
+      await api.resolveRentalStolen(c.id, {
+        resolution: formString(values, 'resolution') || 'other',
+        notes: formString(values, 'notes') || undefined,
+        agreementStatus: formString(values, 'agreementStatus') || 'closed',
+      });
+    } else if (action === 'requestImmobilize') {
+      const reason = formString(values, 'immobilizeReason') || 'Stolen vehicle';
+      if (!(app.entitlements || []).includes('immobilize')) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Plan required',
+          msg: 'Remote immobilize requires the immobilize entitlement (Enterprise).',
+        });
+        return;
+      }
+      const ok = await app.confirm({
+        title: 'Confirm immobilize',
+        message: `${IMMOBILIZE_SPEED_GATE_MESSAGE}\n\nStolen case: ${c.id}\nVehicle: ${c.vehicleId || '—'}\nReason: ${reason}`,
+        confirmLabel: 'Request immobilize',
+        danger: true,
+      });
+      if (!ok) return;
+      const updated = await api.requestStolenImmobilize(c.id, { reason });
+      const skipped = String(updated.immobilizeSkippedReason || '');
+      if (skipped) {
+        app.pushToast({
+          tone: 'warning',
+          title: 'Immobilize skipped',
+          msg: skipped,
+        });
+      }
+    } else {
+      return;
+    }
+    await app.refreshCatalog([
+      'rentalStolen',
+      'rentalAgreements',
+      'immobilizeRequests',
+    ]);
+    app.pushToast({ tone: 'success', title: 'Stolen case updated', msg: c.id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Stolen case update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

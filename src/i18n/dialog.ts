@@ -18,6 +18,11 @@ const TITLE_KEYS: Record<string, string> = {
   'Mark installation failed?': 'confirm.installFail',
   'Mark installation passed?': 'confirm.installPass',
   'Save view': 'confirm.saveView',
+  'Confirm immobilize': 'confirm.immobilize',
+  'Approve immobilize': 'confirm.approveImmobilize',
+  'Restore mobility': 'confirm.restoreMobility',
+  'Declare stolen': 'confirm.declareStolen',
+  'Resolve stolen case': 'confirm.resolveStolen',
   'Tracking link created': 'confirm.shareTracking',
 };
 
@@ -35,6 +40,9 @@ const LABEL_KEYS: Record<string, string> = {
   Discard: 'common.discard',
   Save: 'common.save',
   Cancel: 'common.cancel',
+  'Request immobilize': 'confirm.immobilize.confirm',
+  'Declare stolen': 'confirm.declareStolen.confirm',
+  Resolve: 'confirm.resolveStolen.confirm',
   'Mark failed': 'confirm.installFail.confirm',
   'Mark passed': 'confirm.installPass.confirm',
 };

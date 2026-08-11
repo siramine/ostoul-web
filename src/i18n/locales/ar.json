@@ -29,6 +29,9 @@
     "rentalAgreements": "العقود",
     "rentalAvailability": "التوفر",
     "rentalOverdue": "المتأخرة",
+    "rentalStolen": "حالات السرقة",
+    "rentalUtilization": "الاستخدام",
+    "immobilizeRequests": "التثبيت",
     "reliability": "الموثوقية",
     "onboarding": "الإعداد الأولي",
     "trips": "الرحلات",
@@ -1060,6 +1063,15 @@
       "primary": "استلام مخزون",
       "search": "ابحث بـ IMEI أو الرقم التسلسلي أو الطراز…"
     },
+    "immobilizeRequests": {
+      "title": "التثبيت",
+      "primary": "طلب تثبيت",
+      "search": "ابحث بالمركبة أو السبب أو العقد…"
+    },
+    "rentalStolen": {
+      "title": "حالات السرقة",
+      "search": "ابحث بالعقد أو المركبة أو الشرطة…"
+    },
     "branches": {
       "title": "الفروع",
       "primary": "إضافة فرع",
@@ -1391,6 +1403,9 @@
     "rentalAgreements": "العقود والتسليم والإرجاع",
     "rentalAvailability": "حجوزات المركبات والتعارضات",
     "rentalOverdue": "عقود نشطة بعد النهاية + المهلة",
+    "rentalStolen": "حالات السرقة/الفقد المرتبطة بالتثبيت",
+    "rentalUtilization": "أيام الخروج والمسافة والرسوم المسودة",
+    "immobilizeRequests": "طلبات التثبيت عن بُعد ببوابة السرعة",
     "fuelLogs": "سجلات التعبئة ومؤشرات التباين وعداد المسافة",
     "drivers": "قائمة السائقين والمهام والامتثال",
     "devices": "أسطول أجهزة التليماتية",
@@ -2943,6 +2958,31 @@
     "shareTracking": {
       "title": "تم إنشاء رابط التتبع",
       "message": "انسخ عنوان URL هذا وشاركه مع عميلك."
+    },
+    "immobilize": {
+      "title": "تأكيد التثبيت",
+      "message": "ثبّت فقط عندما تكون المركبة متوقفة (السرعة 0 كم/س). بعد الموافقة يُرسل engineStop عبر Traccar مباشرة.",
+      "confirm": "طلب تثبيت"
+    },
+    "approveImmobilize": {
+      "title": "الموافقة على التثبيت",
+      "message": "وافق فقط إذا كانت المركبة متوقفة (السرعة 0 كم/س). يُدرج أمر engineStop مباشر.",
+      "confirm": "موافقة"
+    },
+    "restoreMobility": {
+      "title": "استعادة الحركة",
+      "message": "استعادة حركة هذه المركبة؟ يُدرج أمر engineResume مباشر عبر Traccar.",
+      "confirm": "استعادة"
+    },
+    "declareStolen": {
+      "title": "الإبلاغ عن سرقة",
+      "message": "تعليم هذا العقد كمسروق؟",
+      "confirm": "إبلاغ عن سرقة"
+    },
+    "resolveStolen": {
+      "title": "حل حالة السرقة",
+      "message": "حل حالة السرقة هذه؟",
+      "confirm": "حل"
     }
   },
   "toast": {

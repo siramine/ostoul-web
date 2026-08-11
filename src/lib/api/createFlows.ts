@@ -427,6 +427,12 @@ export async function submitCreateFlow(
           : undefined,
         notes: s('notes') || undefined,
       });
+    case 'immobilizeRequests':
+      return api.createImmobilizeRequest({
+        vehicleId: s('vehicleId'),
+        reason: s('reason'),
+        agreementId: s('agreementId') || undefined,
+      });
     case 'classes':
       return api.createVehicleClass({
         name: s('name'),
@@ -463,6 +469,7 @@ export async function submitCreateFlow(
         s('capTemp') === 'true' ||
         s('capIo') === 'true' ||
         s('capBackupBattery') === 'true' ||
+        s('capImmobilize') === 'true' ||
         !!s('certifications').trim() ||
         !!s('protocolNotes').trim() ||
         (s('compatibilityRules').trim() !== '' &&
@@ -482,6 +489,7 @@ export async function submitCreateFlow(
         payload.capTemp = s('capTemp') === 'true';
         payload.capIo = s('capIo') === 'true';
         payload.capBackupBattery = s('capBackupBattery') === 'true';
+        payload.capImmobilize = s('capImmobilize') === 'true';
         payload.certifications = s('certifications');
         payload.protocolNotes = s('protocolNotes');
         payload.compatibilityRules = s('compatibilityRules').trim() || '{}';

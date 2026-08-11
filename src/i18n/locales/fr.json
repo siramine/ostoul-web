@@ -29,6 +29,9 @@
     "rentalAgreements": "Contrats",
     "rentalAvailability": "Disponibilité",
     "rentalOverdue": "Retards",
+    "rentalStolen": "Vols",
+    "rentalUtilization": "Utilisation",
+    "immobilizeRequests": "Immobilisation",
     "reliability": "Fiabilité",
     "onboarding": "Prise en main",
     "trips": "Trajets",
@@ -1060,6 +1063,15 @@
       "primary": "Réceptionner",
       "search": "Rechercher IMEI, série, modèle…"
     },
+    "immobilizeRequests": {
+      "title": "Immobilisation",
+      "primary": "Demander immobilisation",
+      "search": "Rechercher véhicule, motif, contrat…"
+    },
+    "rentalStolen": {
+      "title": "Cas de vol",
+      "search": "Rechercher contrat, véhicule, police…"
+    },
     "branches": {
       "title": "Agences",
       "primary": "Ajouter une agence",
@@ -1391,6 +1403,9 @@
     "rentalAgreements": "Contrats, départ et retour",
     "rentalAvailability": "Blocs véhicules et conflits",
     "rentalOverdue": "Contrats actifs après fin + grâce",
+    "rentalStolen": "Cas de vol / perte liés à l'immobilisation",
+    "rentalUtilization": "Jours sortis, distance et frais brouillon",
+    "immobilizeRequests": "Demandes d'immobilisation à distance (sécurité vitesse)",
     "fuelLogs": "Pleins, écarts et odomètre",
     "drivers": "Effectif conducteurs, missions et conformité",
     "devices": "Parc d'appareils télématiques",
@@ -2943,6 +2958,31 @@
     "shareTracking": {
       "title": "Lien de suivi créé",
       "message": "Copiez et partagez cette URL avec votre client."
+    },
+    "immobilize": {
+      "title": "Confirmer l'immobilisation",
+      "message": "Immobilisez uniquement à l'arrêt (vitesse 0 km/h). Après approbation, engineStop Traccar est envoyé en direct.",
+      "confirm": "Demander immobilisation"
+    },
+    "approveImmobilize": {
+      "title": "Approuver l'immobilisation",
+      "message": "Approuvez uniquement si le véhicule est à l'arrêt (vitesse 0 km/h). Cela enfile un engineStop Traccar live.",
+      "confirm": "Approuver"
+    },
+    "restoreMobility": {
+      "title": "Rétablir la mobilité",
+      "message": "Rétablir la mobilité de ce véhicule ? Cela enfile un engineResume Traccar live.",
+      "confirm": "Rétablir"
+    },
+    "declareStolen": {
+      "title": "Déclarer volé",
+      "message": "Marquer ce contrat comme volé ?",
+      "confirm": "Déclarer volé"
+    },
+    "resolveStolen": {
+      "title": "Résoudre le cas de vol",
+      "message": "Résoudre ce cas de vol ?",
+      "confirm": "Résoudre"
     }
   },
   "toast": {

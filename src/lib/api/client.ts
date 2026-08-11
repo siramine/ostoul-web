@@ -1937,11 +1937,161 @@ export const api = {
   listRentalOverdue() {
     return request<{ items: Record<string, unknown>[] }>('/rental/overdue');
   },
+  listRentalStolen(params?: { status?: string; agreementId?: string }) {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    if (params?.agreementId) q.set('agreementId', params.agreementId);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/stolen${qs ? `?${qs}` : ''}`,
+    );
+  },
+  getRentalStolen(id: string) {
+    return request<Record<string, unknown>>(`/rental/stolen/${id}`);
+  },
+  declareRentalStolen(
+    agreementId: string,
+    body: {
+      notes?: string;
+      policeRef?: string;
+      requestImmobilize?: boolean;
+    },
+  ) {
+    return request<Record<string, unknown>>(
+      `/rental/agreements/${agreementId}/stolen`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+	resolveRentalStolen(
+    id: string,
+    body?: {
+      resolution?: string;
+      notes?: string;
+      agreementStatus?: string;
+    },
+  ) {
+    return request<Record<string, unknown>>(`/rental/stolen/${id}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  requestStolenImmobilize(id: string, body?: { reason?: string }) {
+    return request<Record<string, unknown>>(`/rental/stolen/${id}/immobilize`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  listRentalCharges(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/agreements/${id}/charges`,
+    );
+  },
+  recomputeRentalCharges(id: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/agreements/${id}/charges/recompute`,
+      { method: 'POST', body: '{}' },
+    );
+  },
+  listRentalUtilization(
+    from: string,
+    to: string,
+    params?: { branchId?: string; vehicleId?: string },
+  ) {
+    const q = new URLSearchParams({ from, to });
+    if (params?.branchId) q.set('branchId', params.branchId);
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/reports/utilization?${q}`,
+    );
+  },
+  async downloadRentalUtilizationCsv(from: string, to: string) {
+    const q = new URLSearchParams({ from, to, format: 'csv' });
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    headers.set('Accept', 'text/csv');
+    const res = await fetch(
+      `${apiBase()}/rental/reports/utilization?${q}`,
+      { headers },
+    );
+    if (!res.ok) {
+      if (res.status === 401) notifyUnauthorized();
+      throw new ApiError(res.status, res.statusText || 'CSV download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'rental-utilization.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
   listRentalAvailability(from: string, to: string, params?: { branchId?: string; vehicleId?: string }) {
     const q = new URLSearchParams({ from, to });
     if (params?.branchId) q.set('branchId', params.branchId);
     if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
     return request<{ items: Record<string, unknown>[] }>(`/rental/availability?${q}`);
+  },
+
+  listImmobilizeRequests(params?: {
+    vehicleId?: string;
+    agreementId?: string;
+    status?: string;
+    limit?: number;
+  }) {
+    const q = new URLSearchParams();
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    if (params?.agreementId) q.set('agreementId', params.agreementId);
+    if (params?.status) q.set('status', params.status);
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/immobilize/requests${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createImmobilizeRequest(body: {
+    vehicleId: string;
+    reason: string;
+    agreementId?: string;
+  }) {
+    return request<Record<string, unknown>>('/immobilize/requests', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  getImmobilizeRequest(id: string) {
+    return request<Record<string, unknown>>(`/immobilize/requests/${id}`);
+  },
+  approveImmobilizeRequest(id: string) {
+    return request<Record<string, unknown>>(`/immobilize/requests/${id}/approve`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  rejectImmobilizeRequest(id: string, body?: { reason?: string }) {
+    return request<Record<string, unknown>>(`/immobilize/requests/${id}/reject`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  restoreImmobilizeRequest(id: string) {
+    return request<Record<string, unknown>>(`/immobilize/requests/${id}/restore`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  getImmobilizePolicy() {
+    return request<Record<string, unknown>>('/immobilize/policy');
+  },
+  patchImmobilizePolicy(body: { twoPersonRequired?: boolean; schoolAllowed?: boolean }) {
+    return request<Record<string, unknown>>('/immobilize/policy', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
   },
 
   listSupportTickets() {

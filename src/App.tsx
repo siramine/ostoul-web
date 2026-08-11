@@ -38,6 +38,7 @@ import { api, ApiError } from './lib/api/client';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
+import { requestImmobilize } from './app/catalogActions';
 import { formFile, formString } from './lib/forms/types';
 import {
   listMapStyleOptions,
@@ -1751,6 +1752,12 @@ function AuthenticatedApp() {
         return ['rentalAvailability'];
       case 'rentalOverdue':
         return ['rentalOverdue', 'rentalCustomers'];
+      case 'rentalStolen':
+        return ['rentalStolen', 'rentalAgreements', 'immobilizeRequests'];
+      case 'rentalUtilization':
+        return ['rentalUtilization', 'rentalCustomers', 'rentalAgreements'];
+      case 'immobilizeRequests':
+        return ['immobilizeRequests'];
       case 'branches':
         return ['branches'];
       case 'roles':
@@ -1820,6 +1827,9 @@ function AuthenticatedApp() {
       rentalAgreements: 'rental',
       rentalAvailability: 'rental',
       rentalOverdue: 'rental',
+      rentalStolen: 'rental',
+      rentalUtilization: 'rental',
+      immobilizeRequests: 'immobilize',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
@@ -1842,6 +1852,47 @@ function AuthenticatedApp() {
         title: 'Plan required',
         msg: `This feature requires the ${need} entitlement (Professional+).`,
       });
+      return;
+    }
+    if (app.view === 'rentalUtilization') {
+      try {
+        const to = new Date().toISOString();
+        const from = new Date(
+          Date.now() - 30 * 24 * 60 * 60 * 1000,
+        ).toISOString();
+        await api.downloadRentalUtilizationCsv(from, to);
+        app.pushToast({
+          tone: 'success',
+          title: 'CSV downloaded',
+          msg: 'Draft utilization export (no Stripe)',
+        });
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'CSV download failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+      return;
+    }
+    if (app.view === 'immobilizeRequests') {
+      try {
+        const spec = getCreateFormSpec('immobilizeRequests');
+        if (!spec) return;
+        const values = await app.openForm(spec);
+        if (!values) return;
+        await requestImmobilize(app, {
+          vehicleId: formString(values, 'vehicleId'),
+          reason: formString(values, 'reason'),
+          agreementId: formString(values, 'agreementId') || undefined,
+        });
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Immobilize request failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
       return;
     }
     try {

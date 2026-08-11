@@ -43,6 +43,9 @@ import type {
   RentalRatePlan,
   RentalAgreement,
   RentalVehicleBlock,
+  RentalUtilizationRow,
+  RentalStolenCase,
+  ImmobilizeRequest,
   SupportTicket,
   Branch,
   CustomRole,
@@ -116,6 +119,9 @@ export interface CatalogSlice {
   rentalAgreements: RentalAgreement[];
   rentalAvailability: RentalVehicleBlock[];
   rentalOverdue: RentalAgreement[];
+  rentalStolen: RentalStolenCase[];
+  rentalUtilization: RentalUtilizationRow[];
+  immobilizeRequests: ImmobilizeRequest[];
   tickets: SupportTicket[];
   branches: Branch[];
   roles: CustomRole[];
@@ -162,6 +168,9 @@ export const emptyCatalog = (): CatalogSlice => ({
   rentalAgreements: [],
   rentalAvailability: [],
   rentalOverdue: [],
+  rentalStolen: [],
+  rentalUtilization: [],
+  immobilizeRequests: [],
   tickets: [],
   branches: [],
   roles: [],
@@ -234,6 +243,12 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['rentalAvailability'];
     case 'rentalOverdue':
       return ['rentalOverdue', 'rentalCustomers'];
+    case 'rentalStolen':
+      return ['rentalStolen', 'rentalAgreements', 'immobilizeRequests'];
+    case 'rentalUtilization':
+      return ['rentalUtilization', 'rentalCustomers'];
+    case 'immobilizeRequests':
+      return ['immobilizeRequests'];
     case 'tickets':
       return ['tickets'];
     case 'branches':
@@ -489,6 +504,50 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
         rentalOverdue: (res.items || []).map(mapRentalAgreement),
       };
     }
+    case 'rentalStolen': {
+      const res = await api.listRentalStolen();
+      return {
+        rentalStolen: (res.items || []).map((c) => ({
+          id: str(c.id),
+          agreementId: str(c.agreementId),
+          vehicleId: str(c.vehicleId) || undefined,
+          customerId: str(c.customerId) || undefined,
+          status: str(c.status, 'open'),
+          notes: str(c.notes) || undefined,
+          policeRef: str(c.policeRef) || undefined,
+          immobilizeRequestId: str(c.immobilizeRequestId) || undefined,
+          alertId: str(c.alertId) || undefined,
+          declaredBy: str(c.declaredBy) || undefined,
+          resolvedBy: str(c.resolvedBy) || undefined,
+          resolution: str(c.resolution) || undefined,
+          declaredAt: str(c.declaredAt) || undefined,
+          resolvedAt: str(c.resolvedAt) || undefined,
+          immobilizeSkippedReason: str(c.immobilizeSkippedReason) || undefined,
+        })),
+      };
+    }
+    case 'rentalUtilization': {
+      const to = new Date();
+      const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+      const res = await api.listRentalUtilization(from.toISOString(), to.toISOString());
+      return {
+        rentalUtilization: (res.items || []).map((row) => ({
+          agreementId: str(row.agreementId),
+          customerId: str(row.customerId),
+          vehicleId: str(row.vehicleId) || undefined,
+          branchId: str(row.branchId) || undefined,
+          status: str(row.status),
+          startAt: str(row.startAt) || undefined,
+          endAt: str(row.endAt) || undefined,
+          checkedOutAt: str(row.checkedOutAt) || undefined,
+          returnedAt: str(row.returnedAt) || undefined,
+          daysOut: num(row.daysOut),
+          distanceKm: num(row.distanceKm),
+          draftChargeCents: num(row.draftChargeCents),
+          currency: str(row.currency) || undefined,
+        })),
+      };
+    }
     case 'rentalAvailability': {
       const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
       const to = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
@@ -502,6 +561,27 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           startAt: str(b.startAt),
           endAt: str(b.endAt),
           notes: str(b.notes) || undefined,
+        })),
+      };
+    }
+    case 'immobilizeRequests': {
+      const res = await api.listImmobilizeRequests();
+      return {
+        immobilizeRequests: (res.items || []).map((r) => ({
+          id: str(r.id),
+          vehicleId: str(r.vehicleId),
+          agreementId: str(r.agreementId) || undefined,
+          reason: str(r.reason),
+          status: str(r.status, 'pending_approval'),
+          requesterUserId: str(r.requesterUserId) || undefined,
+          approverUserId: str(r.approverUserId) || undefined,
+          commandStubbed: Boolean(r.commandStubbed),
+          speedKmhAtRequest:
+            typeof r.speedKmhAtRequest === 'number' ? r.speedKmhAtRequest : undefined,
+          speedKmhAtApprove:
+            typeof r.speedKmhAtApprove === 'number' ? r.speedKmhAtApprove : undefined,
+          createdAt: str(r.createdAt) || undefined,
+          updatedAt: str(r.updatedAt) || undefined,
         })),
       };
     }
@@ -853,6 +933,7 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           capTemp: Boolean(m.capTemp),
           capIo: Boolean(m.capIo),
           capBackupBattery: Boolean(m.capBackupBattery),
+          capImmobilize: Boolean(m.capImmobilize),
           certifications: str(m.certifications),
           protocolNotes: str(m.protocolNotes),
           compatibilityRules: str(m.compatibilityRules) || '{}',

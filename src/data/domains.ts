@@ -116,6 +116,7 @@ export interface DeviceModel {
   capTemp: boolean;
   capIo: boolean;
   capBackupBattery: boolean;
+  capImmobilize: boolean;
   certifications: string;
   protocolNotes: string;
   compatibilityRules: string;
@@ -436,6 +437,35 @@ export interface RentalVehicleBlock {
   notes?: string;
 }
 
+export interface RentalUsageCharge {
+  id: string;
+  agreementId: string;
+  kind: string;
+  label?: string;
+  quantity?: number;
+  unitCents?: number;
+  amountCents: number;
+  currency?: string;
+  meta?: Record<string, unknown>;
+  createdAt?: string;
+}
+
+export interface RentalUtilizationRow {
+  agreementId: string;
+  customerId: string;
+  vehicleId?: string;
+  branchId?: string;
+  status: string;
+  startAt?: string;
+  endAt?: string;
+  checkedOutAt?: string;
+  returnedAt?: string;
+  daysOut: number;
+  distanceKm: number;
+  draftChargeCents: number;
+  currency?: string;
+}
+
 export function rentalAgreementStatusMeta(s: string): MetaTriple {
   const m: Record<string, MetaTriple> = {
     draft: ['Draft', 'var(--muted)', 'var(--surface-2)'],
@@ -458,6 +488,82 @@ export function rentalBreachKindMeta(s: string): MetaTriple {
     overdue: ['Overdue', 'var(--red)', 'var(--red-subtle)'],
   };
   return m[s] ?? ['Breach', 'var(--muted)', 'var(--surface-2)'];
+}
+
+export function rentalChargeKindMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    base: ['Base', 'var(--blue)', 'var(--blue-subtle)'],
+    excess_km: ['Excess km', 'var(--amber)', 'var(--amber-subtle)'],
+    overtime: ['Overtime', 'var(--amber)', 'var(--amber-subtle)'],
+    damage: ['Damage', 'var(--red)', 'var(--red-subtle)'],
+  };
+  return m[s] ?? ['Charge', 'var(--muted)', 'var(--surface-2)'];
+}
+
+export type ImmobilizeRequestStatus =
+  | 'pending_approval'
+  | 'approved'
+  | 'rejected'
+  | 'acked'
+  | 'failed'
+  | 'restore_pending'
+  | 'restored';
+
+export interface ImmobilizeRequest {
+  id: string;
+  vehicleId: string;
+  agreementId?: string;
+  reason: string;
+  status: ImmobilizeRequestStatus | string;
+  requesterUserId?: string;
+  approverUserId?: string;
+  commandStubbed?: boolean;
+  failureReason?: string;
+  speedKmhAtRequest?: number;
+  speedKmhAtApprove?: number;
+  createdAt?: string;
+  updatedAt?: string;
+}
+
+export function immobilizeStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    pending_approval: ['Pending', 'var(--amber)', 'var(--amber-subtle)'],
+    approved: ['Approved', 'var(--blue)', 'var(--blue-subtle)'],
+    rejected: ['Rejected', 'var(--muted)', 'var(--surface-2)'],
+    acked: ['Acked', 'var(--green)', 'var(--green-subtle)'],
+    failed: ['Failed', 'var(--red)', 'var(--red-subtle)'],
+    restore_pending: ['Restoring', 'var(--blue)', 'var(--blue-subtle)'],
+    restored: ['Restored', 'var(--green)', 'var(--green-subtle)'],
+  };
+  return m[s] ?? ['Request', 'var(--muted)', 'var(--surface-2)'];
+}
+
+export type StolenCaseStatus = 'open' | 'resolved';
+
+export interface RentalStolenCase {
+  id: string;
+  agreementId: string;
+  vehicleId?: string;
+  customerId?: string;
+  status: StolenCaseStatus | string;
+  notes?: string;
+  policeRef?: string;
+  immobilizeRequestId?: string;
+  alertId?: string;
+  declaredBy?: string;
+  resolvedBy?: string;
+  resolution?: string;
+  declaredAt?: string;
+  resolvedAt?: string;
+  immobilizeSkippedReason?: string;
+}
+
+export function stolenCaseStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    open: ['Open', 'var(--red)', 'var(--red-subtle)'],
+    resolved: ['Resolved', 'var(--green)', 'var(--green-subtle)'],
+  };
+  return m[s] ?? ['Case', 'var(--muted)', 'var(--surface-2)'];
 }
 
 export type SupportTicketSeverity = 'low' | 'medium' | 'high' | 'critical';

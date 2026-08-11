@@ -29,6 +29,9 @@
     "rentalAgreements": "Agreements",
     "rentalAvailability": "Availability",
     "rentalOverdue": "Overdue",
+    "rentalStolen": "Stolen cases",
+    "rentalUtilization": "Utilization",
+    "immobilizeRequests": "Immobilize",
     "reliability": "Reliability",
     "onboarding": "Onboarding",
     "trips": "Trips",
@@ -1106,6 +1109,20 @@
       "title": "Overdue",
       "search": "Search customer, vehicle…"
     },
+    "rentalStolen": {
+      "title": "Stolen cases",
+      "search": "Search agreement, vehicle, police…"
+    },
+    "rentalUtilization": {
+      "title": "Utilization",
+      "primary": "Download CSV",
+      "search": "Search agreement, customer, vehicle…"
+    },
+    "immobilizeRequests": {
+      "title": "Immobilize",
+      "primary": "Request immobilize",
+      "search": "Search vehicle, reason, agreement…"
+    },
     "branches": {
       "title": "Branches",
       "primary": "Add branch",
@@ -1437,6 +1454,9 @@
     "rentalAgreements": "Agreements, checkout, and returns",
     "rentalAvailability": "Vehicle blocks and conflicts",
     "rentalOverdue": "Active agreements past end + grace",
+    "rentalStolen": "Stolen / loss cases linked to immobilize",
+    "rentalUtilization": "Days out, distance, and draft charges",
+    "immobilizeRequests": "Safety-gated remote immobilize requests",
     "fuelLogs": "Refill logs, variance tips and odometer",
     "drivers": "Driver roster, jobs and compliance",
     "devices": "Telematics device fleet",
@@ -2989,6 +3009,31 @@
     "shareTracking": {
       "title": "Tracking link created",
       "message": "Copy and share this URL with your customer."
+    },
+    "immobilize": {
+      "title": "Confirm immobilize",
+      "message": "Only immobilize when the vehicle is stationary (speed 0 km/h). Moving vehicles are rejected. After approval, Traccar engineStop is sent live.",
+      "confirm": "Request immobilize"
+    },
+    "approveImmobilize": {
+      "title": "Approve immobilize",
+      "message": "Approve only if the vehicle is stationary (speed 0 km/h). This queues a live Traccar engineStop.",
+      "confirm": "Approve"
+    },
+    "restoreMobility": {
+      "title": "Restore mobility",
+      "message": "Restore mobility for this vehicle? This queues a live Traccar engineResume.",
+      "confirm": "Restore"
+    },
+    "declareStolen": {
+      "title": "Declare stolen",
+      "message": "Mark this agreement as stolen?",
+      "confirm": "Declare stolen"
+    },
+    "resolveStolen": {
+      "title": "Resolve stolen case",
+      "message": "Resolve this stolen case?",
+      "confirm": "Resolve"
     }
   },
   "toast": {

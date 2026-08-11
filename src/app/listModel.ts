@@ -13,9 +13,12 @@ import {
   pairMeta,
   rmaStatusMeta,
   rentalAgreementStatusMeta,
+  immobilizeStatusMeta,
+  stolenCaseStatusMeta,
   ticketSeverityMeta,
   ticketStatusMeta,
   warrantyStatusMeta,
+  type RentalAgreement,
 } from '../data/domains';
 import {
   deviceMeta,
@@ -56,6 +59,8 @@ import {
   manageModel,
   manageRma,
   manageRentalAgreement,
+  manageImmobilizeRequest,
+  manageStolenCase,
   manageRentalCustomer,
   manageRentalRatePlan,
   manageRole,
@@ -88,6 +93,9 @@ const LIST_VIEWS: AppView[] = [
   'rentalAgreements',
   'rentalAvailability',
   'rentalOverdue',
+  'rentalStolen',
+  'rentalUtilization',
+  'immobilizeRequests',
   'branches',
   'roles',
   'maintenanceVendors',
@@ -1028,6 +1036,144 @@ export function buildListModel(
         { status: 'overdue' },
       );
     });
+  } else if (view === 'rentalStolen') {
+    title = tt('list.rentalStolen.title', 'Stolen cases');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.rentalStolen.length,
+      'cases',
+      'cases',
+    );
+    ph = tt('list.rentalStolen.search', 'Search agreement, vehicle, police…');
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.rentalStolen.map((c) => c.status)),
+      },
+    ];
+    columns = cols(
+      'Case',
+      'Agreement',
+      'Vehicle',
+      'Status',
+      'Immobilize',
+      'Declared',
+    );
+    cat.rentalStolen.forEach((c) => {
+      add(
+        c.id,
+        [c.id, c.agreementId, c.vehicleId, c.customerId, c.policeRef, c.status].join(
+          ' ',
+        ),
+        [
+          text(c.id, { weight: 600, mono: true }),
+          text(c.agreementId, { mono: true }),
+          text(c.vehicleId || '—', { mono: true }),
+          badge(stolenCaseStatusMeta(c.status)),
+          text(c.immobilizeRequestId || c.immobilizeSkippedReason || '—', {
+            mono: true,
+            color: 'var(--muted)',
+          }),
+          text((c.declaredAt || '').slice(0, 16) || '—', { color: 'var(--muted)' }),
+        ],
+        () => void manageStolenCase(app, c),
+        { status: c.status },
+      );
+    });
+  } else if (view === 'rentalUtilization') {
+    title = tt('list.rentalUtilization.title', 'Utilization');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.rentalUtilization.length,
+      'agreements',
+      'agreements',
+    );
+    ph = tt(
+      'list.rentalUtilization.search',
+      'Search agreement, customer, vehicle…',
+    );
+    primaryLabel = tt('list.rentalUtilization.primary', 'Download CSV');
+    columns = cols(
+      'Agreement',
+      'Customer',
+      'Vehicle',
+      'Status',
+      'Days out',
+      'Distance',
+      'Draft charges',
+    );
+    cat.rentalUtilization.forEach((row) => {
+      const currency = row.currency || 'MAD';
+      const charge =
+        row.draftChargeCents != null
+          ? `${(row.draftChargeCents / 100).toFixed(2)} ${currency}`
+          : '—';
+      add(
+        row.agreementId,
+        [row.agreementId, row.customerId, row.vehicleId].join(' '),
+        [
+          text(row.agreementId, { weight: 600, mono: true }),
+          text(row.customerId, { mono: true }),
+          text(row.vehicleId || '—', { mono: true }),
+          text(row.status),
+          text(row.daysOut.toFixed(1), { color: 'var(--muted)' }),
+          text(`${row.distanceKm.toFixed(1)} km`, { color: 'var(--muted)' }),
+          text(charge, { mono: true }),
+        ],
+        () => {
+          const a =
+            cat.rentalAgreements.find((x) => x.id === row.agreementId) ||
+            ({
+              id: row.agreementId,
+              customerId: row.customerId,
+              vehicleId: row.vehicleId,
+              status: row.status,
+              startAt: row.startAt,
+              endAt: row.endAt,
+              currency: row.currency,
+            } as RentalAgreement);
+          void manageRentalAgreement(app, a);
+        },
+        { status: row.status },
+      );
+    });
+  } else if (view === 'immobilizeRequests') {
+    title = tt('list.immobilizeRequests.title', 'Immobilize');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.immobilizeRequests.length,
+      'requests',
+      'requests',
+    );
+    primaryLabel = tt('list.immobilizeRequests.primary', 'Request immobilize');
+    ph = tt(
+      'list.immobilizeRequests.search',
+      'Search vehicle, reason, agreement…',
+    );
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.immobilizeRequests.map((r) => r.status)),
+      },
+    ];
+    columns = cols('Request', 'Vehicle', 'Status', 'Reason', 'Created');
+    cat.immobilizeRequests.forEach((r) => {
+      add(
+        r.id,
+        [r.id, r.vehicleId, r.agreementId, r.reason, r.status].join(' '),
+        [
+          text(r.id, { weight: 600, mono: true }),
+          text(r.vehicleId, { mono: true }),
+          badge(immobilizeStatusMeta(r.status)),
+          text(r.reason || '—', { color: 'var(--text-2)' }),
+          text((r.createdAt || '').slice(0, 16) || '—', { color: 'var(--muted)' }),
+        ],
+        () => void manageImmobilizeRequest(app, r),
+        { status: r.status },
+      );
+    });
   } else if (view === 'branches') {
     title = tt('list.branches.title', 'Branches');
     subtitle = apiSubtitle(
@@ -1609,6 +1755,7 @@ export function buildListModel(
         m.capTemp ? 'Temp' : '',
         m.capIo ? 'I/O' : '',
         m.capBackupBattery ? 'Batt' : '',
+        m.capImmobilize ? 'Immob' : '',
       ]
         .filter(Boolean)
         .join(' · ');

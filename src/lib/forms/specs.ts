@@ -615,6 +615,34 @@ export const createFormSpecs: Record<string, FormSpec> = {
       },
     ],
   },
+  immobilizeRequests: {
+    id: 'immobilizeRequests',
+    title: 'Request immobilize',
+    description:
+      'Vehicle must be stationary (speed 0). Moving vehicles are rejected. Command is stubbed until live Traccar (R5).',
+    submitLabel: 'Continue',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+      },
+      {
+        key: 'agreementId',
+        label: 'Agreement ID (optional)',
+        required: false,
+      },
+      {
+        key: 'reason',
+        label: 'Reason',
+        type: 'textarea',
+        required: true,
+        wide: true,
+      },
+    ],
+  },
   rentalCustomers: {
     id: 'rentalCustomers',
     title: 'Add rental customer',
@@ -1322,6 +1350,17 @@ export const createFormSpecs: Record<string, FormSpec> = {
           { value: 'true', label: 'Yes' },
         ],
         defaultValue: 'false',
+      },
+      {
+        key: 'capImmobilize',
+        label: 'Immobilize / engine stop',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+        hint: 'Required for remote immobilize (Enterprise entitlement)',
       },
       {
         key: 'certifications',
@@ -2639,6 +2678,7 @@ export const editFormSpecs = {
     overdueGraceMinutes?: number;
     geofenceIds?: string;
     breaches?: string;
+    charges?: string;
     notes?: string;
   }): FormSpec => ({
     id: 'edit-rental-agreement',
@@ -2659,10 +2699,37 @@ export const editFormSpecs = {
           { value: 'extend', label: 'Extend end' },
           { value: 'setLimits', label: 'Set limits / geofences' },
           { value: 'damage', label: 'Log damage' },
+          { value: 'recomputeCharges', label: 'Recompute charges' },
+          { value: 'declareStolen', label: 'Declare stolen' },
+          { value: 'requestImmobilize', label: 'Request immobilize' },
           { value: 'cancel', label: 'Cancel' },
           { value: 'close', label: 'Close' },
         ],
         defaultValue: 'save',
+      },
+      {
+        key: 'stolenNotes',
+        label: 'Stolen notes / police ref',
+        type: 'textarea',
+        wide: true,
+        defaultValue: '',
+      },
+      {
+        key: 'requestImmobilizeOnStolen',
+        label: 'Also request immobilize (Enterprise)',
+        type: 'select',
+        options: [
+          { value: 'no', label: 'No' },
+          { value: 'yes', label: 'Yes — create immobilize request' },
+        ],
+        defaultValue: 'no',
+      },
+      {
+        key: 'immobilizeReason',
+        label: 'Immobilize reason (required for request)',
+        type: 'textarea',
+        wide: true,
+        defaultValue: '',
       },
       {
         key: 'breaches',
@@ -2670,6 +2737,13 @@ export const editFormSpecs = {
         type: 'textarea',
         wide: true,
         defaultValue: defaults.breaches ?? '(none)',
+      },
+      {
+        key: 'charges',
+        label: 'Usage charges (draft)',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.charges ?? '(none)',
       },
       {
         key: 'vehicleId',
@@ -2727,6 +2801,160 @@ export const editFormSpecs = {
         type: 'textarea',
         wide: true,
         defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editImmobilizeRequest: (defaults: {
+    status?: string;
+    vehicleId?: string;
+    reason?: string;
+    agreementId?: string;
+  }): FormSpec => ({
+    id: 'edit-immobilize-request',
+    title: 'Manage immobilize request',
+    description:
+      'Approve re-checks speed (must be 0). Approve and restore send live Traccar engineStop / engineResume via the immobilize worker.',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        required: true,
+        options: [
+          { value: 'approve', label: 'Approve' },
+          { value: 'reject', label: 'Reject' },
+          { value: 'restore', label: 'Restore mobility' },
+        ],
+        defaultValue:
+          defaults.status === 'pending_approval'
+            ? 'approve'
+            : defaults.status === 'acked' ||
+                defaults.status === 'approved' ||
+                defaults.status === 'failed'
+              ? 'restore'
+              : 'reject',
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        defaultValue: defaults.vehicleId ?? '',
+      },
+      {
+        key: 'agreementId',
+        label: 'Agreement',
+        defaultValue: defaults.agreementId ?? '',
+      },
+      {
+        key: 'reason',
+        label: 'Request reason',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.reason ?? '',
+      },
+      {
+        key: 'rejectReason',
+        label: 'Reject reason (optional)',
+        type: 'textarea',
+        wide: true,
+        defaultValue: '',
+      },
+    ],
+  }),
+  editStolenCase: (defaults: {
+    status?: string;
+    agreementId?: string;
+    vehicleId?: string;
+    customerId?: string;
+    policeRef?: string;
+    notes?: string;
+    immobilizeRequestId?: string;
+    immobilizeSkippedReason?: string;
+    resolution?: string;
+  }): FormSpec => ({
+    id: 'edit-stolen-case',
+    title: 'Stolen case',
+    description: defaults.immobilizeSkippedReason
+      ? `Immobilize skipped: ${defaults.immobilizeSkippedReason}`
+      : defaults.immobilizeRequestId
+        ? `Linked immobilize request: ${defaults.immobilizeRequestId}`
+        : 'Declare from an active agreement. Optional immobilize uses Enterprise entitlement + speed gate.',
+    submitLabel: 'Apply',
+    fields: [
+      {
+        key: 'action',
+        label: 'Action',
+        type: 'select',
+        required: true,
+        options:
+          defaults.status === 'open'
+            ? [
+                { value: 'view', label: 'View only' },
+                { value: 'resolve', label: 'Resolve case' },
+                { value: 'requestImmobilize', label: 'Request immobilize' },
+              ]
+            : [{ value: 'view', label: 'View only' }],
+        defaultValue: defaults.status === 'open' ? 'resolve' : 'view',
+      },
+      {
+        key: 'agreementId',
+        label: 'Agreement',
+        defaultValue: defaults.agreementId ?? '',
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        defaultValue: defaults.vehicleId ?? '',
+      },
+      {
+        key: 'customerId',
+        label: 'Customer',
+        defaultValue: defaults.customerId ?? '',
+      },
+      {
+        key: 'policeRef',
+        label: 'Police ref',
+        defaultValue: defaults.policeRef ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+      {
+        key: 'immobilizeRequestId',
+        label: 'Immobilize request',
+        defaultValue: defaults.immobilizeRequestId ?? '—',
+      },
+      {
+        key: 'resolution',
+        label: 'Resolution',
+        type: 'select',
+        options: [
+          { value: 'recovered', label: 'Recovered' },
+          { value: 'written_off', label: 'Written off' },
+          { value: 'other', label: 'Other' },
+        ],
+        defaultValue: defaults.resolution || 'recovered',
+      },
+      {
+        key: 'agreementStatus',
+        label: 'Agreement after resolve',
+        type: 'select',
+        options: [
+          { value: 'closed', label: 'Close agreement' },
+          { value: 'active', label: 'Restore to active' },
+        ],
+        defaultValue: 'closed',
+      },
+      {
+        key: 'immobilizeReason',
+        label: 'Immobilize reason (if requesting)',
+        type: 'textarea',
+        wide: true,
+        defaultValue: 'Stolen vehicle',
       },
     ],
   }),
@@ -2980,6 +3208,7 @@ export const editFormSpecs = {
     capTemp?: boolean;
     capIo?: boolean;
     capBackupBattery?: boolean;
+    capImmobilize?: boolean;
     certifications?: string;
     protocolNotes?: string;
     compatibilityRules?: string;
@@ -3070,6 +3299,16 @@ export const editFormSpecs = {
           { value: 'true', label: 'Yes' },
         ],
         defaultValue: defaults.capBackupBattery ? 'true' : 'false',
+      },
+      {
+        key: 'capImmobilize',
+        label: 'Immobilize / engine stop',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: defaults.capImmobilize ? 'true' : 'false',
       },
       {
         key: 'certifications',
