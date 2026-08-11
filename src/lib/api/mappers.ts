@@ -180,7 +180,11 @@ export function mapAlert(
     (a.vehicleId && plateByVehicle[a.vehicleId]) ||
     a.vehicleId ||
     '—';
-  const driver = a.driverName?.trim() || '—';
+  const fleetDriver = a.driverName?.trim() || '';
+  const driver =
+    fleetDriver ||
+    (a.customerId?.trim() ? a.customerId.trim() : '') ||
+    '—';
   const city = a.city?.trim() || '—';
   const location = a.location?.trim() || city || a.vehicleId || '—';
   return {
@@ -201,6 +205,8 @@ export function mapAlert(
     resolvedBy: a.resolvedBy ?? null,
     notes: a.notes || '',
     vehicleId: a.vehicleId || undefined,
+    rentalAgreementId: a.rentalAgreementId || undefined,
+    customerId: a.customerId || undefined,
   };
 }
 
@@ -225,10 +231,15 @@ export function mapTrip(
     t.maxSpeedKmh != null && t.maxSpeedKmh > 0
       ? `${Math.round(t.maxSpeedKmh)} km/h`
       : '—';
+  const fleetDriver = t.driverName?.trim() || '';
+  const driver =
+    fleetDriver ||
+    (t.customerId?.trim() ? t.customerId.trim() : '') ||
+    '—';
   return {
     id: t.id,
     plate,
-    driver: t.driverName?.trim() || '—',
+    driver,
     from: t.from?.trim() || '—',
     to: t.to?.trim() || '—',
     start: relativeTime(t.startedAt),
@@ -239,6 +250,8 @@ export function mapTrip(
     status,
     startedAt: t.startedAt,
     endedAt: t.endedAt,
+    rentalAgreementId: t.rentalAgreementId || undefined,
+    customerId: t.customerId || undefined,
   };
 }
 

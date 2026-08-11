@@ -1847,6 +1847,8 @@
     "triggered": "تم التشغيل {{time}}",
     "vehicle": "المركبة",
     "driver": "السائق",
+    "customer": "عميل التأجير",
+    "agreement": "عقد التأجير",
     "location": "الموقع",
     "assigned": "مُعيّن",
     "unassigned": "غير مُعيّن",

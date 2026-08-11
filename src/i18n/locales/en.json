@@ -1898,6 +1898,8 @@
     "triggered": "Triggered {{time}}",
     "vehicle": "Vehicle",
     "driver": "Driver",
+    "customer": "Rental customer",
+    "agreement": "Rental agreement",
     "location": "Location",
     "assigned": "Assigned",
     "unassigned": "Unassigned",

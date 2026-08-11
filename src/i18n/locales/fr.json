@@ -1847,6 +1847,8 @@
     "triggered": "Déclenchée {{time}}",
     "vehicle": "Véhicule",
     "driver": "Conducteur",
+    "customer": "Client location",
+    "agreement": "Contrat de location",
     "location": "Lieu",
     "assigned": "Assignée à",
     "unassigned": "Non assigné",

@@ -170,7 +170,7 @@ function VirtualVehicleList({
                     textOverflow: 'ellipsis',
                   }}
                 >
-                  {v.driver}
+                  {v.rentalCustomerId || v.driver}
                 </div>
               </div>
               <div style={{ textAlign: 'right', flex: 'none' }}>

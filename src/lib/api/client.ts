@@ -210,6 +210,8 @@ export interface ApiPosition {
   city?: string;
   fuel?: number;
   odo?: number;
+  rentalAgreementId?: string;
+  customerId?: string;
 }
 
 export interface ApiAlert {
@@ -233,6 +235,8 @@ export interface ApiAlert {
   notes?: string;
   lat?: number | null;
   lng?: number | null;
+  rentalAgreementId?: string;
+  customerId?: string;
 }
 
 export interface ApiAlertRule {
@@ -277,6 +281,8 @@ export interface ApiTrip {
   idleMinutes?: number;
   fuelUsedL?: number;
   stops?: number;
+  rentalAgreementId?: string;
+  customerId?: string;
 }
 
 export interface ApiTripRoute {

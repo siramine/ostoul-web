@@ -165,6 +165,8 @@ export function applyPositionToVehicle(
     driver: v.driver,
     group: v.group,
     cls: v.cls,
+    rentalCustomerId: pos.customerId || undefined,
+    rentalAgreementId: pos.rentalAgreementId || undefined,
   };
 }
 

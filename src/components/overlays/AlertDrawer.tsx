@@ -101,6 +101,22 @@ export function AlertDrawer({
           </dd>
           <dt className={styles.detailKey}>{t('alertDrawer.driver', { defaultValue: 'Driver' })}</dt>
           <dd className={styles.detailVal}>{alert.driver}</dd>
+          {alert.customerId ? (
+            <>
+              <dt className={styles.detailKey}>
+                {t('alertDrawer.customer', { defaultValue: 'Rental customer' })}
+              </dt>
+              <dd className={styles.detailVal}>{alert.customerId}</dd>
+            </>
+          ) : null}
+          {alert.rentalAgreementId ? (
+            <>
+              <dt className={styles.detailKey}>
+                {t('alertDrawer.agreement', { defaultValue: 'Rental agreement' })}
+              </dt>
+              <dd className={styles.detailVal}>{alert.rentalAgreementId}</dd>
+            </>
+          ) : null}
           <dt className={styles.detailKey}>
             {t('alertDrawer.location', { defaultValue: 'Location' })}
           </dt>

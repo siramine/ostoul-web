@@ -159,6 +159,9 @@ export interface Vehicle {
   hitchAssetId?: string;
   /** Soft-delete timestamp when includeDeleted is used. */
   deletedAt?: string;
+  /** Rental customer when live position is inside an active agreement window. */
+  rentalCustomerId?: string;
+  rentalAgreementId?: string;
 }
 
 export interface OverviewAlert {
@@ -186,6 +189,8 @@ export interface Trip {
   /** Absolute timestamps for playback / timeline. */
   startedAt?: string;
   endedAt?: string;
+  rentalAgreementId?: string;
+  customerId?: string;
   /** WGS84 route breadcrumbs from GET /trips/:id/route. */
   routePoints?: Array<{ lat: number; lng: number }>;
   speedSeries?: number[];
@@ -206,6 +211,8 @@ export interface Alert extends OverviewAlert {
   resolvedBy?: string | null;
   notes?: string;
   vehicleId?: string;
+  rentalAgreementId?: string;
+  customerId?: string;
 }
 
 export interface ActiveTrip {

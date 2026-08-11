@@ -355,7 +355,7 @@ export function buildListModel(
       const tm = tripMeta(t.status);
       add(
         t.id,
-        [t.plate, t.driver, t.from, t.to, t.id].join(' '),
+        [t.plate, t.driver, t.from, t.to, t.id, t.customerId || '', t.rentalAgreementId || ''].join(' '),
         [
           text(t.plate, { weight: 600, mono: true }),
           text(t.driver, { color: 'var(--text-2)' }),
