@@ -6,6 +6,8 @@ import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
 import type { DataTableColumn, DataTableRow } from '../components/ui/DataTable';
 import { FilterMenu } from '../components/ui/FilterMenu';
+import { TablePagination } from '../components/ui/TablePagination';
+import { useClientPager } from '../components/ui/useClientPager';
 import styles from './views.module.css';
 
 export type DlqStatus = 'pending' | 'replayed' | 'discarded' | 'all';
@@ -51,7 +53,8 @@ export function DlqView({
 }: DlqViewProps) {
   const { t } = useTranslation();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const selected = entries.find((e) => e.id === selectedId) ?? null;
+  const pager = useClientPager(entries, statusFilter);
+  const selected = pager.paged.find((e) => e.id === selectedId) ?? entries.find((e) => e.id === selectedId) ?? null;
 
   useEffect(() => {
     if (selectedId && !entries.some((e) => e.id === selectedId)) {
@@ -104,7 +107,7 @@ export function DlqView({
     { id: 'created', label: t('dlq.col.created') },
   ];
 
-  const rows: DataTableRow[] = entries.map((e) => {
+  const rows: DataTableRow[] = pager.paged.map((e) => {
     const st = statusBadge(e.status);
     return {
       id: e.id,
@@ -177,7 +180,7 @@ export function DlqView({
               fontVariantNumeric: 'tabular-nums',
             }}
           >
-            {t('dlq.entriesCount', { count: entries.length })}
+            {t('dlq.entriesCount', { count: pager.total })}
           </span>
         </div>
       </div>
@@ -190,6 +193,15 @@ export function DlqView({
           skeletonRows={6}
           stickyHeader
         />
+        {pager.total > 0 ? (
+          <TablePagination
+            page={pager.page}
+            pageSize={pager.pageSize}
+            total={pager.total}
+            onPageChange={pager.setPage}
+            onPageSizeChange={pager.setPageSize}
+          />
+        ) : null}
         {!loading && entries.length === 0 ? (
           <div style={{ padding: '48px 20px', textAlign: 'center', color: 'var(--text-2)' }}>
             {t('dlq.empty')}

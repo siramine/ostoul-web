@@ -5,6 +5,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { StatusPill } from '../components/ui/Badge';
+import { TablePagination } from '../components/ui/TablePagination';
 import { Icon } from '../lib/icons';
 import { deviceMeta, statusMeta } from '../lib/meta';
 import overlayStyles from '../components/overlays/overlays.module.css';
@@ -65,6 +66,11 @@ export interface ReliabilityViewProps {
   selectedVehicleId?: string | null;
   timelineEvents?: ReliabilityTimelineEvent[];
   timelineLoading?: boolean;
+  page?: number;
+  pageSize?: number;
+  total?: number;
+  onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
 }
 
 function fmtTime(iso?: string): string {
@@ -112,6 +118,11 @@ export function ReliabilityView({
   selectedVehicleId,
   timelineEvents = [],
   timelineLoading,
+  page = 1,
+  pageSize = 10,
+  total,
+  onPageChange,
+  onPageSizeChange,
 }: ReliabilityViewProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -321,6 +332,15 @@ export function ReliabilityView({
               })}
             </tbody>
           </table>
+          {onPageChange && (total ?? rows.length) > 0 ? (
+            <TablePagination
+              page={page}
+              pageSize={pageSize}
+              total={total ?? rows.length}
+              onPageChange={onPageChange}
+              onPageSizeChange={onPageSizeChange}
+            />
+          ) : null}
         </div>
       )}
 

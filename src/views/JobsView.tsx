@@ -7,6 +7,8 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { FilterMenu } from '../components/ui/FilterMenu';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
+import { TablePagination } from '../components/ui/TablePagination';
+import { useClientPager } from '../components/ui/useClientPager';
 import { jobMeta } from '../lib/meta';
 import styles from './views.module.css';
 
@@ -71,6 +73,8 @@ export function JobsView({
   const { t } = useTranslation();
   const pageTitle = title || t('jobs.title');
 
+  const pager = useClientPager(rows, `${query}|${statusFilter}`);
+
   const columns: DataTableColumn[] = useMemo(
     () => [
       { id: 'reference', label: t('overview.col.reference') },
@@ -88,7 +92,7 @@ export function JobsView({
 
   const tableRows: DataTableRow[] = useMemo(
     () =>
-      rows.map((j) => {
+      pager.paged.map((j) => {
         const [label, color, bg] = jobMeta(j.status);
         return {
           id: j.id,
@@ -121,7 +125,7 @@ export function JobsView({
           },
         };
       }),
-    [rows, onOpenJob, t],
+    [pager.paged, onOpenJob, t],
   );
 
   const statusOptions = STATUS_OPTS.map((s) => ({
@@ -171,6 +175,15 @@ export function JobsView({
             />
           }
         />
+        {pager.total > 0 ? (
+          <TablePagination
+            page={pager.page}
+            pageSize={pager.pageSize}
+            total={pager.total}
+            onPageChange={pager.setPage}
+            onPageSizeChange={pager.setPageSize}
+          />
+        ) : null}
       </div>
     </div>
   );

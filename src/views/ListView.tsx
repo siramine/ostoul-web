@@ -12,6 +12,7 @@ import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
 import { FilterMenu } from '../components/ui/FilterMenu';
 import { SearchInput } from '../components/ui/SearchInput';
+import { TablePagination } from '../components/ui/TablePagination';
 import styles from './views.module.css';
 
 export interface ListViewProps {
@@ -41,6 +42,7 @@ export interface ListViewProps {
   pageSize?: number;
   total?: number;
   onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
 }
 
 export function ListView({
@@ -69,6 +71,7 @@ export function ListView({
   pageSize,
   total,
   onPageChange,
+  onPageSizeChange,
 }: ListViewProps) {
   const { t } = useTranslation();
   const visibleColumns = useMemo(
@@ -93,7 +96,6 @@ export function ListView({
     typeof total === 'number' &&
     typeof onPageChange === 'function' &&
     total > 0;
-  const pageCount = showPager ? Math.max(1, Math.ceil(total / pageSize)) : 1;
 
   const columnItems = columns.map((c) => ({
     id: c.id,
@@ -115,7 +117,10 @@ export function ListView({
     })),
     ...savedViews.map((v) => ({
       id: `del-${v.id}`,
-      label: t('list.deleteView', { defaultValue: 'Delete “{{name}}”', name: v.name }),
+      label: t('list.deleteView', {
+        defaultValue: 'Delete “{{name}}”',
+        name: v.name,
+      }),
       danger: true,
       onSelect: () => onDeleteSavedView?.(v.id),
     })),
@@ -139,7 +144,11 @@ export function ListView({
           </div>
           <div className={styles.toolbar}>
             <Button variant="secondary" onClick={onExport}>
-              <Icon name="download" size={14} style={{ marginRight: 7, color: 'var(--text-2)' }} />
+              <Icon
+                name="download"
+                size={14}
+                style={{ marginRight: 7, color: 'var(--text-2)' }}
+              />
               {t('common.export', { defaultValue: 'Export' })}
             </Button>
             {primaryLabel ? (
@@ -190,41 +199,6 @@ export function ListView({
           >
             {t('list.resultsCount', { count })}
           </span>
-          {showPager ? (
-            <span
-              style={{
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                marginLeft: 12,
-                fontSize: '11.5px',
-                color: 'var(--muted)',
-                fontVariantNumeric: 'tabular-nums',
-              }}
-            >
-              <Button
-                variant="secondary"
-                disabled={page <= 1}
-                onClick={() => onPageChange(page - 1)}
-              >
-                {t('list.prev', { defaultValue: 'Prev' })}
-              </Button>
-              <span>
-                {t('list.pageOf', {
-                  defaultValue: 'Page {{page}} of {{pageCount}}',
-                  page,
-                  pageCount,
-                })}
-              </span>
-              <Button
-                variant="secondary"
-                disabled={page >= pageCount}
-                onClick={() => onPageChange(page + 1)}
-              >
-                {t('list.next', { defaultValue: 'Next' })}
-              </Button>
-            </span>
-          ) : null}
         </div>
       </div>
       <div style={{ flex: 1, overflow: 'auto' }}>
@@ -246,6 +220,17 @@ export function ListView({
           </div>
         ) : null}
       </div>
+      {showPager ? (
+        <div style={{ padding: '0 16px 12px' }}>
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={onPageChange}
+            onPageSizeChange={onPageSizeChange}
+          />
+        </div>
+      ) : null}
     </div>
   );
 }

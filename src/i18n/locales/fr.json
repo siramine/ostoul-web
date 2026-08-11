@@ -828,6 +828,8 @@
     "prev": "Préc.",
     "next": "Suiv.",
     "pageOf": "Page {{page}} sur {{pageCount}}",
+    "pageSize": "Lignes",
+    "showingRange": "{{from}}–{{to}} sur {{total}}",
     "noResults": "Aucun résultat pour « {{query}} ».",
     "searchDefault": "Rechercher…",
     "apiUnavailable": "API indisponible — aucun élément ({{noun}}) chargé",

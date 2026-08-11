@@ -692,13 +692,14 @@ export const api = {
     return request<{ items: ApiPosition[] }>('/vehicles/positions');
   },
 
-  listAlerts(opts: { page?: number; pageSize?: number } = {}) {
+  listAlerts(opts: { page?: number; pageSize?: number; status?: string } = {}) {
     const page = opts.page ?? 1;
     const pageSize = opts.pageSize ?? 50;
     const q = new URLSearchParams({
       page: String(page),
       pageSize: String(pageSize),
     });
+    if (opts.status) q.set('status', opts.status);
     return request<Page<ApiAlert>>(`/alerts?${q}`);
   },
   getAlert(id: string) {

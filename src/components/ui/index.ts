@@ -50,3 +50,7 @@ export type { ActionMenuItem, ActionMenuProps } from './ActionMenu';
 
 export { RowActions } from './RowActions';
 export type { RowAction, RowActionTone, RowActionsProps } from './RowActions';
+export { TablePagination, TABLE_PAGE_SIZES } from './TablePagination';
+export type { TablePaginationProps } from './TablePagination';
+export { useClientPager } from './useClientPager';
+

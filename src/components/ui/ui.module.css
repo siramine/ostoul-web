@@ -462,6 +462,14 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
+  box-shadow: var(--shadow, 0 8px 24px rgba(0, 0, 0, 0.12));
+}
+
+.filterMenuPanelFixed {
+  position: fixed;
+  top: auto;
+  left: auto;
+  max-height: min(280px, calc(100vh - 16px));
 }
 
 .filterMenuItem {
@@ -600,4 +608,76 @@
 .rowActionDanger:hover:not(:disabled) {
   border-color: var(--red);
   background: var(--red-subtle);
+}
+
+.tablePagination {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 10px 4px 4px;
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablePaginationMeta {
+  margin-right: auto;
+}
+
+.tablePaginationSize {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-weight: 500;
+}
+
+.tablePaginationSize select {
+  height: var(--ctl-h, 32px);
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tablePaginationControls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.tablePaginationPage {
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text-2);
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.tablePaginationPage:hover {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.tablePaginationPageActive {
+  border-color: var(--accent);
+  background: var(--accent-subtle);
+  color: var(--accent-hover);
+}
+
+.tablePaginationEllipsis {
+  min-width: 20px;
+  text-align: center;
+  opacity: 0.7;
 }

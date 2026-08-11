@@ -11,6 +11,8 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
+import { TablePagination } from '../components/ui/TablePagination';
+import { useClientPager } from '../components/ui/useClientPager';
 import styles from './views.module.css';
 
 export type ComplianceTab = 'ifta' | 'docs' | 'driver' | 'vehicle';
@@ -78,6 +80,9 @@ export function ComplianceView({
     return hay.includes(q);
   });
 
+  const iftaPager = useClientPager(filteredCrossings, `${tab}|${query}`);
+  const docsPager = useClientPager(filteredDocs, `${tab}|${query}`);
+
   const iftaColumns: DataTableColumn[] = [
     { id: 'plate', label: t('compliance.col.plate') },
     { id: 'from', label: t('compliance.col.from') },
@@ -86,7 +91,7 @@ export function ComplianceView({
     { id: 'dist', label: t('compliance.col.distance'), align: 'right' },
   ];
 
-  const iftaRows: DataTableRow[] = filteredCrossings.map((c) => ({
+  const iftaRows: DataTableRow[] = iftaPager.paged.map((c) => ({
     id: c.id,
     cells: {
       plate: { kind: 'text', value: c.plate, mono: true, weight: 600 },
@@ -113,7 +118,7 @@ export function ComplianceView({
     { id: 'status', label: t('compliance.col.status') },
   ];
 
-  const docRows: DataTableRow[] = filteredDocs.map((d) => {
+  const docRows: DataTableRow[] = docsPager.paged.map((d) => {
     const st = docMeta(d.status);
     const typeLabel =
       d.entityType === 'driver'
@@ -231,30 +236,52 @@ export function ComplianceView({
 
         <div className={styles.complianceTableArea}>
           {tab === 'ifta' ? (
-            <DataTable
-              columns={iftaColumns}
-              rows={iftaRows}
-              emptyState={
-                <EmptyState
-                  title={t('compliance.emptyIfta')}
-                  icon="route"
-                  className={styles.sectionEmpty}
+            <>
+              <DataTable
+                columns={iftaColumns}
+                rows={iftaRows}
+                emptyState={
+                  <EmptyState
+                    title={t('compliance.emptyIfta')}
+                    icon="route"
+                    className={styles.sectionEmpty}
+                  />
+                }
+              />
+              {iftaPager.total > 0 ? (
+                <TablePagination
+                  page={iftaPager.page}
+                  pageSize={iftaPager.pageSize}
+                  total={iftaPager.total}
+                  onPageChange={iftaPager.setPage}
+                  onPageSizeChange={iftaPager.setPageSize}
                 />
-              }
-            />
+              ) : null}
+            </>
           ) : null}
           {showDocsTable ? (
-            <DataTable
-              columns={docColumns}
-              rows={docRows}
-              emptyState={
-                <EmptyState
-                  title={t('compliance.emptyDocs')}
-                  icon="shield-check"
-                  className={styles.sectionEmpty}
+            <>
+              <DataTable
+                columns={docColumns}
+                rows={docRows}
+                emptyState={
+                  <EmptyState
+                    title={t('compliance.emptyDocs')}
+                    icon="shield-check"
+                    className={styles.sectionEmpty}
+                  />
+                }
+              />
+              {docsPager.total > 0 ? (
+                <TablePagination
+                  page={docsPager.page}
+                  pageSize={docsPager.pageSize}
+                  total={docsPager.total}
+                  onPageChange={docsPager.setPage}
+                  onPageSizeChange={docsPager.setPageSize}
                 />
-              }
-            />
+              ) : null}
+            </>
           ) : null}
         </div>
       </div>

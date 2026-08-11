@@ -10,6 +10,7 @@ import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
 import { RowActions, type RowAction } from '../components/ui/RowActions';
+import { TablePagination } from '../components/ui/TablePagination';
 import { MetaBadge } from './shared';
 import styles from './views.module.css';
 
@@ -82,6 +83,7 @@ export interface AlertsViewProps {
   pageSize?: number;
   total?: number;
   onPageChange?: (page: number) => void;
+  onPageSizeChange?: (pageSize: number) => void;
 }
 
 function CheckBox({
@@ -143,17 +145,16 @@ export function AlertsView({
   onAutoRefreshChange,
   empty,
   page = 1,
-  pageSize = 25,
+  pageSize = 10,
   total = 0,
   onPageChange,
+  onPageSizeChange,
 }: AlertsViewProps) {
   const { t } = useTranslation();
   const isRules = tabs.find((tb) => tb.active)?.id === 'rules';
   const showTable = !isRules && alertView === 'table';
   const showTimeline = !isRules && alertView === 'timeline';
-  const pageCount = Math.max(1, Math.ceil(total / pageSize));
-  const showPager =
-    !isRules && onPageChange != null && total > pageSize;
+  const showPager = !isRules && onPageChange != null && total > 0;
 
   return (
     <div className={styles.pageFull}>
@@ -303,37 +304,14 @@ export function AlertsView({
       ) : null}
 
       {showPager ? (
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 8,
-            padding: '8px 16px',
-            fontSize: '11.5px',
-            color: 'var(--muted)',
-            fontVariantNumeric: 'tabular-nums',
-            borderBottom: '1px solid var(--border)',
-          }}
-        >
-          <span>{total} results</span>
-          <div style={{ flex: 1 }} />
-          <Button
-            variant="secondary"
-            disabled={page <= 1}
-            onClick={() => onPageChange?.(page - 1)}
-          >
-            Prev
-          </Button>
-          <span>
-            Page {page} of {pageCount}
-          </span>
-          <Button
-            variant="secondary"
-            disabled={page >= pageCount}
-            onClick={() => onPageChange?.(page + 1)}
-          >
-            Next
-          </Button>
+        <div style={{ padding: '4px 16px 8px', borderBottom: '1px solid var(--border)' }}>
+          <TablePagination
+            page={page}
+            pageSize={pageSize}
+            total={total}
+            onPageChange={(p) => onPageChange?.(p)}
+            onPageSizeChange={onPageSizeChange}
+          />
         </div>
       ) : null}
 

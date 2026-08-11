@@ -836,6 +836,8 @@
     "prev": "Prev",
     "next": "Next",
     "pageOf": "Page {{page}} of {{pageCount}}",
+    "pageSize": "Rows",
+    "showingRange": "{{from}}–{{to}} of {{total}}",
     "noResults": "No results match “{{query}}”.",
     "searchDefault": "Search…",
     "apiUnavailable": "API unavailable — no {{noun}} loaded",

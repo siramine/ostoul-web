@@ -442,8 +442,8 @@
 }
 
 .formModal {
-  width: min(480px, 94vw);
-  max-height: min(88vh, 720px);
+  width: min(720px, 96vw);
+  max-height: min(88vh, 820px);
   display: flex;
   flex-direction: column;
   background: var(--elevated);
@@ -455,8 +455,8 @@
 }
 
 .formModalWide {
-  width: min(720px, 96vw);
-  max-height: min(92vh, 900px);
+  width: min(960px, 98vw);
+  max-height: min(92vh, 920px);
   display: flex;
   flex-direction: column;
   background: var(--elevated);

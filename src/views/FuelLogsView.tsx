@@ -4,6 +4,8 @@ import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
+import { TablePagination } from '../components/ui/TablePagination';
+import { useClientPager } from '../components/ui/useClientPager';
 import { TrendChart } from '../lib/charts';
 import { formatDateTime, formatMad, formatNumber } from '../i18n/format';
 import styles from './views.module.css';
@@ -120,6 +122,7 @@ export function FuelLogsView({
   const lang = i18n.language;
   const fileRef = useRef<HTMLInputElement>(null);
   const [localFileName, setLocalFileName] = useState('');
+  const pager = useClientPager(rows, query);
   const trend = (analytics?.daily || []).map((d) =>
     Number.isFinite(d.lPer100) ? d.lPer100 : 0,
   );
@@ -369,7 +372,7 @@ export function FuelLogsView({
               </tr>
             </thead>
             <tbody>
-              {rows.map((r) => (
+              {pager.paged.map((r) => (
                 <tr key={r.id}>
                   <td>{formatDateTime(r.loggedAt, lang)}</td>
                   <td>
@@ -415,6 +418,13 @@ export function FuelLogsView({
               ))}
             </tbody>
           </table>
+          <TablePagination
+            page={pager.page}
+            pageSize={pager.pageSize}
+            total={pager.total}
+            onPageChange={pager.setPage}
+            onPageSizeChange={pager.setPageSize}
+          />
         </div>
       )}
       </div>

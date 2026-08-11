@@ -828,6 +828,8 @@
     "prev": "السابق",
     "next": "التالي",
     "pageOf": "الصفحة {{page}} من {{pageCount}}",
+    "pageSize": "الصفوف",
+    "showingRange": "{{from}}–{{to}} من {{total}}",
     "noResults": "لا توجد نتائج تطابق “{{query}}”.",
     "searchDefault": "بحث…",
     "apiUnavailable": "API غير متاح — لم يتم تحميل {{noun}}",

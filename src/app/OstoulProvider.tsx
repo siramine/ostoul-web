@@ -257,6 +257,13 @@ function syncUrl(s: Pick<OstoulState, 'view' | 'detail' | 'drawer' | 'selected' 
   else replaceRoute(route);
 }
 
+function alertListStatus(
+  tab: OstoulState['alertTab'],
+): 'active' | 'acknowledged' | 'resolved' | undefined {
+  if (tab === 'active' || tab === 'acknowledged' || tab === 'resolved') return tab;
+  return undefined;
+}
+
 export function OstoulProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState(() => {
     const base = initialOstoulState([], [], []);
@@ -283,6 +290,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   listPageRef.current = state.listPage;
   const listPageSizeRef = useRef(state.listPageSize);
   listPageSizeRef.current = state.listPageSize;
+  const alertTabRef = useRef(state.alertTab);
+  alertTabRef.current = state.alertTab;
   const alertAutoRefreshRef = useRef(state.alertAutoRefresh);
   alertAutoRefreshRef.current = state.alertAutoRefresh;
   const entitlementsRef = useRef(state.entitlements);
@@ -1074,6 +1083,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             loadAlertsFromApi(plates, {
               page: listPageRef.current,
               pageSize: listPageSizeRef.current,
+              status: alertListStatus(alertTabRef.current),
             }),
             loadAlertRulesFromApi(),
           ]);
@@ -1177,6 +1187,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         const alertsPage = await loadAlertsFromApi(platesRef.current, {
           page: state.listPage,
           pageSize: state.listPageSize,
+          status: alertListStatus(state.alertTab),
         });
         if (cancelled) return;
         setState((s) => ({
@@ -1197,6 +1208,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     state.view,
     state.listPage,
     state.listPageSize,
+    state.alertTab,
     state.hydrated.alerts,
   ]);
 
@@ -1416,6 +1428,10 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             const res = await loadAlertsFromApi(platesRef.current, {
               page,
               pageSize,
+              status:
+                view === 'alerts'
+                  ? alertListStatus(alertTabRef.current)
+                  : 'active',
             });
             if (!apiConnectedRef.current) return;
             alertsFull = res.items;
@@ -1599,6 +1615,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       loadAlertsFromApi(platesRef.current, {
         page: listPageRef.current,
         pageSize: listPageSizeRef.current,
+        status: alertListStatus(alertTabRef.current),
       }),
       loadAlertRulesFromApi(),
     ]);
@@ -2173,25 +2190,48 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             return s;
           }
           const prev = s.alertsFull;
+          const prevTotal = s.listTotal;
+          const prevPage = s.listPage;
+          const leaveActive = s.alertTab === 'active';
+          const removed = leaveActive
+            ? s.alertsFull.filter((a) => ids.includes(a.id)).length
+            : 0;
           void api
             .bulkAcknowledge(ids)
-            .then(() =>
+            .then(() => {
               pushToast({
                 tone: 'success',
                 title: 'Acknowledged',
                 msg: `${ids.length} alert(s) acknowledged.`,
-              }),
-            )
+              });
+              if (leaveActive) void refreshAlerts();
+            })
             .catch((err) => {
               const msg = err instanceof Error ? err.message : 'Request failed';
               pushToast({ tone: 'danger', title: 'Acknowledge failed', msg });
-              setState((cur) => ({ ...cur, alertsFull: prev }));
+              setState((cur) => ({
+                ...cur,
+                alertsFull: prev,
+                listTotal: prevTotal,
+                listPage: prevPage,
+              }));
             });
+          const nextTotal = Math.max(0, (s.listTotal || 0) - removed);
+          const maxPage = Math.max(
+            1,
+            Math.ceil(nextTotal / Math.max(1, s.listPageSize)) || 1,
+          );
           return {
             ...s,
-            alertsFull: s.alertsFull.map((a) =>
-              ids.includes(a.id) ? { ...a, status: 'acknowledged' as const } : a,
-            ),
+            alertsFull: leaveActive
+              ? s.alertsFull.filter((a) => !ids.includes(a.id))
+              : s.alertsFull.map((a) =>
+                  ids.includes(a.id)
+                    ? { ...a, status: 'acknowledged' as const }
+                    : a,
+                ),
+            listTotal: leaveActive ? nextTotal : s.listTotal,
+            listPage: leaveActive ? Math.min(s.listPage, maxPage) : s.listPage,
             alertSel: [],
           };
         });
@@ -2211,25 +2251,47 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             return s;
           }
           const prev = s.alertsFull;
+          const prevTotal = s.listTotal;
+          const prevPage = s.listPage;
+          const leaveTab =
+            s.alertTab === 'active' || s.alertTab === 'acknowledged';
+          const removed = leaveTab
+            ? s.alertsFull.filter((a) => ids.includes(a.id)).length
+            : 0;
           void api
             .bulkResolve(ids)
-            .then(() =>
+            .then(() => {
               pushToast({
                 tone: 'success',
                 title: 'Resolved',
                 msg: `${ids.length} alert(s) resolved.`,
-              }),
-            )
+              });
+              if (leaveTab) void refreshAlerts();
+            })
             .catch((err) => {
               const msg = err instanceof Error ? err.message : 'Request failed';
               pushToast({ tone: 'danger', title: 'Resolve failed', msg });
-              setState((cur) => ({ ...cur, alertsFull: prev }));
+              setState((cur) => ({
+                ...cur,
+                alertsFull: prev,
+                listTotal: prevTotal,
+                listPage: prevPage,
+              }));
             });
+          const nextTotal = Math.max(0, (s.listTotal || 0) - removed);
+          const maxPage = Math.max(
+            1,
+            Math.ceil(nextTotal / Math.max(1, s.listPageSize)) || 1,
+          );
           return {
             ...s,
-            alertsFull: s.alertsFull.map((a) =>
-              ids.includes(a.id) ? { ...a, status: 'resolved' as const } : a,
-            ),
+            alertsFull: leaveTab
+              ? s.alertsFull.filter((a) => !ids.includes(a.id))
+              : s.alertsFull.map((a) =>
+                  ids.includes(a.id) ? { ...a, status: 'resolved' as const } : a,
+                ),
+            listTotal: leaveTab ? nextTotal : s.listTotal,
+            listPage: leaveTab ? Math.min(s.listPage, maxPage) : s.listPage,
             alertSel: [],
           };
         });
@@ -2249,29 +2311,45 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             return s;
           }
           const prev = s.alertsFull;
+          const prevTotal = s.listTotal;
+          const prevPage = s.listPage;
+          const leaveActive = s.alertTab === 'active';
           void api
             .acknowledgeAlert(ad.id)
-            .then(() =>
+            .then(() => {
               pushToast({
                 tone: 'success',
                 title: 'Acknowledged',
                 msg: `${ad.id} acknowledged.`,
-              }),
-            )
+              });
+              if (leaveActive) void refreshAlerts();
+            })
             .catch((err) => {
               const msg = err instanceof Error ? err.message : 'Request failed';
               pushToast({ tone: 'danger', title: 'Acknowledge failed', msg });
               setState((cur) => ({
                 ...cur,
                 alertsFull: prev,
+                listTotal: prevTotal,
+                listPage: prevPage,
                 alertDrawer: ad,
               }));
             });
+          const removed = leaveActive && s.alertsFull.some((a) => a.id === ad.id) ? 1 : 0;
+          const nextTotal = Math.max(0, (s.listTotal || 0) - removed);
+          const maxPage = Math.max(
+            1,
+            Math.ceil(nextTotal / Math.max(1, s.listPageSize)) || 1,
+          );
           const next = {
             ...s,
-            alertsFull: s.alertsFull.map((a) =>
-              a.id === ad.id ? { ...a, status: 'acknowledged' as const } : a,
-            ),
+            alertsFull: leaveActive
+              ? s.alertsFull.filter((a) => a.id !== ad.id)
+              : s.alertsFull.map((a) =>
+                  a.id === ad.id ? { ...a, status: 'acknowledged' as const } : a,
+                ),
+            listTotal: leaveActive ? nextTotal : s.listTotal,
+            listPage: leaveActive ? Math.min(s.listPage, maxPage) : s.listPage,
             alertDrawer: null,
           };
           queueMicrotask(() => {
@@ -2295,29 +2373,46 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             return s;
           }
           const prev = s.alertsFull;
+          const prevTotal = s.listTotal;
+          const prevPage = s.listPage;
+          const leaveTab =
+            s.alertTab === 'active' || s.alertTab === 'acknowledged';
           void api
             .resolveAlert(ad.id)
-            .then(() =>
+            .then(() => {
               pushToast({
                 tone: 'success',
                 title: 'Resolved',
                 msg: `${ad.id} resolved.`,
-              }),
-            )
+              });
+              if (leaveTab) void refreshAlerts();
+            })
             .catch((err) => {
               const msg = err instanceof Error ? err.message : 'Request failed';
               pushToast({ tone: 'danger', title: 'Resolve failed', msg });
               setState((cur) => ({
                 ...cur,
                 alertsFull: prev,
+                listTotal: prevTotal,
+                listPage: prevPage,
                 alertDrawer: ad,
               }));
             });
+          const removed = leaveTab && s.alertsFull.some((a) => a.id === ad.id) ? 1 : 0;
+          const nextTotal = Math.max(0, (s.listTotal || 0) - removed);
+          const maxPage = Math.max(
+            1,
+            Math.ceil(nextTotal / Math.max(1, s.listPageSize)) || 1,
+          );
           const next = {
             ...s,
-            alertsFull: s.alertsFull.map((a) =>
-              a.id === ad.id ? { ...a, status: 'resolved' as const } : a,
-            ),
+            alertsFull: leaveTab
+              ? s.alertsFull.filter((a) => a.id !== ad.id)
+              : s.alertsFull.map((a) =>
+                  a.id === ad.id ? { ...a, status: 'resolved' as const } : a,
+                ),
+            listTotal: leaveTab ? nextTotal : s.listTotal,
+            listPage: leaveTab ? Math.min(s.listPage, maxPage) : s.listPage,
             alertDrawer: null,
           };
           queueMicrotask(() => {

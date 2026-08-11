@@ -261,7 +261,7 @@ export async function loadGeofencesFromApi(): Promise<Geofence[]> {
 
 export async function loadAlertsFromApi(
   plateByVehicle: Record<string, string>,
-  opts: { page?: number; pageSize?: number } = {},
+  opts: { page?: number; pageSize?: number; status?: string } = {},
 ): Promise<{ items: Alert[]; total: number }> {
   const res = await api.listAlerts(opts);
   return {

@@ -39,6 +39,7 @@ import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
 import { requestImmobilize } from './app/catalogActions';
+import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
 import {
   listMapStyleOptions,
@@ -296,6 +297,7 @@ function AuthenticatedApp() {
     Array<{ id: string; at?: string; kind?: string; summary?: string; message?: string }>
   >([]);
   const [reliabilityTimelineLoading, setReliabilityTimelineLoading] = useState(false);
+  const [reliabilityTotal, setReliabilityTotal] = useState(0);
   const [onboardingLoading, setOnboardingLoading] = useState(false);
   const [onboardingSteps, setOnboardingSteps] = useState<OnboardingStepRow[]>([]);
   const [onboardingReady, setOnboardingReady] = useState(false);
@@ -652,6 +654,7 @@ function AuthenticatedApp() {
       setReliabilityPlanRequired(true);
       setReliabilitySummary(null);
       setReliabilityRows([]);
+      setReliabilityTotal(0);
       return;
     }
     setReliabilityPlanRequired(false);
@@ -661,12 +664,15 @@ function AuthenticatedApp() {
         api.reliabilitySummary(),
         api.reliabilityVehicles({
           presence: reliabilityPresence === 'all' ? undefined : reliabilityPresence,
-          pageSize: 200,
+          page: app.listPage,
+          pageSize: app.listPageSize,
         }),
       ]);
       setReliabilitySummary(summary);
+      const items = list.items || [];
+      setReliabilityTotal(Number(list.total ?? items.length));
       setReliabilityRows(
-        (list.items || []).map((r) => ({
+        items.map((r) => ({
           vehicleId: String(r.vehicleId || ''),
           plate: String(r.plate || ''),
           presence: String(r.presence || 'offline'),
@@ -694,6 +700,7 @@ function AuthenticatedApp() {
         setReliabilityPlanRequired(true);
         setReliabilitySummary(null);
         setReliabilityRows([]);
+        setReliabilityTotal(0);
       } else {
         app.pushToast({
           tone: 'danger',
@@ -732,7 +739,14 @@ function AuthenticatedApp() {
     if (app.view !== 'reliability' || !app.apiConnected) return;
     void refreshReliability();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.view, app.apiConnected, reliabilityPresence, app.entitlements]);
+  }, [
+    app.view,
+    app.apiConnected,
+    reliabilityPresence,
+    app.entitlements,
+    app.listPage,
+    app.listPageSize,
+  ]);
 
   useEffect(() => {
     if (app.view !== 'onboarding' && app.view !== 'overview') return;
@@ -1572,8 +1586,6 @@ function AuthenticatedApp() {
   }, [app.alertsFull]);
 
   const alertIds = alertRows.map((r) => r.id);
-  const allSelected =
-    alertIds.length > 0 && app.alertSel.length === alertIds.length;
 
   const drawerMetrics = useMemo(() => {
     const dv = app.drawer;
@@ -2633,11 +2645,61 @@ function AuthenticatedApp() {
         onAckSelected={app.ackSel}
         onResolveSelected={app.resolveSel}
         onClearSelection={() => app.setAlertSel([])}
-        onToggleAll={() =>
-          app.setAlertSel(allSelected ? [] : alertIds)
+        onToggleAll={() => {
+          void (async () => {
+            const matchTotal = app.listTotal || alertIds.length;
+            const fullySelected =
+              matchTotal > 0 && app.alertSel.length >= matchTotal;
+            if (fullySelected) {
+              app.setAlertSel([]);
+              return;
+            }
+            try {
+              const plates: Record<string, string> = {};
+              for (const v of app.vehicles) plates[v.id] = v.plate;
+              const pageSize = Math.min(Math.max(matchTotal, 1), 2000);
+              const tab = app.alertTab;
+              const res = await loadAlertsFromApi(plates, {
+                page: 1,
+                pageSize,
+                status:
+                  tab === 'active' || tab === 'acknowledged' || tab === 'resolved'
+                    ? tab
+                    : undefined,
+              });
+              const q = (app.alertQuery || '').toLowerCase().trim();
+              let visible = res.items;
+              if (app.alertSeverity !== 'all') {
+                visible = visible.filter((a) => a.sev === app.alertSeverity);
+              }
+              if (app.alertType && app.alertType !== 'all') {
+                visible = visible.filter((a) => a.type === app.alertType);
+              }
+              if (q) {
+                visible = visible.filter((a) =>
+                  `${a.type} ${a.plate} ${a.driver} ${a.city} ${a.id}`
+                    .toLowerCase()
+                    .includes(q),
+                );
+              }
+              app.setAlertSel(visible.map((a) => a.id));
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Select all failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+        allSelected={
+          (app.listTotal || alertIds.length) > 0 &&
+          app.alertSel.length >= (app.listTotal || alertIds.length)
         }
-        allSelected={allSelected}
-        someSelected={app.alertSel.length > 0 && !allSelected}
+        someSelected={
+          app.alertSel.length > 0 &&
+          app.alertSel.length < (app.listTotal || alertIds.length)
+        }
         onExport={() => void handleExport('alerts')}
         onNewRule={
           allowWrite
@@ -2662,6 +2724,7 @@ function AuthenticatedApp() {
         pageSize={app.listPageSize}
         total={app.listTotal || alertRows.length}
         onPageChange={app.setListPage}
+        onPageSizeChange={app.setListPageSize}
       />
     );
   } else if (app.view === 'jobs') {
@@ -3532,7 +3595,15 @@ function AuthenticatedApp() {
         loading={reliabilityLoading}
         planRequired={reliabilityPlanRequired}
         presenceFilter={reliabilityPresence}
-        onPresenceFilterChange={setReliabilityPresence}
+        onPresenceFilterChange={(v) => {
+          setReliabilityPresence(v);
+          app.setListPage(1);
+        }}
+        page={app.listPage}
+        pageSize={app.listPageSize}
+        total={reliabilityTotal}
+        onPageChange={app.setListPage}
+        onPageSizeChange={app.setListPageSize}
         selectedVehicleId={reliabilitySelectedId}
         timelineEvents={reliabilityTimeline}
         timelineLoading={reliabilityTimelineLoading}
@@ -4070,6 +4141,7 @@ function AuthenticatedApp() {
         pageSize={app.listPageSize}
         total={listPagerTotal}
         onPageChange={app.setListPage}
+        onPageSizeChange={app.setListPageSize}
       />
     );
   } else if (entity) {

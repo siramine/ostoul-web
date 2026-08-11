@@ -141,7 +141,7 @@ export const initialOstoulState = (
   detail: null,
   listQuery: '',
   listPage: 1,
-  listPageSize: 25,
+  listPageSize: 10,
   listTotal: 0,
   listFilters: {},
   loading: false,
