@@ -31,6 +31,13 @@ export { ListView } from './ListView';
 export type { ListViewProps } from './ListView';
 export type { ListFilterDef as ListFilterAction } from '../app/listModel';
 
+export { CalendarView } from './CalendarView';
+export type {
+  CalendarViewProps,
+  CalendarDomainView,
+  CalendarSurfaceMode,
+} from './CalendarView';
+
 export { EntityDetailView } from './EntityDetailView';
 export type {
   EntityDetailViewProps,

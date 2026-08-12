@@ -4,6 +4,8 @@ import { editFormSpecs } from '../lib/forms/specs';
 import { dateInputToRFC3339, datetimeLocalToRFC3339 } from '../lib/forms/dates';
 import { formFile, formString } from '../lib/forms/types';
 import { parseMapStopsValue } from '../components/overlays/MapStopsField';
+import { getStoredCurrency, majorToCents } from '../lib/currency';
+import { formatCents } from '../i18n/format';
 import type {
   Asset,
   Branch,
@@ -601,7 +603,7 @@ export async function manageWorkOrder(
         description: formString(values, 'lineDescription'),
         quantity: Number(formString(values, 'lineQuantity') || 1),
         unitCost: Number(formString(values, 'lineUnitCost') || 0),
-        currency: formString(values, 'lineCurrency') || 'MAD',
+        currency: formString(values, 'lineCurrency') || getStoredCurrency(),
       });
     } else if (preferredAction === 'submitApproval') {
       await api.submitWorkOrderApproval(w.id);
@@ -1361,11 +1363,11 @@ export async function manageRentalRatePlan(
     await api.updateRentalRatePlan(p.id, {
       name: formString(values, 'name') || undefined,
       currency: formString(values, 'currency') || undefined,
-      dailyCents: Number(formString(values, 'dailyCents') || 0),
-      hourlyCents: Number(formString(values, 'hourlyCents') || 0),
-      perKmCents: Number(formString(values, 'perKmCents') || 0),
-      overtimeCents: Number(formString(values, 'overtimeCents') || 0),
-      excessKmCents: Number(formString(values, 'excessKmCents') || 0),
+      dailyCents: majorToCents(formString(values, 'dailyAmount')),
+      hourlyCents: majorToCents(formString(values, 'hourlyAmount')),
+      perKmCents: majorToCents(formString(values, 'perKmAmount')),
+      overtimeCents: majorToCents(formString(values, 'overtimeAmount')),
+      excessKmCents: majorToCents(formString(values, 'excessKmAmount')),
       includedKmPerDay: Number(formString(values, 'includedKmPerDay') || 0),
       active: formString(values, 'active') !== 'false',
       notes: formString(values, 'notes') || undefined,
@@ -1481,7 +1483,7 @@ export async function manageRentalAgreement(
       const values = await app.openForm(editFormSpecs.rentalDamage());
       if (!values) return;
       const label = formString(values, 'damageLabel') || 'Damage';
-      const cents = Number(formString(values, 'damageCents') || 0);
+      const cents = majorToCents(formString(values, 'damageAmount'));
       await api.createRentalDamage(a.id, {
         notes: formString(values, 'notes') || undefined,
         costLines: cents ? [{ label, amountCents: cents }] : [],
@@ -1579,18 +1581,20 @@ export async function manageRentalAgreement(
             (sum, c) => sum + Number(c.amountCents || 0),
             0,
           );
-          const currency = String(items[0]?.currency || a.currency || 'MAD');
+          const currency = String(
+            items[0]?.currency || a.currency || getStoredCurrency(),
+          );
           chargeSummary = items
             .slice(0, 10)
             .map((c) => {
               const kind = String(c.kind || 'charge');
               const label = String(c.label || '');
-              const amt = (Number(c.amountCents || 0) / 100).toFixed(2);
-              return `${kind}${label ? ` (${label})` : ''}: ${amt} ${currency}`;
+              const amt = formatCents(Number(c.amountCents || 0), 'en', currency);
+              return `${kind}${label ? ` (${label})` : ''}: ${amt}`;
             })
             .join('\n');
           if (items.length > 10) chargeSummary += `\n… +${items.length - 10} more`;
-          chargeSummary += `\n— total ${(total / 100).toFixed(2)} ${currency} (draft)`;
+          chargeSummary += `\n— total ${formatCents(total, 'en', currency)} (draft)`;
         } else {
           chargeSummary = '(none — use Recompute charges)';
         }

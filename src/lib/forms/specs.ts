@@ -1,6 +1,11 @@
 import { dateOffset, datetimeOffset, toDateInputValue, toDateTimeLocalValue } from './dates';
 import type { FormSpec } from './types';
 import { serializeMapStopsValue } from '../../components/overlays/MapStopsField';
+import {
+  centsToMajorInput,
+  currencySelectOptions,
+  getStoredCurrency,
+} from '../currency';
 
 const licenseOpts = [
   { value: 'valid', label: 'Valid' },
@@ -27,6 +32,17 @@ const protocolOpts = [
   { value: 'OIDC', label: 'OIDC' },
   { value: 'SAML', label: 'SAML' },
 ];
+
+function currencyField(defaultValue?: string) {
+  return {
+    key: 'currency',
+    label: 'Currency',
+    type: 'select' as const,
+    options: currencySelectOptions(),
+    defaultValue: defaultValue || getStoredCurrency(),
+    required: true,
+  };
+}
 
 const entityTypeOpts = [
   { value: 'vehicle', label: 'Vehicle' },
@@ -405,7 +421,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
         required: true,
       },
       { key: 'liters', label: 'Liters', required: true },
-      { key: 'costMad', label: 'Cost (MAD)', required: false },
+      { key: 'costMad', label: 'Cost', type: 'number', required: false },
       { key: 'odometer', label: 'Odometer', required: false },
       { key: 'notes', label: 'Notes', type: 'textarea', required: false },
     ],
@@ -563,8 +579,14 @@ export const createFormSpecs: Record<string, FormSpec> = {
         required: false,
       },
       { key: 'reason', label: 'Reason', type: 'textarea', required: true, wide: true },
-      { key: 'costCents', label: 'Cost (cents)', required: false },
-      { key: 'currency', label: 'Currency', defaultValue: 'MAD', required: false },
+      {
+        key: 'costAmount',
+        label: 'Cost',
+        type: 'number',
+        required: false,
+        defaultValue: '0',
+      },
+      currencyField(),
       { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
     ],
   },
@@ -677,12 +699,12 @@ export const createFormSpecs: Record<string, FormSpec> = {
     submitLabel: 'Create',
     fields: [
       { key: 'name', label: 'Name', required: true },
-      { key: 'currency', label: 'Currency', defaultValue: 'MAD' },
-      { key: 'dailyCents', label: 'Daily (cents)', defaultValue: '0' },
-      { key: 'hourlyCents', label: 'Hourly (cents)', defaultValue: '0' },
-      { key: 'perKmCents', label: 'Per km (cents)', defaultValue: '0' },
-      { key: 'overtimeCents', label: 'Overtime (cents)', defaultValue: '0' },
-      { key: 'excessKmCents', label: 'Excess km (cents)', defaultValue: '0' },
+      currencyField(),
+      { key: 'dailyAmount', label: 'Daily', type: 'number', defaultValue: '0' },
+      { key: 'hourlyAmount', label: 'Hourly', type: 'number', defaultValue: '0' },
+      { key: 'perKmAmount', label: 'Per km', type: 'number', defaultValue: '0' },
+      { key: 'overtimeAmount', label: 'Overtime', type: 'number', defaultValue: '0' },
+      { key: 'excessKmAmount', label: 'Excess km', type: 'number', defaultValue: '0' },
       { key: 'includedKmPerDay', label: 'Included km / day', defaultValue: '0' },
       { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
     ],
@@ -734,8 +756,8 @@ export const createFormSpecs: Record<string, FormSpec> = {
         required: false,
         defaultValue: datetimeOffset(3),
       },
-      { key: 'depositCents', label: 'Deposit (cents)', defaultValue: '0' },
-      { key: 'currency', label: 'Currency', defaultValue: 'MAD' },
+      { key: 'depositAmount', label: 'Deposit', type: 'number', defaultValue: '0' },
+      currencyField(),
       { key: 'mileageLimitKm', label: 'Mileage limit (km)', required: false },
       {
         key: 'overdueGraceMinutes',
@@ -3374,31 +3396,36 @@ export const editFormSpecs = {
     submitLabel: 'Save',
     fields: [
       { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
-      { key: 'currency', label: 'Currency', defaultValue: defaults.currency ?? 'MAD' },
+      currencyField(defaults.currency),
       {
-        key: 'dailyCents',
-        label: 'Daily (cents)',
-        defaultValue: String(defaults.dailyCents ?? 0),
+        key: 'dailyAmount',
+        label: 'Daily',
+        type: 'number',
+        defaultValue: centsToMajorInput(defaults.dailyCents),
       },
       {
-        key: 'hourlyCents',
-        label: 'Hourly (cents)',
-        defaultValue: String(defaults.hourlyCents ?? 0),
+        key: 'hourlyAmount',
+        label: 'Hourly',
+        type: 'number',
+        defaultValue: centsToMajorInput(defaults.hourlyCents),
       },
       {
-        key: 'perKmCents',
-        label: 'Per km (cents)',
-        defaultValue: String(defaults.perKmCents ?? 0),
+        key: 'perKmAmount',
+        label: 'Per km',
+        type: 'number',
+        defaultValue: centsToMajorInput(defaults.perKmCents),
       },
       {
-        key: 'overtimeCents',
-        label: 'Overtime (cents)',
-        defaultValue: String(defaults.overtimeCents ?? 0),
+        key: 'overtimeAmount',
+        label: 'Overtime',
+        type: 'number',
+        defaultValue: centsToMajorInput(defaults.overtimeCents),
       },
       {
-        key: 'excessKmCents',
-        label: 'Excess km (cents)',
-        defaultValue: String(defaults.excessKmCents ?? 0),
+        key: 'excessKmAmount',
+        label: 'Excess km',
+        type: 'number',
+        defaultValue: centsToMajorInput(defaults.excessKmCents),
       },
       {
         key: 'includedKmPerDay',
@@ -3573,7 +3600,12 @@ export const editFormSpecs = {
     submitLabel: 'Log damage',
     fields: [
       { key: 'damageLabel', label: 'Damage label', defaultValue: 'Damage' },
-      { key: 'damageCents', label: 'Damage amount (cents)', defaultValue: '0' },
+      {
+        key: 'damageAmount',
+        label: 'Damage amount',
+        type: 'number',
+        defaultValue: '0',
+      },
       {
         key: 'notes',
         label: 'Notes',
@@ -4244,7 +4276,9 @@ export const editFormSpecs = {
       {
         key: 'lineCurrency',
         label: 'Currency',
-        defaultValue: 'MAD',
+        type: 'select',
+        options: currencySelectOptions(),
+        defaultValue: getStoredCurrency(),
       },
     ],
   }),
@@ -5023,6 +5057,8 @@ export const editFormSpecs = {
     notifyEmail?: boolean;
     emailProvider?: boolean;
     locale?: string;
+    currency?: string;
+    currencyOptions?: Array<{ value: string; label: string }>;
     mapStyle?: string;
     mapStyleOptions?: Array<{ value: string; label: string }>;
   }): FormSpec => ({
@@ -5055,6 +5091,18 @@ export const editFormSpecs = {
         ],
         defaultValue: defaults.locale ?? 'en',
         required: true,
+      },
+      {
+        key: 'currency',
+        label: 'Currency',
+        type: 'select',
+        options:
+          defaults.currencyOptions && defaults.currencyOptions.length > 0
+            ? defaults.currencyOptions
+            : currencySelectOptions(),
+        defaultValue: defaults.currency ?? getStoredCurrency(),
+        required: true,
+        hint: 'Default for money display and new rate plans, deposits, and costs.',
       },
       {
         key: 'density',

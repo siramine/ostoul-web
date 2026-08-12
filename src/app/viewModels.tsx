@@ -856,7 +856,7 @@ export function buildEntityModel(app: OstoulContextValue) {
       );
     } else if (tab === 'maintenance') {
       recordTitle = 'Work orders';
-      columns = [col('Work order'), col('Service'), col('Due'), col('Cost (MAD)', 'right'), col('Status')];
+      columns = [col('Work order'), col('Service'), col('Due'), col('Cost', 'right'), col('Status')];
       rows = toRows(
         app.catalog.maintenance
           .filter((w) => w.vehicle === plate)

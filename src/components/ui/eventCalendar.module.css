@@ -1,0 +1,147 @@
+/* Ostoul theme bridge for EventCalendar — maps EC CSS vars to design tokens. */
+
+.host {
+  height: 100%;
+  min-height: 420px;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.mount {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+}
+
+.mount :global(.ec) {
+  height: 100%;
+  font-family: inherit;
+  font-size: 12.5px;
+
+  --ec-bg-color: var(--surface);
+  --ec-text-color: var(--text);
+  --ec-border-color: var(--border);
+  --ec-color-50: var(--surface-2);
+  --ec-color-100: var(--surface-2);
+  --ec-color-200: var(--border);
+  --ec-color-300: var(--border-strong);
+  --ec-color-400: var(--muted);
+
+  --ec-button-bg-color: var(--surface);
+  --ec-button-border-color: var(--border);
+  --ec-button-text-color: var(--text-2);
+  --ec-button-active-bg-color: var(--accent-subtle);
+  --ec-button-active-border-color: var(--accent);
+  --ec-button-active-text-color: var(--accent);
+
+  --ec-today-bg-color: var(--accent-subtle);
+  --ec-highlight-color: var(--blue-subtle);
+  --ec-event-bg-color: var(--accent);
+  --ec-event-text-color: var(--brand-on-accent);
+  --ec-bg-event-color: var(--border-strong);
+  --ec-now-indicator-color: var(--accent);
+  --ec-popup-bg-color: var(--elevated);
+}
+
+.host.dark :global(.ec) {
+  color-scheme: dark;
+  --ec-bg-color: var(--surface);
+  --ec-today-bg-color: var(--accent-subtle);
+  --ec-highlight-color: var(--blue-subtle);
+  --ec-bg-event-opacity: 0.45;
+}
+
+.mount :global(.ec-toolbar) {
+  padding: 10px 12px;
+  gap: 8px;
+  border-block-end: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.mount :global(.ec-button) {
+  height: var(--ctl-h);
+  border-radius: 7px;
+  font-weight: 600;
+  font-size: 12px;
+  transition: background-color 0.15s var(--ease), border-color 0.15s var(--ease),
+    color 0.15s var(--ease);
+}
+
+.mount :global(.ec-button:hover) {
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+
+.mount :global(.ec-title) {
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  color: var(--text);
+}
+
+.mount :global(.ec-day-head),
+.mount :global(.ec-resource-label) {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-2);
+  background: var(--surface-2);
+}
+
+.mount :global(.ec-event) {
+  border-radius: 5px;
+  border: none;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.mount :global(.ec-event.ec-preview) {
+  opacity: 0.7;
+}
+
+.mount :global(.ec-popup) {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+/* Kind accents used via eventClassNames */
+.mount :global(.ec-event--no-service) {
+  --ec-event-bg-color: var(--red);
+  background-color: var(--red) !important;
+  color: #fff !important;
+}
+
+.mount :global(.ec-event--alt-route) {
+  --ec-event-bg-color: var(--blue);
+  background-color: var(--blue) !important;
+  color: #fff !important;
+}
+
+.mount :global(.ec-event--reserved) {
+  --ec-event-bg-color: var(--blue);
+  background-color: var(--blue) !important;
+  color: #fff !important;
+}
+
+.mount :global(.ec-event--out) {
+  --ec-event-bg-color: var(--green);
+  background-color: var(--green) !important;
+  color: #fff !important;
+}
+
+.mount :global(.ec-event--maintenance) {
+  --ec-event-bg-color: var(--amber);
+  background-color: var(--amber) !important;
+  color: #fff !important;
+}
+
+.mount :global(.ec-event--blocked) {
+  --ec-event-bg-color: var(--violet);
+  background-color: var(--violet) !important;
+  color: #fff !important;
+}

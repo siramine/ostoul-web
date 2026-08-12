@@ -26,6 +26,7 @@ import {
   AlertDrawer,
   CommandPalette,
   NotificationPanel,
+  RentalBlockDrawer,
   ToastStack,
   VehicleDrawer,
 } from './components/overlays';
@@ -34,13 +35,27 @@ import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
+import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
-import { requestImmobilize, materializeSchoolRuns, inviteSchoolGuardian, manageSchoolRoute } from './app/catalogActions';
+import {
+  requestImmobilize,
+  materializeSchoolRuns,
+  inviteSchoolGuardian,
+  manageSchoolRoute,
+  manageSchoolCalendarException,
+  manageRentalAgreement,
+} from './app/catalogActions';
 import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
+import {
+  currencySelectOptions,
+  getStoredCurrency,
+  isCurrencyCode,
+  setStoredCurrency,
+} from './lib/currency';
 import {
   listMapStyleOptions,
   readStoredMapStyleId,
@@ -67,6 +82,7 @@ import {
   InboxView,
   JobDetailView,
   JobsView,
+  CalendarView,
   ListView,
   LoginView,
   MapView,
@@ -266,6 +282,8 @@ function AuthenticatedApp() {
   const [schoolStopsEpoch, setSchoolStopsEpoch] = useState(0);
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<SavedListView[]>([]);
+  const [rentalBlockDrawer, setRentalBlockDrawer] =
+    useState<RentalVehicleBlock | null>(null);
   const [alertNote, setAlertNote] = useState('');
   const [dlqStatus, setDlqStatus] = useState<DlqStatus>('pending');
   const [dlqEntries, setDlqEntries] = useState<DlqEntry[]>([]);
@@ -2195,6 +2213,8 @@ function AuthenticatedApp() {
         notifyEmail: app.notificationPrefs.email,
         emailProvider: app.notifyProviders.email,
         locale: getStoredLocale(),
+        currency: getStoredCurrency(),
+        currencyOptions: currencySelectOptions(),
         mapStyle: readStoredMapStyleId(),
         mapStyleOptions: mapOpts,
       }),
@@ -2203,12 +2223,16 @@ function AuthenticatedApp() {
     const theme = formString(values, 'theme');
     const density = formString(values, 'density');
     const locale = formString(values, 'locale');
+    const currency = formString(values, 'currency');
     const mapStyle = formString(values, 'mapStyle');
     if (theme === 'light' || theme === 'dark') {
       app.setTheme(theme);
     }
     if (density === 'calm' || density === 'operational') {
       app.setDensity(density);
+    }
+    if (isCurrencyCode(currency)) {
+      setStoredCurrency(currency);
     }
     if (
       mapStyle === 'bright' ||
@@ -4175,6 +4199,202 @@ function AuthenticatedApp() {
         }}
       />
     );
+  } else if (
+    (app.view === 'schoolCalendar' || app.view === 'rentalAvailability') &&
+    pagedListModel
+  ) {
+    content = (
+      <CalendarView
+        domain={app.view}
+        title={t(`nav.${app.view}`, { defaultValue: pagedListModel.title })}
+        subtitle={pagedListModel.subtitle}
+        primaryLabel={listPrimaryLabel}
+        searchPlaceholder={pagedListModel.searchPlaceholder}
+        filters={pagedListModel.filters}
+        filterValues={app.listFilters}
+        columns={pagedListModel.columns}
+        rows={pagedListModel.rows}
+        count={pagedListModel.count}
+        loading={app.loading}
+        listQuery={app.listQuery}
+        onListSearch={app.setListQuery}
+        onPrimary={() => void handleListPrimary()}
+        onExport={() => void handleExport(app.view)}
+        onFilterChange={app.setListFilter}
+        hiddenColumns={hiddenColumns}
+        onToggleColumn={(columnId) => {
+          setHiddenColumns((prev) => {
+            const visibleCount = pagedListModel.columns.filter(
+              (c) => !prev.includes(c.id),
+            ).length;
+            const next = prev.includes(columnId)
+              ? prev.filter((id) => id !== columnId)
+              : visibleCount <= 1
+                ? prev
+                : [...prev, columnId];
+            saveHiddenColumns(app.view, next);
+            return next;
+          });
+        }}
+        savedViews={savedViews}
+        onApplySavedView={(view) => {
+          app.setListQuery(view.query);
+          app.clearListFilters();
+          Object.entries(view.filters).forEach(([id, value]) =>
+            app.setListFilter(id, value),
+          );
+          setHiddenColumns(view.hiddenColumns);
+          saveHiddenColumns(app.view, view.hiddenColumns);
+        }}
+        onSaveSavedView={() => {
+          void (async () => {
+            const name = await app.prompt({
+              title: 'Save view',
+              message: 'Name this saved view so you can reopen it later.',
+              placeholder: 'My view',
+              confirmLabel: 'Save',
+            });
+            if (!name?.trim()) return;
+            const cloud =
+              (app.entitlements || []).includes('saved_views') && app.apiConnected;
+            try {
+              if (cloud) {
+                const created = await api.createSavedView({
+                  view: app.view,
+                  name: name.trim(),
+                  query: app.listQuery,
+                  filters: { ...app.listFilters },
+                  hiddenColumns: [...hiddenColumns],
+                });
+                setSavedViews((prev) => [
+                  ...prev,
+                  {
+                    id: created.id,
+                    name: created.name,
+                    query: created.query || '',
+                    filters: created.filters || {},
+                    hiddenColumns: created.hiddenColumns || [],
+                  },
+                ]);
+              } else {
+                const next: SavedListView[] = [
+                  ...savedViews,
+                  {
+                    id: `sv_${Date.now()}`,
+                    name: name.trim(),
+                    query: app.listQuery,
+                    filters: { ...app.listFilters },
+                    hiddenColumns: [...hiddenColumns],
+                  },
+                ];
+                setSavedViews(next);
+                saveSavedViews(app.view, next);
+              }
+              app.pushToast({
+                tone: 'success',
+                title: 'View saved',
+                msg: name.trim(),
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Save failed',
+                msg:
+                  e instanceof ApiError
+                    ? e.message
+                    : e instanceof Error
+                      ? e.message
+                      : 'Request failed',
+              });
+            }
+          })();
+        }}
+        onDeleteSavedView={(id) => {
+          void (async () => {
+            const cloud =
+              (app.entitlements || []).includes('saved_views') && app.apiConnected;
+            try {
+              if (cloud) {
+                await api.deleteSavedView(id);
+              }
+              const next = savedViews.filter((v) => v.id !== id);
+              setSavedViews(next);
+              if (!cloud) saveSavedViews(app.view, next);
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Delete failed',
+                msg:
+                  e instanceof ApiError
+                    ? e.message
+                    : e instanceof Error
+                      ? e.message
+                      : 'Request failed',
+              });
+            }
+          })();
+        }}
+        page={app.listPage}
+        pageSize={app.listPageSize}
+        total={listPagerTotal}
+        onPageChange={app.setListPage}
+        onPageSizeChange={app.setListPageSize}
+        dark={app.theme === 'dark'}
+        schoolExceptions={app.catalog.schoolCalendar}
+        schoolRoutes={app.catalog.schoolRoutes}
+        onSchoolExceptionClick={(ex) => void manageSchoolCalendarException(app, ex)}
+        onSchoolDateClick={(isoDate) => {
+          void (async () => {
+            if (!requireApi()) return;
+            if (!allowWrite) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Not allowed',
+                msg: 'Your role cannot create or modify this resource.',
+              });
+              return;
+            }
+            const base = getCreateFormSpec('schoolCalendar');
+            if (!base) return;
+            const spec = {
+              ...base,
+              fields: base.fields.map((f) =>
+                f.key === 'date' ? { ...f, defaultValue: isoDate } : f,
+              ),
+            };
+            try {
+              const values = await app.openForm(spec);
+              if (!values) return;
+              await api.createSchoolCalendarException({
+                date: formString(values, 'date') || isoDate,
+                kind: formString(values, 'kind') || 'no_service',
+                routeId: formString(values, 'routeId') || undefined,
+                altRouteId: formString(values, 'altRouteId') || undefined,
+                name: formString(values, 'name') || undefined,
+                notes: formString(values, 'notes') || undefined,
+              });
+              await app.refreshCatalog(['schoolCalendar', 'schoolRoutes']);
+              app.pushToast({
+                tone: 'success',
+                title: t('list.schoolCalendar.primary', {
+                  defaultValue: 'Add exception',
+                }),
+                msg: isoDate,
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Create failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+        rentalBlocks={app.catalog.rentalAvailability}
+        vehicles={app.vehicles}
+        onRentalBlockClick={(block) => setRentalBlockDrawer(block)}
+      />
+    );
   } else if (isListView(app.view) && pagedListModel) {
     content = (
       <ListView
@@ -5854,6 +6074,43 @@ function AuthenticatedApp() {
               app,
               app.alertDrawer?.vehicleId || app.alertDrawer?.plate,
             )}
+          />
+          <RentalBlockDrawer
+            block={rentalBlockDrawer}
+            vehicle={
+              rentalBlockDrawer
+                ? app.vehicles.find((v) => v.id === rentalBlockDrawer.vehicleId) ||
+                  null
+                : null
+            }
+            onClose={() => setRentalBlockDrawer(null)}
+            onOpenVehicle={
+              rentalBlockDrawer
+                ? linkVehicle(app, rentalBlockDrawer.vehicleId)
+                : undefined
+            }
+            onOpenAgreement={
+              rentalBlockDrawer?.agreementId
+                ? () => {
+                    const block = rentalBlockDrawer;
+                    const agreementId = block?.agreementId;
+                    if (!agreementId) return;
+                    const agreement = app.catalog.rentalAgreements.find(
+                      (a) => a.id === agreementId,
+                    );
+                    setRentalBlockDrawer(null);
+                    if (agreement) {
+                      void manageRentalAgreement(app, agreement, 'edit');
+                    } else {
+                      app.pushToast({
+                        tone: 'info',
+                        title: agreementId,
+                        msg: 'Open Agreements to manage this booking.',
+                      });
+                    }
+                  }
+                : undefined
+            }
           />
           <ToastStack toasts={app.toasts} />
         </>

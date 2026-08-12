@@ -717,6 +717,34 @@
     "line": "السطر",
     "message": "الرسالة"
   },
+  "calendar": {
+    "displayMode": "وضع العرض",
+    "mode": {
+      "calendar": "التقويم",
+      "list": "القائمة"
+    },
+    "schoolHint": "انقر يوماً لإضافة استثناء · انقر حدثاً للتعديل",
+    "rentalHint": "الجدول الزمني للمركبات · تنقّل لتحميل التوفر",
+    "kind": {
+      "noService": "بدون خدمة",
+      "altRoute": "مسار بديل",
+      "reserved": "محجوز",
+      "out": "مؤجَّر",
+      "maintenance": "صيانة",
+      "blocked": "محظور"
+    }
+  },
+  "rentalBlockDrawer": {
+    "title": "كتلة التوفر",
+    "vehicle": "المركبة",
+    "kind": "النوع",
+    "from": "من",
+    "to": "إلى",
+    "agreement": "العقد",
+    "notes": "ملاحظات",
+    "openVehicle": "فتح المركبة",
+    "openAgreement": "فتح العقد"
+  },
   "common": {
     "loading": "جارٍ التحميل…",
     "save": "حفظ",

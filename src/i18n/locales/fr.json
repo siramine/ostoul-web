@@ -717,6 +717,34 @@
     "line": "Ligne",
     "message": "Message"
   },
+  "calendar": {
+    "displayMode": "Mode d'affichage",
+    "mode": {
+      "calendar": "Calendrier",
+      "list": "Liste"
+    },
+    "schoolHint": "Cliquez un jour pour ajouter une exception · cliquez un événement pour modifier",
+    "rentalHint": "Timeline véhicules · naviguez pour charger la disponibilité",
+    "kind": {
+      "noService": "Sans service",
+      "altRoute": "Itinéraire alt.",
+      "reserved": "Réservé",
+      "out": "En location",
+      "maintenance": "Maintenance",
+      "blocked": "Bloqué"
+    }
+  },
+  "rentalBlockDrawer": {
+    "title": "Bloc de disponibilité",
+    "vehicle": "Véhicule",
+    "kind": "Type",
+    "from": "Début",
+    "to": "Fin",
+    "agreement": "Contrat",
+    "notes": "Notes",
+    "openVehicle": "Ouvrir le véhicule",
+    "openAgreement": "Ouvrir le contrat"
+  },
   "common": {
     "loading": "Chargement…",
     "save": "Enregistrer",

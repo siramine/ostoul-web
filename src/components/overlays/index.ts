@@ -4,6 +4,8 @@ export { VehicleDrawer } from './VehicleDrawer';
 export type { VehicleDrawerProps, VehicleDrawerMetric } from './VehicleDrawer';
 export { AlertDrawer } from './AlertDrawer';
 export type { AlertDrawerProps, AlertTimelineEntry } from './AlertDrawer';
+export { RentalBlockDrawer } from './RentalBlockDrawer';
+export type { RentalBlockDrawerProps } from './RentalBlockDrawer';
 export { FormModal } from './FormModal';
 export type { FormModalProps } from './FormModal';
 export { AppDialog } from './AppDialog';

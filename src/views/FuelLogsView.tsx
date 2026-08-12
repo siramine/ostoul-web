@@ -7,7 +7,8 @@ import { SearchInput } from '../components/ui/SearchInput';
 import { TablePagination } from '../components/ui/TablePagination';
 import { useClientPager } from '../components/ui/useClientPager';
 import { TrendChart } from '../lib/charts';
-import { formatDateTime, formatMad, formatNumber } from '../i18n/format';
+import { formatDateTime, formatMoney, formatNumber } from '../i18n/format';
+import { getStoredCurrency } from '../lib/currency';
 import styles from './views.module.css';
 
 export interface FuelLogRow {
@@ -391,7 +392,7 @@ export function FuelLogsView({
                   <td>{Number.isFinite(r.liters) ? formatNumber(r.liters, lang, 1) : '—'}</td>
                   <td>
                     {Number.isFinite(r.costMad) && r.costMad > 0
-                      ? formatMad(r.costMad, lang)
+                      ? formatMoney(r.costMad, lang, getStoredCurrency())
                       : '—'}
                   </td>
                   <td>

@@ -717,6 +717,34 @@
     "line": "Line",
     "message": "Message"
   },
+  "calendar": {
+    "displayMode": "Display mode",
+    "mode": {
+      "calendar": "Calendar",
+      "list": "List"
+    },
+    "schoolHint": "Click a day to add an exception · click an event to edit",
+    "rentalHint": "Vehicle timeline · navigate months to load availability",
+    "kind": {
+      "noService": "No service",
+      "altRoute": "Alt route",
+      "reserved": "Reserved",
+      "out": "Out",
+      "maintenance": "Maintenance",
+      "blocked": "Blocked"
+    }
+  },
+  "rentalBlockDrawer": {
+    "title": "Availability block",
+    "vehicle": "Vehicle",
+    "kind": "Kind",
+    "from": "From",
+    "to": "To",
+    "agreement": "Agreement",
+    "notes": "Notes",
+    "openVehicle": "Open vehicle",
+    "openAgreement": "Open agreement"
+  },
   "common": {
     "loading": "Loading…",
     "save": "Save",
@@ -1049,7 +1077,7 @@
         "priority": "Priority",
         "due": "Due",
         "assignee": "Assignee",
-        "cost": "Cost (MAD)",
+        "cost": "Cost",
         "status": "Status"
       }
     },
@@ -2277,7 +2305,7 @@
       "reference": "Reference",
       "customerName": "Customer",
       "liters": "Liters",
-      "costMad": "Cost (MAD)",
+      "costMad": "Cost",
       "odometer": "Odometer",
       "expiry": "Expiry",
       "file": "File",
@@ -2552,7 +2580,7 @@
       "fields": {
         "vehicleId": "Vehicle",
         "liters": "Liters",
-        "costMad": "Cost (MAD)",
+        "costMad": "Cost",
         "odometer": "Odometer",
         "notes": "Notes"
       }

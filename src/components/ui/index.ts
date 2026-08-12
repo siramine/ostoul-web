@@ -19,6 +19,14 @@ export type { ProgressBarProps } from './ProgressBar';
 export { SegmentedControl } from './SegmentedControl';
 export type { SegmentedControlProps, SegmentedOption } from './SegmentedControl';
 
+export { EventCalendar } from './EventCalendar';
+export type {
+  EventCalendarProps,
+  EventCalendarOptions,
+  EventCalendarEventInput,
+  EventCalendarResourceInput,
+} from './EventCalendar';
+
 export { Kbd } from './Kbd';
 export type { KbdProps } from './Kbd';
 

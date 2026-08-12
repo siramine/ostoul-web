@@ -9,6 +9,7 @@ import {
 import type { FormSpec, FormValues } from '../forms/types';
 import { formFile, formString } from '../forms/types';
 import { parseMapStopsValue } from '../../components/overlays/MapStopsField';
+import { getStoredCurrency, majorToCents } from '../currency';
 
 export type CreateFlowView =
   | AppView
@@ -387,8 +388,8 @@ export async function submitCreateFlow(
         deviceId: s('deviceId'),
         warrantyId: s('warrantyId') || undefined,
         reason: s('reason'),
-        costCents: s('costCents') ? Number(s('costCents')) : undefined,
-        currency: s('currency') || undefined,
+        costCents: s('costAmount') ? majorToCents(s('costAmount')) : undefined,
+        currency: s('currency') || getStoredCurrency(),
         notes: s('notes') || undefined,
       });
     case 'tickets':
@@ -417,12 +418,12 @@ export async function submitCreateFlow(
     case 'rentalRatePlans':
       return api.createRentalRatePlan({
         name: s('name'),
-        currency: s('currency') || 'MAD',
-        dailyCents: Number(s('dailyCents') || 0),
-        hourlyCents: Number(s('hourlyCents') || 0),
-        perKmCents: Number(s('perKmCents') || 0),
-        overtimeCents: Number(s('overtimeCents') || 0),
-        excessKmCents: Number(s('excessKmCents') || 0),
+        currency: s('currency') || getStoredCurrency(),
+        dailyCents: majorToCents(s('dailyAmount')),
+        hourlyCents: majorToCents(s('hourlyAmount')),
+        perKmCents: majorToCents(s('perKmAmount')),
+        overtimeCents: majorToCents(s('overtimeAmount')),
+        excessKmCents: majorToCents(s('excessKmAmount')),
         includedKmPerDay: Number(s('includedKmPerDay') || 0),
         notes: s('notes') || undefined,
       });
@@ -434,8 +435,8 @@ export async function submitCreateFlow(
         branchId: s('branchId') || undefined,
         startAt: s('startAt') ? datetimeLocalToRFC3339(s('startAt')) : undefined,
         endAt: s('endAt') ? datetimeLocalToRFC3339(s('endAt')) : undefined,
-        depositCents: Number(s('depositCents') || 0),
-        currency: s('currency') || 'MAD',
+        depositCents: majorToCents(s('depositAmount')),
+        currency: s('currency') || getStoredCurrency(),
         mileageLimitKm: s('mileageLimitKm')
           ? Number(s('mileageLimitKm'))
           : undefined,

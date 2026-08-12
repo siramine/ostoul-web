@@ -37,6 +37,8 @@ import {
   userMeta,
 } from '../lib/meta';
 import i18n from '../i18n';
+import { formatCents } from '../i18n/format';
+import { getStoredCurrency } from '../lib/currency';
 import type { OstoulContextValue } from './OstoulProvider';
 import { linkDriver, linkVehicle } from './entityLinks';
 import { api } from '../lib/api/client';
@@ -644,7 +646,7 @@ export function buildListModel(
       'Priority',
       'Due',
       'Assignee',
-      ['Cost (MAD)', 'right'],
+      ['Cost', 'right'],
       'Status',
     );
     cat.maintenance.forEach((w) => {
@@ -953,13 +955,14 @@ export function buildListModel(
     ];
     columns = cols('Plan', 'Daily', 'Per km', 'Included km', 'Status');
     cat.rentalRatePlans.forEach((p) => {
+      const lang = i18n.language || 'en';
       add(
         p.id,
         [p.id, p.name].join(' '),
         [
           two(p.name, p.id),
-          text(`${p.dailyCents} ${p.currency}`, { mono: true }),
-          text(String(p.perKmCents), { mono: true }),
+          text(formatCents(p.dailyCents, lang, p.currency), { mono: true }),
+          text(formatCents(p.perKmCents, lang, p.currency), { mono: true }),
           text(String(p.includedKmPerDay)),
           badge(
             p.active
@@ -1131,10 +1134,10 @@ export function buildListModel(
       'Draft charges',
     );
     cat.rentalUtilization.forEach((row) => {
-      const currency = row.currency || 'MAD';
+      const currency = row.currency || getStoredCurrency();
       const charge =
         row.draftChargeCents != null
-          ? `${(row.draftChargeCents / 100).toFixed(2)} ${currency}`
+          ? formatCents(row.draftChargeCents, i18n.language || 'en', currency)
           : '—';
       add(
         row.agreementId,

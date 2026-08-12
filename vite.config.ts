@@ -25,6 +25,9 @@ export default defineConfig(({ mode }) => {
 
   return {
     plugins: [react()],
+    optimizeDeps: {
+      include: ['@event-calendar/core', 'svelte'],
+    },
     test: {
       environment: 'happy-dom',
       include: ['src/**/*.test.ts', 'src/**/*.test.tsx'],

@@ -601,8 +601,8 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
       };
     }
     case 'rentalAvailability': {
-      const from = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-      const to = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+      const to = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
       const res = await api.listRentalAvailability(from, to);
       return {
         rentalAvailability: (res.items || []).map((b) => ({

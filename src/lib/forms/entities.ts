@@ -1,5 +1,6 @@
 import type { CatalogSlice } from '../../app/catalogLoaders';
 import type { Driver, User, Vehicle } from '../../data/types';
+import { formatCents } from '../../i18n/format';
 import type {
   Asset,
   CustomRole,
@@ -303,7 +304,7 @@ export function resolveEntityOptions(
       return uniqOptions(
         lists.rentalRatePlans.map((p) => ({
           value: p.id,
-          label: `${p.name} · ${p.currency}`,
+          label: `${p.name} · ${formatCents(p.dailyCents, 'en', p.currency)}/day`,
         })),
       );
     case 'rentalAgreementId':
