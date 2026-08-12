@@ -1086,7 +1086,9 @@
     "schoolStudents": {
       "title": "الطلاب",
       "primary": "إضافة طالب",
-      "search": "ابحث بالاسم أو الصف…"
+      "search": "ابحث بالاسم أو الصف…",
+      "shareLink": "رابط مشاركة",
+      "revokeShareLinks": "إلغاء روابط المشاركة"
     },
     "schoolGuardians": {
       "title": "الأولياء",

@@ -1141,7 +1141,9 @@
     "schoolStudents": {
       "title": "Students",
       "primary": "Add student",
-      "search": "Search name, grade, class…"
+      "search": "Search name, grade, class…",
+      "shareLink": "Share link",
+      "revokeShareLinks": "Revoke share links"
     },
     "schoolGuardians": {
       "title": "Guardians",

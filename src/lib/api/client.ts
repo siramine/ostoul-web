@@ -2171,6 +2171,29 @@ export const api = {
       body: JSON.stringify(body || {}),
     });
   },
+  listSchoolShareLinks(studentId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/students/${studentId}/share-links`,
+    );
+  },
+  createSchoolShareLink(studentId: string, body?: Json) {
+    return request<{
+      id?: string;
+      token?: string;
+      urlPath?: string;
+      expiresAt?: string;
+      label?: string;
+    }>(`/school/students/${studentId}/share-links`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  revokeSchoolShareLink(id: string) {
+    return request<Record<string, unknown>>(`/school/share-links/${id}/revoke`, {
+      method: 'POST',
+      body: JSON.stringify({}),
+    });
+  },
   listSchoolCalendarExceptions(params?: {
     from?: string;
     to?: string;

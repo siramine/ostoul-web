@@ -56,6 +56,8 @@ import {
   manageImmobilizeRequest,
   manageSchoolStudent,
   linkSchoolStudentGuardian,
+  createSchoolStudentShareLink,
+  manageSchoolStudentShareLinks,
   manageSchoolGuardian,
   inviteSchoolGuardian,
   manageSchoolRoute,
@@ -1249,6 +1251,18 @@ export function buildListModel(
           label: 'Link guardian',
           icon: 'user-plus',
           onClick: () => void linkSchoolStudentGuardian(app, s),
+        },
+        {
+          id: 'share-link',
+          label: tt('list.schoolStudents.shareLink', 'Share link'),
+          icon: 'link',
+          onClick: () => void createSchoolStudentShareLink(app, s),
+        },
+        {
+          id: 'revoke-share-links',
+          label: tt('list.schoolStudents.revokeShareLinks', 'Revoke share links'),
+          icon: 'ban',
+          onClick: () => void manageSchoolStudentShareLinks(app, s),
         },
       ];
       add(

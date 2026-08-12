@@ -1,5 +1,5 @@
 import type { OstoulContextValue } from './OstoulProvider';
-import { api } from '../lib/api/client';
+import { api, apiBase } from '../lib/api/client';
 import { editFormSpecs } from '../lib/forms/specs';
 import { dateInputToRFC3339, datetimeLocalToRFC3339 } from '../lib/forms/dates';
 import { formFile, formString } from '../lib/forms/types';
@@ -946,6 +946,129 @@ export async function inviteSchoolGuardian(
     app.pushToast({
       tone: 'danger',
       title: 'Invite failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function createSchoolStudentShareLink(
+  app: OstoulContextValue,
+  s: SchoolStudent,
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('school_transport')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'School transport requires Professional+.',
+    });
+    return;
+  }
+  const values = await app.openForm(editFormSpecs.createSchoolShareLink());
+  if (!values) return;
+  try {
+    const out = await api.createSchoolShareLink(s.id, {
+      label: formString(values, 'label') || undefined,
+      visibilityHours: Number(formString(values, 'visibilityHours') || '24'),
+      precisionM: Number(formString(values, 'precisionM') || '200'),
+    });
+    const path =
+      typeof out.urlPath === 'string' && out.urlPath
+        ? out.urlPath
+        : out.token
+          ? `/api/v1/public/school/share/${out.token}`
+          : '';
+    const origin =
+      typeof window !== 'undefined' ? window.location.origin : '';
+    // Prefer API host from VITE_API_BASE when absolute; else same-origin proxy path.
+    const apiRoot = (() => {
+      try {
+        const base = apiBase();
+        if (base.startsWith('http')) {
+          return base.replace(/\/api\/v1\/?$/, '');
+        }
+      } catch {
+        /* ignore */
+      }
+      return origin;
+    })();
+    const fullUrl = path.startsWith('http')
+      ? path
+      : `${apiRoot}${path.startsWith('/') ? path : `/${path}`}`;
+    if (fullUrl && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(fullUrl);
+      } catch {
+        /* ignore */
+      }
+    }
+    app.pushToast({
+      tone: 'success',
+      title: 'Share link created',
+      msg: fullUrl
+        ? `Copied for ${s.firstName} ${s.lastName}`
+        : `${s.firstName} ${s.lastName}`,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Share link failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageSchoolStudentShareLinks(
+  app: OstoulContextValue,
+  s: SchoolStudent,
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('school_transport')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'School transport requires Professional+.',
+    });
+    return;
+  }
+  try {
+    const res = await api.listSchoolShareLinks(s.id);
+    const active = (res.items || []).filter((l) => !l.revokedAt);
+    if (active.length === 0) {
+      app.pushToast({
+        tone: 'success',
+        title: 'No active share links',
+        msg: `${s.firstName} ${s.lastName}`,
+      });
+      return;
+    }
+    const lines = active
+      .map((l) => {
+        const id = String(l.id || '');
+        const label = String(l.label || id);
+        const exp = l.expiresAt ? String(l.expiresAt) : '';
+        return `${label}${exp ? ` · expires ${exp}` : ''}`;
+      })
+      .join('\n');
+    const ok = await app.confirm({
+      title: 'Revoke all active share links?',
+      message: `${active.length} active link(s) for ${s.firstName} ${s.lastName}:\n\n${lines}`,
+      confirmLabel: 'Revoke all',
+    });
+    if (!ok) return;
+    for (const l of active) {
+      const id = String(l.id || '');
+      if (id) await api.revokeSchoolShareLink(id);
+    }
+    app.pushToast({
+      tone: 'success',
+      title: 'Share links revoked',
+      msg: `${active.length} link(s)`,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Share links failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

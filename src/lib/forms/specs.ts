@@ -1703,7 +1703,12 @@ export const createFormSpecs: Record<string, FormSpec> = {
         options: gdprTypeOpts,
         defaultValue: 'export',
       },
-      { key: 'subject', label: 'Subject', required: true },
+      {
+        key: 'subject',
+        label: 'Subject',
+        required: true,
+        placeholder: 'user:email | driver:id | student:id | guardian:id | tenant:id',
+      },
       {
         key: 'due',
         label: 'Due date',
@@ -2974,6 +2979,45 @@ export const editFormSpecs = {
           { value: 'true', label: 'Yes' },
         ],
         defaultValue: 'false',
+      },
+    ],
+  }),
+  createSchoolShareLink: (): FormSpec => ({
+    id: 'create-school-share-link',
+    title: 'Create share link',
+    description:
+      'Parents without the app can open this link to see a privacy-safe live bus location.',
+    submitLabel: 'Create & copy',
+    fields: [
+      {
+        key: 'label',
+        label: 'Label',
+        defaultValue: 'Parent web share',
+      },
+      {
+        key: 'visibilityHours',
+        label: 'Visible for (hours)',
+        type: 'select',
+        required: true,
+        defaultValue: '24',
+        options: [
+          { value: '24', label: '24 hours' },
+          { value: '48', label: '48 hours' },
+          { value: '72', label: '72 hours' },
+          { value: '168', label: '7 days' },
+        ],
+      },
+      {
+        key: 'precisionM',
+        label: 'Location precision',
+        type: 'select',
+        required: true,
+        defaultValue: '200',
+        options: [
+          { value: '50', label: '≈ 50 m' },
+          { value: '200', label: '≈ 200 m' },
+          { value: '500', label: '≈ 500 m' },
+        ],
       },
     ],
   }),

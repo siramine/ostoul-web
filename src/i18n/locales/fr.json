@@ -1086,7 +1086,9 @@
     "schoolStudents": {
       "title": "Élèves",
       "primary": "Ajouter un élève",
-      "search": "Rechercher nom, classe…"
+      "search": "Rechercher nom, classe…",
+      "shareLink": "Lien de partage",
+      "revokeShareLinks": "Révoquer les liens"
     },
     "schoolGuardians": {
       "title": "Tuteurs",
