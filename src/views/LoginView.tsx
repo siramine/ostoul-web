@@ -1,6 +1,11 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ApiError, EmailVerificationRequiredError, api } from '../lib/api/client';
+import {
+  ApiError,
+  EmailVerificationRequiredError,
+  MfaChallengeRequiredError,
+  api,
+} from '../lib/api/client';
 import {
   isAllowedReturnPath,
   stashReturnUrl,
@@ -12,6 +17,12 @@ import styles from './views.module.css';
 
 export interface LoginViewProps {
   onLogin: (email: string, password: string) => Promise<void>;
+  onMfaVerify?: (mfaToken: string, code: string) => Promise<void>;
+  onMfaEnrollConfirm?: (
+    mfaToken: string,
+    code: string,
+  ) => Promise<string[]>;
+  onMfaEnrollDone?: () => Promise<void>;
   onSignup?: (input: {
     orgName: string;
     email: string;
@@ -24,13 +35,32 @@ export interface LoginViewProps {
 
 type Mode = 'login' | 'signup';
 
-export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) {
+type MfaStep =
+  | null
+  | {
+      token: string;
+      enrollment: boolean;
+      email: string;
+      secret?: string;
+      otpauthUri?: string;
+      backupCodes?: string[];
+    };
+
+export function LoginView({
+  onLogin,
+  onMfaVerify,
+  onMfaEnrollConfirm,
+  onMfaEnrollDone,
+  onSignup,
+  onSsoComplete,
+}: LoginViewProps) {
   const { t } = useTranslation();
   const emailId = useId();
   const passwordId = useId();
   const orgId = useId();
   const nameId = useId();
   const termsId = useId();
+  const mfaCodeId = useId();
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -44,6 +74,9 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
   const [resendBusy, setResendBusy] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [ssoBusy, setSsoBusy] = useState(false);
+  const [mfaStep, setMfaStep] = useState<MfaStep>(null);
+  const [mfaCode, setMfaCode] = useState('');
+  const [mfaSetupBusy, setMfaSetupBusy] = useState(false);
 
   useEffect(() => {
     const pathWithSearch = `${window.location.pathname}${window.location.search}`;
@@ -122,6 +155,40 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
         setMode('login');
         return;
       }
+      if (err instanceof MfaChallengeRequiredError) {
+        setMfaStep({
+          token: err.mfaToken,
+          enrollment: err.enrollment,
+          email: err.email,
+        });
+        setMfaCode('');
+        setError(null);
+        if (err.enrollment) {
+          setMfaSetupBusy(true);
+          try {
+            const setup = await api.mfaTotpSetup(err.mfaToken);
+            setMfaStep({
+              token: err.mfaToken,
+              enrollment: true,
+              email: err.email,
+              secret: setup.secret,
+              otpauthUri: setup.otpauthUri,
+            });
+          } catch (setupErr) {
+            const msg =
+              setupErr instanceof ApiError
+                ? setupErr.message
+                : setupErr instanceof Error
+                  ? setupErr.message
+                  : t('auth.mfa.setupFailed');
+            setError(msg);
+            setMfaStep(null);
+          } finally {
+            setMfaSetupBusy(false);
+          }
+        }
+        return;
+      }
       const msg =
         err instanceof ApiError
           ? err.message
@@ -130,6 +197,40 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
             : mode === 'signup'
               ? t('auth.signupFailed')
               : t('auth.failed');
+      setError(msg);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const handleMfaSubmit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!mfaStep) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      if (mfaStep.enrollment) {
+        if (!onMfaEnrollConfirm) {
+          setError(t('auth.mfa.unavailable'));
+          return;
+        }
+        const backupCodes = await onMfaEnrollConfirm(mfaStep.token, mfaCode.trim());
+        setMfaStep({ ...mfaStep, backupCodes });
+        setMfaCode('');
+        return;
+      }
+      if (!onMfaVerify) {
+        setError(t('auth.mfa.unavailable'));
+        return;
+      }
+      await onMfaVerify(mfaStep.token, mfaCode.trim());
+    } catch (err) {
+      const msg =
+        err instanceof ApiError
+          ? err.message
+          : err instanceof Error
+            ? err.message
+            : t('auth.mfa.failed');
       setError(msg);
     } finally {
       setSubmitting(false);
@@ -197,7 +298,7 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
     }
   };
 
-  const busy = submitting || ssoBusy || resendBusy;
+  const busy = submitting || ssoBusy || resendBusy || mfaSetupBusy;
   const canSignup = Boolean(onSignup);
 
   return (
@@ -217,13 +318,95 @@ export function LoginView({ onLogin, onSignup, onSsoComplete }: LoginViewProps) 
           </div>
         </div>
         <p className={styles.loginLead}>
-          {pendingVerificationEmail
-            ? t('auth.verify.checkEmail')
-            : mode === 'signup'
-              ? t('auth.signupLead')
-              : t('auth.lead')}
+          {mfaStep?.backupCodes
+            ? t('auth.mfa.backupTitle')
+            : mfaStep?.enrollment
+              ? t('auth.mfa.enrollLead')
+              : mfaStep
+                ? t('auth.mfa.challengeLead')
+                : pendingVerificationEmail
+                  ? t('auth.verify.checkEmail')
+                  : mode === 'signup'
+                    ? t('auth.signupLead')
+                    : t('auth.lead')}
         </p>
-        {pendingVerificationEmail ? (
+        {mfaStep?.backupCodes ? (
+          <>
+            <p className={styles.loginHint}>{t('auth.mfa.backupHint')}</p>
+            <ul className={styles.loginHint}>
+              {mfaStep.backupCodes.map((c) => (
+                <li key={c}>
+                  <code>{c}</code>
+                </li>
+              ))}
+            </ul>
+            <Button
+              type="button"
+              className={styles.loginSubmit}
+              onClick={() => {
+                void (async () => {
+                  setMfaStep(null);
+                  await onMfaEnrollDone?.();
+                })();
+              }}
+            >
+              {t('auth.mfa.continue')}
+            </Button>
+          </>
+        ) : mfaStep ? (
+          <form className={styles.loginForm} onSubmit={(e) => void handleMfaSubmit(e)}>
+            {mfaStep.enrollment && mfaStep.secret ? (
+              <>
+                <p className={styles.loginHint}>{t('auth.mfa.scanOrEnter')}</p>
+                <p className={styles.loginHint}>
+                  <code>{mfaStep.secret}</code>
+                </p>
+                {mfaStep.otpauthUri ? (
+                  <p className={styles.loginHint}>
+                    <a href={mfaStep.otpauthUri}>{t('auth.mfa.openAuthenticator')}</a>
+                  </p>
+                ) : null}
+              </>
+            ) : null}
+            <label className={styles.loginLabel} htmlFor={mfaCodeId}>
+              {t('auth.mfa.code')}
+            </label>
+            <input
+              id={mfaCodeId}
+              className={styles.loginInput}
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              value={mfaCode}
+              onChange={(e) => setMfaCode(e.target.value)}
+              required
+              disabled={busy}
+            />
+            <p className={styles.loginHint}>{t('auth.mfa.codeHint')}</p>
+            {error ? (
+              <p className={styles.loginError} role="alert">
+                {error}
+              </p>
+            ) : null}
+            <Button type="submit" className={styles.loginSubmit} disabled={busy}>
+              {submitting ? t('auth.mfa.verifying') : t('auth.mfa.verify')}
+            </Button>
+            <p className={styles.loginSwitch}>
+              <button
+                type="button"
+                className={styles.loginSwitchBtn}
+                disabled={busy}
+                onClick={() => {
+                  setMfaStep(null);
+                  setMfaCode('');
+                  setError(null);
+                }}
+              >
+                {t('auth.backToSignIn')}
+              </button>
+            </p>
+          </form>
+        ) : pendingVerificationEmail ? (
           <>
             <p className={styles.loginSuccess} role="status">
               {t('auth.verify.checkEmailDetail', { email: pendingVerificationEmail })}

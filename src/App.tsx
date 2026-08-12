@@ -32,6 +32,8 @@ import {
 } from './components/overlays';
 import type { NotificationItem } from './components/overlays';
 import type { ActionMenuItem } from './components/ui/ActionMenu';
+import { Button } from './components/ui/Button';
+import { EmptyState } from './components/ui/EmptyState';
 import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
@@ -39,6 +41,7 @@ import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
+import { navItemEntitlement } from './lib/billing/navEntitlements';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
 import {
   requestImmobilize,
@@ -246,6 +249,9 @@ function AppContent() {
       <>
         <LoginView
           onLogin={app.login}
+          onMfaVerify={app.completeMfaLogin}
+          onMfaEnrollConfirm={app.completeMfaEnroll}
+          onMfaEnrollDone={app.finishPendingMfaEnroll}
           onSignup={app.signup}
           onSsoComplete={app.completeSsoLogin}
         />
@@ -298,6 +304,7 @@ function AuthenticatedApp() {
   const [jobStatusFilter, setJobStatusFilter] = useState('');
   const [jobQuery, setJobQuery] = useState('');
   const [jobsLoading, setJobsLoading] = useState(false);
+  const [jobsPlanRequired, setJobsPlanRequired] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [jobDetail, setJobDetail] = useState<Record<string, unknown> | null>(null);
   const [jobDetailLoading, setJobDetailLoading] = useState(false);
@@ -603,6 +610,12 @@ function AuthenticatedApp() {
 
   const refreshJobs = async () => {
     if (!app.apiConnected) return;
+    if (!(app.entitlements || []).includes('dispatch')) {
+      setJobsPlanRequired(true);
+      setJobRows([]);
+      return;
+    }
+    setJobsPlanRequired(false);
     setJobsLoading(true);
     try {
       const driverOnly = isDriverRole(app.apiUser?.roles);
@@ -611,11 +624,16 @@ function AuthenticatedApp() {
         : await api.listJobs({ status: jobStatusFilter || undefined });
       setJobRows((res.items || []).map((j) => mapJobRow(j)));
     } catch (e) {
-      app.pushToast({
-        tone: 'danger',
-        title: 'Jobs load failed',
-        msg: e instanceof Error ? e.message : 'Request failed',
-      });
+      if (e instanceof ApiError && e.status === 403) {
+        setJobsPlanRequired(true);
+        setJobRows([]);
+      } else {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Jobs load failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
     } finally {
       setJobsLoading(false);
     }
@@ -1978,6 +1996,16 @@ function AuthenticatedApp() {
       return;
     }
     const entitlementForView: Partial<Record<AppView, string>> = {
+      map: 'fleet',
+      vehicles: 'fleet',
+      assets: 'fleet',
+      devices: 'fleet',
+      geofences: 'fleet',
+      alerts: 'alerts',
+      trips: 'trips',
+      jobs: 'dispatch',
+      exceptions: 'dispatch',
+      fuelLogs: 'dispatch',
       hardwareStock: 'hardware_stock',
       warranties: 'warranty',
       rma: 'warranty',
@@ -2212,23 +2240,38 @@ function AuthenticatedApp() {
       });
       return;
     }
-    const startMonth = (quarter - 1) * 3;
+    const startMonth = (quarter - 1) * 3 + 1;
     const endMonth = startMonth + 2;
-    const inQuarter = app.catalog.iftaCrossings.filter((c) => {
-      const d = new Date(c.date);
-      if (Number.isNaN(d.getTime())) return false;
-      return (
-        d.getFullYear() === year &&
-        d.getMonth() >= startMonth &&
-        d.getMonth() <= endMonth
-      );
-    });
-    app.pushToast({
-      tone: 'info',
-      title: `Q${quarter} ${year}`,
-      msg: `${inQuarter.length} crossing(s) in range — exporting compliance package.`,
-    });
-    await handleExport('compliance');
+    const pad = (n: number) => String(n).padStart(2, '0');
+    const periodStart = `${year}-${pad(startMonth)}-01`;
+    const lastDay = new Date(year, endMonth, 0).getDate();
+    const periodEnd = `${year}-${pad(endMonth)}-${pad(lastDay)}`;
+    try {
+      const created = await api.createComplianceFiling({
+        periodStart,
+        periodEnd,
+        notes: `Q${quarter} ${year}`,
+      });
+      const id = String(created.id || '');
+      if (!id) throw new Error('Filing missing id');
+      const packaged = await api.packageComplianceFiling(id);
+      await app.refreshCatalog(['complianceFilings', 'iftaCrossings']);
+      setComplianceTab('filings');
+      app.pushToast({
+        tone: 'success',
+        title: `Q${quarter} ${year}`,
+        msg: 'Quarter package created. Download from Filings — mark submitted after you file outside Ostoul.',
+      });
+      if (packaged.downloadUrl) {
+        await api.downloadComplianceFiling(id);
+      }
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Package failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
   };
 
   const openSettings = async () => {
@@ -2238,6 +2281,8 @@ function AuthenticatedApp() {
     }));
     let orgCurrency = getStoredCurrency();
     let orgName = currentOrg?.name || '';
+    let mfaRequired = false;
+    let mfaEnabled = false;
     try {
       const res = await api.listOrgs();
       const tid = app.apiUser?.tenantId;
@@ -2246,9 +2291,18 @@ function AuthenticatedApp() {
       if (match) {
         orgName = match.name;
         orgCurrency = resolveOrgCurrency(match.currency);
+        mfaRequired = Boolean(
+          (match as { mfaRequired?: boolean }).mfaRequired,
+        );
       }
     } catch {
       /* keep local cache */
+    }
+    try {
+      const me = await api.me();
+      mfaEnabled = Boolean(me.mfaEnabled);
+    } catch {
+      /* ignore */
     }
     const values = await app.openForm(
       editFormSpecs.appSettings({
@@ -2262,6 +2316,9 @@ function AuthenticatedApp() {
         currencyOptions: currencySelectOptions(),
         mapStyle: readStoredMapStyleId(),
         mapStyleOptions: mapOpts,
+        mfaEnabled,
+        mfaRequired,
+        canAdminMfaPolicy: allowAdmin,
       }),
     );
     if (!values) return;
@@ -2279,9 +2336,13 @@ function AuthenticatedApp() {
     if (isCurrencyCode(currency)) {
       if (allowAdmin && orgName) {
         try {
+          const mfaRequiredVal = formString(values, 'mfaRequired');
           const updated = await api.patchOrg({
             name: orgName,
             currency,
+            ...(mfaRequiredVal === 'true' || mfaRequiredVal === 'false'
+              ? { mfaRequired: mfaRequiredVal === 'true' }
+              : {}),
           });
           const next = updated.currency || currency;
           commitOrgCurrency(isCurrencyCode(next) ? next : currency);
@@ -2367,6 +2428,60 @@ function AuthenticatedApp() {
           tone: 'danger',
           title: t('auth.changePassword.title'),
           msg: e instanceof ApiError ? e.message : t('auth.changePassword.failed'),
+        });
+        return;
+      }
+    }
+    const mfaAction = formString(values, 'mfaAction');
+    if (mfaAction === 'enroll') {
+      try {
+        const setup = await api.mfaTotpSetup();
+        const code = await app.prompt({
+          title: t('auth.mfa.enrollLead'),
+          message: `${t('auth.mfa.scanOrEnter')}\n${setup.secret}`,
+          placeholder: t('auth.mfa.code'),
+          confirmLabel: t('auth.mfa.verify'),
+        });
+        if (!code) return;
+        const confirmed = await api.mfaTotpConfirm(code.trim());
+        const codes = confirmed.backupCodes?.join(', ') || '';
+        app.pushToast({
+          tone: 'success',
+          title: t('auth.mfa.enabled'),
+          msg: codes
+            ? `${t('auth.mfa.backupHint')} ${codes}`
+            : t('auth.mfa.enabled'),
+        });
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: t('auth.mfa.setupFailed'),
+          msg: e instanceof Error ? e.message : t('auth.mfa.failed'),
+        });
+        return;
+      }
+    } else if (mfaAction === 'disable') {
+      const password = formString(values, 'currentPassword');
+      if (!password) {
+        app.pushToast({
+          tone: 'danger',
+          title: t('auth.mfa.disableTitle'),
+          msg: t('auth.mfa.disableNeedPassword'),
+        });
+        return;
+      }
+      try {
+        await api.mfaTotpDisable({ password });
+        app.pushToast({
+          tone: 'success',
+          title: t('auth.mfa.disabled'),
+          msg: t('auth.mfa.disabledMsg'),
+        });
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: t('auth.mfa.disableTitle'),
+          msg: e instanceof Error ? e.message : t('auth.mfa.failed'),
         });
         return;
       }
@@ -2852,8 +2967,11 @@ function AuthenticatedApp() {
       />
     );
   } else if (app.view === 'alerts') {
+    const alertsNeedPlan = !(app.entitlements || []).includes('alerts');
     content = (
       <AlertsView
+        planRequired={alertsNeedPlan}
+        onOpenBilling={() => app.navigate('billing')}
         alertView={app.alertView}
         onAlertViewChange={app.setAlertView}
         tabs={alertTabs}
@@ -3017,6 +3135,8 @@ function AuthenticatedApp() {
         title={isDriverRole(userRoles) ? 'My Jobs' : 'Jobs'}
         rows={filtered}
         loading={jobsLoading}
+        planRequired={jobsPlanRequired || !(app.entitlements || []).includes('dispatch')}
+        onOpenBilling={() => app.navigate('billing')}
         statusFilter={jobStatusFilter}
         onStatusFilter={setJobStatusFilter}
         query={jobQuery}
@@ -4672,7 +4792,33 @@ function AuthenticatedApp() {
       />
     );
   } else if (isListView(app.view) && pagedListModel) {
-    content = (
+    const listEntNeed = navItemEntitlement(app.view);
+    if (listEntNeed && !(app.entitlements || []).includes(listEntNeed)) {
+      content = (
+        <div style={{ padding: '24px 28px' }}>
+          <h1 style={{ fontSize: 22, fontWeight: 650, margin: '0 0 8px' }}>
+            {t(`nav.${app.view}`, { defaultValue: pagedListModel.title })}
+          </h1>
+          <p style={{ color: 'var(--muted)', margin: '0 0 24px' }}>
+            {pagedListModel.subtitle}
+          </p>
+          <EmptyState
+            title={t('billing.planRequired', { defaultValue: 'Plan required' })}
+            hint={t('billing.planHint', {
+              defaultValue: `This view requires the ${listEntNeed} entitlement. Upgrade in Billing.`,
+              entitlement: listEntNeed,
+            })}
+            icon="scroll-text"
+            action={
+              <Button variant="primary" onClick={() => app.navigate('billing')}>
+                {t('reliability.openBilling', { defaultValue: 'Open Billing' })}
+              </Button>
+            }
+          />
+        </div>
+      );
+    } else {
+      content = (
       <ListView
         title={t(`nav.${app.view}`, { defaultValue: pagedListModel.title })}
         subtitle={pagedListModel.subtitle}
@@ -4819,6 +4965,7 @@ function AuthenticatedApp() {
         onPageSizeChange={app.setListPageSize}
       />
     );
+    }
   } else if (entity) {
     content = (
       <EntityDetailView
@@ -4977,8 +5124,10 @@ function AuthenticatedApp() {
         onTabChange={setComplianceTab}
         docs={app.catalog.complianceDocs}
         crossings={app.catalog.iftaCrossings}
+        filings={app.catalog.complianceFilings}
         query={app.listQuery}
         onQueryChange={app.setListQuery}
+        allowWrite={allowWrite}
         onToast={(msg) => {
           if (msg === 'Upload document') {
             void runMutation(
@@ -4988,7 +5137,11 @@ function AuthenticatedApp() {
             );
             return;
           }
-          if (msg === 'IFTA quarter export' || msg === 'Export IFTA package') {
+          if (
+            msg === 'Create quarter package' ||
+            msg === 'IFTA quarter export' ||
+            msg === 'Export IFTA package'
+          ) {
             void handleExportIftaQuarter();
             return;
           }
@@ -5019,7 +5172,41 @@ function AuthenticatedApp() {
             : undefined
         }
         onExport={() => void handleExport('compliance')}
-        onExportPackage={() => void handleExportIftaQuarter()}
+        onCreateQuarterPackage={() => void handleExportIftaQuarter()}
+        onPackageFiling={(f) => {
+          void runMutation(
+            'Package created',
+            () => api.packageComplianceFiling(f.id),
+            () => app.refreshCatalog(['complianceFilings']),
+          );
+        }}
+        onMarkSubmitted={(f) => {
+          void (async () => {
+            const values = await app.openForm(
+              editFormSpecs.markFilingSubmitted({
+                externalRef: f.externalRef,
+                notes: f.notes,
+              }),
+            );
+            if (!values) return;
+            await runMutation(
+              'Marked submitted',
+              () =>
+                api.submitComplianceFiling(f.id, {
+                  externalRef: formString(values, 'externalRef'),
+                  notes: formString(values, 'notes'),
+                }),
+              () => app.refreshCatalog(['complianceFilings']),
+            );
+          })();
+        }}
+        onArchiveFiling={(f) => {
+          void runMutation(
+            'Filing archived',
+            () => api.archiveComplianceFiling(f.id),
+            () => app.refreshCatalog(['complianceFilings']),
+          );
+        }}
       />
     );
   } else if (app.view === 'sites') {
@@ -6208,6 +6395,7 @@ function AuthenticatedApp() {
           }
           userRole={app.apiUser?.roles?.[0] || '—'}
           userRoles={app.apiUser?.roles}
+          entitlements={app.entitlements}
           userInitials={userInitials(app.apiUser)}
         />
       }

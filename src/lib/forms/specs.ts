@@ -5152,10 +5152,10 @@ export const editFormSpecs = {
   }),
   exportIftaQuarter: (): FormSpec => ({
     id: 'export-ifta-quarter',
-    title: 'IFTA quarter package',
+    title: 'Create quarter package',
     description:
-      'Pick a quarter to filter crossings and download a compliance export package. Jurisdiction filing/submission is not automated — export only.',
-    submitLabel: 'Export package',
+      'Pick a quarter to create a jurisdiction mileage package. Mark submitted later after you file with the authority yourself — Ostoul does not electronic-file.',
+    submitLabel: 'Create quarter package',
     fields: [
       {
         key: 'year',
@@ -5178,6 +5178,25 @@ export const editFormSpecs = {
       },
     ],
   }),
+  markFilingSubmitted: (defaults?: { externalRef?: string; notes?: string }): FormSpec => ({
+    id: 'mark-filing-submitted',
+    title: 'Mark submitted',
+    description:
+      'Confirm that you submitted this package to the authority outside Ostoul. Optional reference number only — no electronic filing.',
+    submitLabel: 'Mark submitted',
+    fields: [
+      {
+        key: 'externalRef',
+        label: 'Authority reference (optional)',
+        defaultValue: defaults?.externalRef || '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes (optional)',
+        defaultValue: defaults?.notes || '',
+      },
+    ],
+  }),
   appSettings: (defaults: {
     theme?: string;
     density?: string;
@@ -5189,6 +5208,9 @@ export const editFormSpecs = {
     currencyOptions?: Array<{ value: string; label: string }>;
     mapStyle?: string;
     mapStyleOptions?: Array<{ value: string; label: string }>;
+    mfaEnabled?: boolean;
+    mfaRequired?: boolean;
+    canAdminMfaPolicy?: boolean;
   }): FormSpec => ({
     id: 'app-settings',
     title: 'Settings',
@@ -5279,6 +5301,39 @@ export const editFormSpecs = {
           : 'Preference is stored; outbound email requires OSTOUL_EMAIL_* on the API.',
         required: true,
       },
+      {
+        key: 'mfaAction',
+        label: 'Security — authenticator (TOTP)',
+        type: 'select',
+        options: defaults.mfaEnabled
+          ? [
+              { value: 'keep', label: 'Enabled — keep' },
+              { value: 'disable', label: 'Disable MFA…' },
+            ]
+          : [
+              { value: 'keep', label: 'Off — keep' },
+              { value: 'enroll', label: 'Enroll authenticator…' },
+            ],
+        defaultValue: 'keep',
+        required: true,
+        hint: 'RFC 6238 TOTP. Backup codes are shown once after enrollment.',
+      },
+      ...(defaults.canAdminMfaPolicy
+        ? [
+            {
+              key: 'mfaRequired',
+              label: 'Require MFA for password login',
+              type: 'select' as const,
+              options: [
+                { value: 'false', label: 'Optional (user opt-in)' },
+                { value: 'true', label: 'Required for all users' },
+              ],
+              defaultValue: defaults.mfaRequired ? 'true' : 'false',
+              required: true,
+              hint: 'SSO logins skip Ostoul TOTP (IdP MFA trusted).',
+            },
+          ]
+        : []),
       {
         key: 'currentPassword',
         label: 'Current password',

@@ -20,6 +20,9 @@ describe('billing labels', () => {
       'billing.entitlement.trackingLinks',
     );
     expect(billingEntitlementLabel('api_keys', t)).toBe('billing.entitlement.apiKeys');
+    expect(billingEntitlementLabel('driver_safety', t)).toBe(
+      'billing.entitlement.driverSafety',
+    );
     expect(billingEntitlementLabel('custom_flag', t)).toBe('Custom Flag');
   });
 });

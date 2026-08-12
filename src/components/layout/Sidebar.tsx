@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import { NAV_GROUPS } from '../../data/nav';
 import type { AppView } from '../../data/types';
+import { hasNavEntitlement } from '../../lib/billing/navEntitlements';
 import { Icon } from '../../lib/icons';
 import { canAccessNavGroup, canAccessNavItem } from '../../lib/rbac';
 import styles from './layout.module.css';
@@ -17,6 +18,7 @@ export interface SidebarProps {
   userName?: string;
   userRole?: string;
   userRoles?: string[];
+  entitlements?: string[];
   userInitials?: string;
   badges?: Partial<Record<string, { label: string; tone?: 'critical' | 'warn' }>>;
 }
@@ -39,6 +41,7 @@ export function Sidebar({
   userName = 'Amine Kaabouch',
   userRole = 'Dispatcher',
   userRoles,
+  entitlements,
   userInitials = 'IR',
   badges,
 }: SidebarProps) {
@@ -75,8 +78,10 @@ export function Sidebar({
       </div>
       <nav className={styles.sidebarNav} aria-label={t('nav.mainAria')}>
         {NAV_GROUPS.filter((group) => canAccessNavGroup(roles, group.group)).map((group) => {
-          const items = group.items.filter((item) =>
-            canAccessNavItem(roles, group.group, item.id),
+          const items = group.items.filter(
+            (item) =>
+              canAccessNavItem(roles, group.group, item.id) &&
+              hasNavEntitlement(entitlements, item.id),
           );
           if (items.length === 0) return null;
           const groupKey = group.group.toLowerCase().replace(/[^a-z0-9]+/g, '');

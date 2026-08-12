@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import type { ComplianceDoc, IftaCrossing } from '../data/domains';
-import { docMeta } from '../data/domains';
+import type { ComplianceDoc, ComplianceFiling, IftaCrossing } from '../data/domains';
+import { docMeta, filingMeta } from '../data/domains';
 import { api } from '../lib/api/client';
 import { Icon } from '../lib/icons';
 import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
 import type { DataTableColumn, DataTableRow } from '../components/ui/DataTable';
+import type { RowAction } from '../components/ui/RowActions';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
@@ -15,21 +16,27 @@ import { TablePagination } from '../components/ui/TablePagination';
 import { useClientPager } from '../components/ui/useClientPager';
 import styles from './views.module.css';
 
-export type ComplianceTab = 'ifta' | 'docs' | 'driver' | 'vehicle';
+export type ComplianceTab = 'ifta' | 'filings' | 'docs' | 'driver' | 'vehicle';
 
 export interface ComplianceViewProps {
   tab?: ComplianceTab;
   onTabChange?: (tab: ComplianceTab) => void;
   docs?: ComplianceDoc[];
   crossings?: IftaCrossing[];
+  filings?: ComplianceFiling[];
   query?: string;
   onQueryChange?: (q: string) => void;
   onToast?: (msg?: string) => void;
   onPrimary?: () => void;
   onExport?: () => void;
-  onExportPackage?: () => void;
+  onCreateQuarterPackage?: () => void;
+  onMarkSubmitted?: (filing: ComplianceFiling) => void;
+  onArchiveFiling?: (filing: ComplianceFiling) => void;
+  onPackageFiling?: (filing: ComplianceFiling) => void;
+  onRefreshFilings?: () => void;
   onSelectDoc?: (doc: ComplianceDoc) => void;
   onSelectCrossing?: (row: IftaCrossing) => void;
+  allowWrite?: boolean;
 }
 
 export function ComplianceView({
@@ -37,14 +44,19 @@ export function ComplianceView({
   onTabChange,
   docs = [],
   crossings = [],
+  filings = [],
   query: queryProp,
   onQueryChange,
   onToast,
   onPrimary,
   onExport,
-  onExportPackage,
+  onCreateQuarterPackage,
+  onMarkSubmitted,
+  onArchiveFiling,
+  onPackageFiling,
   onSelectDoc,
   onSelectCrossing,
+  allowWrite = true,
 }: ComplianceViewProps) {
   const { t } = useTranslation();
   const [tabLocal, setTabLocal] = useState<ComplianceTab>('ifta');
@@ -57,6 +69,7 @@ export function ComplianceView({
   const tabs = useMemo(
     () => [
       { value: 'ifta' as const, label: t('compliance.tabs.ifta') },
+      { value: 'filings' as const, label: t('compliance.tabs.filings') },
       { value: 'docs' as const, label: t('compliance.tabs.docs') },
       { value: 'driver' as const, label: t('compliance.tabs.driver') },
       { value: 'vehicle' as const, label: t('compliance.tabs.vehicle') },
@@ -80,8 +93,25 @@ export function ComplianceView({
     return hay.includes(q);
   });
 
+  const filteredFilings = filings.filter((f) => {
+    if (!q) return true;
+    const hay = [
+      f.periodStart,
+      f.periodEnd,
+      f.status,
+      f.externalRef,
+      f.notes,
+      f.id,
+    ]
+      .filter(Boolean)
+      .join(' ')
+      .toLowerCase();
+    return hay.includes(q);
+  });
+
   const iftaPager = useClientPager(filteredCrossings, `${tab}|${query}`);
   const docsPager = useClientPager(filteredDocs, `${tab}|${query}`);
+  const filingsPager = useClientPager(filteredFilings, `${tab}|${query}`);
 
   const iftaColumns: DataTableColumn[] = [
     { id: 'plate', label: t('compliance.col.plate') },
@@ -102,6 +132,84 @@ export function ComplianceView({
     },
     onClick: () => onSelectCrossing?.(c),
   }));
+
+  const filingColumns: DataTableColumn[] = [
+    { id: 'period', label: t('compliance.col.period') },
+    { id: 'status', label: t('compliance.col.status') },
+    { id: 'ref', label: t('compliance.col.externalRef') },
+    { id: 'actions', label: t('compliance.col.actions'), align: 'right' },
+  ];
+
+  const filingRows: DataTableRow[] = filingsPager.paged.map((f) => {
+    const st = filingMeta(f.status);
+    const statusLabel = t(`compliance.filingStatus.${f.status}`, { defaultValue: st[0] });
+    const actions: RowAction[] = [];
+    if (f.status === 'draft' && allowWrite) {
+      actions.push({
+        id: 'package',
+        label: t('compliance.packageFiling'),
+        icon: 'download',
+        tone: 'accent',
+        onClick: () => onPackageFiling?.(f),
+      });
+    }
+    if (
+      (f.status === 'packaged' || f.status === 'submitted' || f.status === 'archived') &&
+      f.downloadUrl
+    ) {
+      actions.push({
+        id: 'download',
+        label: t('compliance.downloadPackage'),
+        icon: 'download',
+        onClick: () => {
+          void api
+            .downloadComplianceFiling(f.id)
+            .catch(() => onToast?.(t('common.requestFailed')));
+        },
+      });
+    }
+    if (f.status === 'packaged' && allowWrite) {
+      actions.push({
+        id: 'submit',
+        label: t('compliance.markSubmitted'),
+        icon: 'check',
+        tone: 'accent',
+        onClick: () => onMarkSubmitted?.(f),
+      });
+    }
+    if ((f.status === 'packaged' || f.status === 'submitted') && allowWrite) {
+      actions.push({
+        id: 'archive',
+        label: t('compliance.archive'),
+        icon: 'archive',
+        onClick: () => onArchiveFiling?.(f),
+      });
+    }
+    return {
+      id: f.id,
+      cells: {
+        period: {
+          kind: 'two-line',
+          primary: `${f.periodStart} → ${f.periodEnd}`,
+          secondary: f.notes || f.id,
+        },
+        status: {
+          kind: 'badge',
+          label: statusLabel,
+          color: st[1],
+          background: st[2],
+          dot: true,
+        },
+        ref: {
+          kind: 'text',
+          value: f.externalRef || '—',
+          mono: true,
+          color: 'var(--text-2)',
+        },
+        actions: { kind: 'actions', actions },
+      },
+    };
+  });
 
   const docColumns: DataTableColumn[] = [
     {
@@ -166,7 +274,11 @@ export function ComplianceView({
 
   const showDocsTable = tab === 'docs' || tab === 'driver' || tab === 'vehicle';
   const searchPh =
-    tab === 'ifta' ? t('compliance.searchIfta') : t('compliance.searchDocs');
+    tab === 'ifta'
+      ? t('compliance.searchIfta')
+      : tab === 'filings'
+        ? t('compliance.searchFilings')
+        : t('compliance.searchDocs');
 
   const handleExport = () => {
     if (onExport) {
@@ -213,19 +325,21 @@ export function ComplianceView({
             wrapperClassName={styles.alertSearch}
           />
           <div style={{ flex: 1 }} />
-          {tab === 'ifta' ? (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                if (onExportPackage) {
-                  onExportPackage();
-                  return;
-                }
-                onToast?.(t('compliance.exportPackage'));
-              }}
-            >
-              {t('compliance.exportPackage')}
-            </Button>
+          {tab === 'ifta' || tab === 'filings' ? (
+            allowWrite ? (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  if (onCreateQuarterPackage) {
+                    onCreateQuarterPackage();
+                    return;
+                  }
+                  onToast?.(t('compliance.createQuarterPackage'));
+                }}
+              >
+                {t('compliance.createQuarterPackage')}
+              </Button>
+            ) : null
           ) : onPrimary ? (
             <Button variant="secondary" onClick={handlePrimary}>
               <Icon name="plus" size={14} style={{ marginRight: 6 }} />
@@ -255,6 +369,30 @@ export function ComplianceView({
                   total={iftaPager.total}
                   onPageChange={iftaPager.setPage}
                   onPageSizeChange={iftaPager.setPageSize}
+                />
+              ) : null}
+            </>
+          ) : null}
+          {tab === 'filings' ? (
+            <>
+              <DataTable
+                columns={filingColumns}
+                rows={filingRows}
+                emptyState={
+                  <EmptyState
+                    title={t('compliance.emptyFilings')}
+                    icon="shield-check"
+                    className={styles.sectionEmpty}
+                  />
+                }
+              />
+              {filingsPager.total > 0 ? (
+                <TablePagination
+                  page={filingsPager.page}
+                  pageSize={filingsPager.pageSize}
+                  total={filingsPager.total}
+                  onPageChange={filingsPager.setPage}
+                  onPageSizeChange={filingsPager.setPageSize}
                 />
               ) : null}
             </>

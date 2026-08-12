@@ -167,10 +167,15 @@ export function AuthActionPage({ mode }: AuthActionPageProps) {
         name: name.trim(),
         password,
       });
-      if (!login.user.tenantId) {
+      if (!login.accessToken || !login.user.tenantId) {
         throw new ApiError(403, t('auth.failed'), 'forbidden');
       }
-      setSession(login.accessToken, login.user.tenantId, login.user.email);
+      setSession(
+        login.accessToken,
+        login.user.tenantId,
+        login.user.email,
+        login.refreshToken,
+      );
       window.location.assign('/');
     } catch (err) {
       setError(

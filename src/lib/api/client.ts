@@ -1,8 +1,26 @@
 /** Browser API client for Ostoul Fleet Control */
 
-const TOKEN_KEY = 'ostoul_token';
+const LEGACY_TOKEN_KEY = 'ostoul_token';
+const REFRESH_KEY = 'ostoul_refresh';
 const TENANT_KEY = 'ostoul_tenant';
 const EMAIL_KEY = 'ostoul_email';
+const REQUESTED_WITH = 'OstoulWeb';
+
+/** Access JWT — memory only (IPC W1 / D1). */
+let accessTokenMem: string | null = null;
+
+/** Single-flight refresh so parallel 401s share one POST /auth/refresh. */
+let refreshInFlight: Promise<boolean> | null = null;
+
+try {
+  const legacy = localStorage.getItem(LEGACY_TOKEN_KEY);
+  if (legacy) {
+    accessTokenMem = legacy;
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+  }
+} catch {
+  /* ignore */
+}
 
 export function apiBase(): string {
   const fromEnv = import.meta.env.VITE_API_BASE as string | undefined;
@@ -10,23 +28,45 @@ export function apiBase(): string {
 }
 
 export function getToken(): string | null {
+  return accessTokenMem;
+}
+
+export function getRefreshToken(): string | null {
   try {
-    return localStorage.getItem(TOKEN_KEY);
+    return localStorage.getItem(REFRESH_KEY);
   } catch {
     return null;
   }
 }
 
-export function setSession(token: string, tenantId: string, email?: string) {
-  localStorage.setItem(TOKEN_KEY, token);
-  localStorage.setItem(TENANT_KEY, tenantId);
-  if (email) localStorage.setItem(EMAIL_KEY, email);
+export function setSession(
+  token: string,
+  tenantId: string,
+  email?: string,
+  refreshToken?: string | null,
+) {
+  accessTokenMem = token;
+  try {
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    localStorage.setItem(TENANT_KEY, tenantId);
+    if (email) localStorage.setItem(EMAIL_KEY, email);
+    if (refreshToken) localStorage.setItem(REFRESH_KEY, refreshToken);
+  } catch {
+    /* ignore quota / private mode */
+  }
 }
 
 export function clearSession() {
-  localStorage.removeItem(TOKEN_KEY);
-  localStorage.removeItem(TENANT_KEY);
-  localStorage.removeItem(EMAIL_KEY);
+  accessTokenMem = null;
+  refreshInFlight = null;
+  try {
+    localStorage.removeItem(LEGACY_TOKEN_KEY);
+    localStorage.removeItem(REFRESH_KEY);
+    localStorage.removeItem(TENANT_KEY);
+    localStorage.removeItem(EMAIL_KEY);
+  } catch {
+    /* ignore */
+  }
 }
 
 export function getTenantId(): string | null {
@@ -72,15 +112,76 @@ function notifyUnauthorized() {
   }
 }
 
+function isAuthBootstrapPath(path: string): boolean {
+  return (
+    path.startsWith('/auth/login') ||
+    path.startsWith('/auth/refresh') ||
+    path.startsWith('/auth/signup') ||
+    path.startsWith('/auth/verify-email') ||
+    path.startsWith('/auth/resend-verification') ||
+    path.startsWith('/auth/forgot-password') ||
+    path.startsWith('/auth/reset-password') ||
+    path.startsWith('/auth/accept-invite') ||
+    path.startsWith('/auth/sso/') ||
+    path.startsWith('/auth/mfa/totp/verify')
+  );
+}
+
+async function refreshAccessToken(): Promise<boolean> {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    const refresh = getRefreshToken();
+    const headers = new Headers({
+      'Content-Type': 'application/json',
+      'X-Ostoul-Requested-With': REQUESTED_WITH,
+    });
+    try {
+      const res = await fetch(`${apiBase()}/auth/refresh`, {
+        method: 'POST',
+        headers,
+        credentials: 'include',
+        body: JSON.stringify(refresh ? { refreshToken: refresh } : {}),
+      });
+      if (!res.ok) return false;
+      const text = await res.text();
+      let body: LoginResponse | null = null;
+      if (text) {
+        try {
+          body = JSON.parse(text) as LoginResponse;
+        } catch {
+          return false;
+        }
+      }
+      if (!body?.accessToken || !body.user?.tenantId) return false;
+      setSession(
+        body.accessToken,
+        body.user.tenantId,
+        body.user.email,
+        body.refreshToken ?? null,
+      );
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
+}
+
 async function request<T>(
   path: string,
   init: RequestInit = {},
   auth = true,
+  retried = false,
 ): Promise<T> {
   const headers = new Headers(init.headers);
   const isFormData = typeof FormData !== 'undefined' && init.body instanceof FormData;
   if (!headers.has('Content-Type') && init.body && !isFormData) {
     headers.set('Content-Type', 'application/json');
+  }
+  if (!headers.has('X-Ostoul-Requested-With')) {
+    headers.set('X-Ostoul-Requested-With', REQUESTED_WITH);
   }
   if (auth) {
     const token = getToken();
@@ -88,7 +189,11 @@ async function request<T>(
     const tenant = getTenantId();
     if (tenant) headers.set('X-Org-Id', tenant);
   }
-  const res = await fetch(`${apiBase()}${path}`, { ...init, headers });
+  const res = await fetch(`${apiBase()}${path}`, {
+    ...init,
+    headers,
+    credentials: init.credentials ?? 'include',
+  });
   if (res.status === 204) return undefined as T;
   const text = await res.text();
   let body: unknown = null;
@@ -100,8 +205,22 @@ async function request<T>(
     }
   }
   if (!res.ok) {
-    if (res.status === 401 && auth) notifyUnauthorized();
-    else if (res.status === 401) clearSession();
+    if (
+      res.status === 401 &&
+      auth &&
+      !retried &&
+      !isAuthBootstrapPath(path)
+    ) {
+      const ok = await refreshAccessToken();
+      if (ok) {
+        return request<T>(path, init, auth, true);
+      }
+      notifyUnauthorized();
+    } else if (res.status === 401 && auth) {
+      notifyUnauthorized();
+    } else if (res.status === 401) {
+      clearSession();
+    }
     const errObj = body as { error?: { message?: string; code?: string } } | null;
     throw new ApiError(
       res.status,
@@ -113,10 +232,15 @@ async function request<T>(
 }
 
 export interface LoginResponse {
-  accessToken: string;
-  tokenType: string;
-  expiresIn: number;
+  accessToken?: string;
+  tokenType?: string;
+  expiresIn?: number;
+  refreshToken?: string;
+  refreshExpiresIn?: number;
   user: AuthUser;
+  mfaRequired?: boolean;
+  mfaEnrollmentRequired?: boolean;
+  mfaToken?: string;
 }
 
 export interface SignupResponse extends Partial<LoginResponse> {
@@ -131,6 +255,20 @@ export class EmailVerificationRequiredError extends Error {
   constructor(email: string) {
     super('Email verification required');
     this.name = 'EmailVerificationRequiredError';
+    this.email = email;
+  }
+}
+
+export class MfaChallengeRequiredError extends Error {
+  readonly mfaToken: string;
+  readonly enrollment: boolean;
+  readonly email: string;
+
+  constructor(mfaToken: string, enrollment: boolean, email: string) {
+    super(enrollment ? 'MFA enrollment required' : 'MFA required');
+    this.name = 'MfaChallengeRequiredError';
+    this.mfaToken = mfaToken;
+    this.enrollment = enrollment;
     this.email = email;
   }
 }
@@ -160,6 +298,7 @@ export interface MeResponse {
   roles?: string[];
   notificationPrefs?: NotificationPrefs;
   providers?: NotifyProviders;
+  mfaEnabled?: boolean;
 }
 
 export interface Page<T> {
@@ -376,6 +515,39 @@ export const api = {
     return request<LoginResponse>(
       '/auth/login',
       { method: 'POST', body: JSON.stringify({ email, password }) },
+      false,
+    );
+  },
+  mfaTotpSetup(bearer?: string) {
+    const headers = new Headers();
+    if (bearer) headers.set('Authorization', `Bearer ${bearer}`);
+    return request<{ secret: string; otpauthUri: string }>(
+      '/auth/mfa/totp/setup',
+      { method: 'POST', headers },
+      !bearer,
+    );
+  },
+  mfaTotpConfirm(code: string, bearer?: string) {
+    const headers = new Headers();
+    if (bearer) headers.set('Authorization', `Bearer ${bearer}`);
+    return request<
+      LoginResponse & { backupCodes?: string[]; mfaEnabled?: boolean }
+    >(
+      '/auth/mfa/totp/confirm',
+      { method: 'POST', headers, body: JSON.stringify({ code }) },
+      !bearer,
+    );
+  },
+  mfaTotpDisable(body: { password?: string; backupCode?: string }) {
+    return request<{ mfaEnabled: boolean }>('/auth/mfa/totp/disable', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  mfaTotpVerify(body: { mfaToken: string; code: string }) {
+    return request<LoginResponse>(
+      '/auth/mfa/totp/verify',
+      { method: 'POST', body: JSON.stringify(body) },
       false,
     );
   },
@@ -1548,6 +1720,7 @@ export const api = {
     reportHeader?: string;
     reportFooter?: string;
     currency?: string;
+    mfaRequired?: boolean;
   }) {
     return request<{
       id: string;
@@ -2817,6 +2990,62 @@ export const api = {
     return request<{ items: Record<string, unknown>[] }>('/compliance/ifta/crossings');
   },
 
+  listComplianceFilings() {
+    return request<{ items: Record<string, unknown>[] }>('/compliance/filings');
+  },
+  createComplianceFiling(body: {
+    periodStart: string;
+    periodEnd: string;
+    notes?: string;
+  }) {
+    return request<Record<string, unknown>>('/compliance/filings', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  packageComplianceFiling(id: string) {
+    return request<Record<string, unknown>>(`/compliance/filings/${id}/package`, {
+      method: 'POST',
+    });
+  },
+  submitComplianceFiling(
+    id: string,
+    body: { externalRef?: string; notes?: string } = {},
+  ) {
+    return request<Record<string, unknown>>(`/compliance/filings/${id}/submit`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  archiveComplianceFiling(id: string) {
+    return request<Record<string, unknown>>(`/compliance/filings/${id}/archive`, {
+      method: 'POST',
+    });
+  },
+  async downloadComplianceFiling(id: string, fileName?: string) {
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    const res = await fetch(`${apiBase()}/compliance/filings/${id}/download`, {
+      headers,
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      throw new ApiError(res.status, text || 'Download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName || 'jurisdiction-mileage-package.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+
   listWebhooks() {
     return request<{ items: Record<string, unknown>[] }>('/webhooks');
   },
@@ -3149,14 +3378,17 @@ export const api = {
   },
 };
 
-/** Restore session from stored token via /auth/me. Returns null when signed out. */
+/** Restore session from memory access or refresh token via /auth/me. Returns null when signed out. */
 export async function restoreSession(): Promise<{
   user: AuthUser;
   notificationPrefs: NotificationPrefs;
   providers: NotifyProviders;
 } | null> {
-  const existing = getToken();
-  if (!existing) return null;
+  if (!getToken()) {
+    if (!getRefreshToken()) return null;
+    const refreshed = await refreshAccessToken();
+    if (!refreshed) return null;
+  }
   try {
     const me = await api.me();
     const user = me.user;
@@ -3166,7 +3398,12 @@ export async function restoreSession(): Promise<{
     }
     // Keep an explicit org switch in localStorage when it still matches membership
     // (server returns the effective tenant after X-Org-Id validation).
-    setSession(existing, user.tenantId, user.email || getStoredEmail() || undefined);
+    const token = getToken();
+    if (!token) {
+      clearSession();
+      return null;
+    }
+    setSession(token, user.tenantId, user.email || getStoredEmail() || undefined);
     return {
       user,
       notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
@@ -3184,11 +3421,62 @@ export async function loginWithCredentials(
   password: string,
 ): Promise<AuthUser> {
   const login = await api.login(email, password);
-  if (!login.user.tenantId) {
+  if (login.mfaRequired || login.mfaEnrollmentRequired) {
+    if (!login.mfaToken) {
+      throw new ApiError(401, 'MFA token missing', 'unauthorized');
+    }
+    throw new MfaChallengeRequiredError(
+      login.mfaToken,
+      Boolean(login.mfaEnrollmentRequired),
+      login.user?.email || email,
+    );
+  }
+  if (!login.accessToken || !login.user?.tenantId) {
     throw new ApiError(403, 'No organization membership', 'forbidden');
   }
-  setSession(login.accessToken, login.user.tenantId, login.user.email);
+  setSession(
+    login.accessToken,
+    login.user.tenantId,
+    login.user.email,
+    login.refreshToken,
+  );
   return login.user;
+}
+
+/** Complete MFA challenge after password login. */
+export async function completeMfaChallenge(
+  mfaToken: string,
+  code: string,
+): Promise<AuthUser> {
+  const login = await api.mfaTotpVerify({ mfaToken, code });
+  if (!login.accessToken || !login.user?.tenantId) {
+    throw new ApiError(403, 'No organization membership', 'forbidden');
+  }
+  setSession(
+    login.accessToken,
+    login.user.tenantId,
+    login.user.email,
+    login.refreshToken,
+  );
+  return login.user;
+}
+
+/** Enroll MFA during tenant-required login, then receive session from confirm. */
+export async function completeMfaEnrollment(
+  mfaToken: string,
+  code: string,
+): Promise<{ user: AuthUser; backupCodes: string[] }> {
+  const res = await api.mfaTotpConfirm(code, mfaToken);
+  if (!res.accessToken || !res.user?.tenantId) {
+    throw new ApiError(403, 'No organization membership', 'forbidden');
+  }
+  setSession(
+    res.accessToken,
+    res.user.tenantId,
+    res.user.email,
+    res.refreshToken,
+  );
+  return { user: res.user, backupCodes: res.backupCodes ?? [] };
 }
 
 /** Self-serve signup — creates tenant + Admin; may require email verification first. */
@@ -3207,7 +3495,12 @@ export async function signupWithCredentials(input: {
   if (!res.accessToken || !res.user?.tenantId) {
     throw new ApiError(403, 'No organization membership', 'forbidden');
   }
-  setSession(res.accessToken, res.user.tenantId, res.user.email);
+  setSession(
+    res.accessToken,
+    res.user.tenantId,
+    res.user.email,
+    res.refreshToken,
+  );
   return res.user;
 }
 
@@ -3217,9 +3510,14 @@ export async function loginWithSsoCallback(
   state: string,
 ): Promise<AuthUser> {
   const login = await api.ssoCallback({ code, state });
-  if (!login.user.tenantId) {
+  if (!login.accessToken || !login.user.tenantId) {
     throw new ApiError(403, 'No organization membership', 'forbidden');
   }
-  setSession(login.accessToken, login.user.tenantId, login.user.email);
+  setSession(
+    login.accessToken,
+    login.user.tenantId,
+    login.user.email,
+    login.refreshToken,
+  );
   return login.user;
 }

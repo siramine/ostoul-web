@@ -5,7 +5,9 @@ import { Icon } from '../lib/icons';
 import { alertStatusMeta, sevMeta } from '../lib/meta';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
 import { FilterMenu } from '../components/ui/FilterMenu';
+import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { ToggleSwitch } from '../components/ui/ToggleSwitch';
@@ -84,6 +86,8 @@ export interface AlertsViewProps {
   total?: number;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
+  planRequired?: boolean;
+  onOpenBilling?: () => void;
 }
 
 function CheckBox({
@@ -149,8 +153,31 @@ export function AlertsView({
   total = 0,
   onPageChange,
   onPageSizeChange,
+  planRequired,
+  onOpenBilling,
 }: AlertsViewProps) {
   const { t } = useTranslation();
+  if (planRequired) {
+    return (
+      <div className={styles.pageFull}>
+        <PageHeader title={t('alerts.title')} subtitle={t('alerts.subtitle')} />
+        <div className={styles.jobsBody}>
+          <EmptyState
+            title={t('alerts.planRequired')}
+            hint={t('alerts.planHint')}
+            icon="triangle-alert"
+            action={
+              onOpenBilling ? (
+                <Button variant="primary" onClick={onOpenBilling}>
+                  {t('alerts.openBilling')}
+                </Button>
+              ) : null
+            }
+          />
+        </div>
+      </div>
+    );
+  }
   const isRules = tabs.find((tb) => tb.active)?.id === 'rules';
   const showTable = !isRules && alertView === 'table';
   const showTimeline = !isRules && alertView === 'timeline';

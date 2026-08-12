@@ -22,7 +22,7 @@ import type {
   Vehicle,
 } from '../data/types';
 import type { Geofence } from '../data/domains';
-import { api, ApiError, clearSession, getStoredEmail, getTenantId, getToken, loginWithCredentials, loginWithSsoCallback, onUnauthorized, restoreSession, setSession, signupWithCredentials } from '../lib/api/client';
+import { api, ApiError, clearSession, getStoredEmail, getTenantId, getToken, getRefreshToken, loginWithCredentials, completeMfaChallenge, completeMfaEnrollment, loginWithSsoCallback, onUnauthorized, restoreSession, setSession, signupWithCredentials } from '../lib/api/client';
 import type { ApiPosition, AuthUser } from '../lib/api/client';
 import { takeReturnRoute } from '../lib/auth/returnUrl';
 import { defaultLandingView } from '../lib/rbac';
@@ -215,6 +215,9 @@ export interface OstoulActions {
   refreshGeofences: () => Promise<void>;
   refreshAlerts: () => Promise<void>;
   login: (email: string, password: string) => Promise<void>;
+  completeMfaLogin: (mfaToken: string, code: string) => Promise<void>;
+  completeMfaEnroll: (mfaToken: string, code: string) => Promise<string[]>;
+  finishPendingMfaEnroll: () => Promise<void>;
   signup: (input: {
     orgName: string;
     email: string;
@@ -943,7 +946,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         if (cancelled) return;
         const token = (() => {
           try {
-            return localStorage.getItem('ostoul_token');
+            return getToken() || getRefreshToken();
           } catch {
             return null;
           }
@@ -1042,7 +1045,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             );
           }
         } catch (err) {
-          if (!cancelled) fail('Failed to load trips', err);
+          if (!cancelled) {
+            if (err instanceof ApiError && err.status === 403) {
+              setState((s) => ({
+                ...s,
+                trips: [],
+                hydrated: { ...s.hydrated, trips: true },
+              }));
+            } else {
+              fail('Failed to load trips', err);
+            }
+          }
         }
       }
 
@@ -1059,7 +1072,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             hydrated: { ...s.hydrated, devices: true },
           }));
         } catch (err) {
-          if (!cancelled) fail('Failed to load devices', err);
+          if (!cancelled) {
+            if (err instanceof ApiError && err.status === 403) {
+              setState((s) => ({
+                ...s,
+                devices: [],
+                hydrated: { ...s.hydrated, devices: true },
+              }));
+            } else {
+              fail('Failed to load devices', err);
+            }
+          }
         }
       }
 
@@ -1073,7 +1096,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             hydrated: { ...s.hydrated, geofences: true },
           }));
         } catch (err) {
-          if (!cancelled) fail('Failed to load geofences', err);
+          if (!cancelled) {
+            if (err instanceof ApiError && err.status === 403) {
+              setState((s) => ({
+                ...s,
+                geofences: [],
+                hydrated: { ...s.hydrated, geofences: true },
+              }));
+            } else {
+              fail('Failed to load geofences', err);
+            }
+          }
         }
       }
 
@@ -1102,7 +1135,19 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             );
           }
         } catch (err) {
-          if (!cancelled) fail('Failed to load alerts', err);
+          if (!cancelled) {
+            if (err instanceof ApiError && err.status === 403) {
+              setState((s) => ({
+                ...s,
+                alertsFull: [],
+                listTotal: 0,
+                alertRules: [],
+                hydrated: { ...s.hydrated, alerts: true },
+              }));
+            } else {
+              fail('Failed to load alerts', err);
+            }
+          }
         }
       }
 
@@ -1611,21 +1656,35 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refreshAlerts = useCallback(async () => {
-    const [alertsPage, alertRules] = await Promise.all([
-      loadAlertsFromApi(platesRef.current, {
-        page: listPageRef.current,
-        pageSize: listPageSizeRef.current,
-        status: alertListStatus(alertTabRef.current),
-      }),
-      loadAlertRulesFromApi(),
-    ]);
-    setState((s) => ({
-      ...s,
-      alertsFull: alertsPage.items,
-      listTotal: alertsPage.total,
-      alertRules,
-      hydrated: { ...s.hydrated, alerts: true },
-    }));
+    try {
+      const [alertsPage, alertRules] = await Promise.all([
+        loadAlertsFromApi(platesRef.current, {
+          page: listPageRef.current,
+          pageSize: listPageSizeRef.current,
+          status: alertListStatus(alertTabRef.current),
+        }),
+        loadAlertRulesFromApi(),
+      ]);
+      setState((s) => ({
+        ...s,
+        alertsFull: alertsPage.items,
+        listTotal: alertsPage.total,
+        alertRules,
+        hydrated: { ...s.hydrated, alerts: true },
+      }));
+    } catch (err) {
+      if (err instanceof ApiError && err.status === 403) {
+        setState((s) => ({
+          ...s,
+          alertsFull: [],
+          listTotal: 0,
+          alertRules: [],
+          hydrated: { ...s.hydrated, alerts: true },
+        }));
+        return;
+      }
+      throw err;
+    }
   }, []);
 
   const login = useCallback(
@@ -1678,6 +1737,79 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     },
     [loadFleetForUser, pushToast],
   );
+
+  const pendingMfaUserRef = useRef<AuthUser | null>(null);
+
+  const finishAuthenticatedUser = useCallback(
+    async (user: AuthUser) => {
+      const fromReturn = takeReturnRoute();
+      pendingRouteRef.current =
+        fromReturn ??
+        parseLocation(window.location.pathname, window.location.search);
+      let extras:
+        | {
+            notificationPrefs: { email: boolean; sms: boolean };
+            providers: { email: boolean; sms: boolean };
+          }
+        | undefined;
+      try {
+        const me = await api.me();
+        extras = {
+          notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
+          providers: me.providers ?? { email: false, sms: false },
+        };
+      } catch {
+        /* prefs optional at login */
+      }
+      setState((s) => ({
+        ...s,
+        authStatus: 'authenticated',
+        apiUser: user,
+        apiUserEmail: user.email,
+        notificationPrefs: extras?.notificationPrefs ?? s.notificationPrefs,
+        notifyProviders: extras?.providers ?? s.notifyProviders,
+        loading: true,
+      }));
+      try {
+        await loadFleetForUser(user, extras);
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : 'API unavailable';
+        pushToast({
+          tone: 'danger',
+          title: 'Failed to load fleet data',
+          msg: `${msg}. Check your connection or contact your administrator.`,
+        });
+        setState((s) => ({
+          ...s,
+          authStatus: 'authenticated',
+          apiConnected: false,
+          loading: false,
+        }));
+      }
+    },
+    [loadFleetForUser, pushToast],
+  );
+
+  const completeMfaLogin = useCallback(
+    async (mfaToken: string, code: string) => {
+      const user = await completeMfaChallenge(mfaToken, code);
+      await finishAuthenticatedUser(user);
+    },
+    [finishAuthenticatedUser],
+  );
+
+  const completeMfaEnroll = useCallback(async (mfaToken: string, code: string) => {
+    const { user, backupCodes } = await completeMfaEnrollment(mfaToken, code);
+    pendingMfaUserRef.current = user;
+    return backupCodes;
+  }, []);
+
+  const finishPendingMfaEnroll = useCallback(async () => {
+    const user = pendingMfaUserRef.current;
+    pendingMfaUserRef.current = null;
+    if (!user) return;
+    await finishAuthenticatedUser(user);
+  }, [finishAuthenticatedUser]);
 
   const signup = useCallback(
     async (input: {
@@ -2577,6 +2709,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       refreshGeofences,
       refreshAlerts,
       login,
+      completeMfaLogin,
+      completeMfaEnroll,
+      finishPendingMfaEnroll,
       signup,
       completeSsoLogin,
       logout,
@@ -2601,6 +2736,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     refreshGeofences,
     refreshAlerts,
     login,
+    completeMfaLogin,
+    completeMfaEnroll,
+    finishPendingMfaEnroll,
     signup,
     completeSsoLogin,
     logout,

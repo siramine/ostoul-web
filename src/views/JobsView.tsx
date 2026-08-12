@@ -39,6 +39,8 @@ export interface JobsViewProps {
   title?: string;
   rows: JobRow[];
   loading?: boolean;
+  planRequired?: boolean;
+  onOpenBilling?: () => void;
   statusFilter: string;
   onStatusFilter: (v: string) => void;
   query: string;
@@ -62,6 +64,8 @@ export function JobsView({
   title,
   rows,
   loading,
+  planRequired,
+  onOpenBilling,
   statusFilter,
   onStatusFilter,
   query,
@@ -72,6 +76,28 @@ export function JobsView({
 }: JobsViewProps) {
   const { t } = useTranslation();
   const pageTitle = title || t('jobs.title');
+
+  if (planRequired) {
+    return (
+      <div className={styles.pageFull}>
+        <PageHeader title={pageTitle} subtitle={t('jobs.subtitle')} />
+        <div className={styles.jobsBody}>
+          <EmptyState
+            title={t('jobs.planRequired')}
+            hint={t('jobs.planHint')}
+            icon="file-text"
+            action={
+              onOpenBilling ? (
+                <Button variant="primary" onClick={onOpenBilling}>
+                  {t('jobs.openBilling')}
+                </Button>
+              ) : null
+            }
+          />
+        </div>
+      </div>
+    );
+  }
 
   const pager = useClientPager(rows, `${query}|${statusFilter}`);
 

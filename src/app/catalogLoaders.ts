@@ -20,6 +20,8 @@ import type {
   CoPairStatus,
   ComplianceDoc,
   ComplianceDocStatus,
+  ComplianceFiling,
+  ComplianceFilingStatus,
   DeviceModel,
   FeatureFlag,
   FirmwareRelease,
@@ -159,6 +161,7 @@ export interface CatalogSlice {
   sites: Site[];
   complianceDocs: ComplianceDoc[];
   iftaCrossings: IftaCrossing[];
+  complianceFilings: ComplianceFiling[];
   webhooks: Webhook[];
   deviceModels: DeviceModel[];
   firmware: FirmwareRelease[];
@@ -218,6 +221,7 @@ export const emptyCatalog = (): CatalogSlice => ({
   sites: [],
   complianceDocs: [],
   iftaCrossings: [],
+  complianceFilings: [],
   webhooks: [],
   deviceModels: [],
   firmware: [],
@@ -336,7 +340,7 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
     case 'users':
       return ['users', 'roles'];
     case 'compliance':
-      return ['complianceDocs', 'iftaCrossings'];
+      return ['complianceDocs', 'iftaCrossings', 'complianceFilings'];
     case 'webhooks':
       return ['webhooks'];
     case 'models':
@@ -1128,6 +1132,24 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
         })),
       };
     }
+    case 'complianceFilings': {
+      const res = await api.listComplianceFilings();
+      return {
+        complianceFilings: (res.items || []).map((f) => ({
+          id: str(f.id),
+          periodStart: str(f.periodStart),
+          periodEnd: str(f.periodEnd),
+          status: str(f.status, 'draft') as ComplianceFilingStatus,
+          exportArtifactId: str(f.exportArtifactId) || undefined,
+          submittedAt: str(f.submittedAt) || undefined,
+          externalRef: str(f.externalRef) || undefined,
+          notes: str(f.notes) || undefined,
+          createdAt: str(f.createdAt) || undefined,
+          updatedAt: str(f.updatedAt) || undefined,
+          downloadUrl: str(f.downloadUrl) || undefined,
+        })) as ComplianceFiling[],
+      };
+    }
     case 'webhooks': {
       const res = await api.listWebhooks();
       return {
@@ -1208,7 +1230,7 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           email: str(u.email),
           role: str(u.role),
           status: str(u.status, 'active') as UserStatus,
-          mfa: bool(u.mfa),
+          mfa: bool(u.mfaEnabled) || bool(u.mfa),
           lastActive: str(u.lastActive),
         })),
       };

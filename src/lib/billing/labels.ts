@@ -48,6 +48,7 @@ const ENTITLEMENT_KEYS: Record<string, string> = {
   rental: 'billing.entitlement.rental',
   school_transport: 'billing.entitlement.schoolTransport',
   immobilize: 'billing.entitlement.immobilize',
+  driver_safety: 'billing.entitlement.driverSafety',
 };
 
 type TFn = (key: string, opts?: { defaultValue?: string }) => string;

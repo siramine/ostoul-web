@@ -117,6 +117,27 @@
     "ssoRedirectBlocked": "La redirection SSO a été bloquée pour des raisons de sécurité. Contactez votre administrateur.",
     "failed": "Échec de la connexion",
     "backToSignIn": "Retour à la connexion",
+    "mfa": {
+      "challengeLead": "Saisissez le code de votre application d'authentification",
+      "enrollLead": "Configurer l'authentification à deux facteurs",
+      "scanOrEnter": "Ajoutez ce secret dans votre application, puis saisissez le code à 6 chiffres.",
+      "openAuthenticator": "Ouvrir dans l'authenticator",
+      "code": "Code d'authentification",
+      "codeHint": "Utilisez un code TOTP à 6 chiffres ou un code de secours.",
+      "verify": "Vérifier",
+      "verifying": "Vérification…",
+      "failed": "Échec de la vérification",
+      "setupFailed": "Impossible de démarrer la configuration MFA",
+      "unavailable": "MFA indisponible",
+      "backupTitle": "Conservez vos codes de secours",
+      "backupHint": "Gardez ces codes en lieu sûr. Chacun ne fonctionne qu'une fois.",
+      "continue": "Continuer",
+      "enabled": "Authentificateur activé",
+      "disabled": "Authentificateur désactivé",
+      "disabledMsg": "MFA est désactivé pour votre compte.",
+      "disableTitle": "Désactiver MFA",
+      "disableNeedPassword": "Saisissez votre mot de passe actuel dans les paramètres pour désactiver MFA."
+    },
     "forgot": {
       "link": "Mot de passe oublié ?",
       "title": "Réinitialiser le mot de passe",
@@ -278,6 +299,9 @@
     "allStatuses": "Tous les statuts",
     "empty": "Aucune mission ne correspond",
     "emptyHint": "Essayez un autre statut ou effacez la recherche.",
+    "planRequired": "Le dispatch nécessite une offre",
+    "planHint": "Les missions et DVIR sont inclus dans toutes les offres payantes. Ouvrez la facturation si l'organisation n'a pas l'entitlement dispatch.",
+    "openBilling": "Ouvrir la facturation",
     "edit": "Modifier",
     "assign": "Assigner",
     "start": "Démarrer",
@@ -367,6 +391,9 @@
       "status": "Statut"
     },
     "empty": "Aucune alerte dans cet onglet.",
+    "planRequired": "Les alertes nécessitent une offre",
+    "planHint": "Les alertes sont incluses dans toutes les offres payantes. Ouvrez la facturation si l'entitlement alerts manque.",
+    "openBilling": "Ouvrir la facturation",
     "rules": "Règles d'alerte",
     "newRule": "Nouvelle règle",
     "edit": "Modifier",
@@ -1596,6 +1623,8 @@
     "periodEnds": "La période en cours se termine le {{when}}",
     "notConfigured": "La facturation en libre-service n'est pas configurée pour cette organisation. Contactez un administrateur pour changer d'offre.",
     "entitlements": "Droits",
+    "planRequired": "Offre requise",
+    "planHint": "Cette vue nécessite l'entitlement {{entitlement}}. Améliorez l'offre dans Facturation.",
     "emptyEntitlements": "Aucun droit listé",
     "emptyEntitlementsHint": "Les fonctionnalités de l'offre apparaîtront ici une fois l'abonnement configuré.",
     "loadFailed": "Échec du chargement de l'abonnement",
@@ -1651,25 +1680,33 @@
       "dataGovernance": "Gouvernance des données",
       "rental": "Location de véhicules",
       "schoolTransport": "Transport scolaire",
-      "immobilize": "Immobilisation à distance"
+      "immobilize": "Immobilisation à distance",
+      "driverSafety": "Score de sécurité conducteur"
     }
   },
   "compliance": {
     "title": "Conformité",
-    "subtitle": "Kilométrage IFTA · expiration des documents · conformité de la flotte",
+    "subtitle": "Paquets kilométrage juridiction · expiration des documents · conformité flotte",
     "sectionAria": "Section conformité",
     "tab": {
-      "ifta": "IFTA",
+      "ifta": "Franchissements",
+      "filings": "Dossiers",
       "docs": "Expiration des documents",
       "driver": "Conformité conducteurs",
       "vehicle": "Conformité véhicules"
     },
     "searchIfta": "Rechercher plaque, juridiction, date…",
+    "searchFilings": "Rechercher période, statut, référence…",
     "searchDocs": "Rechercher entité, document, statut…",
-    "exportPackage": "Exporter le paquet IFTA",
+    "createQuarterPackage": "Créer le paquet trimestriel",
+    "exportPackage": "Créer le paquet trimestriel",
+    "packageFiling": "Créer le paquet",
+    "downloadPackage": "Télécharger le paquet",
+    "markSubmitted": "Marquer comme soumis",
+    "archive": "Archiver",
     "addDocument": "Ajouter un document",
     "uploadDocument": "Téléverser un document",
-    "quarterExport": "Export trimestriel IFTA",
+    "quarterExport": "Créer le paquet trimestriel",
     "export": "Exporter",
     "exportStarted": "Export lancé — vérifiez vos téléchargements",
     "downloadFailed": "Échec du téléchargement",
@@ -1679,6 +1716,9 @@
       "to": "Vers",
       "date": "Date",
       "distance": "Distance (km)",
+      "period": "Période",
+      "externalRef": "Réf. autorité",
+      "actions": "Actions",
       "entity": "Entité",
       "driver": "Conducteur",
       "vehicle": "Véhicule",
@@ -1686,15 +1726,23 @@
       "expiry": "Expiration",
       "status": "Statut"
     },
+    "filingStatus": {
+      "draft": "Brouillon",
+      "packaged": "Emballé",
+      "submitted": "Soumis",
+      "archived": "Archivé"
+    },
     "entity": {
       "driver": "Conducteur",
       "vehicle": "Véhicule",
       "asset": "Actif"
     },
-    "emptyIfta": "Aucun franchissement IFTA ne correspond à cette recherche",
+    "emptyIfta": "Aucun franchissement ne correspond à cette recherche",
+    "emptyFilings": "Aucun dossier — créez un paquet trimestriel pour commencer",
     "emptyDocs": "Aucun enregistrement de conformité ne correspond à ce filtre",
     "tabs": {
-      "ifta": "IFTA",
+      "ifta": "Franchissements",
+      "filings": "Dossiers",
       "docs": "Expiration des documents",
       "driver": "Conformité conducteurs",
       "vehicle": "Conformité véhicules"
@@ -3001,12 +3049,21 @@
       }
     },
     "export-ifta-quarter": {
-      "title": "Paquet trimestriel IFTA",
-      "description": "Choisissez un trimestre pour filtrer les franchissements et télécharger un paquet d'export de conformité. Le dépôt/déclaration juridictionnel n'est pas automatisé — export uniquement.",
-      "submit": "Exporter le paquet",
+      "title": "Créer le paquet trimestriel",
+      "description": "Choisissez un trimestre pour créer un paquet kilométrage juridiction. Marquez comme soumis après dépôt auprès de l'autorité — Ostoul ne dépose pas électroniquement.",
+      "submit": "Créer le paquet trimestriel",
       "fields": {
         "year": "Année",
         "quarter": "Trimestre"
+      }
+    },
+    "mark-filing-submitted": {
+      "title": "Marquer comme soumis",
+      "description": "Confirmez que vous avez déposé ce paquet auprès de l'autorité hors d'Ostoul. Référence optionnelle uniquement — pas de dépôt électronique.",
+      "submit": "Marquer comme soumis",
+      "fields": {
+        "externalRef": "Référence autorité (optionnel)",
+        "notes": "Notes (optionnel)"
       }
     },
     "app-settings": {

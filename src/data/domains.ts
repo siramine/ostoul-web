@@ -182,6 +182,32 @@ export interface IftaCrossing {
   distance: number;
 }
 
+export type ComplianceFilingStatus = 'draft' | 'packaged' | 'submitted' | 'archived';
+
+export interface ComplianceFiling {
+  id: string;
+  periodStart: string;
+  periodEnd: string;
+  status: ComplianceFilingStatus;
+  exportArtifactId?: string;
+  submittedAt?: string;
+  externalRef?: string;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  downloadUrl?: string;
+}
+
+export function filingMeta(s: ComplianceFilingStatus | string): MetaTriple {
+  const m: Record<ComplianceFilingStatus, MetaTriple> = {
+    draft: ['Draft', 'var(--muted)', 'var(--surface-2)'],
+    packaged: ['Packaged', 'var(--blue)', 'var(--blue-subtle)'],
+    submitted: ['Submitted', 'var(--green)', 'var(--green-subtle)'],
+    archived: ['Archived', 'var(--muted)', 'var(--surface-2)'],
+  };
+  return m[s as ComplianceFilingStatus] ?? m.draft;
+}
+
 export type SsoProtocol = 'OIDC' | 'SAML';
 export type SsoConnectionStatus = 'connected' | 'error' | 'draft';
 

@@ -117,6 +117,27 @@
     "ssoRedirectBlocked": "SSO redirect was blocked for safety. Contact your administrator.",
     "failed": "Sign-in failed",
     "backToSignIn": "Back to sign in",
+    "mfa": {
+      "challengeLead": "Enter your authenticator code",
+      "enrollLead": "Set up two-factor authentication",
+      "scanOrEnter": "Add this secret in your authenticator app, then enter the 6-digit code.",
+      "openAuthenticator": "Open in authenticator",
+      "code": "Authentication code",
+      "codeHint": "Use a 6-digit TOTP code or a backup code.",
+      "verify": "Verify",
+      "verifying": "Verifying…",
+      "failed": "Verification failed",
+      "setupFailed": "Could not start MFA setup",
+      "unavailable": "MFA is not available",
+      "backupTitle": "Save your backup codes",
+      "backupHint": "Store these codes safely. Each works once.",
+      "continue": "Continue",
+      "enabled": "Authenticator enabled",
+      "disabled": "Authenticator disabled",
+      "disabledMsg": "MFA is off for your account.",
+      "disableTitle": "Disable MFA",
+      "disableNeedPassword": "Enter your current password in Settings to disable MFA."
+    },
     "forgot": {
       "link": "Forgot password?",
       "title": "Reset password",
@@ -278,6 +299,9 @@
     "allStatuses": "All statuses",
     "empty": "No jobs match this filter",
     "emptyHint": "Try a different status or clear the search.",
+    "planRequired": "Dispatch requires a plan entitlement",
+    "planHint": "Jobs and DVIR are included on all paid plans. Open Billing if your organization is missing dispatch.",
+    "openBilling": "Open Billing",
     "edit": "Edit",
     "assign": "Assign",
     "start": "Start",
@@ -367,6 +391,9 @@
       "status": "Status"
     },
     "empty": "No alerts in this tab.",
+    "planRequired": "Alerts require a plan entitlement",
+    "planHint": "Alerts are included on all paid plans. Open Billing if your organization is missing the alerts entitlement.",
+    "openBilling": "Open Billing",
     "rules": "Alert rules",
     "newRule": "New rule",
     "edit": "Edit",
@@ -1598,7 +1625,7 @@
     "classes": "Vehicle class definitions",
     "groups": "Operational vehicle groups",
     "copairs": "Co-driver pairings and history",
-    "compliance": "IFTA, documents and compliance",
+    "compliance": "Jurisdiction mileage, documents and compliance",
     "sites": "Depots, hubs and yards",
     "branches": "Depots and subsidiaries",
     "geofences": "Zones, rules and map editor",
@@ -1648,6 +1675,8 @@
     "periodEnds": "Current period ends {{when}}",
     "notConfigured": "Self-serve billing isn’t configured for this organization. Contact an admin to change the plan.",
     "entitlements": "Entitlements",
+    "planRequired": "Plan required",
+    "planHint": "This view requires the {{entitlement}} entitlement. Upgrade in Billing.",
     "emptyEntitlements": "No entitlements listed",
     "emptyEntitlementsHint": "Plan features will appear here once the subscription is configured.",
     "loadFailed": "Failed to load subscription",
@@ -1703,25 +1732,33 @@
       "dataGovernance": "Data governance",
       "rental": "Vehicle rental",
       "schoolTransport": "School transport",
-      "immobilize": "Remote immobilization"
+      "immobilize": "Remote immobilization",
+      "driverSafety": "Driver safety scoring"
     }
   },
   "compliance": {
     "title": "Compliance",
-    "subtitle": "IFTA mileage · document expiry · fleet compliance",
+    "subtitle": "Jurisdiction mileage packages · document expiry · fleet compliance",
     "sectionAria": "Compliance section",
     "tab": {
-      "ifta": "IFTA",
+      "ifta": "Crossings",
+      "filings": "Filings",
       "docs": "Document expiry",
       "driver": "Driver compliance",
       "vehicle": "Vehicle compliance"
     },
     "searchIfta": "Search plate, jurisdiction, date…",
+    "searchFilings": "Search period, status, reference…",
     "searchDocs": "Search entity, document, status…",
-    "exportPackage": "Export IFTA package",
+    "createQuarterPackage": "Create quarter package",
+    "exportPackage": "Create quarter package",
+    "packageFiling": "Create package",
+    "downloadPackage": "Download package",
+    "markSubmitted": "Mark submitted",
+    "archive": "Archive",
     "addDocument": "Add document",
     "uploadDocument": "Upload document",
-    "quarterExport": "IFTA quarter export",
+    "quarterExport": "Create quarter package",
     "export": "Export",
     "exportStarted": "Export started — check your downloads",
     "downloadFailed": "Download failed",
@@ -1731,6 +1768,9 @@
       "to": "To",
       "date": "Date",
       "distance": "Distance (km)",
+      "period": "Period",
+      "externalRef": "Authority ref",
+      "actions": "Actions",
       "entity": "Entity",
       "driver": "Driver",
       "vehicle": "Vehicle",
@@ -1738,15 +1778,23 @@
       "expiry": "Expiry",
       "status": "Status"
     },
+    "filingStatus": {
+      "draft": "Draft",
+      "packaged": "Packaged",
+      "submitted": "Submitted",
+      "archived": "Archived"
+    },
     "entity": {
       "driver": "Driver",
       "vehicle": "Vehicle",
       "asset": "Asset"
     },
-    "emptyIfta": "No IFTA crossings match this search",
+    "emptyIfta": "No jurisdiction crossings match this search",
+    "emptyFilings": "No filings yet — create a quarter package to start",
     "emptyDocs": "No compliance records match this filter",
     "tabs": {
-      "ifta": "IFTA",
+      "ifta": "Crossings",
+      "filings": "Filings",
       "docs": "Document expiry",
       "driver": "Driver compliance",
       "vehicle": "Vehicle compliance"
@@ -3053,12 +3101,21 @@
       }
     },
     "export-ifta-quarter": {
-      "title": "IFTA quarter package",
-      "description": "Pick a quarter to filter crossings and download a compliance export package. Jurisdiction filing/submission is not automated — export only.",
-      "submit": "Export package",
+      "title": "Create quarter package",
+      "description": "Pick a quarter to create a jurisdiction mileage package. Mark submitted later after you file with the authority yourself — Ostoul does not electronic-file.",
+      "submit": "Create quarter package",
       "fields": {
         "year": "Year",
         "quarter": "Quarter"
+      }
+    },
+    "mark-filing-submitted": {
+      "title": "Mark submitted",
+      "description": "Confirm that you submitted this package to the authority outside Ostoul. Optional reference number only — no electronic filing.",
+      "submit": "Mark submitted",
+      "fields": {
+        "externalRef": "Authority reference (optional)",
+        "notes": "Notes (optional)"
       }
     },
     "app-settings": {
