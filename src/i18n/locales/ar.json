@@ -39,6 +39,9 @@
     "schoolRoutes": "المسارات",
     "schoolAssignments": "التعيينات",
     "schoolRuns": "رحلات اليوم",
+    "schoolCalendar": "التقويم",
+    "schoolAttendanceReport": "تقرير الحضور",
+    "schoolOnTimeReport": "تقرير الالتزام بالوقت",
     "schoolSafety": "السلامة",
     "schoolSettings": "إعدادات النقل",
     "reliability": "الموثوقية",
@@ -1093,6 +1096,7 @@
     },
     "schoolAppInvites": {
       "title": "دعوات التطبيق",
+      "primary": "دعوة ولي أمر",
       "search": "ابحث بالاسم أو البريد…",
       "invite": "إرسال الدعوة",
       "reinvite": "إعادة الدعوة",
@@ -1115,6 +1119,22 @@
       "search": "ابحث بالمسار أو المركبة أو السائق…",
       "attendanceBoard": "لوحة الحضور",
       "source": "المصدر"
+    },
+    "schoolCalendar": {
+      "title": "التقويم",
+      "primary": "إضافة استثناء",
+      "search": "ابحث بالتاريخ أو الاسم أو النوع…",
+      "allRoutes": "كل المسارات"
+    },
+    "schoolAttendanceReport": {
+      "title": "تقرير الحضور",
+      "primary": "تنزيل CSV",
+      "search": "ابحث بالطالب…"
+    },
+    "schoolOnTimeReport": {
+      "title": "تقرير الالتزام بالوقت",
+      "primary": "تنزيل CSV",
+      "search": "ابحث بالمسار أو المحطة…"
     },
     "schoolSafety": {
       "title": "السلامة",
@@ -1469,6 +1489,9 @@
     "schoolRoutes": "مسارات مسماة ومحطات مرتبة",
     "schoolAssignments": "تعيينات المركبة والسائق",
     "schoolRuns": "رحلات اليوم — الحالة وحضور الركاب",
+    "schoolCalendar": "العطل ومسارات بديلة",
+    "schoolAttendanceReport": "نتائج الصعود حسب الطالب",
+    "schoolOnTimeReport": "وصول المحطات مقابل النوافذ المجدولة",
     "schoolSafety": "تنبيهات الطوارئ والتفويت وانحراف المسار",
     "schoolSettings": "مصدر الموقع والدقة وممر المسار وعتبة الوصول",
     "fuelLogs": "سجلات التعبئة ومؤشرات التباين وعداد المسافة",

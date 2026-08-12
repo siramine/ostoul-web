@@ -188,6 +188,7 @@ export interface ApiVehicle {
   driverId?: string;
   hitchAssetId?: string;
   hitchAssetName?: string;
+  schoolPositionSource?: string;
   updatedAt: string;
   deletedAt?: string;
   city?: string;
@@ -649,6 +650,7 @@ export const api = {
       year?: number;
       color?: string;
       notes?: string;
+      schoolPositionSource?: string;
     },
   ) {
     return request<ApiVehicle>(`/vehicles/${id}`, {
@@ -2159,10 +2161,117 @@ export const api = {
     });
   },
   inviteSchoolGuardian(id: string, body?: Json) {
-    return request<Record<string, unknown>>(`/school/guardians/${id}/invite`, {
+    return request<{
+      guardian?: Record<string, unknown>;
+      inviteUrl?: string;
+      deepLink?: string;
+      expiresIn?: number;
+    }>(`/school/guardians/${id}/invite`, {
       method: 'POST',
       body: JSON.stringify(body || {}),
     });
+  },
+  listSchoolCalendarExceptions(params?: {
+    from?: string;
+    to?: string;
+    routeId?: string;
+    kind?: string;
+  }) {
+    const q = new URLSearchParams();
+    if (params?.from) q.set('from', params.from);
+    if (params?.to) q.set('to', params.to);
+    if (params?.routeId) q.set('routeId', params.routeId);
+    if (params?.kind) q.set('kind', params.kind);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/calendar-exceptions${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createSchoolCalendarException(body: Json) {
+    return request<Record<string, unknown>>('/school/calendar-exceptions', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateSchoolCalendarException(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/calendar-exceptions/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteSchoolCalendarException(id: string) {
+    return request<void>(`/school/calendar-exceptions/${id}`, {
+      method: 'DELETE',
+    });
+  },
+  listSchoolAttendanceReport(
+    from: string,
+    to: string,
+    params?: { routeId?: string; studentId?: string },
+  ) {
+    const q = new URLSearchParams({ from, to });
+    if (params?.routeId) q.set('routeId', params.routeId);
+    if (params?.studentId) q.set('studentId', params.studentId);
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/reports/attendance?${q}`,
+    );
+  },
+  listSchoolOnTimeReport(from: string, to: string, params?: { routeId?: string }) {
+    const q = new URLSearchParams({ from, to });
+    if (params?.routeId) q.set('routeId', params.routeId);
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/reports/on-time?${q}`,
+    );
+  },
+  async downloadSchoolAttendanceCsv(from: string, to: string) {
+    const q = new URLSearchParams({ from, to, format: 'csv' });
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    headers.set('Accept', 'text/csv');
+    const res = await fetch(`${apiBase()}/school/reports/attendance?${q}`, {
+      headers,
+    });
+    if (!res.ok) {
+      if (res.status === 401) notifyUnauthorized();
+      throw new ApiError(res.status, res.statusText || 'CSV download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'school-attendance.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  async downloadSchoolOnTimeCsv(from: string, to: string) {
+    const q = new URLSearchParams({ from, to, format: 'csv' });
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    headers.set('Accept', 'text/csv');
+    const res = await fetch(`${apiBase()}/school/reports/on-time?${q}`, {
+      headers,
+    });
+    if (!res.ok) {
+      if (res.status === 401) notifyUnauthorized();
+      throw new ApiError(res.status, res.statusText || 'CSV download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'school-on-time.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   },
   listSchoolRoutes(params?: { active?: boolean }) {
     const q = new URLSearchParams();

@@ -39,6 +39,9 @@
     "schoolRoutes": "Routes",
     "schoolAssignments": "Assignments",
     "schoolRuns": "Today's runs",
+    "schoolCalendar": "Calendar",
+    "schoolAttendanceReport": "Attendance report",
+    "schoolOnTimeReport": "On-time report",
     "schoolSafety": "Safety",
     "schoolSettings": "Transport settings",
     "reliability": "Reliability",
@@ -1148,6 +1151,7 @@
     },
     "schoolAppInvites": {
       "title": "App invites",
+      "primary": "Invite guardian",
       "search": "Search name, email…",
       "invite": "Send invite",
       "reinvite": "Re-invite",
@@ -1170,6 +1174,22 @@
       "search": "Search route, vehicle, driver…",
       "attendanceBoard": "Attendance board",
       "source": "Source"
+    },
+    "schoolCalendar": {
+      "title": "Calendar",
+      "primary": "Add exception",
+      "search": "Search date, name, kind…",
+      "allRoutes": "All routes"
+    },
+    "schoolAttendanceReport": {
+      "title": "Attendance report",
+      "primary": "Download CSV",
+      "search": "Search student…"
+    },
+    "schoolOnTimeReport": {
+      "title": "On-time report",
+      "primary": "Download CSV",
+      "search": "Search route, stop…"
     },
     "schoolSafety": {
       "title": "Safety",
@@ -1520,6 +1540,9 @@
     "schoolRoutes": "Named routes and ordered stops",
     "schoolAssignments": "Vehicle and driver route assignments",
     "schoolRuns": "Today's runs — status + attendance board",
+    "schoolCalendar": "Holidays and alternate-route exceptions",
+    "schoolAttendanceReport": "Boarding outcomes by student",
+    "schoolOnTimeReport": "Stop arrivals vs scheduled windows",
     "schoolSafety": "School SOS, missed pickup, and route deviation alerts",
     "schoolSettings": "Position source, precision, corridor and arrival thresholds",
     "fuelLogs": "Refill logs, variance tips and odometer",

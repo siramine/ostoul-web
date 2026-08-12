@@ -24,6 +24,7 @@ import type {
   SchoolRoute,
   SchoolAssignment,
   SchoolRun,
+  SchoolCalendarException,
   SchoolTenantSettings,
   MaintenanceReminderSettings,
   DriverReminderSettings,
@@ -921,12 +922,25 @@ export async function inviteSchoolGuardian(
   });
   if (!ok) return;
   try {
-    await api.inviteSchoolGuardian(g.id);
+    const out = await api.inviteSchoolGuardian(g.id);
     await app.refreshCatalog(['schoolGuardians']);
+    const inviteUrl =
+      typeof out.inviteUrl === 'string' ? out.inviteUrl : '';
+    const deepLink =
+      typeof out.deepLink === 'string' ? out.deepLink : '';
+    if (inviteUrl && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+      } catch {
+        /* ignore clipboard failures */
+      }
+    }
     app.pushToast({
       tone: 'success',
-      title: 'Invite sent',
-      msg: g.email,
+      title: 'Invite ready',
+      msg: inviteUrl
+        ? `Link copied for ${g.email}${deepLink ? ' · deep link available' : ''}`
+        : g.email,
     });
   } catch (e) {
     app.pushToast({
@@ -2241,6 +2255,71 @@ export async function manageSchoolSettings(
     app.pushToast({
       tone: 'danger',
       title: 'Settings update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageSchoolCalendarException(
+  app: OstoulContextValue,
+  ex: SchoolCalendarException,
+  mode: 'edit' | 'delete' = 'edit',
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('school_transport')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'School transport requires Professional+.',
+    });
+    return;
+  }
+  if (mode === 'delete') {
+    const ok = await app.confirm({
+      title: 'Delete exception',
+      message: `Remove calendar exception for ${ex.date}?`,
+      confirmLabel: 'Delete',
+    });
+    if (!ok) return;
+    try {
+      await api.deleteSchoolCalendarException(ex.id);
+      await app.refreshCatalog(['schoolCalendar']);
+      app.pushToast({ tone: 'success', title: 'Exception deleted' });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Delete failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editSchoolCalendarException({
+      date: ex.date,
+      kind: ex.kind,
+      routeId: ex.routeId,
+      altRouteId: ex.altRouteId,
+      name: ex.name,
+      notes: ex.notes,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateSchoolCalendarException(ex.id, {
+      date: formString(values, 'date') || undefined,
+      kind: formString(values, 'kind') || undefined,
+      routeId: formString(values, 'routeId') || '',
+      altRouteId: formString(values, 'altRouteId') || '',
+      name: formString(values, 'name') || undefined,
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['schoolCalendar']);
+    app.pushToast({ tone: 'success', title: 'Exception updated' });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

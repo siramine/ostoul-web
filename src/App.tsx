@@ -38,7 +38,7 @@ import { api, ApiError } from './lib/api/client';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
-import { requestImmobilize, materializeSchoolRuns } from './app/catalogActions';
+import { requestImmobilize, materializeSchoolRuns, inviteSchoolGuardian } from './app/catalogActions';
 import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
 import {
@@ -1782,6 +1782,12 @@ function AuthenticatedApp() {
         return ['schoolAssignments', 'schoolRoutes'];
       case 'schoolRuns':
         return ['schoolRuns', 'schoolRoutes', 'schoolAssignments', 'schoolSettings'];
+      case 'schoolCalendar':
+        return ['schoolCalendar', 'schoolRoutes'];
+      case 'schoolAttendanceReport':
+        return ['schoolAttendanceReport'];
+      case 'schoolOnTimeReport':
+        return ['schoolOnTimeReport'];
       case 'schoolSafety':
         return ['schoolSafety'];
       case 'schoolSettings':
@@ -1864,6 +1870,9 @@ function AuthenticatedApp() {
       schoolRoutes: 'school_transport',
       schoolAssignments: 'school_transport',
       schoolRuns: 'school_transport',
+      schoolCalendar: 'school_transport',
+      schoolAttendanceReport: 'school_transport',
+      schoolOnTimeReport: 'school_transport',
       schoolSafety: 'school_transport',
       schoolSettings: 'school_transport',
       branches: 'branches',
@@ -1909,6 +1918,63 @@ function AuthenticatedApp() {
           msg: e instanceof Error ? e.message : 'Request failed',
         });
       }
+      return;
+    }
+    if (app.view === 'schoolAttendanceReport') {
+      try {
+        const to = new Date().toISOString().slice(0, 10);
+        const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .slice(0, 10);
+        await api.downloadSchoolAttendanceCsv(from, to);
+        app.pushToast({
+          tone: 'success',
+          title: 'CSV downloaded',
+          msg: 'Attendance report (last 30 days)',
+        });
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'CSV download failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+      return;
+    }
+    if (app.view === 'schoolOnTimeReport') {
+      try {
+        const to = new Date().toISOString().slice(0, 10);
+        const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+          .toISOString()
+          .slice(0, 10);
+        await api.downloadSchoolOnTimeCsv(from, to);
+        app.pushToast({
+          tone: 'success',
+          title: 'CSV downloaded',
+          msg: 'On-time report (last 30 days)',
+        });
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'CSV download failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+      return;
+    }
+    if (app.view === 'schoolAppInvites') {
+      // Primary CTA mirrors row invite — pick first guardian without invite if any.
+      const pending = (app.catalog.schoolGuardians || []).find((g) => !g.lastInvitedAt && g.email)
+        || (app.catalog.schoolGuardians || []).find((g) => g.email);
+      if (!pending) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'No guardian',
+          msg: 'Add a guardian with email first.',
+        });
+        return;
+      }
+      await inviteSchoolGuardian(app, pending);
       return;
     }
     if (app.view === 'immobilizeRequests') {

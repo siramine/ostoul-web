@@ -51,6 +51,9 @@ import type {
   SchoolRoute,
   SchoolAssignment,
   SchoolRun,
+  SchoolCalendarException,
+  SchoolAttendanceReportRow,
+  SchoolOnTimeReportRow,
   SchoolSafetyAlert,
   SchoolTenantSettings,
   SupportTicket,
@@ -134,6 +137,9 @@ export interface CatalogSlice {
   schoolRoutes: SchoolRoute[];
   schoolAssignments: SchoolAssignment[];
   schoolRuns: SchoolRun[];
+  schoolCalendar: SchoolCalendarException[];
+  schoolAttendanceReport: SchoolAttendanceReportRow[];
+  schoolOnTimeReport: SchoolOnTimeReportRow[];
   schoolSafety: SchoolSafetyAlert[];
   schoolSettings: SchoolTenantSettings[];
   tickets: SupportTicket[];
@@ -187,12 +193,15 @@ export const emptyCatalog = (): CatalogSlice => ({
   immobilizeRequests: [],
   schoolStudents: [],
   schoolGuardians: [],
-    schoolRoutes: [],
-    schoolAssignments: [],
-    schoolRuns: [],
-    schoolSafety: [],
-    schoolSettings: [],
-    tickets: [],
+  schoolRoutes: [],
+  schoolAssignments: [],
+  schoolRuns: [],
+  schoolCalendar: [],
+  schoolAttendanceReport: [],
+  schoolOnTimeReport: [],
+  schoolSafety: [],
+  schoolSettings: [],
+  tickets: [],
   branches: [],
   roles: [],
   maintenanceVendors: [],
@@ -282,6 +291,12 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['schoolAssignments', 'schoolRoutes'];
     case 'schoolRuns':
       return ['schoolRuns', 'schoolRoutes', 'schoolAssignments', 'schoolSettings'];
+    case 'schoolCalendar':
+      return ['schoolCalendar', 'schoolRoutes'];
+    case 'schoolAttendanceReport':
+      return ['schoolAttendanceReport'];
+    case 'schoolOnTimeReport':
+      return ['schoolOnTimeReport'];
     case 'schoolSafety':
       return ['schoolSafety'];
     case 'schoolSettings':
@@ -718,6 +733,64 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
             updatedAt: str(res.updatedAt) || undefined,
           },
         ],
+      };
+    }
+    case 'schoolCalendar': {
+      const res = await api.listSchoolCalendarExceptions();
+      return {
+        schoolCalendar: (res.items || []).map((ex) => ({
+          id: str(ex.id),
+          date: str(ex.date),
+          kind: str(ex.kind),
+          routeId: str(ex.routeId) || undefined,
+          altRouteId: str(ex.altRouteId) || undefined,
+          name: str(ex.name) || undefined,
+          notes: str(ex.notes) || undefined,
+        })),
+      };
+    }
+    case 'schoolAttendanceReport': {
+      const to = new Date().toISOString().slice(0, 10);
+      const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+      const res = await api.listSchoolAttendanceReport(from, to);
+      return {
+        schoolAttendanceReport: (res.items || []).map((row) => ({
+          studentId: str(row.studentId),
+          studentName: str(row.studentName),
+          grade: str(row.grade) || undefined,
+          className: str(row.className) || undefined,
+          runDays: num(row.runDays),
+          boardedCount: num(row.boardedCount),
+          alightedCount: num(row.alightedCount),
+          absentCount: num(row.absentCount),
+          noShowCount: num(row.noShowCount),
+        })),
+      };
+    }
+    case 'schoolOnTimeReport': {
+      const to = new Date().toISOString().slice(0, 10);
+      const from = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10);
+      const res = await api.listSchoolOnTimeReport(from, to);
+      return {
+        schoolOnTimeReport: (res.items || []).map((row) => ({
+          date: str(row.date),
+          runId: str(row.runId),
+          routeId: str(row.routeId),
+          routeName: str(row.routeName),
+          stopId: str(row.stopId),
+          stopName: str(row.stopName),
+          windowStart: str(row.windowStart) || undefined,
+          windowEnd: str(row.windowEnd) || undefined,
+          arrivedAt: str(row.arrivedAt) || undefined,
+          delayMinutes:
+            typeof row.delayMinutes === 'number' ? row.delayMinutes : undefined,
+          onTime: typeof row.onTime === 'boolean' ? row.onTime : undefined,
+          status: str(row.status),
+        })),
       };
     }
     case 'schoolSafety': {

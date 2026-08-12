@@ -1089,7 +1089,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
     id: 'schoolSettings',
     title: 'Transport settings',
     description:
-      'Tenant position source for school runs (tracker, phone GPS, or hybrid). Phone GPS uses the driver app when allowed.',
+      'Tenant position source for school runs (tracker, phone GPS, or hybrid). Phone GPS uses the driver app when allowed. Per-vehicle override is on Edit vehicle.',
     submitLabel: 'Save settings',
     fields: [
       {
@@ -1155,6 +1155,48 @@ export const createFormSpecs: Record<string, FormSpec> = {
         ],
         defaultValue: 'false',
       },
+    ],
+  },
+  schoolCalendar: {
+    id: 'schoolCalendar',
+    title: 'Add calendar exception',
+    submitLabel: 'Create',
+    fields: [
+      {
+        key: 'date',
+        label: 'Date',
+        type: 'date',
+        required: true,
+      },
+      {
+        key: 'kind',
+        label: 'Kind',
+        type: 'select',
+        options: [
+          { value: 'no_service', label: 'No service (holiday)' },
+          { value: 'alt_route', label: 'Alternate route' },
+        ],
+        defaultValue: 'no_service',
+        required: true,
+      },
+      {
+        key: 'routeId',
+        label: 'Route (optional for holiday)',
+        type: 'entity',
+        entity: 'schoolRouteId',
+        required: false,
+        hint: 'Leave empty for all routes on no_service days.',
+      },
+      {
+        key: 'altRouteId',
+        label: 'Alternate route',
+        type: 'entity',
+        entity: 'schoolRouteId',
+        required: false,
+        hint: 'Required when kind is alternate route.',
+      },
+      { key: 'name', label: 'Name', required: false },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
     ],
   },
   retention: {
@@ -1964,6 +2006,7 @@ export const editFormSpecs = {
     year?: string;
     color?: string;
     notes?: string;
+    schoolPositionSource?: string;
   }): FormSpec => ({
     id: 'edit-vehicle',
     title: 'Edit vehicle',
@@ -2031,12 +2074,88 @@ export const editFormSpecs = {
         defaultValue: defaults.notes ?? '',
       },
       {
+        key: 'schoolPositionSource',
+        label: 'School position source override',
+        type: 'select',
+        options: [
+          { value: '', label: 'Tenant default' },
+          { value: 'hybrid', label: 'Hybrid' },
+          { value: 'tracker', label: 'Tracker only' },
+          { value: 'phone', label: 'Phone GPS only' },
+        ],
+        required: false,
+        defaultValue: defaults.schoolPositionSource ?? '',
+        hint: 'Optional override for school_transport (tenant default stays hybrid — D3).',
+      },
+      {
         key: 'photo',
         label: 'Photo',
         type: 'image',
         required: false,
         accept: 'image/jpeg,image/png,image/webp',
         wide: true,
+      },
+    ],
+  }),
+  editSchoolCalendarException: (defaults: {
+    date?: string;
+    kind?: string;
+    routeId?: string;
+    altRouteId?: string;
+    name?: string;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-school-calendar',
+    title: 'Edit calendar exception',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'date',
+        label: 'Date',
+        type: 'date',
+        required: true,
+        defaultValue: defaults.date ?? '',
+      },
+      {
+        key: 'kind',
+        label: 'Kind',
+        type: 'select',
+        options: [
+          { value: 'no_service', label: 'No service (holiday)' },
+          { value: 'alt_route', label: 'Alternate route' },
+        ],
+        defaultValue: defaults.kind || 'no_service',
+        required: true,
+      },
+      {
+        key: 'routeId',
+        label: 'Route',
+        type: 'entity',
+        entity: 'schoolRouteId',
+        required: false,
+        defaultValue: defaults.routeId ?? '',
+      },
+      {
+        key: 'altRouteId',
+        label: 'Alternate route',
+        type: 'entity',
+        entity: 'schoolRouteId',
+        required: false,
+        defaultValue: defaults.altRouteId ?? '',
+      },
+      {
+        key: 'name',
+        label: 'Name',
+        required: false,
+        defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        defaultValue: defaults.notes ?? '',
       },
     ],
   }),

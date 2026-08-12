@@ -547,6 +547,43 @@ export interface SchoolAssignment {
   notes?: string;
 }
 
+export interface SchoolCalendarException {
+  id: string;
+  date: string;
+  kind: string;
+  routeId?: string;
+  altRouteId?: string;
+  name?: string;
+  notes?: string;
+}
+
+export interface SchoolAttendanceReportRow {
+  studentId: string;
+  studentName: string;
+  grade?: string;
+  className?: string;
+  runDays: number;
+  boardedCount: number;
+  alightedCount: number;
+  absentCount: number;
+  noShowCount: number;
+}
+
+export interface SchoolOnTimeReportRow {
+  date: string;
+  runId: string;
+  routeId: string;
+  routeName: string;
+  stopId: string;
+  stopName: string;
+  windowStart?: string;
+  windowEnd?: string;
+  arrivedAt?: string;
+  delayMinutes?: number;
+  onTime?: boolean;
+  status: string;
+}
+
 export interface SchoolRun {
   id: string;
   assignmentId: string;

@@ -217,6 +217,15 @@ export async function submitCreateFlow(
           : undefined,
         notifyParentOnDeviation: s('notifyParentOnDeviation') === 'true',
       });
+    case 'schoolCalendar':
+      return api.createSchoolCalendarException({
+        date: s('date'),
+        kind: s('kind') || 'no_service',
+        routeId: s('routeId') || undefined,
+        altRouteId: s('altRouteId') || undefined,
+        name: s('name') || undefined,
+        notes: s('notes') || undefined,
+      });
     case 'driverTraining':
       return api.createDriverTraining(s('driverId'), {
         courseName: s('courseName'),

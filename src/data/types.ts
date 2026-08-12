@@ -50,6 +50,9 @@ export type AppView =
   | 'schoolRoutes'
   | 'schoolAssignments'
   | 'schoolRuns'
+  | 'schoolCalendar'
+  | 'schoolAttendanceReport'
+  | 'schoolOnTimeReport'
   | 'schoolSafety'
   | 'schoolSettings'
   | 'classes'
@@ -165,6 +168,8 @@ export interface Vehicle {
   y: number;
   /** Currently hitched trailer/asset id when set. */
   hitchAssetId?: string;
+  /** Optional school transport position_source override (tracker|phone|hybrid). */
+  schoolPositionSource?: string;
   /** Soft-delete timestamp when includeDeleted is used. */
   deletedAt?: string;
   /** Rental customer when live position is inside an active agreement window. */

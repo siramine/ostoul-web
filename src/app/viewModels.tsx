@@ -1470,6 +1470,7 @@ export function buildEntityModel(app: OstoulContextValue) {
                 year: str('year'),
                 color: str('color'),
                 notes: str('notes'),
+                schoolPositionSource: str('schoolPositionSource'),
               }),
             );
             if (!body) return;
@@ -1485,6 +1486,7 @@ export function buildEntityModel(app: OstoulContextValue) {
               year: yearRaw ? Number(yearRaw) : undefined,
               color: formString(body, 'color') || undefined,
               notes: formString(body, 'notes') || undefined,
+              schoolPositionSource: formString(body, 'schoolPositionSource'),
             });
             const photo = formFile(body, 'photo');
             if (photo) {

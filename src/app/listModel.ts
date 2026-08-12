@@ -63,6 +63,7 @@ import {
   setSchoolRouteStopPassengers,
   manageSchoolAssignment,
   manageSchoolRun,
+  manageSchoolCalendarException,
   manageInventoryItem,
   manageRma,
   manageTicket,
@@ -142,6 +143,9 @@ const LIST_VIEWS: AppView[] = [
   'schoolRoutes',
   'schoolAssignments',
   'schoolRuns',
+  'schoolCalendar',
+  'schoolAttendanceReport',
+  'schoolOnTimeReport',
   'schoolSafety',
   'schoolSettings',
   'branches',
@@ -1316,7 +1320,7 @@ export function buildListModel(
       'guardians',
       'guardians',
     );
-    primaryLabel = '';
+    primaryLabel = tt('list.schoolAppInvites.primary', 'Invite guardian');
     ph = tt('list.schoolAppInvites.search', 'Search name, email…');
     columns = cols('Guardian', 'Email', 'Last invited', 'Status');
     cat.schoolGuardians.forEach((g) => {
@@ -1345,9 +1349,133 @@ export function buildListModel(
           text(invited, { color: 'var(--muted)' }),
           text(statusLabel),
         ],
-        () => void inviteSchoolGuardian(app, g),
+        undefined,
         undefined,
         actions,
+      );
+    });
+  } else if (view === 'schoolCalendar') {
+    title = tt('list.schoolCalendar.title', 'Calendar');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolCalendar.length,
+      'exceptions',
+      'exceptions',
+    );
+    primaryLabel = tt('list.schoolCalendar.primary', 'Add exception');
+    ph = tt('list.schoolCalendar.search', 'Search date, name, kind…');
+    columns = cols('Date', 'Kind', 'Route', 'Alt route', 'Name');
+    cat.schoolCalendar.forEach((ex) => {
+      const routeLabel =
+        cat.schoolRoutes.find((r) => r.id === ex.routeId)?.name ||
+        ex.routeId ||
+        tt('list.schoolCalendar.allRoutes', 'All routes');
+      const altLabel =
+        cat.schoolRoutes.find((r) => r.id === ex.altRouteId)?.name ||
+        ex.altRouteId ||
+        '—';
+      const actions: RowAction[] = [
+        {
+          id: 'edit',
+          label: tt('list.action.edit', 'Edit'),
+          icon: 'pencil',
+          onClick: () => void manageSchoolCalendarException(app, ex),
+        },
+        {
+          id: 'delete',
+          label: tt('list.action.delete', 'Delete'),
+          icon: 'trash',
+          onClick: () => void manageSchoolCalendarException(app, ex, 'delete'),
+        },
+      ];
+      add(
+        ex.id,
+        [ex.id, ex.date, ex.kind, ex.name, ex.routeId].join(' '),
+        [
+          text(ex.date, { weight: 600, mono: true }),
+          text(ex.kind === 'alt_route' ? 'Alt route' : 'No service'),
+          text(routeLabel),
+          text(altLabel),
+          text(ex.name || '—'),
+        ],
+        () => void manageSchoolCalendarException(app, ex),
+        { kind: ex.kind },
+        actions,
+      );
+    });
+  } else if (view === 'schoolAttendanceReport') {
+    title = tt('list.schoolAttendanceReport.title', 'Attendance report');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolAttendanceReport.length,
+      'students',
+      'students',
+    );
+    primaryLabel = tt('list.schoolAttendanceReport.primary', 'Download CSV');
+    ph = tt('list.schoolAttendanceReport.search', 'Search student…');
+    columns = cols(
+      'Student',
+      'Grade',
+      'Run days',
+      'Boarded',
+      'Absent',
+      'No-show',
+    );
+    cat.schoolAttendanceReport.forEach((row) => {
+      add(
+        row.studentId,
+        [row.studentId, row.studentName, row.grade].join(' '),
+        [
+          two(row.studentName, row.studentId),
+          text(row.grade || '—'),
+          text(String(row.runDays)),
+          text(String(row.boardedCount)),
+          text(String(row.absentCount)),
+          text(String(row.noShowCount)),
+        ],
+      );
+    });
+  } else if (view === 'schoolOnTimeReport') {
+    title = tt('list.schoolOnTimeReport.title', 'On-time report');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolOnTimeReport.length,
+      'stops',
+      'stops',
+    );
+    primaryLabel = tt('list.schoolOnTimeReport.primary', 'Download CSV');
+    ph = tt('list.schoolOnTimeReport.search', 'Search route, stop…');
+    columns = cols(
+      'Date',
+      'Route',
+      'Stop',
+      'Window',
+      'Arrived',
+      'Delay',
+      'On time',
+    );
+    cat.schoolOnTimeReport.forEach((row) => {
+      const window =
+        row.windowStart || row.windowEnd
+          ? `${row.windowStart || '—'}–${row.windowEnd || '—'}`
+          : '—';
+      const delay =
+        row.delayMinutes == null
+          ? '—'
+          : `${row.delayMinutes > 0 ? '+' : ''}${row.delayMinutes}m`;
+      const onTime = row.onTime == null ? '—' : row.onTime ? 'Yes' : 'Late';
+      add(
+        `${row.runId}|${row.stopId}`,
+        [row.date, row.routeName, row.stopName, row.runId].join(' '),
+        [
+          text(row.date, { mono: true }),
+          text(row.routeName),
+          text(row.stopName),
+          text(window, { color: 'var(--muted)' }),
+          text(row.arrivedAt ? row.arrivedAt.slice(11, 16) : '—'),
+          text(delay),
+          text(onTime),
+        ],
       );
     });
   } else if (view === 'schoolRoutes') {

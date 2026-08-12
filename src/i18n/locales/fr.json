@@ -39,6 +39,9 @@
     "schoolRoutes": "Itinéraires",
     "schoolAssignments": "Affectations",
     "schoolRuns": "Courses du jour",
+    "schoolCalendar": "Calendrier",
+    "schoolAttendanceReport": "Rapport de présence",
+    "schoolOnTimeReport": "Rapport ponctualité",
     "schoolSafety": "Sécurité",
     "schoolSettings": "Paramètres transport",
     "reliability": "Fiabilité",
@@ -1093,6 +1096,7 @@
     },
     "schoolAppInvites": {
       "title": "Invitations app",
+      "primary": "Inviter un tuteur",
       "search": "Rechercher nom, e-mail…",
       "invite": "Envoyer l'invitation",
       "reinvite": "Renvoyer",
@@ -1115,6 +1119,22 @@
       "search": "Rechercher itinéraire, véhicule, conducteur…",
       "attendanceBoard": "Tableau de présence",
       "source": "Source"
+    },
+    "schoolCalendar": {
+      "title": "Calendrier",
+      "primary": "Ajouter une exception",
+      "search": "Rechercher date, nom, type…",
+      "allRoutes": "Tous les itinéraires"
+    },
+    "schoolAttendanceReport": {
+      "title": "Rapport de présence",
+      "primary": "Télécharger CSV",
+      "search": "Rechercher élève…"
+    },
+    "schoolOnTimeReport": {
+      "title": "Rapport ponctualité",
+      "primary": "Télécharger CSV",
+      "search": "Rechercher itinéraire, arrêt…"
     },
     "schoolSafety": {
       "title": "Sécurité",
@@ -1469,6 +1489,9 @@
     "schoolRoutes": "Itinéraires nommés et arrêts ordonnés",
     "schoolAssignments": "Affectations véhicule / conducteur",
     "schoolRuns": "Courses du jour — statut + tableau de présence",
+    "schoolCalendar": "Congés et itinéraires de substitution",
+    "schoolAttendanceReport": "Résultats d'embarquement par élève",
+    "schoolOnTimeReport": "Arrivées aux arrêts vs fenêtres prévues",
     "schoolSafety": "SOS scolaire, ramassage manqué et écart d'itinéraire",
     "schoolSettings": "Source de position, précision, corridor et seuil d'arrivée",
     "fuelLogs": "Pleins, écarts et odomètre",
