@@ -364,6 +364,7 @@ export async function submitCreateFlow(
     case 'hardwareStock': {
       const kind = s('kind') || 'item';
       if (kind === 'sim') {
+        if (!s('iccid').trim()) throw new Error('ICCID is required.');
         return api.createHardwareStockSim({
           siteId: s('siteId'),
           iccid: s('iccid'),
@@ -372,6 +373,13 @@ export async function submitCreateFlow(
           deviceId: s('deviceId') || undefined,
           notes: s('notes') || undefined,
         });
+      }
+      if (!s('deviceId').trim()) {
+        if (!s('imei').trim()) throw new Error('IMEI is required.');
+        if (!s('serial').trim()) throw new Error('Serial is required.');
+        if (!s('model').trim() && !s('sku').trim()) {
+          throw new Error('Model is required.');
+        }
       }
       return api.createHardwareStockItem({
         siteId: s('siteId'),

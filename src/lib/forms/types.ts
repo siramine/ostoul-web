@@ -59,6 +59,13 @@ export interface FormField {
   type?: FormFieldType;
   placeholder?: string;
   required?: boolean;
+  /**
+   * When set, the field is required only if another field equals this value
+   * (e.g. IMEI required when kind === 'item').
+   * If `unlessField` is set and non-empty, the conditional requirement is skipped
+   * (e.g. skip IMEI when linking an existing deviceId).
+   */
+  requiredWhen?: { field: string; equals: string; unlessField?: string };
   defaultValue?: string;
   options?: FormFieldOption[];
   /** When type is `entity`, which live list to bind. */

@@ -549,11 +549,25 @@ export function FormModal({
                 >
                   <span className={styles.formLabel}>
                     {fieldLabel(t, field)}
-                    {field.required === false ? (
-                      <span className={styles.formOptional}>
-                        {t('form.optional', { defaultValue: 'Optional' })}
-                      </span>
-                    ) : null}
+                    {(() => {
+                      const when = field.requiredWhen;
+                      let optional: boolean;
+                      if (when != null) {
+                        const skipped =
+                          !!when.unlessField &&
+                          !!formString(values, when.unlessField).trim();
+                        const whenActive =
+                          formString(values, when.field).trim() === when.equals;
+                        optional = skipped || !whenActive;
+                      } else {
+                        optional = field.required === false;
+                      }
+                      return optional ? (
+                        <span className={styles.formOptional}>
+                          {t('form.optional', { defaultValue: 'Optional' })}
+                        </span>
+                      ) : null;
+                    })()}
                   </span>
                   <FieldControl
                     field={field}

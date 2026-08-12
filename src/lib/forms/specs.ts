@@ -492,6 +492,8 @@ export const createFormSpecs: Record<string, FormSpec> = {
   hardwareStock: {
     id: 'hardwareStock',
     title: 'Receive hardware stock',
+    description:
+      'Receiving a device provisions (or links) a telematics unit so assign does not need a second step.',
     submitLabel: 'Receive',
     fields: [
       {
@@ -512,19 +514,41 @@ export const createFormSpecs: Record<string, FormSpec> = {
         entity: 'siteId',
         required: true,
       },
-      { key: 'model', label: 'Model / SKU', required: false },
+      {
+        key: 'model',
+        label: 'Model',
+        required: false,
+        requiredWhen: { field: 'kind', equals: 'item', unlessField: 'deviceId' },
+        hint: 'Used when provisioning the telematics device.',
+      },
       { key: 'sku', label: 'SKU', required: false },
-      { key: 'serial', label: 'Serial', required: false },
-      { key: 'imei', label: 'IMEI', required: false },
-      { key: 'iccid', label: 'ICCID', required: false },
+      {
+        key: 'serial',
+        label: 'Serial',
+        required: false,
+        requiredWhen: { field: 'kind', equals: 'item', unlessField: 'deviceId' },
+      },
+      {
+        key: 'imei',
+        label: 'IMEI',
+        required: false,
+        requiredWhen: { field: 'kind', equals: 'item', unlessField: 'deviceId' },
+      },
+      {
+        key: 'iccid',
+        label: 'ICCID',
+        required: false,
+        requiredWhen: { field: 'kind', equals: 'sim' },
+      },
       { key: 'msisdn', label: 'MSISDN', required: false },
       { key: 'carrier', label: 'Carrier', required: false },
       {
         key: 'deviceId',
-        label: 'Device',
+        label: 'Existing device',
         type: 'entity',
         entity: 'deviceId',
         required: false,
+        hint: 'Optional. Leave empty to find-or-provision by IMEI.',
       },
       { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
     ],

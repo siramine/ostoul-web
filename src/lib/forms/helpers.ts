@@ -34,7 +34,19 @@ export function validateForm(
 ): string | null {
   for (const f of spec.fields) {
     // Notes are always optional across forms.
-    if (f.required === false || f.key === 'notes') continue;
+    if (f.key === 'notes') continue;
+    let mustFill = false;
+    if (f.requiredWhen) {
+      const when = f.requiredWhen;
+      if (when.unlessField && formString(values, when.unlessField).trim()) {
+        mustFill = false;
+      } else {
+        mustFill = formString(values, when.field).trim() === when.equals;
+      }
+    } else if (f.required !== false) {
+      mustFill = true;
+    }
+    if (!mustFill) continue;
     if (f.type === 'image' || f.type === 'file' || f.type === 'signature') {
       if (!formFile(values, f.key)) return `${f.label} is required.`;
       continue;
