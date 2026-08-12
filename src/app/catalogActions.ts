@@ -19,6 +19,12 @@ import type {
   RentalRatePlan,
   ImmobilizeRequest,
   RentalStolenCase,
+  SchoolStudent,
+  SchoolGuardian,
+  SchoolRoute,
+  SchoolAssignment,
+  SchoolRun,
+  SchoolTenantSettings,
   MaintenanceReminderSettings,
   DriverReminderSettings,
   RetentionSettings,
@@ -763,6 +769,432 @@ export async function manageRentalCustomer(
     app.pushToast({
       tone: 'danger',
       title: 'Customer update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageSchoolStudent(
+  app: OstoulContextValue,
+  s: SchoolStudent,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editSchoolStudent({
+      firstName: s.firstName,
+      lastName: s.lastName,
+      externalRef: s.externalRef,
+      grade: s.grade,
+      className: s.className,
+      status: s.status,
+      medicalNotes: s.medicalNotes,
+      notes: s.notes,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateSchoolStudent(s.id, {
+      firstName: formString(values, 'firstName') || undefined,
+      lastName: formString(values, 'lastName') || undefined,
+      externalRef: formString(values, 'externalRef') || undefined,
+      grade: formString(values, 'grade') || undefined,
+      className: formString(values, 'className') || undefined,
+      status: formString(values, 'status') || undefined,
+      medicalNotes: formString(values, 'medicalNotes') || undefined,
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['schoolStudents']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Student updated',
+      msg: `${s.firstName} ${s.lastName}`,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Student update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function linkSchoolStudentGuardian(
+  app: OstoulContextValue,
+  s: SchoolStudent,
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('school_transport')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'School transport requires Professional+.',
+    });
+    return;
+  }
+  await app.refreshCatalog(['schoolGuardians']);
+  const values = await app.openForm(editFormSpecs.linkSchoolGuardian());
+  if (!values) return;
+  try {
+    await api.linkSchoolGuardian(s.id, {
+      guardianId: formString(values, 'guardianId'),
+      relationship: formString(values, 'relationship') || 'guardian',
+      primaryContact: formString(values, 'primaryContact') === 'true',
+    });
+    await app.refreshCatalog(['schoolStudents', 'schoolGuardians']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Guardian linked',
+      msg: `${s.firstName} ${s.lastName}`,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Link failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageSchoolGuardian(
+  app: OstoulContextValue,
+  g: SchoolGuardian,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editSchoolGuardian({
+      name: g.name,
+      email: g.email,
+      phone: g.phone,
+      notifyEmail: g.notifyEmail,
+      notifySms: g.notifySms,
+      notifyPush: g.notifyPush,
+      notes: g.notes,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateSchoolGuardian(g.id, {
+      name: formString(values, 'name') || undefined,
+      email: formString(values, 'email') || undefined,
+      phone: formString(values, 'phone') || undefined,
+      notifyEmail: formString(values, 'notifyEmail') !== 'false',
+      notifySms: formString(values, 'notifySms') === 'true',
+      notifyPush: formString(values, 'notifyPush') !== 'false',
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['schoolGuardians']);
+    app.pushToast({ tone: 'success', title: 'Guardian updated', msg: g.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Guardian update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function inviteSchoolGuardian(
+  app: OstoulContextValue,
+  g: SchoolGuardian,
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('school_transport')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'School transport is not on this plan.',
+    });
+    return;
+  }
+  if (!g.email) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Email required',
+      msg: 'Add an email on the guardian before inviting.',
+    });
+    return;
+  }
+  const ok = await app.confirm({
+    title: 'Invite to Parent app',
+    message: `Send a Parent app magic-link invite to ${g.name} (${g.email})?`,
+    confirmLabel: 'Send invite',
+  });
+  if (!ok) return;
+  try {
+    await api.inviteSchoolGuardian(g.id);
+    await app.refreshCatalog(['schoolGuardians']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Invite sent',
+      msg: g.email,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Invite failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageSchoolRoute(app: OstoulContextValue, r: SchoolRoute) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(
+    editFormSpecs.editSchoolRoute({
+      name: r.name,
+      code: r.code,
+      direction: r.direction,
+      active: r.active,
+      notes: r.notes,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateSchoolRoute(r.id, {
+      name: formString(values, 'name') || undefined,
+      code: formString(values, 'code') || undefined,
+      direction: formString(values, 'direction') || undefined,
+      active: formString(values, 'active') !== 'false',
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['schoolRoutes']);
+    app.pushToast({ tone: 'success', title: 'Route updated', msg: r.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Route update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function addSchoolRouteStop(app: OstoulContextValue, r: SchoolRoute) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(editFormSpecs.addSchoolStop());
+  if (!values) return;
+  try {
+    const seqRaw = formString(values, 'seq');
+    const latRaw = formString(values, 'lat');
+    const lngRaw = formString(values, 'lng');
+    const radiusRaw = formString(values, 'radiusM');
+    await api.createSchoolRouteStop(r.id, {
+      name: formString(values, 'name'),
+      seq: seqRaw ? Number(seqRaw) : undefined,
+      lat: latRaw ? Number(latRaw) : undefined,
+      lng: lngRaw ? Number(lngRaw) : undefined,
+      windowStart: formString(values, 'windowStart') || undefined,
+      windowEnd: formString(values, 'windowEnd') || undefined,
+      radiusM: radiusRaw ? Number(radiusRaw) : undefined,
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['schoolRoutes']);
+    app.pushToast({ tone: 'success', title: 'Stop added', msg: r.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Add stop failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function setSchoolRouteStopPassengers(
+  app: OstoulContextValue,
+  r: SchoolRoute,
+) {
+  if (!(await requireConnected(app))) return;
+  const values = await app.openForm(editFormSpecs.setSchoolStopPassengers());
+  if (!values) return;
+  try {
+    const stopId = formString(values, 'stopId');
+    const studentIds = formString(values, 'studentIds')
+      .split(/[,\s\n]+/)
+      .map((x) => x.trim())
+      .filter(Boolean);
+    await api.setSchoolStopPassengers(stopId, studentIds);
+    await app.refreshCatalog(['schoolRoutes', 'schoolStudents']);
+    app.pushToast({ tone: 'success', title: 'Passengers updated', msg: r.name });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Passengers update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageSchoolAssignment(
+  app: OstoulContextValue,
+  a: SchoolAssignment,
+) {
+  if (!(await requireConnected(app))) return;
+  await app.refreshCatalog(['schoolRoutes']);
+  const values = await app.openForm(
+    editFormSpecs.editSchoolAssignment({
+      routeId: a.routeId,
+      vehicleId: a.vehicleId,
+      driverId: a.driverId,
+      status: a.status,
+      effectiveFrom: a.effectiveFrom,
+      effectiveTo: a.effectiveTo,
+      notes: a.notes,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.updateSchoolAssignment(a.id, {
+      routeId: formString(values, 'routeId') || undefined,
+      vehicleId: formString(values, 'vehicleId') || undefined,
+      driverId: formString(values, 'driverId') || undefined,
+      status: formString(values, 'status') || undefined,
+      effectiveFrom: formString(values, 'effectiveFrom') || null,
+      effectiveTo: formString(values, 'effectiveTo') || null,
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['schoolAssignments', 'schoolRoutes']);
+    app.pushToast({ tone: 'success', title: 'Assignment updated', msg: a.id });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Assignment update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function materializeSchoolRuns(app: OstoulContextValue) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('school_transport')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'School transport requires Professional+.',
+    });
+    return;
+  }
+  const today = new Date().toISOString().slice(0, 10);
+  const values = await app.openForm(editFormSpecs.materializeSchoolRuns({ date: today }));
+  if (!values) return;
+  try {
+    const res = await api.materializeSchoolRuns({
+      date: formString(values, 'date') || today,
+      routeId: formString(values, 'routeId') || undefined,
+      assignmentId: formString(values, 'assignmentId') || undefined,
+    });
+    await app.refreshCatalog(['schoolRuns', 'schoolRoutes', 'schoolAssignments']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Runs materialized',
+      msg: `${(res.items || []).length} run(s) for ${formString(values, 'date') || today}`,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Materialize failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageSchoolRun(
+  app: OstoulContextValue,
+  run: SchoolRun,
+  preferredAction: 'view' | 'start' | 'complete' | 'cancel' = 'view',
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('school_transport')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'School transport requires Professional+.',
+    });
+    return;
+  }
+
+  if (preferredAction === 'view') {
+    let attendanceSummary = '';
+    let positionSource = '';
+    try {
+      const board = await api.getSchoolRunBoard(run.id);
+      positionSource = board.positionSource || '';
+      const lines: string[] = [];
+      for (const stop of board.stops || []) {
+        const stopLabel = `${stop.seq ?? '?'}. ${stop.name || stop.id || 'Stop'} (${stop.status || 'pending'})`;
+        lines.push(stopLabel);
+        for (const stu of stop.students || []) {
+          const att = stu.attendance?.action || 'waiting';
+          lines.push(`  - ${stu.displayName || stu.id}: ${att}`);
+        }
+      }
+      attendanceSummary = lines.length
+        ? lines.join('\n')
+        : 'No stops/passengers on this run yet.';
+    } catch {
+      attendanceSummary = 'Attendance board unavailable.';
+    }
+    const values = await app.openForm(
+      editFormSpecs.viewSchoolRun({
+        status: run.status,
+        notes: run.notes,
+        routeId: run.routeId,
+        vehicleId: run.vehicleId,
+        driverId: run.driverId,
+        runDate: run.runDate,
+        attendanceSummary,
+        positionSource,
+      }),
+    );
+    if (!values) return;
+    const nextStatus = formString(values, 'status');
+    const notes = formString(values, 'notes');
+    if (nextStatus === run.status && notes === (run.notes || '')) return;
+    try {
+      await api.patchSchoolRun(run.id, {
+        status: nextStatus || undefined,
+        notes: notes || undefined,
+      });
+      await app.refreshCatalog(['schoolRuns']);
+      app.pushToast({ tone: 'success', title: 'Run updated', msg: run.id });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Run update failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
+
+  const statusMap = {
+    start: 'in_progress',
+    complete: 'completed',
+    cancel: 'cancelled',
+  } as const;
+  const next = statusMap[preferredAction];
+  const ok = await app.confirm({
+    title:
+      preferredAction === 'start'
+        ? 'Start run'
+        : preferredAction === 'complete'
+          ? 'Complete run'
+          : 'Cancel run',
+    message: `${preferredAction} run ${run.id}?`,
+    confirmLabel: preferredAction === 'cancel' ? 'Cancel run' : preferredAction,
+    danger: preferredAction === 'cancel',
+  });
+  if (!ok) return;
+  try {
+    await api.patchSchoolRun(run.id, { status: next });
+    await app.refreshCatalog(['schoolRuns']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Run updated',
+      msg: `${run.id} → ${next}`,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Run update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }
@@ -1761,6 +2193,54 @@ export async function manageDriverReminders(
     app.pushToast({
       tone: 'danger',
       title: 'Reminders update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageSchoolSettings(
+  app: OstoulContextValue,
+  s: SchoolTenantSettings,
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('school_transport')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'School transport requires Professional+.',
+    });
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editSchoolSettings({
+      positionSource: s.positionSource || 'hybrid',
+      precisionM: String(s.precisionM ?? 50),
+      shareMedicalWithDriver: s.shareMedicalWithDriver,
+      autoBoard: s.autoBoard,
+      corridorRadiusM: String(s.corridorRadiusM ?? 200),
+      arrivalImminentM: String(s.arrivalImminentM ?? 500),
+      notifyParentOnDeviation: s.notifyParentOnDeviation,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.patchSchoolSettings({
+      positionSource: formString(values, 'positionSource') || 'hybrid',
+      precisionM: Number(formString(values, 'precisionM') || 50),
+      shareMedicalWithDriver:
+        formString(values, 'shareMedicalWithDriver') === 'true',
+      autoBoard: formString(values, 'autoBoard') === 'true',
+      corridorRadiusM: Number(formString(values, 'corridorRadiusM') || 200),
+      arrivalImminentM: Number(formString(values, 'arrivalImminentM') || 500),
+      notifyParentOnDeviation:
+        formString(values, 'notifyParentOnDeviation') === 'true',
+    });
+    await app.refreshCatalog(['schoolSettings', 'schoolRuns', 'schoolSafety']);
+    app.pushToast({ tone: 'success', title: 'Transport settings updated' });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Settings update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

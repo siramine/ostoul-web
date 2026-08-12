@@ -13,6 +13,9 @@ import type {
   RentalAgreement,
   RentalCustomer,
   RentalRatePlan,
+  SchoolGuardian,
+  SchoolRoute,
+  SchoolStudent,
   Site,
   VehicleClass,
   VehicleGroup,
@@ -40,6 +43,9 @@ export interface EntityLists {
   rentalCustomers: RentalCustomer[];
   rentalRatePlans: RentalRatePlan[];
   rentalAgreements: RentalAgreement[];
+  schoolStudents: SchoolStudent[];
+  schoolGuardians: SchoolGuardian[];
+  schoolRoutes: SchoolRoute[];
   roles: CustomRole[];
   geofences: Geofence[];
 }
@@ -102,6 +108,15 @@ export function catalogKeysForEntities(
       case 'rentalAgreementId':
         keys.add('rentalAgreements');
         keys.add('rentalCustomers');
+        break;
+      case 'schoolStudentId':
+        keys.add('schoolStudents');
+        break;
+      case 'schoolGuardianId':
+        keys.add('schoolGuardians');
+        break;
+      case 'schoolRouteId':
+        keys.add('schoolRoutes');
         break;
       case 'customRoleId':
         keys.add('roles');
@@ -305,6 +320,27 @@ export function resolveEntityOptions(
           ].filter(Boolean);
           return { value: a.id, label: parts.join(' · ') };
         }),
+      );
+    case 'schoolStudentId':
+      return uniqOptions(
+        lists.schoolStudents.map((s) => ({
+          value: s.id,
+          label: `${s.firstName} ${s.lastName}`,
+        })),
+      );
+    case 'schoolGuardianId':
+      return uniqOptions(
+        lists.schoolGuardians.map((g) => ({
+          value: g.id,
+          label: g.email ? `${g.name} · ${g.email}` : g.name,
+        })),
+      );
+    case 'schoolRouteId':
+      return uniqOptions(
+        lists.schoolRoutes.map((r) => ({
+          value: r.id,
+          label: r.code ? `${r.name} · ${r.code}` : r.name,
+        })),
       );
     case 'customRoleId':
       return uniqOptions(

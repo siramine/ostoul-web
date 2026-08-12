@@ -2101,6 +2101,251 @@ export const api = {
     });
   },
 
+  listSchoolStudents(params?: { q?: string; status?: string }) {
+    const q = new URLSearchParams();
+    if (params?.q) q.set('q', params.q);
+    if (params?.status) q.set('status', params.status);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/students${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createSchoolStudent(body: Json) {
+    return request<Record<string, unknown>>('/school/students', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateSchoolStudent(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/students/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listSchoolStudentGuardians(studentId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/students/${studentId}/guardians`,
+    );
+  },
+  linkSchoolGuardian(studentId: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/students/${studentId}/guardians`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  unlinkSchoolGuardian(studentId: string, guardianId: string) {
+    return request<void>(`/school/students/${studentId}/guardians/${guardianId}`, {
+      method: 'DELETE',
+    });
+  },
+  listSchoolGuardians(params?: { q?: string }) {
+    const q = new URLSearchParams();
+    if (params?.q) q.set('q', params.q);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/guardians${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createSchoolGuardian(body: Json) {
+    return request<Record<string, unknown>>('/school/guardians', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateSchoolGuardian(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/guardians/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  inviteSchoolGuardian(id: string, body?: Json) {
+    return request<Record<string, unknown>>(`/school/guardians/${id}/invite`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  listSchoolRoutes(params?: { active?: boolean }) {
+    const q = new URLSearchParams();
+    if (params?.active != null) q.set('active', String(params.active));
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/routes${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createSchoolRoute(body: Json) {
+    return request<Record<string, unknown>>('/school/routes', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateSchoolRoute(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/routes/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listSchoolRouteStops(routeId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/routes/${routeId}/stops`,
+    );
+  },
+  createSchoolRouteStop(routeId: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/routes/${routeId}/stops`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  reorderSchoolRouteStops(routeId: string, stopIds: string[]) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/routes/${routeId}/stops/reorder`,
+      {
+        method: 'PUT',
+        body: JSON.stringify({ stopIds }),
+      },
+    );
+  },
+  listSchoolStopPassengers(stopId: string) {
+    return request<{ studentIds: string[] }>(`/school/stops/${stopId}/passengers`);
+  },
+  setSchoolStopPassengers(stopId: string, studentIds: string[]) {
+    return request<{ studentIds: string[] }>(`/school/stops/${stopId}/passengers`, {
+      method: 'PUT',
+      body: JSON.stringify({ studentIds }),
+    });
+  },
+  listSchoolAssignments(params?: {
+    status?: string;
+    routeId?: string;
+    vehicleId?: string;
+    driverId?: string;
+  }) {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    if (params?.routeId) q.set('routeId', params.routeId);
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    if (params?.driverId) q.set('driverId', params.driverId);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/assignments${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createSchoolAssignment(body: Json) {
+    return request<Record<string, unknown>>('/school/assignments', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  updateSchoolAssignment(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/assignments/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  getSchoolSettings() {
+    return request<{
+      tenantId?: string;
+      positionSource?: string;
+      precisionM?: number;
+      shareMedicalWithDriver?: boolean;
+      autoBoard?: boolean;
+      corridorRadiusM?: number;
+      arrivalImminentM?: number;
+      notifyParentOnDeviation?: boolean;
+      updatedAt?: string;
+    }>('/school/settings');
+  },
+  patchSchoolSettings(body: {
+    positionSource?: string;
+    precisionM?: number;
+    shareMedicalWithDriver?: boolean;
+    autoBoard?: boolean;
+    corridorRadiusM?: number;
+    arrivalImminentM?: number;
+    notifyParentOnDeviation?: boolean;
+  }) {
+    return request<{
+      tenantId?: string;
+      positionSource?: string;
+      precisionM?: number;
+      shareMedicalWithDriver?: boolean;
+      autoBoard?: boolean;
+      corridorRadiusM?: number;
+      arrivalImminentM?: number;
+      notifyParentOnDeviation?: boolean;
+      updatedAt?: string;
+    }>('/school/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listSchoolSafety(params?: { status?: string; limit?: number }) {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/safety${qs ? `?${qs}` : ''}`,
+    );
+  },
+  listSchoolRuns(params?: {
+    date?: string;
+    status?: string;
+    routeId?: string;
+    driverId?: string;
+    vehicleId?: string;
+  }) {
+    const q = new URLSearchParams();
+    if (params?.date) q.set('date', params.date);
+    if (params?.status) q.set('status', params.status);
+    if (params?.routeId) q.set('routeId', params.routeId);
+    if (params?.driverId) q.set('driverId', params.driverId);
+    if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/school/runs${qs ? `?${qs}` : ''}`,
+    );
+  },
+  materializeSchoolRuns(body: {
+    date?: string;
+    routeId?: string;
+    assignmentId?: string;
+  }) {
+    return request<{ items: Record<string, unknown>[] }>('/school/runs/materialize', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  getSchoolRun(id: string) {
+    return request<Record<string, unknown>>(`/school/runs/${id}`);
+  },
+  getSchoolRunBoard(id: string) {
+    return request<{
+      runId?: string;
+      status?: string;
+      runDate?: string;
+      route?: { id?: string; name?: string; code?: string };
+      vehicle?: { id?: string; label?: string };
+      positionSource?: string;
+      stops?: Array<{
+        id?: string;
+        seq?: number;
+        name?: string;
+        status?: string;
+        students?: Array<{
+          id?: string;
+          displayName?: string;
+          attendance?: { action?: string; recordedAt?: string } | null;
+        }>;
+      }>;
+    }>(`/school/runs/${id}/board`);
+  },
+  patchSchoolRun(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/runs/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+
   listSupportTickets() {
     return request<{ items: Record<string, unknown>[] }>('/support/tickets');
   },

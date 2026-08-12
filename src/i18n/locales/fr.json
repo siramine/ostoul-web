@@ -9,6 +9,7 @@
       "maintenance": "Maintenance",
       "fieldops": "Ops terrain",
       "rental": "Location",
+      "school": "École",
       "places": "Lieux",
       "organization": "Organisation",
       "devices": "Appareils",
@@ -32,6 +33,14 @@
     "rentalStolen": "Vols",
     "rentalUtilization": "Utilisation",
     "immobilizeRequests": "Immobilisation",
+    "schoolStudents": "Élèves",
+    "schoolGuardians": "Tuteurs",
+    "schoolAppInvites": "Invitations app",
+    "schoolRoutes": "Itinéraires",
+    "schoolAssignments": "Affectations",
+    "schoolRuns": "Courses du jour",
+    "schoolSafety": "Sécurité",
+    "schoolSettings": "Paramètres transport",
     "reliability": "Fiabilité",
     "onboarding": "Prise en main",
     "trips": "Trajets",
@@ -1071,6 +1080,51 @@
       "primary": "Demander immobilisation",
       "search": "Rechercher véhicule, motif, contrat…"
     },
+    "schoolStudents": {
+      "title": "Élèves",
+      "primary": "Ajouter un élève",
+      "search": "Rechercher nom, classe…"
+    },
+    "schoolGuardians": {
+      "title": "Tuteurs",
+      "primary": "Ajouter un tuteur",
+      "search": "Rechercher nom, e-mail, téléphone…",
+      "invite": "Inviter"
+    },
+    "schoolAppInvites": {
+      "title": "Invitations app",
+      "search": "Rechercher nom, e-mail…",
+      "invite": "Envoyer l'invitation",
+      "reinvite": "Renvoyer",
+      "statusInvited": "Invité",
+      "statusPending": "Non invité"
+    },
+    "schoolRoutes": {
+      "title": "Itinéraires",
+      "primary": "Ajouter un itinéraire",
+      "search": "Rechercher nom, code…"
+    },
+    "schoolAssignments": {
+      "title": "Affectations",
+      "primary": "Nouvelle affectation",
+      "search": "Rechercher itinéraire, véhicule, conducteur…"
+    },
+    "schoolRuns": {
+      "title": "Courses du jour",
+      "primary": "Matérialiser les courses",
+      "search": "Rechercher itinéraire, véhicule, conducteur…",
+      "attendanceBoard": "Tableau de présence",
+      "source": "Source"
+    },
+    "schoolSafety": {
+      "title": "Sécurité",
+      "search": "Rechercher type, véhicule, notes…"
+    },
+    "schoolSettings": {
+      "title": "Paramètres transport",
+      "primary": "Modifier les paramètres",
+      "search": "Rechercher source de position…"
+    },
     "rentalStolen": {
       "title": "Cas de vol",
       "search": "Rechercher contrat, véhicule, police…"
@@ -1409,6 +1463,14 @@
     "rentalStolen": "Cas de vol / perte liés à l'immobilisation",
     "rentalUtilization": "Jours sortis, distance et frais brouillon",
     "immobilizeRequests": "Demandes d'immobilisation à distance (sécurité vitesse)",
+    "schoolStudents": "Élèves, classes et notes médicales",
+    "schoolGuardians": "Contacts tuteurs et préférences de notification",
+    "schoolAppInvites": "Inviter les tuteurs à l'app Parent",
+    "schoolRoutes": "Itinéraires nommés et arrêts ordonnés",
+    "schoolAssignments": "Affectations véhicule / conducteur",
+    "schoolRuns": "Courses du jour — statut + tableau de présence",
+    "schoolSafety": "SOS scolaire, ramassage manqué et écart d'itinéraire",
+    "schoolSettings": "Source de position, précision, corridor et seuil d'arrivée",
     "fuelLogs": "Pleins, écarts et odomètre",
     "drivers": "Effectif conducteurs, missions et conformité",
     "devices": "Parc d'appareils télématiques",

@@ -46,6 +46,13 @@ import type {
   RentalUtilizationRow,
   RentalStolenCase,
   ImmobilizeRequest,
+  SchoolStudent,
+  SchoolGuardian,
+  SchoolRoute,
+  SchoolAssignment,
+  SchoolRun,
+  SchoolSafetyAlert,
+  SchoolTenantSettings,
   SupportTicket,
   Branch,
   CustomRole,
@@ -122,6 +129,13 @@ export interface CatalogSlice {
   rentalStolen: RentalStolenCase[];
   rentalUtilization: RentalUtilizationRow[];
   immobilizeRequests: ImmobilizeRequest[];
+  schoolStudents: SchoolStudent[];
+  schoolGuardians: SchoolGuardian[];
+  schoolRoutes: SchoolRoute[];
+  schoolAssignments: SchoolAssignment[];
+  schoolRuns: SchoolRun[];
+  schoolSafety: SchoolSafetyAlert[];
+  schoolSettings: SchoolTenantSettings[];
   tickets: SupportTicket[];
   branches: Branch[];
   roles: CustomRole[];
@@ -171,7 +185,14 @@ export const emptyCatalog = (): CatalogSlice => ({
   rentalStolen: [],
   rentalUtilization: [],
   immobilizeRequests: [],
-  tickets: [],
+  schoolStudents: [],
+  schoolGuardians: [],
+    schoolRoutes: [],
+    schoolAssignments: [],
+    schoolRuns: [],
+    schoolSafety: [],
+    schoolSettings: [],
+    tickets: [],
   branches: [],
   roles: [],
   maintenanceVendors: [],
@@ -249,6 +270,22 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['rentalUtilization', 'rentalCustomers'];
     case 'immobilizeRequests':
       return ['immobilizeRequests'];
+    case 'schoolStudents':
+      return ['schoolStudents', 'schoolGuardians'];
+    case 'schoolGuardians':
+      return ['schoolGuardians'];
+    case 'schoolAppInvites':
+      return ['schoolGuardians'];
+    case 'schoolRoutes':
+      return ['schoolRoutes'];
+    case 'schoolAssignments':
+      return ['schoolAssignments', 'schoolRoutes'];
+    case 'schoolRuns':
+      return ['schoolRuns', 'schoolRoutes', 'schoolAssignments', 'schoolSettings'];
+    case 'schoolSafety':
+      return ['schoolSafety'];
+    case 'schoolSettings':
+      return ['schoolSettings'];
     case 'tickets':
       return ['tickets'];
     case 'branches':
@@ -582,6 +619,120 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
             typeof r.speedKmhAtApprove === 'number' ? r.speedKmhAtApprove : undefined,
           createdAt: str(r.createdAt) || undefined,
           updatedAt: str(r.updatedAt) || undefined,
+        })),
+      };
+    }
+    case 'schoolStudents': {
+      const res = await api.listSchoolStudents();
+      return {
+        schoolStudents: (res.items || []).map((s) => ({
+          id: str(s.id),
+          firstName: str(s.firstName),
+          lastName: str(s.lastName),
+          externalRef: str(s.externalRef) || undefined,
+          grade: str(s.grade) || undefined,
+          className: str(s.className) || undefined,
+          status: str(s.status, 'active'),
+          medicalNotes: str(s.medicalNotes) || undefined,
+          notes: str(s.notes) || undefined,
+        })),
+      };
+    }
+    case 'schoolGuardians': {
+      const res = await api.listSchoolGuardians();
+      return {
+        schoolGuardians: (res.items || []).map((g) => ({
+          id: str(g.id),
+          name: str(g.name),
+          email: str(g.email) || undefined,
+          phone: str(g.phone) || undefined,
+          notifyEmail: bool(g.notifyEmail, true),
+          notifySms: bool(g.notifySms),
+          notifyPush: bool(g.notifyPush, true),
+          notes: str(g.notes) || undefined,
+          lastInvitedAt: str(g.lastInvitedAt) || undefined,
+        })),
+      };
+    }
+    case 'schoolRoutes': {
+      const res = await api.listSchoolRoutes();
+      return {
+        schoolRoutes: (res.items || []).map((r) => ({
+          id: str(r.id),
+          name: str(r.name),
+          code: str(r.code) || undefined,
+          direction: str(r.direction, 'outbound'),
+          active: bool(r.active, true),
+          notes: str(r.notes) || undefined,
+        })),
+      };
+    }
+    case 'schoolAssignments': {
+      const res = await api.listSchoolAssignments();
+      return {
+        schoolAssignments: (res.items || []).map((a) => ({
+          id: str(a.id),
+          routeId: str(a.routeId),
+          vehicleId: str(a.vehicleId) || undefined,
+          driverId: str(a.driverId) || undefined,
+          status: str(a.status, 'active'),
+          effectiveFrom: str(a.effectiveFrom) || undefined,
+          effectiveTo: str(a.effectiveTo) || undefined,
+          notes: str(a.notes) || undefined,
+        })),
+      };
+    }
+    case 'schoolRuns': {
+      const today = new Date().toISOString().slice(0, 10);
+      const res = await api.listSchoolRuns({ date: today });
+      return {
+        schoolRuns: (res.items || []).map((r) => ({
+          id: str(r.id),
+          assignmentId: str(r.assignmentId),
+          routeId: str(r.routeId),
+          vehicleId: str(r.vehicleId) || undefined,
+          driverId: str(r.driverId) || undefined,
+          runDate: str(r.runDate, today),
+          status: str(r.status, 'scheduled'),
+          startedAt: str(r.startedAt) || undefined,
+          completedAt: str(r.completedAt) || undefined,
+          notes: str(r.notes) || undefined,
+          sosAlertId: str(r.sosAlertId) || undefined,
+        })),
+      };
+    }
+    case 'schoolSettings': {
+      const res = await api.getSchoolSettings();
+      return {
+        schoolSettings: [
+          {
+            id: str(res.tenantId, 'settings'),
+            tenantId: str(res.tenantId),
+            positionSource: str(res.positionSource, 'hybrid'),
+            precisionM: num(res.precisionM, 50),
+            shareMedicalWithDriver: bool(res.shareMedicalWithDriver, false),
+            autoBoard: bool(res.autoBoard, false),
+            corridorRadiusM: num(res.corridorRadiusM, 200),
+            arrivalImminentM: num(res.arrivalImminentM, 500),
+            notifyParentOnDeviation: bool(res.notifyParentOnDeviation, false),
+            updatedAt: str(res.updatedAt) || undefined,
+          },
+        ],
+      };
+    }
+    case 'schoolSafety': {
+      const res = await api.listSchoolSafety({ status: 'active' });
+      return {
+        schoolSafety: (res.items || []).map((a) => ({
+          id: str(a.id),
+          severity: str(a.severity),
+          type: str(a.type),
+          vehicleId: str(a.vehicleId) || undefined,
+          status: str(a.status, 'active'),
+          notes: str(a.notes) || undefined,
+          createdAt: str(a.createdAt) || undefined,
+          lat: a.lat != null ? num(a.lat) : undefined,
+          lng: a.lng != null ? num(a.lng) : undefined,
         })),
       };
     }

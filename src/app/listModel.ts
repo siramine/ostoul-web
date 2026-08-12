@@ -15,6 +15,11 @@ import {
   rmaStatusMeta,
   rentalAgreementStatusMeta,
   immobilizeStatusMeta,
+  schoolStudentStatusMeta,
+  schoolAssignmentStatusMeta,
+  schoolRunStatusMeta,
+  schoolPositionSourceMeta,
+  schoolSafetyTypeMeta,
   stolenCaseStatusMeta,
   ticketSeverityMeta,
   ticketStatusMeta,
@@ -40,6 +45,7 @@ import {
   manageMaintenanceReminders,
   manageDriverReminders,
   manageRetention,
+  manageSchoolSettings,
   restoreVehicleRow,
   manageRentalCustomer,
   manageRentalRatePlan,
@@ -48,6 +54,15 @@ import {
   manageRentalAgreement,
   manageStolenCase,
   manageImmobilizeRequest,
+  manageSchoolStudent,
+  linkSchoolStudentGuardian,
+  manageSchoolGuardian,
+  inviteSchoolGuardian,
+  manageSchoolRoute,
+  addSchoolRouteStop,
+  setSchoolRouteStopPassengers,
+  manageSchoolAssignment,
+  manageSchoolRun,
   manageInventoryItem,
   manageRma,
   manageTicket,
@@ -121,6 +136,14 @@ const LIST_VIEWS: AppView[] = [
   'rentalStolen',
   'rentalUtilization',
   'immobilizeRequests',
+  'schoolStudents',
+  'schoolGuardians',
+  'schoolAppInvites',
+  'schoolRoutes',
+  'schoolAssignments',
+  'schoolRuns',
+  'schoolSafety',
+  'schoolSettings',
   'branches',
   'roles',
   'maintenanceVendors',
@@ -1188,6 +1211,387 @@ export function buildListModel(
         () => void manageImmobilizeRequest(app, r, 'edit'),
         { status: r.status },
         immobilizeRequestRowActions(app, r),
+      );
+    });
+  } else if (view === 'schoolStudents') {
+    title = tt('list.schoolStudents.title', 'Students');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolStudents.length,
+      'students',
+      'students',
+    );
+    primaryLabel = tt('list.schoolStudents.primary', 'Add student');
+    ph = tt('list.schoolStudents.search', 'Search name, grade, class…');
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.schoolStudents.map((s) => s.status)),
+      },
+    ];
+    columns = cols('Student', 'Grade', 'Class', 'Status');
+    cat.schoolStudents.forEach((s) => {
+      const fullName = `${s.firstName} ${s.lastName}`.trim();
+      const actions: RowAction[] = [
+        {
+          id: 'edit',
+          label: 'Edit',
+          icon: 'pencil',
+          onClick: () => void manageSchoolStudent(app, s),
+        },
+        {
+          id: 'link-guardian',
+          label: 'Link guardian',
+          icon: 'user-plus',
+          onClick: () => void linkSchoolStudentGuardian(app, s),
+        },
+      ];
+      add(
+        s.id,
+        [s.id, fullName, s.grade, s.className, s.externalRef].join(' '),
+        [
+          two(fullName || s.id, s.id),
+          text(s.grade || '—'),
+          text(s.className || '—'),
+          badge(schoolStudentStatusMeta(s.status)),
+        ],
+        () => void manageSchoolStudent(app, s),
+        { status: s.status },
+        actions,
+      );
+    });
+  } else if (view === 'schoolGuardians') {
+    title = tt('list.schoolGuardians.title', 'Guardians');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolGuardians.length,
+      'guardians',
+      'guardians',
+    );
+    primaryLabel = tt('list.schoolGuardians.primary', 'Add guardian');
+    ph = tt('list.schoolGuardians.search', 'Search name, email, phone…');
+    columns = cols('Guardian', 'Email', 'Phone', 'Notify');
+    cat.schoolGuardians.forEach((g) => {
+      const notify = [
+        g.notifyEmail ? 'email' : null,
+        g.notifySms ? 'sms' : null,
+        g.notifyPush ? 'push' : null,
+      ]
+        .filter(Boolean)
+        .join(', ');
+      const actions: RowAction[] = [
+        {
+          id: 'edit',
+          label: 'Edit',
+          icon: 'pencil',
+          onClick: () => void manageSchoolGuardian(app, g),
+        },
+        {
+          id: 'invite',
+          label: tt('list.schoolGuardians.invite', 'Invite'),
+          icon: 'user-check',
+          onClick: () => void inviteSchoolGuardian(app, g),
+        },
+      ];
+      add(
+        g.id,
+        [g.id, g.name, g.email, g.phone].join(' '),
+        [
+          two(g.name, g.id),
+          text(g.email || '—'),
+          text(g.phone || '—'),
+          text(notify || '—', { color: 'var(--muted)' }),
+        ],
+        () => void manageSchoolGuardian(app, g),
+        undefined,
+        actions,
+      );
+    });
+  } else if (view === 'schoolAppInvites') {
+    title = tt('list.schoolAppInvites.title', 'App invites');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolGuardians.length,
+      'guardians',
+      'guardians',
+    );
+    primaryLabel = '';
+    ph = tt('list.schoolAppInvites.search', 'Search name, email…');
+    columns = cols('Guardian', 'Email', 'Last invited', 'Status');
+    cat.schoolGuardians.forEach((g) => {
+      const invited = g.lastInvitedAt
+        ? new Date(g.lastInvitedAt).toLocaleString()
+        : '—';
+      const statusLabel = g.lastInvitedAt
+        ? tt('list.schoolAppInvites.statusInvited', 'Invited')
+        : tt('list.schoolAppInvites.statusPending', 'Not invited');
+      const actions: RowAction[] = [
+        {
+          id: 'invite',
+          label: g.lastInvitedAt
+            ? tt('list.schoolAppInvites.reinvite', 'Re-invite')
+            : tt('list.schoolAppInvites.invite', 'Send invite'),
+          icon: 'user-check',
+          onClick: () => void inviteSchoolGuardian(app, g),
+        },
+      ];
+      add(
+        g.id,
+        [g.id, g.name, g.email].join(' '),
+        [
+          two(g.name, g.id),
+          text(g.email || '—'),
+          text(invited, { color: 'var(--muted)' }),
+          text(statusLabel),
+        ],
+        () => void inviteSchoolGuardian(app, g),
+        undefined,
+        actions,
+      );
+    });
+  } else if (view === 'schoolRoutes') {
+    title = tt('list.schoolRoutes.title', 'Routes');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolRoutes.length,
+      'routes',
+      'routes',
+    );
+    primaryLabel = tt('list.schoolRoutes.primary', 'Add route');
+    ph = tt('list.schoolRoutes.search', 'Search name, code…');
+    filterDefs = [
+      {
+        id: 'active',
+        label: tt('list.filter.active', 'Active'),
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+      },
+    ];
+    columns = cols('Route', 'Code', 'Direction', 'Status');
+    cat.schoolRoutes.forEach((r) => {
+      const actions: RowAction[] = [
+        {
+          id: 'edit',
+          label: 'Edit',
+          icon: 'pencil',
+          onClick: () => void manageSchoolRoute(app, r),
+        },
+        {
+          id: 'add-stop',
+          label: 'Add stop',
+          icon: 'map-pin',
+          onClick: () => void addSchoolRouteStop(app, r),
+        },
+        {
+          id: 'set-passengers',
+          label: 'Set stop passengers',
+          icon: 'users',
+          onClick: () => void setSchoolRouteStopPassengers(app, r),
+        },
+      ];
+      add(
+        r.id,
+        [r.id, r.name, r.code, r.direction].join(' '),
+        [
+          two(r.name, r.id),
+          text(r.code || '—', { mono: true }),
+          text(r.direction || '—'),
+          badge(
+            r.active
+              ? ['Active', 'var(--green)', 'var(--green-subtle)']
+              : ['Inactive', 'var(--muted)', 'var(--surface-2)'],
+          ),
+        ],
+        () => void manageSchoolRoute(app, r),
+        { active: String(r.active) },
+        actions,
+      );
+    });
+  } else if (view === 'schoolAssignments') {
+    title = tt('list.schoolAssignments.title', 'Assignments');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolAssignments.length,
+      'assignments',
+      'assignments',
+    );
+    primaryLabel = tt('list.schoolAssignments.primary', 'New assignment');
+    ph = tt(
+      'list.schoolAssignments.search',
+      'Search route, vehicle, driver…',
+    );
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.schoolAssignments.map((a) => a.status)),
+      },
+    ];
+    columns = cols('Assignment', 'Route', 'Vehicle', 'Driver', 'Status', 'Window');
+    cat.schoolAssignments.forEach((a) => {
+      const route = cat.schoolRoutes.find((r) => r.id === a.routeId);
+      const window = [a.effectiveFrom, a.effectiveTo]
+        .filter(Boolean)
+        .map((d) => (d || '').slice(0, 10))
+        .join(' → ');
+      add(
+        a.id,
+        [a.id, a.routeId, route?.name, a.vehicleId, a.driverId].join(' '),
+        [
+          text(a.id, { weight: 600, mono: true }),
+          text(route?.name || a.routeId, { mono: !route }),
+          text(a.vehicleId || '—', { mono: true }),
+          text(a.driverId || '—', { mono: true }),
+          badge(schoolAssignmentStatusMeta(a.status)),
+          text(window || '—', { color: 'var(--muted)' }),
+        ],
+        () => void manageSchoolAssignment(app, a),
+        { status: a.status },
+      );
+    });
+  } else if (view === 'schoolRuns') {
+    title = tt('list.schoolRuns.title', "Today's runs");
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolRuns.length,
+      'runs',
+      'runs',
+    );
+    primaryLabel = tt('list.schoolRuns.primary', 'Materialize runs');
+    ph = tt('list.schoolRuns.search', 'Search route, vehicle, driver…');
+    filterDefs = [
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.schoolRuns.map((r) => r.status)),
+      },
+    ];
+    columns = cols('Run', 'Route', 'Vehicle', 'Driver', 'Status', 'Source', 'Started');
+    const positionSource = cat.schoolSettings[0]?.positionSource || 'hybrid';
+    cat.schoolRuns.forEach((run) => {
+      const route = cat.schoolRoutes.find((r) => r.id === run.routeId);
+      const actions: RowAction[] = [];
+      if (run.status === 'scheduled') {
+        actions.push({
+          id: 'start',
+          label: 'Start',
+          icon: 'play',
+          onClick: () => void manageSchoolRun(app, run, 'start'),
+        });
+        actions.push({
+          id: 'cancel',
+          label: 'Cancel',
+          icon: 'x',
+          tone: 'danger',
+          onClick: () => void manageSchoolRun(app, run, 'cancel'),
+        });
+      }
+      if (run.status === 'in_progress') {
+        actions.push({
+          id: 'complete',
+          label: 'Complete',
+          icon: 'check',
+          onClick: () => void manageSchoolRun(app, run, 'complete'),
+        });
+        actions.push({
+          id: 'cancel',
+          label: 'Cancel',
+          icon: 'x',
+          tone: 'danger',
+          onClick: () => void manageSchoolRun(app, run, 'cancel'),
+        });
+      }
+      add(
+        run.id,
+        [run.id, run.routeId, route?.name, run.vehicleId, run.driverId, run.status, positionSource].join(' '),
+        [
+          text(run.id, { weight: 600, mono: true }),
+          text(route?.name || run.routeId, { mono: !route }),
+          text(run.vehicleId || '—', { mono: true }),
+          text(run.driverId || '—', { mono: true }),
+          badge(schoolRunStatusMeta(run.status)),
+          badge(schoolPositionSourceMeta(positionSource)),
+          text(run.startedAt ? run.startedAt.slice(11, 16) : '—', {
+            color: 'var(--muted)',
+          }),
+        ],
+        () => void manageSchoolRun(app, run, 'view'),
+        { status: run.status },
+        actions,
+      );
+    });
+  } else if (view === 'schoolSafety') {
+    title = tt('list.schoolSafety.title', 'Safety');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolSafety.length,
+      'alerts',
+      'alerts',
+    );
+    ph = tt('list.schoolSafety.search', 'Search type, vehicle, notes…');
+    filterDefs = [
+      {
+        id: 'type',
+        label: tt('list.filter.type', 'Type'),
+        options: optsFrom(cat.schoolSafety.map((a) => a.type)),
+      },
+      {
+        id: 'status',
+        label: tt('list.filter.status', 'Status'),
+        options: optsFrom(cat.schoolSafety.map((a) => a.status)),
+      },
+    ];
+    columns = cols('Type', 'Severity', 'Vehicle', 'Status', 'Created', 'Notes');
+    cat.schoolSafety.forEach((a) => {
+      add(
+        a.id,
+        [a.id, a.type, a.vehicleId || '', a.notes || ''].join(' '),
+        [
+          badge(schoolSafetyTypeMeta(a.type)),
+          text(a.severity || '—'),
+          text(a.vehicleId || '—', { mono: true }),
+          text(a.status || '—'),
+          text((a.createdAt || '—').slice(0, 16), { color: 'var(--muted)' }),
+          text(a.notes || '—', { color: 'var(--muted)' }),
+        ],
+        undefined,
+        { status: a.status, type: a.type },
+      );
+    });
+  } else if (view === 'schoolSettings') {
+    title = tt('list.schoolSettings.title', 'Transport settings');
+    subtitle = apiSubtitle(
+      app.apiConnected,
+      cat.schoolSettings.length,
+      'settings',
+      'settings',
+    );
+    primaryLabel = tt('list.schoolSettings.primary', 'Edit settings');
+    ph = tt('list.schoolSettings.search', 'Search position source…');
+    columns = cols(
+      'Position source',
+      'Precision (m)',
+      'Corridor (m)',
+      'Arrival (m)',
+      'Parent on deviation',
+      'Medical with driver',
+    );
+    cat.schoolSettings.forEach((s) => {
+      add(
+        s.id,
+        [s.id, s.positionSource, String(s.precisionM)].join(' '),
+        [
+          badge(schoolPositionSourceMeta(s.positionSource)),
+          text(String(s.precisionM), { mono: true }),
+          text(String(s.corridorRadiusM ?? 200), { mono: true }),
+          text(String(s.arrivalImminentM ?? 500), { mono: true }),
+          text(s.notifyParentOnDeviation ? 'Yes' : 'No'),
+          text(s.shareMedicalWithDriver ? 'Yes' : 'No'),
+        ],
+        () => void manageSchoolSettings(app, s),
       );
     });
   } else if (view === 'branches') {

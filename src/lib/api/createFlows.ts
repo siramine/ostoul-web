@@ -203,6 +203,20 @@ export async function submitCreateFlow(
         retentionDays: s('retentionDays') ? Number(s('retentionDays')) : undefined,
         legalHold: s('legalHold') === 'true',
       });
+    case 'schoolSettings':
+      return api.patchSchoolSettings({
+        positionSource: s('positionSource') || 'hybrid',
+        precisionM: s('precisionM') ? Number(s('precisionM')) : undefined,
+        shareMedicalWithDriver: s('shareMedicalWithDriver') === 'true',
+        autoBoard: s('autoBoard') === 'true',
+        corridorRadiusM: s('corridorRadiusM')
+          ? Number(s('corridorRadiusM'))
+          : undefined,
+        arrivalImminentM: s('arrivalImminentM')
+          ? Number(s('arrivalImminentM'))
+          : undefined,
+        notifyParentOnDeviation: s('notifyParentOnDeviation') === 'true',
+      });
     case 'driverTraining':
       return api.createDriverTraining(s('driverId'), {
         courseName: s('courseName'),
@@ -425,6 +439,45 @@ export async function submitCreateFlow(
               .map((x) => x.trim())
               .filter(Boolean)
           : undefined,
+        notes: s('notes') || undefined,
+      });
+    case 'schoolStudents':
+      return api.createSchoolStudent({
+        firstName: s('firstName'),
+        lastName: s('lastName'),
+        externalRef: s('externalRef') || undefined,
+        grade: s('grade') || undefined,
+        className: s('className') || undefined,
+        status: s('status') || 'active',
+        medicalNotes: s('medicalNotes') || undefined,
+        notes: s('notes') || undefined,
+      });
+    case 'schoolGuardians':
+      return api.createSchoolGuardian({
+        name: s('name'),
+        email: s('email') || undefined,
+        phone: s('phone') || undefined,
+        notifyEmail: s('notifyEmail') !== 'false',
+        notifySms: s('notifySms') === 'true',
+        notifyPush: s('notifyPush') !== 'false',
+        notes: s('notes') || undefined,
+      });
+    case 'schoolRoutes':
+      return api.createSchoolRoute({
+        name: s('name'),
+        code: s('code') || undefined,
+        direction: s('direction') || 'outbound',
+        active: s('active') !== 'false',
+        notes: s('notes') || undefined,
+      });
+    case 'schoolAssignments':
+      return api.createSchoolAssignment({
+        routeId: s('routeId'),
+        vehicleId: s('vehicleId') || undefined,
+        driverId: s('driverId') || undefined,
+        status: s('status') || 'active',
+        effectiveFrom: s('effectiveFrom') || undefined,
+        effectiveTo: s('effectiveTo') || undefined,
         notes: s('notes') || undefined,
       });
     case 'immobilizeRequests':

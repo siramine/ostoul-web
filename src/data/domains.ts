@@ -480,6 +480,153 @@ export function rentalAgreementStatusMeta(s: string): MetaTriple {
   return m[s] ?? m.draft;
 }
 
+export interface SchoolStudent {
+  id: string;
+  firstName: string;
+  lastName: string;
+  externalRef?: string;
+  grade?: string;
+  className?: string;
+  status: string;
+  medicalNotes?: string;
+  notes?: string;
+}
+
+export interface SchoolGuardian {
+  id: string;
+  name: string;
+  email?: string;
+  phone?: string;
+  notifyEmail: boolean;
+  notifySms: boolean;
+  notifyPush: boolean;
+  notes?: string;
+  lastInvitedAt?: string;
+}
+
+export interface SchoolGuardianLink {
+  id: string;
+  studentId: string;
+  guardianId: string;
+  relationship: string;
+  primaryContact: boolean;
+}
+
+export interface SchoolRoute {
+  id: string;
+  name: string;
+  code?: string;
+  direction: string;
+  active: boolean;
+  notes?: string;
+}
+
+export interface SchoolStop {
+  id: string;
+  routeId: string;
+  seq: number;
+  name: string;
+  siteId?: string;
+  lat?: number;
+  lng?: number;
+  windowStart?: string;
+  windowEnd?: string;
+  geofenceId?: string;
+  radiusM: number;
+  notes?: string;
+}
+
+export interface SchoolAssignment {
+  id: string;
+  routeId: string;
+  vehicleId?: string;
+  driverId?: string;
+  status: string;
+  effectiveFrom?: string;
+  effectiveTo?: string;
+  notes?: string;
+}
+
+export interface SchoolRun {
+  id: string;
+  assignmentId: string;
+  routeId: string;
+  vehicleId?: string;
+  driverId?: string;
+  runDate: string;
+  status: string;
+  startedAt?: string;
+  completedAt?: string;
+  notes?: string;
+  sosAlertId?: string;
+}
+
+export interface SchoolTenantSettings {
+  id: string;
+  tenantId: string;
+  positionSource: string;
+  precisionM: number;
+  shareMedicalWithDriver: boolean;
+  autoBoard: boolean;
+  corridorRadiusM: number;
+  arrivalImminentM: number;
+  notifyParentOnDeviation: boolean;
+  updatedAt?: string;
+}
+
+export interface SchoolSafetyAlert {
+  id: string;
+  severity: string;
+  type: string;
+  vehicleId?: string;
+  status: string;
+  notes?: string;
+  createdAt?: string;
+  lat?: number;
+  lng?: number;
+}
+
+export function schoolSafetyTypeMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    school_sos: ['SOS', 'var(--red)', 'var(--red-subtle)'],
+    school_missed_pickup: ['Missed pickup', 'var(--amber)', 'var(--amber-subtle)'],
+    school_route_deviation: ['Route deviation', 'var(--amber)', 'var(--amber-subtle)'],
+    school_run_late: ['Run late', 'var(--amber)', 'var(--amber-subtle)'],
+  };
+  return m[s] ?? ['School alert', 'var(--muted)', 'var(--surface-2)'];
+}
+
+export function schoolStudentStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    active: ['Active', 'var(--green)', 'var(--green-subtle)'],
+    inactive: ['Inactive', 'var(--muted)', 'var(--surface-2)'],
+  };
+  return m[s] ?? m.active;
+}
+
+export function schoolAssignmentStatusMeta(s: string): MetaTriple {
+  return schoolStudentStatusMeta(s);
+}
+
+export function schoolRunStatusMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    scheduled: ['Scheduled', 'var(--muted)', 'var(--surface-2)'],
+    in_progress: ['In progress', 'var(--amber)', 'var(--amber-subtle)'],
+    completed: ['Completed', 'var(--green)', 'var(--green-subtle)'],
+    cancelled: ['Cancelled', 'var(--red)', 'var(--red-subtle)'],
+  };
+  return m[s] ?? ['Run', 'var(--muted)', 'var(--surface-2)'];
+}
+
+export function schoolPositionSourceMeta(s: string): MetaTriple {
+  const m: Record<string, MetaTriple> = {
+    tracker: ['Tracker', 'var(--blue)', 'var(--blue-subtle)'],
+    phone: ['Phone GPS', 'var(--violet)', 'var(--violet-subtle)'],
+    hybrid: ['Hybrid', 'var(--amber)', 'var(--amber-subtle)'],
+  };
+  return m[s] ?? m.hybrid;
+}
+
 export function rentalBreachKindMeta(s: string): MetaTriple {
   const m: Record<string, MetaTriple> = {
     mileage: ['Mileage', 'var(--amber)', 'var(--amber-subtle)'],

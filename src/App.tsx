@@ -38,7 +38,7 @@ import { api, ApiError } from './lib/api/client';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
-import { requestImmobilize } from './app/catalogActions';
+import { requestImmobilize, materializeSchoolRuns } from './app/catalogActions';
 import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
 import {
@@ -1770,6 +1770,22 @@ function AuthenticatedApp() {
         return ['rentalUtilization', 'rentalCustomers', 'rentalAgreements'];
       case 'immobilizeRequests':
         return ['immobilizeRequests'];
+      case 'schoolStudents':
+        return ['schoolStudents', 'schoolGuardians'];
+      case 'schoolGuardians':
+        return ['schoolGuardians'];
+      case 'schoolAppInvites':
+        return ['schoolGuardians'];
+      case 'schoolRoutes':
+        return ['schoolRoutes'];
+      case 'schoolAssignments':
+        return ['schoolAssignments', 'schoolRoutes'];
+      case 'schoolRuns':
+        return ['schoolRuns', 'schoolRoutes', 'schoolAssignments', 'schoolSettings'];
+      case 'schoolSafety':
+        return ['schoolSafety'];
+      case 'schoolSettings':
+        return ['schoolSettings'];
       case 'branches':
         return ['branches'];
       case 'roles':
@@ -1842,6 +1858,14 @@ function AuthenticatedApp() {
       rentalStolen: 'rental',
       rentalUtilization: 'rental',
       immobilizeRequests: 'immobilize',
+      schoolStudents: 'school_transport',
+      schoolGuardians: 'school_transport',
+      schoolAppInvites: 'school_transport',
+      schoolRoutes: 'school_transport',
+      schoolAssignments: 'school_transport',
+      schoolRuns: 'school_transport',
+      schoolSafety: 'school_transport',
+      schoolSettings: 'school_transport',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
@@ -1902,6 +1926,18 @@ function AuthenticatedApp() {
         app.pushToast({
           tone: 'danger',
           title: 'Immobilize request failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+      return;
+    }
+    if (app.view === 'schoolRuns') {
+      try {
+        await materializeSchoolRuns(app);
+      } catch (e) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Materialize failed',
           msg: e instanceof Error ? e.message : 'Request failed',
         });
       }

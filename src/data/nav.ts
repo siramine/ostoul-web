@@ -79,6 +79,19 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    group: 'School',
+    items: [
+      { id: 'schoolStudents', label: 'Students', icon: 'users' },
+      { id: 'schoolGuardians', label: 'Guardians', icon: 'user-plus' },
+      { id: 'schoolAppInvites', label: 'App invites', icon: 'user-check' },
+      { id: 'schoolRoutes', label: 'Routes', icon: 'route' },
+      { id: 'schoolAssignments', label: 'Assignments', icon: 'truck' },
+      { id: 'schoolRuns', label: "Today's runs", icon: 'list-checks' },
+      { id: 'schoolSafety', label: 'Safety', icon: 'shield-alert' },
+      { id: 'schoolSettings', label: 'Transport settings', icon: 'settings' },
+    ],
+  },
+  {
     group: 'Places',
     items: [
       { id: 'sites', label: 'Sites', icon: 'building-2' },

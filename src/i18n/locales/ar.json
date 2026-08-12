@@ -9,6 +9,7 @@
       "maintenance": "الصيانة",
       "fieldops": "عمليات الميدان",
       "rental": "التأجير",
+      "school": "المدرسة",
       "places": "الأماكن",
       "organization": "المنظمة",
       "devices": "الأجهزة",
@@ -32,6 +33,14 @@
     "rentalStolen": "حالات السرقة",
     "rentalUtilization": "الاستخدام",
     "immobilizeRequests": "التثبيت",
+    "schoolStudents": "الطلاب",
+    "schoolGuardians": "الأولياء",
+    "schoolAppInvites": "دعوات التطبيق",
+    "schoolRoutes": "المسارات",
+    "schoolAssignments": "التعيينات",
+    "schoolRuns": "رحلات اليوم",
+    "schoolSafety": "السلامة",
+    "schoolSettings": "إعدادات النقل",
     "reliability": "الموثوقية",
     "onboarding": "الإعداد الأولي",
     "trips": "الرحلات",
@@ -1071,6 +1080,51 @@
       "primary": "طلب تثبيت",
       "search": "ابحث بالمركبة أو السبب أو العقد…"
     },
+    "schoolStudents": {
+      "title": "الطلاب",
+      "primary": "إضافة طالب",
+      "search": "ابحث بالاسم أو الصف…"
+    },
+    "schoolGuardians": {
+      "title": "الأولياء",
+      "primary": "إضافة ولي",
+      "search": "ابحث بالاسم أو البريد أو الهاتف…",
+      "invite": "دعوة"
+    },
+    "schoolAppInvites": {
+      "title": "دعوات التطبيق",
+      "search": "ابحث بالاسم أو البريد…",
+      "invite": "إرسال الدعوة",
+      "reinvite": "إعادة الدعوة",
+      "statusInvited": "مدعو",
+      "statusPending": "غير مدعو"
+    },
+    "schoolRoutes": {
+      "title": "المسارات",
+      "primary": "إضافة مسار",
+      "search": "ابحث بالاسم أو الرمز…"
+    },
+    "schoolAssignments": {
+      "title": "التعيينات",
+      "primary": "تعيين جديد",
+      "search": "ابحث بالمسار أو المركبة أو السائق…"
+    },
+    "schoolRuns": {
+      "title": "رحلات اليوم",
+      "primary": "إنشاء الرحلات",
+      "search": "ابحث بالمسار أو المركبة أو السائق…",
+      "attendanceBoard": "لوحة الحضور",
+      "source": "المصدر"
+    },
+    "schoolSafety": {
+      "title": "السلامة",
+      "search": "ابحث بالنوع أو المركبة أو الملاحظات…"
+    },
+    "schoolSettings": {
+      "title": "إعدادات النقل",
+      "primary": "تعديل الإعدادات",
+      "search": "ابحث بمصدر الموقع…"
+    },
     "rentalStolen": {
       "title": "حالات السرقة",
       "search": "ابحث بالعقد أو المركبة أو الشرطة…"
@@ -1409,6 +1463,14 @@
     "rentalStolen": "حالات السرقة/الفقد المرتبطة بالتثبيت",
     "rentalUtilization": "أيام الخروج والمسافة والرسوم المسودة",
     "immobilizeRequests": "طلبات التثبيت عن بُعد ببوابة السرعة",
+    "schoolStudents": "الطلاب والصفوف والملاحظات الطبية",
+    "schoolGuardians": "جهات اتصال الأولياء وتفضيلات الإشعار",
+    "schoolAppInvites": "دعوة الأولياء إلى تطبيق ولي الأمر",
+    "schoolRoutes": "مسارات مسماة ومحطات مرتبة",
+    "schoolAssignments": "تعيينات المركبة والسائق",
+    "schoolRuns": "رحلات اليوم — الحالة وحضور الركاب",
+    "schoolSafety": "تنبيهات الطوارئ والتفويت وانحراف المسار",
+    "schoolSettings": "مصدر الموقع والدقة وممر المسار وعتبة الوصول",
     "fuelLogs": "سجلات التعبئة ومؤشرات التباين وعداد المسافة",
     "drivers": "قائمة السائقين والمهام والامتثال",
     "devices": "أسطول أجهزة التليماتية",

@@ -40,6 +40,9 @@ export type FormEntity =
   | 'rentalCustomerId'
   | 'rentalRatePlanId'
   | 'rentalAgreementId'
+  | 'schoolStudentId'
+  | 'schoolGuardianId'
+  | 'schoolRouteId'
   | 'customRoleId'
   | 'geofenceId'
   /** Resolves from sibling `entityType` field (vehicle | driver | asset). */

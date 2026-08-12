@@ -754,6 +754,142 @@ export const createFormSpecs: Record<string, FormSpec> = {
       { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
     ],
   },
+  schoolStudents: {
+    id: 'schoolStudents',
+    title: 'Add student',
+    submitLabel: 'Create',
+    fields: [
+      { key: 'firstName', label: 'First name', required: true },
+      { key: 'lastName', label: 'Last name', required: true },
+      { key: 'externalRef', label: 'External ref', required: false },
+      { key: 'grade', label: 'Grade', required: false },
+      { key: 'className', label: 'Class', required: false },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'inactive', label: 'Inactive' },
+        ],
+        defaultValue: 'active',
+      },
+      { key: 'medicalNotes', label: 'Medical notes', type: 'textarea', required: false, wide: true },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  schoolGuardians: {
+    id: 'schoolGuardians',
+    title: 'Add guardian',
+    submitLabel: 'Create',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'email', label: 'Email', required: false },
+      { key: 'phone', label: 'Phone', required: false },
+      {
+        key: 'notifyEmail',
+        label: 'Notify email',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: 'true',
+      },
+      {
+        key: 'notifySms',
+        label: 'Notify SMS',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'notifyPush',
+        label: 'Notify push',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: 'true',
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  schoolRoutes: {
+    id: 'schoolRoutes',
+    title: 'Add route',
+    submitLabel: 'Create',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'code', label: 'Code', required: false },
+      {
+        key: 'direction',
+        label: 'Direction',
+        type: 'select',
+        options: [
+          { value: 'outbound', label: 'Outbound' },
+          { value: 'inbound', label: 'Inbound' },
+        ],
+        defaultValue: 'outbound',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: 'true',
+      },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
+  schoolAssignments: {
+    id: 'schoolAssignments',
+    title: 'New assignment',
+    submitLabel: 'Create',
+    fields: [
+      {
+        key: 'routeId',
+        label: 'Route',
+        type: 'entity',
+        entity: 'schoolRouteId',
+        required: true,
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: false,
+      },
+      {
+        key: 'driverId',
+        label: 'Driver',
+        type: 'entity',
+        entity: 'driverId',
+        required: false,
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'inactive', label: 'Inactive' },
+        ],
+        defaultValue: 'active',
+      },
+      { key: 'effectiveFrom', label: 'Effective from', type: 'date', required: false },
+      { key: 'effectiveTo', label: 'Effective to', type: 'date', required: false },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  },
   branches: {
     id: 'branches',
     title: 'Add branch',
@@ -946,6 +1082,78 @@ export const createFormSpecs: Record<string, FormSpec> = {
           { value: 'false', label: 'Off' },
         ],
         defaultValue: 'true',
+      },
+    ],
+  },
+  schoolSettings: {
+    id: 'schoolSettings',
+    title: 'Transport settings',
+    description:
+      'Tenant position source for school runs (tracker, phone GPS, or hybrid). Phone GPS uses the driver app when allowed.',
+    submitLabel: 'Save settings',
+    fields: [
+      {
+        key: 'positionSource',
+        label: 'Position source',
+        type: 'select',
+        options: [
+          { value: 'hybrid', label: 'Hybrid — tracker + phone (prefer fresher tracker)' },
+          { value: 'tracker', label: 'Tracker only — reject phone GPS' },
+          { value: 'phone', label: 'Phone GPS only' },
+        ],
+        defaultValue: 'hybrid',
+        required: true,
+      },
+      {
+        key: 'precisionM',
+        label: 'Live precision (m)',
+        type: 'number',
+        defaultValue: '50',
+        hint: 'Parent live location snap radius.',
+      },
+      {
+        key: 'shareMedicalWithDriver',
+        label: 'Share medical notes with driver',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No — admin only' },
+          { value: 'true', label: 'Yes — include on driver board' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'autoBoard',
+        label: 'Auto-board on geofence',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'Off — driver confirm only' },
+          { value: 'true', label: 'On (reserved — not used in MVP)' },
+        ],
+        defaultValue: 'false',
+      },
+      {
+        key: 'corridorRadiusM',
+        label: 'Route corridor (m)',
+        type: 'number',
+        defaultValue: '200',
+        hint: 'Alert school_route_deviation when the bus is farther than this from the stop polyline.',
+      },
+      {
+        key: 'arrivalImminentM',
+        label: 'Arrival imminent (m)',
+        type: 'number',
+        defaultValue: '500',
+        hint: 'Parent push when the bus is within this distance of a waiting student’s stop.',
+      },
+      {
+        key: 'notifyParentOnDeviation',
+        label: 'Notify parents on deviation',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No — ops + driver only' },
+          { value: 'true', label: 'Yes — also push parents' },
+        ],
+        defaultValue: 'false',
       },
     ],
   },
@@ -2580,6 +2788,370 @@ export const editFormSpecs = {
       },
     ],
   }),
+  editSchoolStudent: (defaults: {
+    firstName?: string;
+    lastName?: string;
+    externalRef?: string;
+    grade?: string;
+    className?: string;
+    status?: string;
+    medicalNotes?: string;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-school-student',
+    title: 'Edit student',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'firstName', label: 'First name', required: true, defaultValue: defaults.firstName ?? '' },
+      { key: 'lastName', label: 'Last name', required: true, defaultValue: defaults.lastName ?? '' },
+      { key: 'externalRef', label: 'External ref', defaultValue: defaults.externalRef ?? '' },
+      { key: 'grade', label: 'Grade', defaultValue: defaults.grade ?? '' },
+      { key: 'className', label: 'Class', defaultValue: defaults.className ?? '' },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'inactive', label: 'Inactive' },
+        ],
+        defaultValue: defaults.status ?? 'active',
+      },
+      {
+        key: 'medicalNotes',
+        label: 'Medical notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.medicalNotes ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  linkSchoolGuardian: (): FormSpec => ({
+    id: 'link-school-guardian',
+    title: 'Link guardian',
+    submitLabel: 'Link',
+    fields: [
+      {
+        key: 'guardianId',
+        label: 'Guardian',
+        type: 'entity',
+        entity: 'schoolGuardianId',
+        required: true,
+      },
+      { key: 'relationship', label: 'Relationship', defaultValue: 'guardian' },
+      {
+        key: 'primaryContact',
+        label: 'Primary contact',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No' },
+          { value: 'true', label: 'Yes' },
+        ],
+        defaultValue: 'false',
+      },
+    ],
+  }),
+  editSchoolGuardian: (defaults: {
+    name?: string;
+    email?: string;
+    phone?: string;
+    notifyEmail?: boolean;
+    notifySms?: boolean;
+    notifyPush?: boolean;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-school-guardian',
+    title: 'Edit guardian',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      { key: 'email', label: 'Email', defaultValue: defaults.email ?? '' },
+      { key: 'phone', label: 'Phone', defaultValue: defaults.phone ?? '' },
+      {
+        key: 'notifyEmail',
+        label: 'Notify email',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: defaults.notifyEmail === false ? 'false' : 'true',
+      },
+      {
+        key: 'notifySms',
+        label: 'Notify SMS',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: defaults.notifySms ? 'true' : 'false',
+      },
+      {
+        key: 'notifyPush',
+        label: 'Notify push',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: defaults.notifyPush === false ? 'false' : 'true',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editSchoolRoute: (defaults: {
+    name?: string;
+    code?: string;
+    direction?: string;
+    active?: boolean;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-school-route',
+    title: 'Edit route',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      { key: 'code', label: 'Code', defaultValue: defaults.code ?? '' },
+      {
+        key: 'direction',
+        label: 'Direction',
+        type: 'select',
+        options: [
+          { value: 'outbound', label: 'Outbound' },
+          { value: 'inbound', label: 'Inbound' },
+        ],
+        defaultValue: defaults.direction ?? 'outbound',
+      },
+      {
+        key: 'active',
+        label: 'Active',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Yes' },
+          { value: 'false', label: 'No' },
+        ],
+        defaultValue: defaults.active === false ? 'false' : 'true',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  addSchoolStop: (): FormSpec => ({
+    id: 'add-school-stop',
+    title: 'Add stop',
+    submitLabel: 'Add stop',
+    fields: [
+      { key: 'name', label: 'Name', required: true },
+      { key: 'seq', label: 'Sequence (optional)', required: false },
+      { key: 'lat', label: 'Latitude', required: false },
+      { key: 'lng', label: 'Longitude', required: false },
+      { key: 'windowStart', label: 'Window start', placeholder: '07:15', required: false },
+      { key: 'windowEnd', label: 'Window end', placeholder: '07:25', required: false },
+      { key: 'radiusM', label: 'Radius (m)', defaultValue: '50' },
+      { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
+    ],
+  }),
+  setSchoolStopPassengers: (): FormSpec => ({
+    id: 'set-school-stop-passengers',
+    title: 'Set stop passengers',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'stopId', label: 'Stop ID', required: true, hint: 'From route stops list' },
+      {
+        key: 'studentIds',
+        label: 'Student IDs',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        hint: 'Comma or newline separated student ids',
+      },
+    ],
+  }),
+  editSchoolAssignment: (defaults: {
+    routeId?: string;
+    vehicleId?: string;
+    driverId?: string;
+    status?: string;
+    effectiveFrom?: string;
+    effectiveTo?: string;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-school-assignment',
+    title: 'Edit assignment',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'routeId',
+        label: 'Route',
+        type: 'entity',
+        entity: 'schoolRouteId',
+        required: true,
+        defaultValue: defaults.routeId ?? '',
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        defaultValue: defaults.vehicleId ?? '',
+      },
+      {
+        key: 'driverId',
+        label: 'Driver',
+        type: 'entity',
+        entity: 'driverId',
+        defaultValue: defaults.driverId ?? '',
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'active', label: 'Active' },
+          { value: 'inactive', label: 'Inactive' },
+        ],
+        defaultValue: defaults.status ?? 'active',
+      },
+      {
+        key: 'effectiveFrom',
+        label: 'Effective from',
+        type: 'date',
+        defaultValue: defaults.effectiveFrom?.slice(0, 10) ?? '',
+      },
+      {
+        key: 'effectiveTo',
+        label: 'Effective to',
+        type: 'date',
+        defaultValue: defaults.effectiveTo?.slice(0, 10) ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  materializeSchoolRuns: (defaults: { date?: string } = {}): FormSpec => ({
+    id: 'materialize-school-runs',
+    title: 'Materialize runs',
+    submitLabel: 'Materialize',
+    fields: [
+      {
+        key: 'date',
+        label: 'Run date',
+        type: 'date',
+        required: true,
+        defaultValue: defaults.date ?? new Date().toISOString().slice(0, 10),
+      },
+      {
+        key: 'routeId',
+        label: 'Route (optional)',
+        type: 'entity',
+        entity: 'schoolRouteId',
+        required: false,
+      },
+      {
+        key: 'assignmentId',
+        label: 'Assignment ID (optional)',
+        required: false,
+        hint: 'Limit to a single assignment id',
+      },
+    ],
+  }),
+  viewSchoolRun: (defaults: {
+    status?: string;
+    notes?: string;
+    routeId?: string;
+    vehicleId?: string;
+    driverId?: string;
+    runDate?: string;
+    attendanceSummary?: string;
+    positionSource?: string;
+  }): FormSpec => ({
+    id: 'view-school-run',
+    title: 'Run detail',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'runDate',
+        label: 'Date',
+        defaultValue: defaults.runDate ?? '',
+        hint: 'Read-only context',
+      },
+      {
+        key: 'positionSource',
+        label: 'Position source',
+        defaultValue: defaults.positionSource || 'hybrid',
+        hint: 'Tenant policy: tracker, phone GPS, or hybrid',
+      },
+      {
+        key: 'routeId',
+        label: 'Route',
+        defaultValue: defaults.routeId ?? '',
+        hint: 'Read-only context',
+      },
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        defaultValue: defaults.vehicleId ?? '',
+        hint: 'Read-only context',
+      },
+      {
+        key: 'driverId',
+        label: 'Driver',
+        defaultValue: defaults.driverId ?? '',
+        hint: 'Read-only context',
+      },
+      {
+        key: 'attendanceSummary',
+        label: 'Attendance board',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.attendanceSummary ?? '',
+        hint: 'Read-only boarding snapshot (ops)',
+      },
+      {
+        key: 'status',
+        label: 'Status',
+        type: 'select',
+        options: [
+          { value: 'scheduled', label: 'Scheduled' },
+          { value: 'in_progress', label: 'In progress' },
+          { value: 'completed', label: 'Completed' },
+          { value: 'cancelled', label: 'Cancelled' },
+        ],
+        defaultValue: defaults.status ?? 'scheduled',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
   editRentalRatePlan: (defaults: {
     name?: string;
     currency?: string;
@@ -3804,6 +4376,86 @@ export const editFormSpecs = {
           { value: 'false', label: 'Off' },
         ],
         defaultValue: defaults.active === false ? 'false' : 'true',
+      },
+    ],
+  }),
+  editSchoolSettings: (defaults: {
+    positionSource?: string;
+    precisionM?: string;
+    shareMedicalWithDriver?: boolean;
+    autoBoard?: boolean;
+    corridorRadiusM?: string;
+    arrivalImminentM?: string;
+    notifyParentOnDeviation?: boolean;
+  }): FormSpec => ({
+    id: 'edit-school-settings',
+    title: 'Transport settings',
+    description:
+      'Position source, live precision, and S4 safety thresholds (corridor / arrival / parent deviation notify).',
+    submitLabel: 'Save settings',
+    fields: [
+      {
+        key: 'positionSource',
+        label: 'Position source',
+        type: 'select',
+        options: [
+          { value: 'hybrid', label: 'Hybrid — tracker + phone (prefer fresher tracker)' },
+          { value: 'tracker', label: 'Tracker only — reject phone GPS' },
+          { value: 'phone', label: 'Phone GPS only' },
+        ],
+        defaultValue: defaults.positionSource || 'hybrid',
+        required: true,
+      },
+      {
+        key: 'precisionM',
+        label: 'Live precision (m)',
+        type: 'number',
+        defaultValue: defaults.precisionM ?? '50',
+        hint: 'Parent live location snap radius.',
+      },
+      {
+        key: 'shareMedicalWithDriver',
+        label: 'Share medical notes with driver',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No — admin only' },
+          { value: 'true', label: 'Yes — include on driver board' },
+        ],
+        defaultValue: defaults.shareMedicalWithDriver ? 'true' : 'false',
+      },
+      {
+        key: 'autoBoard',
+        label: 'Auto-board on geofence',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'Off — driver confirm only' },
+          { value: 'true', label: 'On (reserved — not used in MVP)' },
+        ],
+        defaultValue: defaults.autoBoard ? 'true' : 'false',
+      },
+      {
+        key: 'corridorRadiusM',
+        label: 'Route corridor (m)',
+        type: 'number',
+        defaultValue: defaults.corridorRadiusM ?? '200',
+        hint: 'Alert school_route_deviation when the bus is farther than this from the stop polyline.',
+      },
+      {
+        key: 'arrivalImminentM',
+        label: 'Arrival imminent (m)',
+        type: 'number',
+        defaultValue: defaults.arrivalImminentM ?? '500',
+        hint: 'Parent push when the bus is within this distance of a waiting student’s stop.',
+      },
+      {
+        key: 'notifyParentOnDeviation',
+        label: 'Notify parents on deviation',
+        type: 'select',
+        options: [
+          { value: 'false', label: 'No — ops + driver only' },
+          { value: 'true', label: 'Yes — also push parents' },
+        ],
+        defaultValue: defaults.notifyParentOnDeviation ? 'true' : 'false',
       },
     ],
   }),

@@ -9,6 +9,7 @@
       "maintenance": "Maintenance",
       "fieldops": "Field ops",
       "rental": "Rental",
+      "school": "School",
       "places": "Places",
       "organization": "Organization",
       "devices": "Devices",
@@ -32,6 +33,14 @@
     "rentalStolen": "Stolen cases",
     "rentalUtilization": "Utilization",
     "immobilizeRequests": "Immobilize",
+    "schoolStudents": "Students",
+    "schoolGuardians": "Guardians",
+    "schoolAppInvites": "App invites",
+    "schoolRoutes": "Routes",
+    "schoolAssignments": "Assignments",
+    "schoolRuns": "Today's runs",
+    "schoolSafety": "Safety",
+    "schoolSettings": "Transport settings",
     "reliability": "Reliability",
     "onboarding": "Onboarding",
     "trips": "Trips",
@@ -1126,6 +1135,51 @@
       "primary": "Request immobilize",
       "search": "Search vehicle, reason, agreement…"
     },
+    "schoolStudents": {
+      "title": "Students",
+      "primary": "Add student",
+      "search": "Search name, grade, class…"
+    },
+    "schoolGuardians": {
+      "title": "Guardians",
+      "primary": "Add guardian",
+      "search": "Search name, email, phone…",
+      "invite": "Invite"
+    },
+    "schoolAppInvites": {
+      "title": "App invites",
+      "search": "Search name, email…",
+      "invite": "Send invite",
+      "reinvite": "Re-invite",
+      "statusInvited": "Invited",
+      "statusPending": "Not invited"
+    },
+    "schoolRoutes": {
+      "title": "Routes",
+      "primary": "Add route",
+      "search": "Search name, code…"
+    },
+    "schoolAssignments": {
+      "title": "Assignments",
+      "primary": "New assignment",
+      "search": "Search route, vehicle, driver…"
+    },
+    "schoolRuns": {
+      "title": "Today's runs",
+      "primary": "Materialize runs",
+      "search": "Search route, vehicle, driver…",
+      "attendanceBoard": "Attendance board",
+      "source": "Source"
+    },
+    "schoolSafety": {
+      "title": "Safety",
+      "search": "Search type, vehicle, notes…"
+    },
+    "schoolSettings": {
+      "title": "Transport settings",
+      "primary": "Edit settings",
+      "search": "Search position source…"
+    },
     "branches": {
       "title": "Branches",
       "primary": "Add branch",
@@ -1460,6 +1514,14 @@
     "rentalStolen": "Stolen / loss cases linked to immobilize",
     "rentalUtilization": "Days out, distance, and draft charges",
     "immobilizeRequests": "Safety-gated remote immobilize requests",
+    "schoolStudents": "Students, grades, and medical notes",
+    "schoolGuardians": "Guardian contacts and notification prefs",
+    "schoolAppInvites": "Invite guardians to the Parent app",
+    "schoolRoutes": "Named routes and ordered stops",
+    "schoolAssignments": "Vehicle and driver route assignments",
+    "schoolRuns": "Today's runs — status + attendance board",
+    "schoolSafety": "School SOS, missed pickup, and route deviation alerts",
+    "schoolSettings": "Position source, precision, corridor and arrival thresholds",
     "fuelLogs": "Refill logs, variance tips and odometer",
     "drivers": "Driver roster, jobs and compliance",
     "devices": "Telematics device fleet",
