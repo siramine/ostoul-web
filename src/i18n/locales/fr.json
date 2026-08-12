@@ -1767,6 +1767,60 @@
       "coordinates": "Coordonnées"
     }
   },
+  "schoolRoutes": {
+    "title": "Itinéraires",
+    "subtitle": "{{count}} itinéraires · placez les arrêts sur la carte",
+    "add": "Ajouter un itinéraire",
+    "addStop": "Ajouter un arrêt",
+    "search": "Rechercher nom, code…",
+    "routes": "Itinéraires · {{count}}",
+    "stops": "Arrêts · {{count}}",
+    "empty": "Aucun itinéraire ne correspond à cette recherche.",
+    "noStops": "Aucun arrêt — cliquez sur Ajouter un arrêt, puis placez sur la carte.",
+    "noCoords": "Pas de position carte",
+    "hintClick": "Cliquez sur la carte pour placer l'arrêt",
+    "hintPinCreate": "Repère placé — cliquez à nouveau pour déplacer, ou continuez vers les détails",
+    "hintPinRelocate": "Repère placé — cliquez à nouveau pour déplacer, ou confirmez pour enregistrer",
+    "saveLocation": "Enregistrer la position",
+    "continue": "Continuer",
+    "cancel": "Annuler",
+    "moveOnMap": "Déplacer sur la carte",
+    "editRoute": "Modifier l'itinéraire",
+    "editStop": "Modifier l'arrêt",
+    "deleteStop": "Supprimer",
+    "passengers": "Passagers",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "backToRoute": "Retour à l'itinéraire",
+    "stopTitle": "Arrêt {{seq}} · {{name}}",
+    "placeStopTitle": "Placer l'arrêt",
+    "moveStopTitle": "Déplacer l'arrêt",
+    "locationUpdated": "Arrêt déplacé",
+    "stopCreated": "Arrêt ajouté",
+    "stopUpdated": "Arrêt mis à jour",
+    "stopDeleted": "Arrêt supprimé",
+    "passengersUpdated": "Passagers mis à jour",
+    "deleteStopTitle": "Supprimer l'arrêt",
+    "deleteStopConfirm": "Supprimer l'arrêt « {{name}} » ?",
+    "status": {
+      "active": "Actif",
+      "inactive": "Inactif"
+    },
+    "direction": {
+      "outbound": "Aller",
+      "inbound": "Retour"
+    },
+    "field": {
+      "code": "Code",
+      "direction": "Direction",
+      "status": "Statut",
+      "notes": "Notes",
+      "window": "Fenêtre",
+      "radius": "Rayon",
+      "coordinates": "Coordonnées",
+      "order": "Ordre"
+    }
+  },
   "geofences": {
     "title": "Géo-zones",
     "subtitle": "{{count}} zones · dessinez sur la carte pour placer une zone",

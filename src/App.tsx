@@ -38,7 +38,7 @@ import { api, ApiError } from './lib/api/client';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
-import { requestImmobilize, materializeSchoolRuns, inviteSchoolGuardian } from './app/catalogActions';
+import { requestImmobilize, materializeSchoolRuns, inviteSchoolGuardian, manageSchoolRoute } from './app/catalogActions';
 import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
 import {
@@ -85,6 +85,7 @@ import {
   LegalPage,
   matchLegalPath,
   SitesView,
+  SchoolRoutesView,
   SsoView,
   BillingView,
   TripDetailView,
@@ -105,6 +106,7 @@ import {
   type ReportRecipient,
 } from './views';
 import type { LocationMapDraft } from './views/LocationMap';
+import type { SchoolStop } from './data/domains';
 
 function userInitials(user: { name?: string; email: string } | null): string {
   if (!user) return '—';
@@ -249,6 +251,19 @@ function AuthenticatedApp() {
   );
   const [siteDraft, setSiteDraft] = useState<LocationMapDraft | null>(null);
   const [siteRelocateId, setSiteRelocateId] = useState<string | null>(null);
+  const [schoolRouteSel, setSchoolRouteSel] = useState<string | null>(null);
+  const [schoolStopSel, setSchoolStopSel] = useState<string | null>(null);
+  const [schoolStops, setSchoolStops] = useState<SchoolStop[]>([]);
+  const [schoolStopPlacing, setSchoolStopPlacing] = useState(false);
+  const [schoolStopPlaceMode, setSchoolStopPlaceMode] = useState<
+    'create' | 'relocate' | null
+  >(null);
+  const [schoolStopDraft, setSchoolStopDraft] =
+    useState<LocationMapDraft | null>(null);
+  const [schoolStopRelocateId, setSchoolStopRelocateId] = useState<string | null>(
+    null,
+  );
+  const [schoolStopsEpoch, setSchoolStopsEpoch] = useState(0);
   const [hiddenColumns, setHiddenColumns] = useState<string[]>([]);
   const [savedViews, setSavedViews] = useState<SavedListView[]>([]);
   const [alertNote, setAlertNote] = useState('');
@@ -385,6 +400,7 @@ function AuthenticatedApp() {
 
   const geofenceItems = app.geofences;
   const siteItems = app.catalog.sites;
+  const schoolRouteItems = app.catalog.schoolRoutes;
 
   useEffect(() => {
     if (!isListView(app.view)) return;
@@ -1265,6 +1281,67 @@ function AuthenticatedApp() {
       setSiteSel(siteItems[0]!.id);
     }
   }, [siteItems, siteSel]);
+
+  useEffect(() => {
+    if (!schoolRouteItems.length) {
+      setSchoolRouteSel(null);
+      setSchoolStopSel(null);
+      setSchoolStops([]);
+      return;
+    }
+    if (
+      !schoolRouteSel ||
+      !schoolRouteItems.some((r) => r.id === schoolRouteSel)
+    ) {
+      setSchoolRouteSel(schoolRouteItems[0]!.id);
+    }
+  }, [schoolRouteItems, schoolRouteSel]);
+
+  useEffect(() => {
+    if (app.view !== 'schoolRoutes' || !schoolRouteSel || !app.apiConnected) {
+      return;
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await api.listSchoolRouteStops(schoolRouteSel);
+        if (cancelled) return;
+        const items = (res.items || []).map((raw) => {
+          const r = raw as Record<string, unknown>;
+          return {
+            id: String(r.id ?? ''),
+            routeId: String(r.routeId ?? schoolRouteSel),
+            seq: Number(r.seq ?? 0),
+            name: String(r.name ?? ''),
+            siteId: r.siteId ? String(r.siteId) : undefined,
+            lat: typeof r.lat === 'number' ? r.lat : undefined,
+            lng: typeof r.lng === 'number' ? r.lng : undefined,
+            windowStart: r.windowStart ? String(r.windowStart) : undefined,
+            windowEnd: r.windowEnd ? String(r.windowEnd) : undefined,
+            geofenceId: r.geofenceId ? String(r.geofenceId) : undefined,
+            radiusM: Number(r.radiusM ?? 50),
+            notes: r.notes ? String(r.notes) : undefined,
+          } satisfies SchoolStop;
+        });
+        setSchoolStops(items);
+        setSchoolStopSel((prev) =>
+          prev && items.some((s) => s.id === prev) ? prev : null,
+        );
+      } catch (e) {
+        if (cancelled) return;
+        setSchoolStops([]);
+        app.pushToast({
+          tone: 'danger',
+          title: 'Failed to load stops',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, schoolRouteSel, app.apiConnected, schoolStopsEpoch]);
 
   const breadcrumbs = useMemo(() => buildBreadcrumbs(app), [app]);
   const cmdkResults = useMemo(() => buildCmdkResults(app), [app]);
@@ -4672,6 +4749,378 @@ function AuthenticatedApp() {
                   }
                 })();
               }
+            : undefined
+        }
+      />
+    );
+  } else if (app.view === 'schoolRoutes') {
+    const schoolEntitled = (app.entitlements || []).includes('school_transport');
+    const canSchoolWrite = allowWrite && schoolEntitled;
+    const requireSchoolWrite = () => {
+      if (!requireApi()) return false;
+      if (!allowWrite) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Not allowed',
+          msg: 'Your role cannot create or modify this resource.',
+        });
+        return false;
+      }
+      if (!schoolEntitled) {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Plan required',
+          msg: 'This feature requires the school_transport entitlement (Professional+).',
+        });
+        return false;
+      }
+      return true;
+    };
+    const resetSchoolStopPlace = () => {
+      setSchoolStopPlacing(false);
+      setSchoolStopPlaceMode(null);
+      setSchoolStopDraft(null);
+      setSchoolStopRelocateId(null);
+    };
+    const reloadSchoolStops = () => setSchoolStopsEpoch((n) => n + 1);
+    const selectedSchoolRoute =
+      schoolRouteItems.find((r) => r.id === schoolRouteSel) ?? null;
+
+    content = (
+      <SchoolRoutesView
+        routes={schoolRouteItems}
+        stops={schoolStops}
+        selectedRouteId={schoolRouteSel}
+        selectedStopId={schoolStopSel}
+        onSelectRoute={(id) => {
+          setSchoolRouteSel(id);
+          setSchoolStopSel(null);
+          resetSchoolStopPlace();
+        }}
+        onSelectStop={setSchoolStopSel}
+        query={app.listQuery}
+        onQueryChange={app.setListQuery}
+        placing={schoolStopPlacing}
+        placingMode={schoolStopPlaceMode}
+        draft={schoolStopDraft}
+        onDraftChange={setSchoolStopDraft}
+        onCreateRoute={
+          canSchoolWrite
+            ? () =>
+                void (async () => {
+                  if (!requireSchoolWrite()) return;
+                  const created = await runCreateFlow(
+                    'schoolRoutes',
+                    app.apiConnected,
+                    app.openForm,
+                  );
+                  await app.refreshCatalog(['schoolRoutes']);
+                  if (
+                    created &&
+                    typeof created === 'object' &&
+                    'id' in created &&
+                    typeof (created as { id?: unknown }).id === 'string'
+                  ) {
+                    setSchoolRouteSel((created as { id: string }).id);
+                  }
+                })()
+            : undefined
+        }
+        onEditRoute={
+          canSchoolWrite
+            ? (route) => void manageSchoolRoute(app, route)
+            : undefined
+        }
+        onAddStop={
+          canSchoolWrite && selectedSchoolRoute
+            ? () => {
+                if (!requireSchoolWrite()) return;
+                setSchoolStopPlaceMode('create');
+                setSchoolStopRelocateId(null);
+                setSchoolStopDraft(null);
+                setSchoolStopPlacing(true);
+                app.pushToast({
+                  tone: 'info',
+                  title: t('schoolRoutes.placeStopTitle', {
+                    defaultValue: 'Place stop',
+                  }),
+                  msg: t('schoolRoutes.hintClick', {
+                    defaultValue: 'Click the map to place the stop',
+                  }),
+                });
+              }
+            : undefined
+        }
+        onPlaceCancel={resetSchoolStopPlace}
+        onPlaceConfirm={
+          canSchoolWrite
+            ? () =>
+                void (async () => {
+                  if (!requireSchoolWrite()) return;
+                  const pin = schoolStopDraft?.points[0];
+                  if (!pin || !selectedSchoolRoute) return;
+
+                  if (
+                    schoolStopPlaceMode === 'relocate' &&
+                    schoolStopRelocateId
+                  ) {
+                    const existing = schoolStops.find(
+                      (s) => s.id === schoolStopRelocateId,
+                    );
+                    if (!existing) {
+                      resetSchoolStopPlace();
+                      return;
+                    }
+                    try {
+                      await api.updateSchoolRouteStop(schoolStopRelocateId, {
+                        lat: pin.lat,
+                        lng: pin.lng,
+                      });
+                      setSchoolStopSel(schoolStopRelocateId);
+                      resetSchoolStopPlace();
+                      reloadSchoolStops();
+                      app.pushToast({
+                        tone: 'success',
+                        title: t('schoolRoutes.locationUpdated', {
+                          defaultValue: 'Stop moved',
+                        }),
+                        msg: existing.name,
+                      });
+                    } catch (e) {
+                      app.pushToast({
+                        tone: 'danger',
+                        title: 'Update failed',
+                        msg: e instanceof Error ? e.message : 'Request failed',
+                      });
+                    }
+                    return;
+                  }
+
+                  const values = await app.openForm({
+                    ...editFormSpecs.addSchoolStop(),
+                    description: `Location set at ${pin.lat.toFixed(5)}, ${pin.lng.toFixed(5)}`,
+                  });
+                  if (!values) return;
+                  try {
+                    const radiusRaw = formString(values, 'radiusM');
+                    const created = (await api.createSchoolRouteStop(
+                      selectedSchoolRoute.id,
+                      {
+                        name: formString(values, 'name'),
+                        lat: pin.lat,
+                        lng: pin.lng,
+                        windowStart:
+                          formString(values, 'windowStart') || undefined,
+                        windowEnd: formString(values, 'windowEnd') || undefined,
+                        radiusM: radiusRaw ? Number(radiusRaw) : undefined,
+                        notes: formString(values, 'notes') || undefined,
+                      },
+                    )) as { id?: string };
+                    resetSchoolStopPlace();
+                    reloadSchoolStops();
+                    if (created?.id) setSchoolStopSel(created.id);
+                    app.pushToast({
+                      tone: 'success',
+                      title: t('schoolRoutes.stopCreated', {
+                        defaultValue: 'Stop added',
+                      }),
+                      msg: formString(values, 'name'),
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Create failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onRelocateStop={
+          canSchoolWrite
+            ? (stop) => {
+                if (!requireSchoolWrite()) return;
+                setSchoolStopPlaceMode('relocate');
+                setSchoolStopRelocateId(stop.id);
+                setSchoolStopDraft(
+                  Number.isFinite(stop.lat) && Number.isFinite(stop.lng)
+                    ? {
+                        shape: 'point',
+                        points: [
+                          { lat: stop.lat as number, lng: stop.lng as number },
+                        ],
+                      }
+                    : null,
+                );
+                setSchoolStopPlacing(true);
+                app.pushToast({
+                  tone: 'info',
+                  title: t('schoolRoutes.moveStopTitle', {
+                    defaultValue: 'Move stop',
+                  }),
+                  msg: t('schoolRoutes.hintClick', {
+                    defaultValue: 'Click the map to place the stop',
+                  }),
+                });
+              }
+            : undefined
+        }
+        onEditStop={
+          canSchoolWrite
+            ? (stop) =>
+                void (async () => {
+                  if (!requireSchoolWrite()) return;
+                  const values = await app.openForm(
+                    editFormSpecs.editSchoolStop({
+                      name: stop.name,
+                      windowStart: stop.windowStart,
+                      windowEnd: stop.windowEnd,
+                      radiusM: stop.radiusM,
+                      notes: stop.notes,
+                    }),
+                  );
+                  if (!values) return;
+                  try {
+                    const radiusRaw = formString(values, 'radiusM');
+                    await api.updateSchoolRouteStop(stop.id, {
+                      name: formString(values, 'name'),
+                      windowStart:
+                        formString(values, 'windowStart') || undefined,
+                      windowEnd: formString(values, 'windowEnd') || undefined,
+                      radiusM: radiusRaw ? Number(radiusRaw) : undefined,
+                      notes: formString(values, 'notes') || undefined,
+                    });
+                    reloadSchoolStops();
+                    app.pushToast({
+                      tone: 'success',
+                      title: t('schoolRoutes.stopUpdated', {
+                        defaultValue: 'Stop updated',
+                      }),
+                      msg: formString(values, 'name') || stop.name,
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Update failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onPassengers={
+          canSchoolWrite
+            ? (stop) =>
+                void (async () => {
+                  if (!requireSchoolWrite()) return;
+                  await app.refreshCatalog(['schoolStudents']);
+                  let currentIds: string[] = [];
+                  try {
+                    const res = await api.listSchoolStopPassengers(stop.id);
+                    currentIds = res.studentIds || [];
+                  } catch {
+                    /* empty ok */
+                  }
+                  const values = await app.openForm(
+                    editFormSpecs.setSchoolStopPassengers({
+                      studentIds: currentIds,
+                    }),
+                  );
+                  if (!values) return;
+                  try {
+                    const studentIds = formString(values, 'studentIds')
+                      .split(/[,\s\n]+/)
+                      .map((x) => x.trim())
+                      .filter(Boolean);
+                    await api.setSchoolStopPassengers(stop.id, studentIds);
+                    app.pushToast({
+                      tone: 'success',
+                      title: t('schoolRoutes.passengersUpdated', {
+                        defaultValue: 'Passengers updated',
+                      }),
+                      msg: stop.name,
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Passengers update failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
+            : undefined
+        }
+        onDeleteStop={
+          canSchoolWrite
+            ? (stop) => {
+                void (async () => {
+                  if (!requireSchoolWrite()) return;
+                  const ok = await app.confirm({
+                    title: t('schoolRoutes.deleteStopTitle', {
+                      defaultValue: 'Delete stop',
+                    }),
+                    message: t('schoolRoutes.deleteStopConfirm', {
+                      name: stop.name,
+                      defaultValue: `Delete stop “${stop.name}”?`,
+                    }),
+                    confirmLabel: t('schoolRoutes.deleteStop', {
+                      defaultValue: 'Delete',
+                    }),
+                    danger: true,
+                  });
+                  if (!ok) return;
+                  try {
+                    await api.deleteSchoolRouteStop(stop.id);
+                    if (schoolStopSel === stop.id) setSchoolStopSel(null);
+                    reloadSchoolStops();
+                    app.pushToast({
+                      tone: 'success',
+                      title: t('schoolRoutes.stopDeleted', {
+                        defaultValue: 'Stop deleted',
+                      }),
+                      msg: stop.name,
+                    });
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Delete failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })();
+              }
+            : undefined
+        }
+        onMoveStop={
+          canSchoolWrite && selectedSchoolRoute
+            ? (stop, direction) =>
+                void (async () => {
+                  if (!requireSchoolWrite()) return;
+                  const ordered = [...schoolStops].sort(
+                    (a, b) => a.seq - b.seq || a.name.localeCompare(b.name),
+                  );
+                  const idx = ordered.findIndex((s) => s.id === stop.id);
+                  if (idx < 0) return;
+                  const swapWith = direction === 'up' ? idx - 1 : idx + 1;
+                  if (swapWith < 0 || swapWith >= ordered.length) return;
+                  const next = [...ordered];
+                  const tmp = next[idx]!;
+                  next[idx] = next[swapWith]!;
+                  next[swapWith] = tmp;
+                  try {
+                    await api.reorderSchoolRouteStops(
+                      selectedSchoolRoute.id,
+                      next.map((s) => s.id),
+                    );
+                    reloadSchoolStops();
+                  } catch (e) {
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Reorder failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    });
+                  }
+                })()
             : undefined
         }
       />

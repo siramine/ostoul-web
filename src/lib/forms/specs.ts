@@ -3124,28 +3124,70 @@ export const editFormSpecs = {
     submitLabel: 'Add stop',
     fields: [
       { key: 'name', label: 'Name', required: true },
-      { key: 'seq', label: 'Sequence (optional)', required: false },
-      { key: 'lat', label: 'Latitude', required: false },
-      { key: 'lng', label: 'Longitude', required: false },
       { key: 'windowStart', label: 'Window start', placeholder: '07:15', required: false },
       { key: 'windowEnd', label: 'Window end', placeholder: '07:25', required: false },
       { key: 'radiusM', label: 'Radius (m)', defaultValue: '50' },
       { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
     ],
   }),
-  setSchoolStopPassengers: (): FormSpec => ({
+  editSchoolStop: (defaults: {
+    name?: string;
+    windowStart?: string;
+    windowEnd?: string;
+    radiusM?: number;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-school-stop',
+    title: 'Edit stop',
+    submitLabel: 'Save',
+    fields: [
+      { key: 'name', label: 'Name', required: true, defaultValue: defaults.name ?? '' },
+      {
+        key: 'windowStart',
+        label: 'Window start',
+        placeholder: '07:15',
+        required: false,
+        defaultValue: defaults.windowStart ?? '',
+      },
+      {
+        key: 'windowEnd',
+        label: 'Window end',
+        placeholder: '07:25',
+        required: false,
+        defaultValue: defaults.windowEnd ?? '',
+      },
+      {
+        key: 'radiusM',
+        label: 'Radius (m)',
+        defaultValue: String(defaults.radiusM ?? 50),
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  setSchoolStopPassengers: (defaults?: {
+    studentIds?: string[];
+  }): FormSpec => ({
     id: 'set-school-stop-passengers',
     title: 'Set stop passengers',
     submitLabel: 'Save',
     fields: [
-      { key: 'stopId', label: 'Stop ID', required: true, hint: 'From route stops list' },
       {
         key: 'studentIds',
-        label: 'Student IDs',
-        type: 'textarea',
+        label: 'Students',
+        type: 'entity',
+        entity: 'schoolStudentId',
+        multiple: true,
         required: false,
         wide: true,
-        hint: 'Comma or newline separated student ids',
+        defaultValue: (defaults?.studentIds ?? []).join(','),
+        hint: 'Expected riders at this stop',
       },
     ],
   }),

@@ -2327,6 +2327,17 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  updateSchoolRouteStop(stopId: string, body: Json) {
+    return request<Record<string, unknown>>(`/school/stops/${stopId}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteSchoolRouteStop(stopId: string) {
+    return request<void>(`/school/stops/${stopId}`, {
+      method: 'DELETE',
+    });
+  },
   reorderSchoolRouteStops(routeId: string, stopIds: string[]) {
     return request<{ items: Record<string, unknown>[] }>(
       `/school/routes/${routeId}/stops/reorder`,

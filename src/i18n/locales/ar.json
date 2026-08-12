@@ -1767,6 +1767,60 @@
       "coordinates": "الإحداثيات"
     }
   },
+  "schoolRoutes": {
+    "title": "المسارات",
+    "subtitle": "{{count}} مسارًا · ضع المحطات على الخريطة",
+    "add": "إضافة مسار",
+    "addStop": "إضافة محطة",
+    "search": "ابحث بالاسم أو الرمز…",
+    "routes": "المسارات · {{count}}",
+    "stops": "المحطات · {{count}}",
+    "empty": "لا توجد مسارات تطابق هذا البحث.",
+    "noStops": "لا توجد محطات بعد — انقر إضافة محطة ثم ضعها على الخريطة.",
+    "noCoords": "بدون موقع على الخريطة",
+    "hintClick": "انقر على الخريطة لوضع المحطة",
+    "hintPinCreate": "تم وضع الدبوس — انقر مجددًا للنقل، أو تابع إلى التفاصيل",
+    "hintPinRelocate": "تم وضع الدبوس — انقر مجددًا للنقل، أو أكّد للحفظ",
+    "saveLocation": "حفظ الموقع",
+    "continue": "متابعة",
+    "cancel": "إلغاء",
+    "moveOnMap": "نقل على الخريطة",
+    "editRoute": "تعديل المسار",
+    "editStop": "تعديل المحطة",
+    "deleteStop": "حذف",
+    "passengers": "الركاب",
+    "moveUp": "أعلى",
+    "moveDown": "أسفل",
+    "backToRoute": "العودة إلى المسار",
+    "stopTitle": "محطة {{seq}} · {{name}}",
+    "placeStopTitle": "وضع المحطة",
+    "moveStopTitle": "نقل المحطة",
+    "locationUpdated": "تم نقل المحطة",
+    "stopCreated": "تمت إضافة المحطة",
+    "stopUpdated": "تم تحديث المحطة",
+    "stopDeleted": "تم حذف المحطة",
+    "passengersUpdated": "تم تحديث الركاب",
+    "deleteStopTitle": "حذف المحطة",
+    "deleteStopConfirm": "حذف المحطة «{{name}}»؟",
+    "status": {
+      "active": "نشط",
+      "inactive": "غير نشط"
+    },
+    "direction": {
+      "outbound": "ذهاب",
+      "inbound": "إياب"
+    },
+    "field": {
+      "code": "الرمز",
+      "direction": "الاتجاه",
+      "status": "الحالة",
+      "notes": "ملاحظات",
+      "window": "النافذة",
+      "radius": "نصف القطر",
+      "coordinates": "الإحداثيات",
+      "order": "الترتيب"
+    }
+  },
   "geofences": {
     "title": "الأسوار الجغرافية",
     "subtitle": "{{count}} منطقة · ارسم على الخريطة لتحديد منطقة",

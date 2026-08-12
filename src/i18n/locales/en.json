@@ -1818,6 +1818,60 @@
       "coordinates": "Coordinates"
     }
   },
+  "schoolRoutes": {
+    "title": "Routes",
+    "subtitle": "{{count}} routes · place stops on the map",
+    "add": "Add route",
+    "addStop": "Add stop",
+    "search": "Search name, code…",
+    "routes": "Routes · {{count}}",
+    "stops": "Stops · {{count}}",
+    "empty": "No routes match this search.",
+    "noStops": "No stops yet — click Add stop, then place on the map.",
+    "noCoords": "No map location",
+    "hintClick": "Click the map to place the stop",
+    "hintPinCreate": "Pin placed — click again to move, or continue to details",
+    "hintPinRelocate": "Pin placed — click again to move, or confirm to save",
+    "saveLocation": "Save location",
+    "continue": "Continue",
+    "cancel": "Cancel",
+    "moveOnMap": "Move on map",
+    "editRoute": "Edit route",
+    "editStop": "Edit stop",
+    "deleteStop": "Delete",
+    "passengers": "Passengers",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "backToRoute": "Back to route",
+    "stopTitle": "Stop {{seq}} · {{name}}",
+    "placeStopTitle": "Place stop",
+    "moveStopTitle": "Move stop",
+    "locationUpdated": "Stop moved",
+    "stopCreated": "Stop added",
+    "stopUpdated": "Stop updated",
+    "stopDeleted": "Stop deleted",
+    "passengersUpdated": "Passengers updated",
+    "deleteStopTitle": "Delete stop",
+    "deleteStopConfirm": "Delete stop “{{name}}”?",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "direction": {
+      "outbound": "Outbound",
+      "inbound": "Inbound"
+    },
+    "field": {
+      "code": "Code",
+      "direction": "Direction",
+      "status": "Status",
+      "notes": "Notes",
+      "window": "Window",
+      "radius": "Radius",
+      "coordinates": "Coordinates",
+      "order": "Order"
+    }
+  },
   "geofences": {
     "title": "Geofences",
     "subtitle": "{{count}} zones · draw on the map to place a zone",

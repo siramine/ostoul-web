@@ -60,9 +60,6 @@ import {
   manageSchoolStudentShareLinks,
   manageSchoolGuardian,
   inviteSchoolGuardian,
-  manageSchoolRoute,
-  addSchoolRouteStop,
-  setSchoolRouteStopPassengers,
   manageSchoolAssignment,
   manageSchoolRun,
   manageSchoolCalendarException,
@@ -142,7 +139,6 @@ const LIST_VIEWS: AppView[] = [
   'schoolStudents',
   'schoolGuardians',
   'schoolAppInvites',
-  'schoolRoutes',
   'schoolAssignments',
   'schoolRuns',
   'schoolCalendar',
@@ -1490,66 +1486,6 @@ export function buildListModel(
           text(delay),
           text(onTime),
         ],
-      );
-    });
-  } else if (view === 'schoolRoutes') {
-    title = tt('list.schoolRoutes.title', 'Routes');
-    subtitle = apiSubtitle(
-      app.apiConnected,
-      cat.schoolRoutes.length,
-      'routes',
-      'routes',
-    );
-    primaryLabel = tt('list.schoolRoutes.primary', 'Add route');
-    ph = tt('list.schoolRoutes.search', 'Search name, code…');
-    filterDefs = [
-      {
-        id: 'active',
-        label: tt('list.filter.active', 'Active'),
-        options: [
-          { value: 'true', label: 'Yes' },
-          { value: 'false', label: 'No' },
-        ],
-      },
-    ];
-    columns = cols('Route', 'Code', 'Direction', 'Status');
-    cat.schoolRoutes.forEach((r) => {
-      const actions: RowAction[] = [
-        {
-          id: 'edit',
-          label: 'Edit',
-          icon: 'pencil',
-          onClick: () => void manageSchoolRoute(app, r),
-        },
-        {
-          id: 'add-stop',
-          label: 'Add stop',
-          icon: 'map-pin',
-          onClick: () => void addSchoolRouteStop(app, r),
-        },
-        {
-          id: 'set-passengers',
-          label: 'Set stop passengers',
-          icon: 'users',
-          onClick: () => void setSchoolRouteStopPassengers(app, r),
-        },
-      ];
-      add(
-        r.id,
-        [r.id, r.name, r.code, r.direction].join(' '),
-        [
-          two(r.name, r.id),
-          text(r.code || '—', { mono: true }),
-          text(r.direction || '—'),
-          badge(
-            r.active
-              ? ['Active', 'var(--green)', 'var(--green-subtle)']
-              : ['Inactive', 'var(--muted)', 'var(--surface-2)'],
-          ),
-        ],
-        () => void manageSchoolRoute(app, r),
-        { active: String(r.active) },
-        actions,
       );
     });
   } else if (view === 'schoolAssignments') {

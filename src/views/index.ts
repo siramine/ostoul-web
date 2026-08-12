@@ -116,6 +116,9 @@ export type { ComplianceViewProps, ComplianceTab } from './ComplianceView';
 export { SitesView } from './SitesView';
 export type { SitesViewProps } from './SitesView';
 
+export { SchoolRoutesView } from './SchoolRoutesView';
+export type { SchoolRoutesViewProps } from './SchoolRoutesView';
+
 export { GeofencesView } from './GeofencesView';
 export type { GeofencesViewProps, GeofenceDrawTool } from './GeofencesView';
 
