@@ -38,6 +38,7 @@ import type {
   JobTemplate,
   JobSchedule,
   JobFailureReason,
+  RentalVehicleBlock,
   RmaCase,
   SupportTicket,
   VehicleClass,
@@ -2382,6 +2383,82 @@ export async function manageSchoolSettings(
     app.pushToast({
       tone: 'danger',
       title: 'Settings update failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function manageRentalBlock(
+  app: OstoulContextValue,
+  block: RentalVehicleBlock,
+  mode: 'edit' | 'delete' = 'edit',
+) {
+  if (!(await requireConnected(app))) return;
+  if (!(app.entitlements || []).includes('rental')) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Plan required',
+      msg: 'Vehicle rental requires Professional+.',
+    });
+    return;
+  }
+  if (block.agreementId) {
+    app.pushToast({
+      tone: 'info',
+      title: 'Agreement block',
+      msg: 'Reserved/out windows are managed from the rental agreement.',
+    });
+    return;
+  }
+  if (mode === 'delete') {
+    const ok = await app.confirm({
+      title: 'Delete block',
+      message: 'Remove this availability block?',
+      confirmLabel: 'Delete',
+      danger: true,
+    });
+    if (!ok) return;
+    try {
+      await api.deleteRentalBlock(block.id);
+      await app.refreshCatalog(['rentalAvailability']);
+      app.pushToast({ tone: 'success', title: 'Block deleted' });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Delete failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
+  const values = await app.openForm(
+    editFormSpecs.editRentalBlock({
+      vehicleId: block.vehicleId,
+      kind: block.kind,
+      startAt: block.startAt,
+      endAt: block.endAt,
+      notes: block.notes,
+    }),
+  );
+  if (!values) return;
+  try {
+    await api.patchRentalBlock(block.id, {
+      vehicleId: formString(values, 'vehicleId') || undefined,
+      kind: formString(values, 'kind') || undefined,
+      startAt: formString(values, 'startAt')
+        ? datetimeLocalToRFC3339(formString(values, 'startAt'))
+        : undefined,
+      endAt: formString(values, 'endAt')
+        ? datetimeLocalToRFC3339(formString(values, 'endAt'))
+        : undefined,
+      notes: formString(values, 'notes') || undefined,
+    });
+    await app.refreshCatalog(['rentalAvailability']);
+    app.pushToast({ tone: 'success', title: 'Block updated' });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Update failed',
       msg: e instanceof Error ? e.message : 'Request failed',
     });
   }

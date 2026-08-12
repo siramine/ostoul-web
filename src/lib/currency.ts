@@ -55,6 +55,7 @@ export const CURRENCY_OPTIONS: ReadonlyArray<{ code: string; name: string }> = [
 export type CurrencyCode = (typeof CURRENCY_OPTIONS)[number]['code'];
 
 const STORAGE_KEY = 'ostoul_currency';
+const SYNCED_KEY = 'ostoul_currency_org_synced';
 const DEFAULT_CURRENCY: CurrencyCode = 'MAD';
 
 const CODE_SET = new Set(CURRENCY_OPTIONS.map((c) => c.code));
@@ -63,13 +64,18 @@ export function isCurrencyCode(value: string): value is CurrencyCode {
   return CODE_SET.has(value as CurrencyCode);
 }
 
-export function getStoredCurrency(): CurrencyCode {
+function readLocalCurrency(): CurrencyCode | null {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY) || DEFAULT_CURRENCY;
-    return isCurrencyCode(raw) ? raw : DEFAULT_CURRENCY;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return isCurrencyCode(raw) ? raw : null;
   } catch {
-    return DEFAULT_CURRENCY;
+    return null;
   }
+}
+
+export function getStoredCurrency(): CurrencyCode {
+  return readLocalCurrency() || DEFAULT_CURRENCY;
 }
 
 export function setStoredCurrency(code: CurrencyCode) {
@@ -78,6 +84,70 @@ export function setStoredCurrency(code: CurrencyCode) {
   } catch {
     /* ignore quota */
   }
+}
+
+function markCurrencySynced() {
+  try {
+    localStorage.setItem(SYNCED_KEY, '1');
+  } catch {
+    /* ignore */
+  }
+}
+
+export function isCurrencySynced(): boolean {
+  try {
+    return localStorage.getItem(SYNCED_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Apply tenant currency to the local cache used by formatMoney/formatCents.
+ * Before the first org sync, prefer a prior localStorage value as a one-time fallback.
+ */
+export function resolveOrgCurrency(orgCurrency?: string | null): CurrencyCode {
+  const fromOrg =
+    orgCurrency && isCurrencyCode(orgCurrency) ? orgCurrency : null;
+  if (isCurrencySynced()) {
+    const code = fromOrg || DEFAULT_CURRENCY;
+    setStoredCurrency(code);
+    return code;
+  }
+  const local = readLocalCurrency();
+  if (local && local !== (fromOrg || DEFAULT_CURRENCY)) {
+    return local;
+  }
+  const code = fromOrg || local || DEFAULT_CURRENCY;
+  setStoredCurrency(code);
+  return code;
+}
+
+/** After a successful org currency write (or confirming org value), lock the cache. */
+export function commitOrgCurrency(code: CurrencyCode) {
+  setStoredCurrency(code);
+  markCurrencySynced();
+}
+
+/**
+ * One-time migrate: if localStorage has a currency and it differs from the org
+ * default, return it so the caller can PATCH the tenant. Otherwise sync cache.
+ */
+export function pendingCurrencyMigration(
+  orgCurrency?: string | null,
+): CurrencyCode | null {
+  if (isCurrencySynced()) {
+    resolveOrgCurrency(orgCurrency);
+    return null;
+  }
+  const local = readLocalCurrency();
+  const fromOrg =
+    orgCurrency && isCurrencyCode(orgCurrency) ? orgCurrency : DEFAULT_CURRENCY;
+  if (local && local !== fromOrg) {
+    return local;
+  }
+  commitOrgCurrency(fromOrg);
+  return null;
 }
 
 export function currencySelectOptions(): Array<{ value: string; label: string }> {

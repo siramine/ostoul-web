@@ -1221,6 +1221,52 @@ export const createFormSpecs: Record<string, FormSpec> = {
       { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
     ],
   },
+  rentalAvailability: {
+    id: 'rentalAvailability',
+    title: 'Block vehicle',
+    submitLabel: 'Create block',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+      },
+      {
+        key: 'kind',
+        label: 'Kind',
+        type: 'select',
+        options: [
+          { value: 'maintenance', label: 'Maintenance' },
+          { value: 'blocked', label: 'Blocked' },
+        ],
+        defaultValue: 'blocked',
+        required: true,
+      },
+      {
+        key: 'startAt',
+        label: 'From',
+        type: 'datetime',
+        defaultValue: datetimeOffset(0, 9, 0),
+        required: true,
+      },
+      {
+        key: 'endAt',
+        label: 'To',
+        type: 'datetime',
+        defaultValue: datetimeOffset(1, 18, 0),
+        required: true,
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        required: false,
+        wide: true,
+      },
+    ],
+  },
   retention: {
     id: 'retention',
     title: 'Data retention',
@@ -2175,6 +2221,64 @@ export const editFormSpecs = {
         label: 'Name',
         required: false,
         defaultValue: defaults.name ?? '',
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        required: false,
+        wide: true,
+        defaultValue: defaults.notes ?? '',
+      },
+    ],
+  }),
+  editRentalBlock: (defaults: {
+    vehicleId?: string;
+    kind?: string;
+    startAt?: string;
+    endAt?: string;
+    notes?: string;
+  }): FormSpec => ({
+    id: 'edit-rental-block',
+    title: 'Edit availability block',
+    submitLabel: 'Save',
+    fields: [
+      {
+        key: 'vehicleId',
+        label: 'Vehicle',
+        type: 'entity',
+        entity: 'vehicleId',
+        required: true,
+        defaultValue: defaults.vehicleId ?? '',
+      },
+      {
+        key: 'kind',
+        label: 'Kind',
+        type: 'select',
+        options: [
+          { value: 'maintenance', label: 'Maintenance' },
+          { value: 'blocked', label: 'Blocked' },
+        ],
+        defaultValue: defaults.kind || 'blocked',
+        required: true,
+      },
+      {
+        key: 'startAt',
+        label: 'From',
+        type: 'datetime',
+        required: true,
+        defaultValue: defaults.startAt
+          ? toDateTimeLocalValue(defaults.startAt)
+          : datetimeOffset(0, 9, 0),
+      },
+      {
+        key: 'endAt',
+        label: 'To',
+        type: 'datetime',
+        required: true,
+        defaultValue: defaults.endAt
+          ? toDateTimeLocalValue(defaults.endAt)
+          : datetimeOffset(1, 18, 0),
       },
       {
         key: 'notes',
@@ -5102,7 +5206,7 @@ export const editFormSpecs = {
             : currencySelectOptions(),
         defaultValue: defaults.currency ?? getStoredCurrency(),
         required: true,
-        hint: 'Default for money display and new rate plans, deposits, and costs.',
+        hint: 'Organization default for money display and new rate plans, deposits, and costs.',
       },
       {
         key: 'density',

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   DataTableColumn,
@@ -7,6 +7,7 @@ import type {
 import type { ListFilterDef } from '../app/listModel';
 import type { SavedListView } from '../app/listPrefs';
 import type {
+  JobSchedule,
   RentalVehicleBlock,
   SchoolCalendarException,
   SchoolRoute,
@@ -16,9 +17,12 @@ import { Icon } from '../lib/icons';
 import { localeTag } from '../i18n/format';
 import {
   isoDateOnly,
+  jobSchedulesToEvents,
+  mapRentalBlockFromApi,
   rentalBlocksToEvents,
   rentalResourcesFromBlocks,
   schoolExceptionsToEvents,
+  toDateTimeLocalFromDate,
 } from '../lib/calendar/mapEvents';
 import { api } from '../lib/api/client';
 import { ActionMenu } from '../components/ui/ActionMenu';
@@ -26,14 +30,48 @@ import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
 import { EventCalendar } from '../components/ui/EventCalendar';
 import type { EventCalendarOptions } from '../components/ui/EventCalendar';
+import type { Calendar } from '@event-calendar/core';
 import { FilterMenu } from '../components/ui/FilterMenu';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { TablePagination } from '../components/ui/TablePagination';
 import styles from './views.module.css';
+import calStyles from '../components/ui/eventCalendar.module.css';
 
 export type CalendarSurfaceMode = 'calendar' | 'list';
-export type CalendarDomainView = 'schoolCalendar' | 'rentalAvailability';
+export type CalendarDomainView =
+  | 'schoolCalendar'
+  | 'rentalAvailability'
+  | 'jobSchedules';
+
+export interface RentalSlotSelection {
+  vehicleId?: string;
+  startAt: string;
+  endAt: string;
+}
+
+export interface RentalBlockReschedule {
+  block: RentalVehicleBlock;
+  vehicleId: string;
+  startAt: string;
+  endAt: string;
+}
+
+export interface SchoolExceptionReschedule {
+  exception: SchoolCalendarException;
+  date: string;
+}
+
+export interface JobScheduleReschedule {
+  schedule: JobSchedule;
+  nextRunAt: string;
+}
+
+type PendingAction =
+  | { kind: 'rental-create'; slot: RentalSlotSelection }
+  | { kind: 'rental-edit'; change: RentalBlockReschedule }
+  | { kind: 'school-edit'; change: SchoolExceptionReschedule }
+  | { kind: 'job-edit'; change: JobScheduleReschedule };
 
 export interface CalendarViewProps {
   domain: CalendarDomainView;
@@ -69,10 +107,24 @@ export interface CalendarViewProps {
   schoolRoutes?: SchoolRoute[];
   onSchoolExceptionClick?: (ex: SchoolCalendarException) => void;
   onSchoolDateClick?: (isoDate: string) => void;
+  onSchoolExceptionReschedule?: (
+    change: SchoolExceptionReschedule,
+  ) => void | Promise<void>;
   /** Rental catalog */
   rentalBlocks?: RentalVehicleBlock[];
   vehicles?: Vehicle[];
   onRentalBlockClick?: (block: RentalVehicleBlock) => void;
+  onRentalSlotSelect?: (slot: RentalSlotSelection) => void;
+  onRentalBlockReschedule?: (
+    change: RentalBlockReschedule,
+  ) => void | Promise<void>;
+  /** Job schedules */
+  jobSchedules?: JobSchedule[];
+  onJobScheduleClick?: (schedule: JobSchedule) => void;
+  onJobScheduleDateClick?: (isoDate: string) => void;
+  onJobScheduleReschedule?: (
+    change: JobScheduleReschedule,
+  ) => void | Promise<void>;
 }
 
 function buttonTextForLang(lang: string): EventCalendarOptions['buttonText'] {
@@ -124,6 +176,82 @@ function buttonTextForLang(lang: string): EventCalendarOptions['buttonText'] {
   };
 }
 
+function toolbarEnd(domain: CalendarDomainView): string {
+  if (domain === 'rentalAvailability') {
+    return 'resourceTimelineWeek,resourceTimelineMonth,resourceTimelineDay';
+  }
+  return 'dayGridMonth,dayGridWeek,listMonth';
+}
+
+function hintKey(domain: CalendarDomainView): [string, string] {
+  if (domain === 'schoolCalendar') {
+    return [
+      'calendar.schoolHint',
+      'Click a day to add · drag an exception then confirm with ✓',
+    ];
+  }
+  if (domain === 'jobSchedules') {
+    return [
+      'calendar.jobSchedulesHint',
+      'Click a day to schedule · drag then confirm with ✓',
+    ];
+  }
+  return [
+    'calendar.rentalHint',
+    'Drag a range or resize a block · confirm with ✓ to create or save',
+  ];
+}
+
+function confirmCopy(
+  pending: PendingAction,
+): { create: boolean; createKey: string; createFb: string; editKey: string; editFb: string } {
+  if (pending.kind === 'rental-create') {
+    return {
+      create: true,
+      createKey: 'calendar.confirmCreate',
+      createFb: 'Create block for this range?',
+      editKey: 'calendar.confirmEdit',
+      editFb: 'Save block changes?',
+    };
+  }
+  if (pending.kind === 'school-edit') {
+    return {
+      create: false,
+      createKey: 'calendar.confirmCreate',
+      createFb: 'Create?',
+      editKey: 'calendar.confirmSchoolEdit',
+      editFb: 'Save exception on this day?',
+    };
+  }
+  if (pending.kind === 'job-edit') {
+    return {
+      create: false,
+      createKey: 'calendar.confirmCreate',
+      createFb: 'Create?',
+      editKey: 'calendar.confirmJobEdit',
+      editFb: 'Save new next-run time?',
+    };
+  }
+  return {
+    create: false,
+    createKey: 'calendar.confirmCreate',
+    createFb: 'Create block for this range?',
+    editKey: 'calendar.confirmEdit',
+    editFb: 'Save block changes?',
+  };
+}
+
+/** Keep time-of-day when dropping a timed event onto a day cell. */
+function mergeDroppedDateTime(originalIso: string, dropped: Date): string {
+  const orig = new Date(originalIso);
+  if (Number.isNaN(orig.getTime())) {
+    return toDateTimeLocalFromDate(dropped);
+  }
+  const next = new Date(dropped);
+  next.setHours(orig.getHours(), orig.getMinutes(), 0, 0);
+  return toDateTimeLocalFromDate(next);
+}
+
 export function CalendarView({
   domain,
   title,
@@ -157,13 +285,30 @@ export function CalendarView({
   schoolRoutes = [],
   onSchoolExceptionClick,
   onSchoolDateClick,
+  onSchoolExceptionReschedule,
   rentalBlocks = [],
   vehicles = [],
   onRentalBlockClick,
+  onRentalSlotSelect,
+  onRentalBlockReschedule,
+  jobSchedules = [],
+  onJobScheduleClick,
+  onJobScheduleDateClick,
+  onJobScheduleReschedule,
 }: CalendarViewProps) {
   const { t, i18n } = useTranslation();
   const [mode, setMode] = useState<CalendarSurfaceMode>('calendar');
   const [liveBlocks, setLiveBlocks] = useState<RentalVehicleBlock[] | null>(null);
+  /** Optimistic positions while waiting for ✓ / ✕ after drag. */
+  const [draftBlocks, setDraftBlocks] = useState<RentalVehicleBlock[] | null>(null);
+  const [draftExceptions, setDraftExceptions] = useState<
+    SchoolCalendarException[] | null
+  >(null);
+  const [draftSchedules, setDraftSchedules] = useState<JobSchedule[] | null>(
+    null,
+  );
+  const [pending, setPending] = useState<PendingAction | null>(null);
+  const calendarApiRef = useRef<Calendar | null>(null);
 
   const tt = useCallback(
     (key: string, fallback: string) => t(key, { defaultValue: fallback }),
@@ -229,7 +374,27 @@ export function CalendarView({
     return m;
   }, [schoolRoutes]);
 
-  const blocksForCalendar = liveBlocks ?? rentalBlocks;
+  const blocksForCalendar = draftBlocks ?? liveBlocks ?? rentalBlocks;
+  const exceptionsForCalendar = draftExceptions ?? schoolExceptions;
+  const schedulesForCalendar = draftSchedules ?? jobSchedules;
+  const [hintKeyId, hintFallback] = hintKey(domain);
+
+  const clearDrafts = useCallback(() => {
+    setDraftBlocks(null);
+    setDraftExceptions(null);
+    setDraftSchedules(null);
+  }, []);
+
+  // After catalog refresh (create/edit), drop live availability overlay so list data shows.
+  useEffect(() => {
+    if (
+      pending?.kind === 'rental-edit' ||
+      pending?.kind === 'rental-create'
+    ) {
+      return;
+    }
+    setLiveBlocks(null);
+  }, [rentalBlocks, pending?.kind]);
 
   const calendarOptions = useMemo((): EventCalendarOptions => {
     const lang = i18n.language || 'en';
@@ -240,15 +405,13 @@ export function CalendarView({
       buttonText: buttonTextForLang(lang),
       dayMaxEvents: true,
       nowIndicator: true,
-      editable: false,
-      selectable: false,
+      editable: true,
+      selectable: domain === 'rentalAvailability',
+      unselectAuto: !pending,
       headerToolbar: {
         start: 'prev,next today',
         center: 'title',
-        end:
-          domain === 'rentalAvailability'
-            ? 'resourceTimelineWeek,resourceTimelineMonth,resourceTimelineDay'
-            : 'dayGridMonth,dayGridWeek,listMonth',
+        end: toolbarEnd(domain),
       },
     };
 
@@ -256,15 +419,85 @@ export function CalendarView({
       return {
         ...common,
         view: 'dayGridMonth',
-        events: schoolExceptionsToEvents(schoolExceptions, routeNameById, tt),
+        events: schoolExceptionsToEvents(
+          exceptionsForCalendar,
+          routeNameById,
+          tt,
+        ),
         dateClick: (info) => {
+          if (pending) return;
           onSchoolDateClick?.(isoDateOnly(info.date));
         },
         eventClick: (info) => {
+          if (pending) return;
           const ex = info.event.extendedProps?.exception as
             | SchoolCalendarException
             | undefined;
           if (ex) onSchoolExceptionClick?.(ex);
+        },
+        eventDrop: (info) => {
+          const ex = info.event.extendedProps?.exception as
+            | SchoolCalendarException
+            | undefined;
+          if (!ex || !info.event.start) {
+            info.revert();
+            return;
+          }
+          const date = isoDateOnly(info.event.start);
+          if (date === ex.date) {
+            info.revert();
+            return;
+          }
+          setDraftExceptions(
+            schoolExceptions.map((row) =>
+              row.id === ex.id ? { ...row, date } : row,
+            ),
+          );
+          setPending({
+            kind: 'school-edit',
+            change: { exception: ex, date },
+          });
+        },
+      };
+    }
+
+    if (domain === 'jobSchedules') {
+      return {
+        ...common,
+        view: 'dayGridMonth',
+        events: jobSchedulesToEvents(schedulesForCalendar),
+        dateClick: (info) => {
+          if (pending) return;
+          onJobScheduleDateClick?.(isoDateOnly(info.date));
+        },
+        eventClick: (info) => {
+          if (pending) return;
+          const schedule = info.event.extendedProps?.schedule as
+            | JobSchedule
+            | undefined;
+          if (schedule) onJobScheduleClick?.(schedule);
+        },
+        eventDrop: (info) => {
+          const schedule = info.event.extendedProps?.schedule as
+            | JobSchedule
+            | undefined;
+          if (!schedule || !info.event.start) {
+            info.revert();
+            return;
+          }
+          const nextRunAt = mergeDroppedDateTime(
+            schedule.nextRunAt,
+            info.event.start,
+          );
+          setDraftSchedules(
+            jobSchedules.map((row) =>
+              row.id === schedule.id ? { ...row, nextRunAt } : row,
+            ),
+          );
+          setPending({
+            kind: 'job-edit',
+            change: { schedule, nextRunAt },
+          });
         },
       };
     }
@@ -277,28 +510,90 @@ export function CalendarView({
       resources: rentalResourcesFromBlocks(blocksForCalendar, vehicles),
       events: rentalBlocksToEvents(blocksForCalendar, vehicles, tt),
       eventClick: (info) => {
+        if (pending) return;
         const block = info.event.extendedProps?.block as
           | RentalVehicleBlock
           | undefined;
         if (block) onRentalBlockClick?.(block);
       },
+      select: (info) => {
+        const resourceId =
+          (info as { resource?: { id?: string } }).resource?.id || undefined;
+        setPending({
+          kind: 'rental-create',
+          slot: {
+            vehicleId: resourceId,
+            startAt: toDateTimeLocalFromDate(info.start),
+            endAt: toDateTimeLocalFromDate(info.end),
+          },
+        });
+      },
+      eventDrop: (info) => {
+        const block = info.event.extendedProps?.block as
+          | RentalVehicleBlock
+          | undefined;
+        if (!block || block.agreementId || !info.event.start || !info.event.end) {
+          info.revert();
+          return;
+        }
+        const vehicleId =
+          info.newResource?.id ||
+          (info.event as { resourceIds?: string[] }).resourceIds?.[0] ||
+          block.vehicleId;
+        const startAt = toDateTimeLocalFromDate(info.event.start);
+        const endAt = toDateTimeLocalFromDate(info.event.end);
+        const base = liveBlocks ?? rentalBlocks;
+        setDraftBlocks(
+          base.map((row) =>
+            row.id === block.id
+              ? { ...row, vehicleId: String(vehicleId), startAt, endAt }
+              : row,
+          ),
+        );
+        setPending({
+          kind: 'rental-edit',
+          change: {
+            block,
+            vehicleId: String(vehicleId),
+            startAt,
+            endAt,
+          },
+        });
+      },
+      eventResize: (info) => {
+        const block = info.event.extendedProps?.block as
+          | RentalVehicleBlock
+          | undefined;
+        if (!block || block.agreementId || !info.event.start || !info.event.end) {
+          info.revert();
+          return;
+        }
+        const startAt = toDateTimeLocalFromDate(info.event.start);
+        const endAt = toDateTimeLocalFromDate(info.event.end);
+        const base = liveBlocks ?? rentalBlocks;
+        setDraftBlocks(
+          base.map((row) =>
+            row.id === block.id ? { ...row, startAt, endAt } : row,
+          ),
+        );
+        setPending({
+          kind: 'rental-edit',
+          change: {
+            block,
+            vehicleId: block.vehicleId,
+            startAt,
+            endAt,
+          },
+        });
+      },
       datesSet: (info) => {
+        if (pending) return;
         void (async () => {
           try {
             const from = info.start.toISOString();
             const to = info.end.toISOString();
             const res = await api.listRentalAvailability(from, to);
-            setLiveBlocks(
-              (res.items || []).map((b) => ({
-                id: String(b.id ?? ''),
-                vehicleId: String(b.vehicleId ?? ''),
-                agreementId: b.agreementId ? String(b.agreementId) : undefined,
-                kind: String(b.kind ?? 'reserved'),
-                startAt: String(b.startAt ?? ''),
-                endAt: String(b.endAt ?? ''),
-                notes: b.notes ? String(b.notes) : undefined,
-              })),
-            );
+            setLiveBlocks((res.items || []).map(mapRentalBlockFromApi));
           } catch {
             /* keep catalog snapshot on fetch failure */
           }
@@ -308,6 +603,7 @@ export function CalendarView({
   }, [
     domain,
     i18n.language,
+    exceptionsForCalendar,
     schoolExceptions,
     routeNameById,
     tt,
@@ -316,6 +612,58 @@ export function CalendarView({
     blocksForCalendar,
     vehicles,
     onRentalBlockClick,
+    pending,
+    liveBlocks,
+    rentalBlocks,
+    schedulesForCalendar,
+    jobSchedules,
+    onJobScheduleClick,
+    onJobScheduleDateClick,
+  ]);
+
+  const cancelPending = useCallback(() => {
+    clearDrafts();
+    setPending(null);
+    calendarApiRef.current?.unselect();
+  }, [clearDrafts]);
+
+  const confirmPending = useCallback(() => {
+    if (!pending) return;
+    const action = pending;
+    setPending(null);
+    calendarApiRef.current?.unselect();
+
+    void (async () => {
+      try {
+        if (action.kind === 'rental-create') {
+          clearDrafts();
+          onRentalSlotSelect?.(action.slot);
+          return;
+        }
+        if (action.kind === 'rental-edit') {
+          await onRentalBlockReschedule?.(action.change);
+          setDraftBlocks(null);
+          setLiveBlocks(null);
+          return;
+        }
+        if (action.kind === 'school-edit') {
+          await onSchoolExceptionReschedule?.(action.change);
+          setDraftExceptions(null);
+          return;
+        }
+        await onJobScheduleReschedule?.(action.change);
+        setDraftSchedules(null);
+      } catch {
+        clearDrafts();
+      }
+    })();
+  }, [
+    pending,
+    clearDrafts,
+    onRentalSlotSelect,
+    onRentalBlockReschedule,
+    onSchoolExceptionReschedule,
+    onJobScheduleReschedule,
   ]);
 
   return (
@@ -340,7 +688,12 @@ export function CalendarView({
                 defaultValue: 'Display mode',
               })}
               value={mode}
-              onChange={setMode}
+              onChange={(next) => {
+                if (next === 'list' && pending) {
+                  cancelPending();
+                }
+                setMode(next);
+              }}
               options={[
                 {
                   value: 'calendar',
@@ -423,22 +776,63 @@ export function CalendarView({
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
-              {domain === 'schoolCalendar'
-                ? t('calendar.schoolHint', {
-                    defaultValue:
-                      'Click a day to add an exception · click an event to edit',
-                  })
-                : t('calendar.rentalHint', {
-                    defaultValue:
-                      'Vehicle timeline · navigate months to load availability',
-                  })}
+              {t(hintKeyId, { defaultValue: hintFallback })}
             </span>
           </div>
         )}
       </div>
       {mode === 'calendar' ? (
-        <div style={{ flex: 1, minHeight: 0, padding: '0 16px 16px' }}>
-          <EventCalendar options={calendarOptions} dark={dark} />
+        <div
+          style={{
+            flex: 1,
+            minHeight: 0,
+            padding: '0 16px 16px',
+            position: 'relative',
+          }}
+        >
+          <EventCalendar
+            options={calendarOptions}
+            dark={dark}
+            onReady={(cal) => {
+              calendarApiRef.current = cal;
+            }}
+          />
+          {pending ? (
+            <div
+              className={calStyles.confirmBar}
+              role="group"
+              aria-label={t('calendar.confirmSelection', {
+                defaultValue: 'Confirm selection',
+              })}
+            >
+              <span className={calStyles.confirmLabel}>
+                {(() => {
+                  const copy = confirmCopy(pending);
+                  return copy.create
+                    ? t(copy.createKey, { defaultValue: copy.createFb })
+                    : t(copy.editKey, { defaultValue: copy.editFb });
+                })()}
+              </span>
+              <button
+                type="button"
+                className={calStyles.confirmCancel}
+                onClick={cancelPending}
+                aria-label={t('common.cancel', { defaultValue: 'Cancel' })}
+                title={t('common.cancel', { defaultValue: 'Cancel' })}
+              >
+                <Icon name="x" size={16} />
+              </button>
+              <button
+                type="button"
+                className={calStyles.confirmOk}
+                onClick={confirmPending}
+                aria-label={t('common.confirm', { defaultValue: 'Confirm' })}
+                title={t('common.confirm', { defaultValue: 'Confirm' })}
+              >
+                <Icon name="check" size={16} />
+              </button>
+            </div>
+          ) : null}
         </div>
       ) : (
         <>

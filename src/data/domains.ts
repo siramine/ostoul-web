@@ -435,6 +435,9 @@ export interface RentalVehicleBlock {
   startAt: string;
   endAt: string;
   notes?: string;
+  customerId?: string;
+  customerName?: string;
+  agreementStatus?: string;
 }
 
 export interface RentalUsageCharge {

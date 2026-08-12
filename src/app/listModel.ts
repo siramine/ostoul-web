@@ -39,6 +39,7 @@ import {
 import i18n from '../i18n';
 import { formatCents } from '../i18n/format';
 import { getStoredCurrency } from '../lib/currency';
+import { vehicleDisplayName } from '../lib/vehicles';
 import type { OstoulContextValue } from './OstoulProvider';
 import { linkDriver, linkVehicle } from './entityLinks';
 import { api } from '../lib/api/client';
@@ -65,6 +66,7 @@ import {
   manageSchoolAssignment,
   manageSchoolRun,
   manageSchoolCalendarException,
+  manageRentalBlock,
   manageInventoryItem,
   manageRma,
   manageTicket,
@@ -1020,20 +1022,31 @@ export function buildListModel(
       'blocks',
       'blocks',
     );
-    ph = tt('list.rentalAvailability.search', 'Search vehicle, agreement…');
-    columns = cols('Block', 'Vehicle', 'Kind', 'From', 'To');
+    primaryLabel = tt('list.rentalAvailability.primary', 'Block vehicle');
+    ph = tt(
+      'list.rentalAvailability.search',
+      'Search vehicle, customer, agreement…',
+    );
+    columns = cols('Block', 'Vehicle', 'Customer', 'Kind', 'From', 'To');
     cat.rentalAvailability.forEach((b) => {
+      const vehicle = app.vehicles.find((v) => v.id === b.vehicleId);
+      const vehicleLabel = vehicle
+        ? vehicleDisplayName(vehicle)
+        : b.vehicleId;
       add(
         b.id,
-        [b.id, b.vehicleId, b.agreementId, b.kind].join(' '),
+        [b.id, b.vehicleId, b.customerName, b.agreementId, b.kind].join(' '),
         [
           text(b.id, { weight: 600, mono: true }),
-          text(b.vehicleId, { mono: true }),
+          text(vehicleLabel),
+          text(b.customerName || '—', { color: 'var(--text-2)' }),
           text(b.kind),
           text((b.startAt || '').slice(0, 16), { color: 'var(--muted)' }),
           text((b.endAt || '').slice(0, 16), { color: 'var(--muted)' }),
         ],
-        undefined,
+        b.agreementId
+          ? undefined
+          : () => void manageRentalBlock(app, b, 'edit'),
         { kind: b.kind },
       );
     });

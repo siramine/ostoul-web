@@ -227,6 +227,14 @@ export async function submitCreateFlow(
         name: s('name') || undefined,
         notes: s('notes') || undefined,
       });
+    case 'rentalAvailability':
+      return api.createRentalBlock({
+        vehicleId: s('vehicleId'),
+        kind: s('kind') || 'blocked',
+        startAt: datetimeLocalToRFC3339(s('startAt')),
+        endAt: datetimeLocalToRFC3339(s('endAt')),
+        notes: s('notes') || undefined,
+      });
     case 'driverTraining':
       return api.createDriverTraining(s('driverId'), {
         courseName: s('courseName'),

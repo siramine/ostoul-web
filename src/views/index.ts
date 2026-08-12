@@ -36,6 +36,10 @@ export type {
   CalendarViewProps,
   CalendarDomainView,
   CalendarSurfaceMode,
+  RentalSlotSelection,
+  RentalBlockReschedule,
+  SchoolExceptionReschedule,
+  JobScheduleReschedule,
 } from './CalendarView';
 
 export { EntityDetailView } from './EntityDetailView';

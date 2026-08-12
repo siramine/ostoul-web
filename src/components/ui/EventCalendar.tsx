@@ -81,6 +81,7 @@ export function EventCalendar({
       'firstDay',
       'editable',
       'selectable',
+      'unselectAuto',
       'dayMaxEvents',
       'nowIndicator',
     ];

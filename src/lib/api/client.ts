@@ -1534,6 +1534,7 @@ export const api = {
         plan?: string;
         role?: string;
         hq?: string;
+        currency?: string;
         reportHeader?: string;
         reportFooter?: string;
         hasLogo?: boolean;
@@ -1546,6 +1547,7 @@ export const api = {
     updateBranding?: boolean;
     reportHeader?: string;
     reportFooter?: string;
+    currency?: string;
   }) {
     return request<{
       id: string;
@@ -1553,6 +1555,7 @@ export const api = {
       plan?: string;
       role?: string;
       hq?: string;
+      currency?: string;
       reportHeader?: string;
       reportFooter?: string;
       hasLogo?: boolean;
@@ -2044,6 +2047,39 @@ export const api = {
     if (params?.branchId) q.set('branchId', params.branchId);
     if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
     return request<{ items: Record<string, unknown>[] }>(`/rental/availability?${q}`);
+  },
+  createRentalBlock(body: {
+    vehicleId: string;
+    kind: string;
+    startAt: string;
+    endAt: string;
+    notes?: string;
+  }) {
+    return request<Record<string, unknown>>('/rental/blocks', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  getRentalBlock(id: string) {
+    return request<Record<string, unknown>>(`/rental/blocks/${id}`);
+  },
+  patchRentalBlock(
+    id: string,
+    body: {
+      vehicleId?: string;
+      kind?: string;
+      startAt?: string;
+      endAt?: string;
+      notes?: string;
+    },
+  ) {
+    return request<Record<string, unknown>>(`/rental/blocks/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteRentalBlock(id: string) {
+    return request<void>(`/rental/blocks/${id}`, { method: 'DELETE' });
   },
 
   listImmobilizeRequests(params?: {

@@ -613,6 +613,9 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           startAt: str(b.startAt),
           endAt: str(b.endAt),
           notes: str(b.notes) || undefined,
+          customerId: str(b.customerId) || undefined,
+          customerName: str(b.customerName) || undefined,
+          agreementStatus: str(b.agreementStatus) || undefined,
         })),
       };
     }

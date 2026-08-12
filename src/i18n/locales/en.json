@@ -723,8 +723,17 @@
       "calendar": "Calendar",
       "list": "List"
     },
-    "schoolHint": "Click a day to add an exception · click an event to edit",
-    "rentalHint": "Vehicle timeline · navigate months to load availability",
+    "schoolHint": "Click a day to add · drag an exception then confirm with ✓",
+    "rentalHint": "Drag a range or resize a block · confirm with ✓ to create or save",
+    "jobSchedulesHint": "Click a day to schedule · drag then confirm with ✓",
+    "confirmSelection": "Confirm selection",
+    "confirmCreate": "Create block for this range?",
+    "confirmEdit": "Save block changes?",
+    "confirmSchoolEdit": "Save exception on this day?",
+    "confirmJobEdit": "Save new next-run time?",
+    "blockUpdated": "Block updated",
+    "exceptionUpdated": "Exception updated",
+    "scheduleUpdated": "Schedule updated",
     "kind": {
       "noService": "No service",
       "altRoute": "Alt route",
@@ -737,6 +746,7 @@
   "rentalBlockDrawer": {
     "title": "Availability block",
     "vehicle": "Vehicle",
+    "customer": "Customer",
     "kind": "Kind",
     "from": "From",
     "to": "To",
@@ -1146,7 +1156,8 @@
     },
     "rentalAvailability": {
       "title": "Availability",
-      "search": "Search vehicle, agreement…"
+      "primary": "Block vehicle",
+      "search": "Search vehicle, customer, agreement…"
     },
     "rentalOverdue": {
       "title": "Overdue",

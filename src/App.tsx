@@ -47,13 +47,19 @@ import {
   manageSchoolRoute,
   manageSchoolCalendarException,
   manageRentalAgreement,
+  manageRentalBlock,
+  manageJobSchedule,
 } from './app/catalogActions';
 import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
+import { datetimeLocalToRFC3339, toDateTimeLocalValue } from './lib/forms/dates';
 import {
+  commitOrgCurrency,
   currencySelectOptions,
   getStoredCurrency,
   isCurrencyCode,
+  pendingCurrencyMigration,
+  resolveOrgCurrency,
   setStoredCurrency,
 } from './lib/currency';
 import {
@@ -388,6 +394,7 @@ function AuthenticatedApp() {
     id: string;
     name: string;
     plan?: string;
+    currency?: string;
   } | null>(null);
   const [overviewCharts, setOverviewCharts] = useState<{
     loaded: boolean;
@@ -492,11 +499,35 @@ function AuthenticatedApp() {
           res.items?.find((o) => o.id === tid) || res.items?.[0] || null;
         setCurrentOrg(
           match
-            ? { id: match.id, name: match.name, plan: match.plan }
+            ? {
+                id: match.id,
+                name: match.name,
+                plan: match.plan,
+                currency: match.currency,
+              }
             : tid
               ? { id: tid, name: tid }
               : null,
         );
+        if (match) {
+          const migrate = pendingCurrencyMigration(match.currency);
+          if (migrate && canAdmin(app.apiUser?.roles)) {
+            try {
+              const updated = await api.patchOrg({
+                name: match.name,
+                currency: migrate,
+              });
+              const next = updated.currency || migrate;
+              commitOrgCurrency(
+                isCurrencyCode(next) ? next : migrate,
+              );
+            } catch {
+              resolveOrgCurrency(match.currency);
+            }
+          } else {
+            resolveOrgCurrency(match.currency);
+          }
+        }
       } catch {
         if (!cancelled && app.apiUser?.tenantId) {
           setCurrentOrg({
@@ -509,7 +540,7 @@ function AuthenticatedApp() {
     return () => {
       cancelled = true;
     };
-  }, [app.apiConnected, app.authStatus, app.apiUser?.tenantId]);
+  }, [app.apiConnected, app.authStatus, app.apiUser?.tenantId, app.apiUser?.roles]);
 
   const refreshDlq = async () => {
     if (!app.apiConnected) return;
@@ -2205,6 +2236,20 @@ function AuthenticatedApp() {
       value: o.id,
       label: t(`map.styles.${o.labelKey}`),
     }));
+    let orgCurrency = getStoredCurrency();
+    let orgName = currentOrg?.name || '';
+    try {
+      const res = await api.listOrgs();
+      const tid = app.apiUser?.tenantId;
+      const match =
+        res.items?.find((o) => o.id === tid) || res.items?.[0] || null;
+      if (match) {
+        orgName = match.name;
+        orgCurrency = resolveOrgCurrency(match.currency);
+      }
+    } catch {
+      /* keep local cache */
+    }
     const values = await app.openForm(
       editFormSpecs.appSettings({
         theme: app.theme,
@@ -2213,7 +2258,7 @@ function AuthenticatedApp() {
         notifyEmail: app.notificationPrefs.email,
         emailProvider: app.notifyProviders.email,
         locale: getStoredLocale(),
-        currency: getStoredCurrency(),
+        currency: orgCurrency,
         currencyOptions: currencySelectOptions(),
         mapStyle: readStoredMapStyleId(),
         mapStyleOptions: mapOpts,
@@ -2232,7 +2277,33 @@ function AuthenticatedApp() {
       app.setDensity(density);
     }
     if (isCurrencyCode(currency)) {
-      setStoredCurrency(currency);
+      if (allowAdmin && orgName) {
+        try {
+          const updated = await api.patchOrg({
+            name: orgName,
+            currency,
+          });
+          const next = updated.currency || currency;
+          commitOrgCurrency(isCurrencyCode(next) ? next : currency);
+          setCurrentOrg((prev) =>
+            prev
+              ? { ...prev, currency: isCurrencyCode(next) ? next : currency }
+              : prev,
+          );
+        } catch (e) {
+          app.pushToast({
+            tone: 'danger',
+            title: 'Currency not saved',
+            msg: e instanceof Error ? e.message : 'Request failed',
+          });
+          return;
+        }
+      } else if (allowAdmin) {
+        commitOrgCurrency(currency);
+      } else {
+        // Viewers keep a local display preference until an admin sets org currency.
+        setStoredCurrency(currency);
+      }
     }
     if (
       mapStyle === 'bright' ||
@@ -4200,7 +4271,9 @@ function AuthenticatedApp() {
       />
     );
   } else if (
-    (app.view === 'schoolCalendar' || app.view === 'rentalAvailability') &&
+    (app.view === 'schoolCalendar' ||
+      app.view === 'rentalAvailability' ||
+      app.view === 'jobSchedules') &&
     pagedListModel
   ) {
     content = (
@@ -4390,9 +4463,212 @@ function AuthenticatedApp() {
             }
           })();
         }}
+        onSchoolExceptionReschedule={async (change) => {
+          if (!requireApi()) throw new Error('Not connected');
+          if (!allowWrite) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Not allowed',
+              msg: 'Your role cannot create or modify this resource.',
+            });
+            throw new Error('Not allowed');
+          }
+          try {
+            await api.updateSchoolCalendarException(change.exception.id, {
+              date: change.date,
+            });
+            await app.refreshCatalog(['schoolCalendar', 'schoolRoutes']);
+            app.pushToast({
+              tone: 'success',
+              title: t('calendar.exceptionUpdated', {
+                defaultValue: 'Exception updated',
+              }),
+              msg: change.date,
+            });
+          } catch (e) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Update failed',
+              msg: e instanceof Error ? e.message : 'Request failed',
+            });
+            throw e instanceof Error ? e : new Error('Update failed');
+          }
+        }}
         rentalBlocks={app.catalog.rentalAvailability}
         vehicles={app.vehicles}
         onRentalBlockClick={(block) => setRentalBlockDrawer(block)}
+        onRentalSlotSelect={(slot) => {
+          void (async () => {
+            if (!requireApi()) return;
+            if (!allowWrite) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Not allowed',
+                msg: 'Your role cannot create or modify this resource.',
+              });
+              return;
+            }
+            const base = getCreateFormSpec('rentalAvailability');
+            if (!base) return;
+            const spec = {
+              ...base,
+              fields: base.fields.map((f) => {
+                if (f.key === 'vehicleId' && slot.vehicleId) {
+                  return { ...f, defaultValue: slot.vehicleId };
+                }
+                if (f.key === 'startAt') {
+                  return { ...f, defaultValue: slot.startAt };
+                }
+                if (f.key === 'endAt') {
+                  return { ...f, defaultValue: slot.endAt };
+                }
+                return f;
+              }),
+            };
+            try {
+              const values = await app.openForm(spec);
+              if (!values) return;
+              await api.createRentalBlock({
+                vehicleId: formString(values, 'vehicleId'),
+                kind: formString(values, 'kind') || 'blocked',
+                startAt: datetimeLocalToRFC3339(formString(values, 'startAt')),
+                endAt: datetimeLocalToRFC3339(formString(values, 'endAt')),
+                notes: formString(values, 'notes') || undefined,
+              });
+              await app.refreshCatalog(['rentalAvailability']);
+              app.pushToast({
+                tone: 'success',
+                title: t('list.rentalAvailability.primary', {
+                  defaultValue: 'Block vehicle',
+                }),
+                msg: formString(values, 'vehicleId'),
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Create failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+        onRentalBlockReschedule={async (change) => {
+          if (!requireApi()) throw new Error('Not connected');
+          if (!allowWrite) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Not allowed',
+              msg: 'Your role cannot create or modify this resource.',
+            });
+            throw new Error('Not allowed');
+          }
+          try {
+            await api.patchRentalBlock(change.block.id, {
+              vehicleId: change.vehicleId,
+              startAt: datetimeLocalToRFC3339(change.startAt),
+              endAt: datetimeLocalToRFC3339(change.endAt),
+            });
+            await app.refreshCatalog(['rentalAvailability']);
+            app.pushToast({
+              tone: 'success',
+              title: t('calendar.blockUpdated', {
+                defaultValue: 'Block updated',
+              }),
+              msg: change.block.id,
+            });
+          } catch (e) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Update failed',
+              msg: e instanceof Error ? e.message : 'Request failed',
+            });
+            throw e instanceof Error ? e : new Error('Update failed');
+          }
+        }}
+        jobSchedules={app.catalog.jobSchedules}
+        onJobScheduleClick={(s) => void manageJobSchedule(app, s, 'edit')}
+        onJobScheduleReschedule={async (change) => {
+          if (!requireApi()) throw new Error('Not connected');
+          if (!allowWrite) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Not allowed',
+              msg: 'Your role cannot create or modify this resource.',
+            });
+            throw new Error('Not allowed');
+          }
+          try {
+            await api.patchJobSchedule(change.schedule.id, {
+              nextRunAt: datetimeLocalToRFC3339(change.nextRunAt),
+            });
+            await app.refreshCatalog(['jobSchedules', 'jobTemplates']);
+            app.pushToast({
+              tone: 'success',
+              title: t('calendar.scheduleUpdated', {
+                defaultValue: 'Schedule updated',
+              }),
+              msg: change.schedule.name || change.schedule.id,
+            });
+          } catch (e) {
+            app.pushToast({
+              tone: 'danger',
+              title: 'Update failed',
+              msg: e instanceof Error ? e.message : 'Request failed',
+            });
+            throw e instanceof Error ? e : new Error('Update failed');
+          }
+        }}
+        onJobScheduleDateClick={(isoDate) => {
+          void (async () => {
+            if (!requireApi()) return;
+            if (!allowWrite) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Not allowed',
+                msg: 'Your role cannot create or modify this resource.',
+              });
+              return;
+            }
+            const base = getCreateFormSpec('jobSchedules');
+            if (!base) return;
+            const nextRun = toDateTimeLocalValue(`${isoDate}T08:00:00`);
+            const spec = {
+              ...base,
+              fields: base.fields.map((f) =>
+                f.key === 'nextRunAt' ? { ...f, defaultValue: nextRun } : f,
+              ),
+            };
+            try {
+              const values = await app.openForm(spec);
+              if (!values) return;
+              await api.createJobSchedule({
+                templateId: formString(values, 'templateId'),
+                name: formString(values, 'name') || undefined,
+                intervalDays: formString(values, 'intervalDays')
+                  ? Number(formString(values, 'intervalDays'))
+                  : 7,
+                nextRunAt: formString(values, 'nextRunAt')
+                  ? datetimeLocalToRFC3339(formString(values, 'nextRunAt'))
+                  : undefined,
+                active: formString(values, 'active') !== 'false',
+              });
+              await app.refreshCatalog(['jobSchedules', 'jobTemplates']);
+              app.pushToast({
+                tone: 'success',
+                title: t('list.jobSchedules.primary', {
+                  defaultValue: 'Add schedule',
+                }),
+                msg: isoDate,
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Create failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
       />
     );
   } else if (isListView(app.view) && pagedListModel) {
@@ -6108,6 +6384,24 @@ function AuthenticatedApp() {
                         msg: 'Open Agreements to manage this booking.',
                       });
                     }
+                  }
+                : undefined
+            }
+            onEditBlock={
+              rentalBlockDrawer && !rentalBlockDrawer.agreementId && allowWrite
+                ? () => {
+                    const block = rentalBlockDrawer;
+                    setRentalBlockDrawer(null);
+                    void manageRentalBlock(app, block, 'edit');
+                  }
+                : undefined
+            }
+            onDeleteBlock={
+              rentalBlockDrawer && !rentalBlockDrawer.agreementId && allowWrite
+                ? () => {
+                    const block = rentalBlockDrawer;
+                    setRentalBlockDrawer(null);
+                    void manageRentalBlock(app, block, 'delete');
                   }
                 : undefined
             }

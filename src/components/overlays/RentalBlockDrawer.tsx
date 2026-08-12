@@ -19,6 +19,15 @@ export interface RentalBlockDrawerProps {
   onClose: () => void;
   onOpenVehicle?: () => void;
   onOpenAgreement?: () => void;
+  onEditBlock?: () => void;
+  onDeleteBlock?: () => void;
+}
+
+function agreementSummary(block: RentalVehicleBlock): string {
+  const parts: string[] = [];
+  if (block.agreementStatus) parts.push(block.agreementStatus);
+  if (block.agreementId) parts.push(block.agreementId);
+  return parts.join(' · ') || block.agreementId || '—';
 }
 
 export function RentalBlockDrawer({
@@ -27,6 +36,8 @@ export function RentalBlockDrawer({
   onClose,
   onOpenVehicle,
   onOpenAgreement,
+  onEditBlock,
+  onDeleteBlock,
 }: RentalBlockDrawerProps) {
   const { t, i18n } = useTranslation();
   if (!block) return null;
@@ -40,6 +51,10 @@ export function RentalBlockDrawer({
     ? vehicleDisplayName(vehicle)
     : block.vehicleId;
   const lang = i18n.language || 'en';
+  const manual = !block.agreementId;
+  const customerLabel =
+    block.customerName?.trim() ||
+    (block.customerId ? block.customerId : null);
 
   return (
     <div
@@ -62,7 +77,9 @@ export function RentalBlockDrawer({
             <Icon name="calendar" size={17} />
           </span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className={styles.alertTitle}>{vehicleLabel}</div>
+            <div className={styles.alertTitle}>
+              {customerLabel || vehicleLabel}
+            </div>
             <div
               style={{
                 fontSize: '12px',
@@ -70,7 +87,7 @@ export function RentalBlockDrawer({
                 fontVariantNumeric: 'tabular-nums',
               }}
             >
-              {kindLabel} · {block.id}
+              {kindLabel} · {vehicleLabel}
             </div>
           </div>
           <button
@@ -119,6 +136,17 @@ export function RentalBlockDrawer({
             )}
           </dd>
 
+          {customerLabel ? (
+            <>
+              <dt className={styles.detailKey}>
+                {t('rentalBlockDrawer.customer', {
+                  defaultValue: 'Customer',
+                })}
+              </dt>
+              <dd className={styles.detailValStrong}>{customerLabel}</dd>
+            </>
+          ) : null}
+
           <dt className={styles.detailKey}>
             {t('rentalBlockDrawer.kind', { defaultValue: 'Kind' })}
           </dt>
@@ -152,10 +180,10 @@ export function RentalBlockDrawer({
                     className={styles.linkBtn}
                     onClick={onOpenAgreement}
                   >
-                    {block.agreementId}
+                    {agreementSummary(block)}
                   </button>
                 ) : (
-                  block.agreementId
+                  agreementSummary(block)
                 )}
               </dd>
             </>
@@ -172,6 +200,26 @@ export function RentalBlockDrawer({
         </dl>
 
         <div className={styles.drawerFooter}>
+          {manual && onEditBlock ? (
+            <button
+              type="button"
+              className={styles.drawerFooterBtn}
+              onClick={onEditBlock}
+            >
+              <Icon name="pencil" size={15} />
+              {t('common.edit', { defaultValue: 'Edit' })}
+            </button>
+          ) : null}
+          {manual && onDeleteBlock ? (
+            <button
+              type="button"
+              className={styles.drawerFooterBtn}
+              onClick={onDeleteBlock}
+            >
+              <Icon name="trash" size={15} />
+              {t('common.delete', { defaultValue: 'Delete' })}
+            </button>
+          ) : null}
           {onOpenVehicle && vehicle ? (
             <button
               type="button"

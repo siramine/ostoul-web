@@ -723,8 +723,17 @@
       "calendar": "Calendrier",
       "list": "Liste"
     },
-    "schoolHint": "Cliquez un jour pour ajouter une exception · cliquez un événement pour modifier",
-    "rentalHint": "Timeline véhicules · naviguez pour charger la disponibilité",
+    "schoolHint": "Cliquez un jour pour ajouter · glissez une exception puis confirmez avec ✓",
+    "rentalHint": "Glissez une plage ou redimensionnez un bloc · confirmez avec ✓",
+    "jobSchedulesHint": "Cliquez un jour pour planifier · glissez puis confirmez avec ✓",
+    "confirmSelection": "Confirmer la sélection",
+    "confirmCreate": "Créer un bloc pour cette plage ?",
+    "confirmEdit": "Enregistrer les modifications ?",
+    "confirmSchoolEdit": "Enregistrer l'exception sur ce jour ?",
+    "confirmJobEdit": "Enregistrer la nouvelle prochaine exécution ?",
+    "blockUpdated": "Bloc mis à jour",
+    "exceptionUpdated": "Exception mise à jour",
+    "scheduleUpdated": "Planning mis à jour",
     "kind": {
       "noService": "Sans service",
       "altRoute": "Itinéraire alt.",
@@ -737,6 +746,7 @@
   "rentalBlockDrawer": {
     "title": "Bloc de disponibilité",
     "vehicle": "Véhicule",
+    "customer": "Client",
     "kind": "Type",
     "from": "Début",
     "to": "Fin",
