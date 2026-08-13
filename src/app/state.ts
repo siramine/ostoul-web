@@ -41,6 +41,15 @@ export type AlertTab = 'active' | 'acknowledged' | 'resolved' | 'rules';
 export type AlertViewMode = 'table' | 'timeline';
 export type MapTimeWindow = 'all' | '15m';
 
+/** Subscription snapshot used for trial banner / Billing (IPC W10). */
+export type BillingSnapshot = {
+  plan: string;
+  status: string;
+  trialEndsAt?: string;
+  trialDaysLeft?: number;
+  checkoutAvailable?: boolean;
+};
+
 export interface OstoulState {
   view: AppView;
   density: Density;
@@ -91,9 +100,10 @@ export interface OstoulState {
   apiConnected: boolean;
   apiUser: AuthUser | null;
   apiUserEmail: string | null;
-  notificationPrefs: { email: boolean; sms: boolean };
-  notifyProviders: { email: boolean; sms: boolean };
+  notificationPrefs: { email: boolean; sms: boolean; webpush: boolean };
+  notifyProviders: { email: boolean; sms: boolean; webpush: boolean };
   entitlements: string[];
+  billing: BillingSnapshot | null;
   plateByVehicle: Record<string, string>;
   catalog: CatalogSlice;
   hydrated: {
@@ -169,9 +179,10 @@ export const initialOstoulState = (
   apiConnected: false,
   apiUser: null,
   apiUserEmail: null,
-  notificationPrefs: { email: false, sms: false },
-  notifyProviders: { email: false, sms: false },
+  notificationPrefs: { email: false, sms: false, webpush: false },
+  notifyProviders: { email: false, sms: false, webpush: false },
   entitlements: [],
+  billing: null,
   plateByVehicle: {},
   catalog: emptyCatalog(),
   hydrated: emptyHydrated(),

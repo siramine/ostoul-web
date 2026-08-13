@@ -445,7 +445,16 @@
   "drivers": {
     "title": "Conducteurs",
     "add": "Ajouter un conducteur",
-    "safetyComingSoon": "Notation conducteur bientôt disponible"
+    "safetyComingSoon": "Notation conducteur bientôt disponible",
+    "safetySummary": "Résumé sécurité",
+    "todayScore": "Score du jour",
+    "noScoreYet": "Pas encore de score",
+    "componentOverspeed": "Excès de vitesse",
+    "componentHarsh": "Freinages brusques",
+    "componentIdle": "Temps d'arrêt",
+    "historyLabel": "Historique (30j)",
+    "coachingItem": "Coaching",
+    "coachingEmpty": "Aucun élément de coaching"
   },
   "reliability": {
     "title": "Fiabilité flotte",
@@ -472,6 +481,7 @@
     "lastPosition": "Dernière position",
     "powerBattery": "Alim. / batterie",
     "gsmSats": "GSM / sats",
+    "diagUpdated": "Diag. mise à jour",
     "unassigned": "Non assigné",
     "timeline": "Chronologie diagnostic",
     "timelineHint": "Transitions de présence enregistrées (online/offline et détection d'obsolescence).",
@@ -742,7 +752,12 @@
     "previewStats": "Aperçu : {{rows}} lignes, {{skipped}} ignorées, {{warnings}} alertes",
     "confirmImport": "Confirmer l'import",
     "line": "Ligne",
-    "message": "Message"
+    "message": "Message",
+    "tankLevel": "Niveau du réservoir",
+    "probeVehicle": "Véhicule sonde",
+    "noProbe": "Pas de sonde carburant sur l'appareil assigné",
+    "noProbeData": "Aucune donnée de sonde sur cette période",
+    "theftTip": "Baisse soudaine à l'arrêt — vol de carburant possible. Vérifiez le véhicule et les alertes récentes."
   },
   "calendar": {
     "displayMode": "Mode d'affichage",
@@ -1647,7 +1662,25 @@
       "trialing": "Période d'essai",
       "pastDue": "Impayé",
       "canceled": "Résilié",
-      "suspended": "Suspendu"
+      "suspended": "Suspendu",
+      "expired": "Expiré"
+    },
+    "trial": {
+      "active": "Vous êtes en période d'essai.",
+      "daysLeft_one": "1 jour restant dans votre essai.",
+      "daysLeft_other": "{{count}} jours restants dans votre essai.",
+      "daysLeft": "{{count}} jours restants dans votre essai.",
+      "endsAt": "L'essai se termine le {{when}}",
+      "bannerDays_one": "1 jour restant dans votre essai.",
+      "bannerDays_other": "{{count}} jours restants dans votre essai.",
+      "bannerDays": "{{count}} jours restants dans votre essai.",
+      "bannerDaysUntil_one": "L'essai se termine demain ({{when}}).",
+      "bannerDaysUntil_other": "L'essai se termine dans {{count}} jours ({{when}}).",
+      "bannerDaysUntil": "L'essai se termine dans {{count}} jours ({{when}}).",
+      "bannerEnded": "Votre essai est terminé. Convertissez pour conserver l'accès.",
+      "ctaCheckout": "Convertir via Checkout",
+      "ctaContact": "Contacter les ventes",
+      "ctaBilling": "Facturation"
     },
     "entitlement": {
       "fleet": "Suivi de flotte",
@@ -2155,6 +2188,13 @@
       "idle": "Ralenti",
       "harsh": "Événement brusque",
       "offline": "Hors ligne",
+      "idle_timeout": "Ralenti trop long",
+      "harsh_braking": "Freinage brusque",
+      "geofence_enter": "Entrée de géo-zone",
+      "geofence_exit": "Sortie de géo-zone",
+      "battery_low": "Batterie faible",
+      "ext_power_lost": "Alimentation externe perdue",
+      "fuel_sudden_drop": "Chute soudaine de carburant (sonde)",
       "yes": "Oui",
       "no": "Non",
       "on": "Activé",
@@ -3076,11 +3116,16 @@
         "locale": "Langue",
         "density": "Densité",
         "notifyEmail": "Notifications e-mail",
+        "notifyWebPush": "Notifications push du navigateur",
         "action": "Après application"
       },
       "hint": {
         "notifyEmailOn": "Envoie les excès de vitesse et la diffusion d'alertes à l'e-mail de votre compte.",
-        "notifyEmailOff": "La préférence est enregistrée ; l'envoi d'e-mails nécessite OSTOUL_EMAIL_* sur l'API."
+        "notifyEmailOff": "La préférence est enregistrée ; l'envoi d'e-mails nécessite OSTOUL_EMAIL_* sur l'API.",
+        "notifyWebPushOn": "Les alertes sont envoyées à ce navigateur lorsque l'autorisation est accordée.",
+        "notifyWebPushOff": "La préférence est enregistrée ; le push sortant nécessite OSTOUL_VAPID_* sur l'API.",
+        "notifyWebPushUnsupported": "Ce navigateur ne prend pas en charge Web Push.",
+        "notifyWebPushFailed": "Impossible d'abonner ce navigateur aux notifications push."
       }
     },
     "switch-org": {

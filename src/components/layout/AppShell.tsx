@@ -6,6 +6,7 @@ export interface AppShellProps {
   topbar: ReactNode;
   children: ReactNode;
   overlays?: ReactNode;
+  banner?: ReactNode;
   navOpen?: boolean;
   onNavClose?: () => void;
 }
@@ -15,6 +16,7 @@ export function AppShell({
   topbar,
   children,
   overlays,
+  banner,
   navOpen = false,
   onNavClose,
 }: AppShellProps) {
@@ -28,6 +30,7 @@ export function AppShell({
       {sidebar}
       <div className={styles.mainColumn}>
         {topbar}
+        {banner}
         <main id="om-main" className={styles.mainContent}>
           {children}
         </main>

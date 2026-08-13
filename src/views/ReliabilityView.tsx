@@ -41,6 +41,7 @@ export interface ReliabilityVehicleRow {
   gsmSignal?: number | null;
   satellites?: number | null;
   gpsAccuracyM?: number | null;
+  diagUpdatedAt?: string | null;
   recommendations?: string[];
 }
 
@@ -268,6 +269,7 @@ export function ReliabilityView({
                 <th>{t('reliability.lastPosition')}</th>
                 <th>{t('reliability.powerBattery')}</th>
                 <th>{t('reliability.gsmSats')}</th>
+                <th>{t('reliability.diagUpdated')}</th>
               </tr>
             </thead>
             <tbody>
@@ -327,6 +329,7 @@ export function ReliabilityView({
                     <td className={styles.muted}>
                       {fmtOptNum(r.gsmSignal)} / {fmtOptNum(r.satellites)}
                     </td>
+                    <td className={styles.muted}>{fmtTime(r.diagUpdatedAt)}</td>
                   </tr>
                 );
               })}

@@ -14,6 +14,7 @@ const STATUS_KEYS: Record<string, string> = {
   canceled: 'billing.status.canceled',
   cancelled: 'billing.status.canceled',
   suspended: 'billing.status.suspended',
+  expired: 'billing.status.expired',
 };
 
 const ENTITLEMENT_KEYS: Record<string, string> = {

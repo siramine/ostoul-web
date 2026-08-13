@@ -13,6 +13,8 @@ describe('billing labels', () => {
     expect(billingPlanLabel('pro', t)).toBe('billing.plans.professional');
     expect(billingStatusLabel('past_due', t)).toBe('billing.status.pastDue');
     expect(billingStatusLabel('active', t)).toBe('billing.status.active');
+    expect(billingStatusLabel('expired', t)).toBe('billing.status.expired');
+    expect(billingStatusLabel('trialing', t)).toBe('billing.status.trialing');
   });
 
   it('maps entitlements and falls back for unknowns', () => {

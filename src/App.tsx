@@ -21,6 +21,7 @@ import {
 import { AppShell } from './components/layout/AppShell';
 import { Sidebar } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
+import { TrialBanner } from './components/layout/TrialBanner';
 import layoutStyles from './components/layout/layout.module.css';
 import {
   AlertDrawer,
@@ -39,6 +40,8 @@ import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
 import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
+import { subscribeWebPush, unsubscribeWebPush, webPushSupported } from './lib/webpush';
+import { isAllowedExternalRedirect } from './lib/security/redirectHosts';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { navItemEntitlement } from './lib/billing/navEntitlements';
@@ -371,6 +374,15 @@ function AuthenticatedApp() {
       costPerKm: number;
     }>
   >([]);
+  const [fuelProbeVehicleId, setFuelProbeVehicleId] = useState('');
+  const [fuelProbeSeries, setFuelProbeSeries] = useState<{
+    vehicleId: string;
+    currentPct?: number | null;
+    currentUpdatedAt?: string | null;
+    capFuelProbe?: boolean;
+    points: Array<{ t: string; avgPct: number }>;
+    theftTip?: boolean;
+  } | null>(null);
   const [inboxRows, setInboxRows] = useState<
     Array<{
       id: string;
@@ -773,6 +785,7 @@ function AuthenticatedApp() {
           gsmSignal: typeof r.gsmSignal === 'number' ? r.gsmSignal : null,
           satellites: typeof r.satellites === 'number' ? r.satellites : null,
           gpsAccuracyM: typeof r.gpsAccuracyM === 'number' ? r.gpsAccuracyM : null,
+          diagUpdatedAt: r.diagUpdatedAt ? String(r.diagUpdatedAt) : undefined,
           recommendations: Array.isArray(r.recommendations)
             ? r.recommendations.map((c) => String(c))
             : [],
@@ -871,6 +884,8 @@ function AuthenticatedApp() {
       setFuelByVehicle([]);
       setFuelMappings([]);
       setFuelImportPreview(null);
+      setFuelProbeSeries(null);
+      setFuelProbeVehicleId('');
       return;
     }
     void Promise.all([
@@ -880,17 +895,20 @@ function AuthenticatedApp() {
     ])
       .then(([s, by, maps]) => {
         setFuelAnalytics(s);
-        setFuelByVehicle(
-          (by.items || []).map((r) => ({
-            vehicleId: String(r.vehicleId || ''),
-            plate: String(r.plate || ''),
-            liters: Number(r.liters || 0),
-            costMad: Number(r.costMad || 0),
-            distanceKm: Number(r.distanceKm || 0),
-            litersPer100Km: Number(r.litersPer100Km || 0),
-            costPerKm: Number(r.costPerKm || 0),
-          })),
-        );
+        const rows = (by.items || []).map((r) => ({
+          vehicleId: String(r.vehicleId || ''),
+          plate: String(r.plate || ''),
+          liters: Number(r.liters || 0),
+          costMad: Number(r.costMad || 0),
+          distanceKm: Number(r.distanceKm || 0),
+          litersPer100Km: Number(r.litersPer100Km || 0),
+          costPerKm: Number(r.costPerKm || 0),
+        }));
+        setFuelByVehicle(rows);
+        setFuelProbeVehicleId((prev) => {
+          if (prev && rows.some((r) => r.vehicleId === prev)) return prev;
+          return rows[0]?.vehicleId || prev || '';
+        });
         setFuelMappings(
           (maps.items || []).map((m) => ({
             id: String(m.id || ''),
@@ -904,6 +922,54 @@ function AuthenticatedApp() {
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected, app.entitlements]);
+
+  useEffect(() => {
+    if (app.view !== 'fuelLogs' || !app.apiConnected) return;
+    if (!(app.entitlements || []).includes('fuel_analytics')) {
+      setFuelProbeSeries(null);
+      return;
+    }
+    const vehicleId =
+      fuelProbeVehicleId || fuelByVehicle[0]?.vehicleId || app.vehicles[0]?.id || '';
+    if (!vehicleId) {
+      setFuelProbeSeries(null);
+      return;
+    }
+    if (!fuelProbeVehicleId) setFuelProbeVehicleId(vehicleId);
+    void api
+      .fuelProbeSeries({ vehicleId, bucket: '15m' })
+      .then((res) => {
+        const theftTip = app.alertsFull.some(
+          (a) =>
+            a.status === 'active' &&
+            a.type === 'fuel_sudden_drop' &&
+            String(a.vehicleId || '') === vehicleId,
+        );
+        setFuelProbeSeries({
+          vehicleId: String(res.vehicleId || vehicleId),
+          currentPct: typeof res.currentPct === 'number' ? res.currentPct : null,
+          currentUpdatedAt: res.currentUpdatedAt ? String(res.currentUpdatedAt) : null,
+          capFuelProbe: Boolean(res.capFuelProbe),
+          points: Array.isArray(res.points)
+            ? res.points.map((p) => ({
+                t: String(p.t || ''),
+                avgPct: Number(p.avgPct || 0),
+              }))
+            : [],
+          theftTip,
+        });
+      })
+      .catch(() => setFuelProbeSeries(null));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    app.view,
+    app.apiConnected,
+    app.entitlements,
+    fuelProbeVehicleId,
+    fuelByVehicle,
+    app.vehicles,
+    app.alertsFull,
+  ]);
 
   const mapInstallSession = (raw: Record<string, unknown>): InstallSessionRow => {
     const checklist = Array.isArray(raw.checklist)
@@ -2283,6 +2349,7 @@ function AuthenticatedApp() {
     let orgName = currentOrg?.name || '';
     let mfaRequired = false;
     let mfaEnabled = false;
+    let vapidPublicKey = '';
     try {
       const res = await api.listOrgs();
       const tid = app.apiUser?.tenantId;
@@ -2301,6 +2368,7 @@ function AuthenticatedApp() {
     try {
       const me = await api.me();
       mfaEnabled = Boolean(me.mfaEnabled);
+      vapidPublicKey = me.vapidPublicKey || '';
     } catch {
       /* ignore */
     }
@@ -2311,6 +2379,8 @@ function AuthenticatedApp() {
         account: app.apiUserEmail || app.apiUser?.name || undefined,
         notifyEmail: app.notificationPrefs.email,
         emailProvider: app.notifyProviders.email,
+        notifyWebPush: app.notificationPrefs.webpush,
+        webPushProvider: app.notifyProviders.webpush,
         locale: getStoredLocale(),
         currency: orgCurrency,
         currencyOptions: currencySelectOptions(),
@@ -2385,9 +2455,17 @@ function AuthenticatedApp() {
       }
     }
     const wantEmail = formString(values, 'notifyEmail') === 'on';
-    if (wantEmail !== app.notificationPrefs.email) {
+    const wantPush = formString(values, 'notifyWebPush') === 'on';
+    const hadPush = app.notificationPrefs.webpush;
+    if (
+      wantEmail !== app.notificationPrefs.email ||
+      wantPush !== hadPush
+    ) {
       try {
-        const prefs = await api.updateNotificationPrefs({ email: wantEmail });
+        const prefs = await api.updateNotificationPrefs({
+          email: wantEmail,
+          webpush: wantPush,
+        });
         app.setNotificationPrefs(prefs);
       } catch (e) {
         app.pushToast({
@@ -2395,6 +2473,31 @@ function AuthenticatedApp() {
           title: 'Prefs not saved',
           msg: e instanceof Error ? e.message : 'Request failed',
         });
+      }
+    }
+    if (wantPush && app.notifyProviders.webpush) {
+      if (!webPushSupported()) {
+        app.pushToast({
+          tone: 'danger',
+          title: t('forms.app-settings.fields.notifyWebPush'),
+          msg: t('forms.app-settings.hint.notifyWebPushUnsupported'),
+        });
+      } else {
+        try {
+          await subscribeWebPush(vapidPublicKey);
+        } catch (e) {
+          app.pushToast({
+            tone: 'danger',
+            title: t('forms.app-settings.fields.notifyWebPush'),
+            msg: e instanceof Error ? e.message : t('forms.app-settings.hint.notifyWebPushFailed'),
+          });
+        }
+      }
+    } else if (!wantPush && hadPush) {
+      try {
+        await unsubscribeWebPush();
+      } catch {
+        /* already unsubscribed */
       }
     }
     const currentPassword = formString(values, 'currentPassword');
@@ -3794,6 +3897,19 @@ function AuthenticatedApp() {
         }
         byVehicle={fuelByVehicle}
         planRequired={!(app.entitlements || []).includes('fuel_analytics')}
+        probeSeries={fuelProbeSeries}
+        probeVehicles={
+          fuelByVehicle.length > 0
+            ? fuelByVehicle.map((v) => ({ vehicleId: v.vehicleId, plate: v.plate }))
+            : app.vehicles.map((v) => ({ vehicleId: v.id, plate: v.plate }))
+        }
+        probeVehicleId={
+          fuelProbeVehicleId ||
+          fuelByVehicle[0]?.vehicleId ||
+          app.vehicles[0]?.id ||
+          ''
+        }
+        onProbeVehicleChange={setFuelProbeVehicleId}
         mappings={fuelMappings}
         mappingId={fuelMappingId}
         onMappingChange={setFuelMappingId}
@@ -6368,6 +6484,49 @@ function AuthenticatedApp() {
     <AppShell
       navOpen={navOpen}
       onNavClose={() => setNavOpen(false)}
+      banner={
+        app.billing?.status?.toLowerCase() === 'trialing' ? (
+          <TrialBanner
+            daysLeft={app.billing.trialDaysLeft ?? 0}
+            endsAt={app.billing.trialEndsAt}
+            checkoutAvailable={app.billing.checkoutAvailable}
+            onOpenBilling={() => app.navigate('billing')}
+            onContact={() => {
+              window.location.href =
+                'mailto:sales@ostoul.com?subject=Convert%20Ostoul%20trial';
+            }}
+            onCheckout={() => {
+              void (async () => {
+                const plan =
+                  app.billing?.plan === 'starter' || !app.billing?.plan
+                    ? 'professional'
+                    : app.billing.plan;
+                try {
+                  const sess = await api.createBillingCheckoutSession({
+                    plan,
+                    successUrl: `${window.location.origin}/billing?checkout=success`,
+                    cancelUrl: `${window.location.origin}/billing?checkout=cancel`,
+                  });
+                  if (sess.url) {
+                    if (!isAllowedExternalRedirect(sess.url, 'stripe')) {
+                      app.pushToast({
+                        tone: 'danger',
+                        title: t('billing.redirectBlocked'),
+                      });
+                      return;
+                    }
+                    window.location.href = sess.url;
+                    return;
+                  }
+                  app.navigate('billing');
+                } catch {
+                  app.navigate('billing');
+                }
+              })();
+            }}
+          />
+        ) : null
+      }
       sidebar={
         <Sidebar
           activeView={PARENT_VIEW_LOOKUP[app.view] || app.view}

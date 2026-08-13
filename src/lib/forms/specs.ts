@@ -94,10 +94,14 @@ const serviceTypeOpts = [
 
 const ruleTypeOpts = [
   { value: 'overspeed', label: 'Overspeed' },
-  { value: 'geofence', label: 'Geofence' },
-  { value: 'idle', label: 'Idle' },
-  { value: 'harsh', label: 'Harsh event' },
+  { value: 'idle_timeout', label: 'Idle timeout' },
+  { value: 'harsh_braking', label: 'Harsh braking' },
   { value: 'offline', label: 'Offline' },
+  { value: 'geofence_enter', label: 'Geofence enter' },
+  { value: 'geofence_exit', label: 'Geofence exit' },
+  { value: 'battery_low', label: 'Battery low' },
+  { value: 'ext_power_lost', label: 'External power lost' },
+  { value: 'fuel_sudden_drop', label: 'Fuel sudden drop (probe)' },
 ];
 
 /** Create / invite flows keyed by UI view or action id. */
@@ -5203,6 +5207,8 @@ export const editFormSpecs = {
     account?: string;
     notifyEmail?: boolean;
     emailProvider?: boolean;
+    notifyWebPush?: boolean;
+    webPushProvider?: boolean;
     locale?: string;
     currency?: string;
     currencyOptions?: Array<{ value: string; label: string }>;
@@ -5299,6 +5305,25 @@ export const editFormSpecs = {
         hint: defaults.emailProvider
           ? 'Sends overspeed and alert fan-out to your account email.'
           : 'Preference is stored; outbound email requires OSTOUL_EMAIL_* on the API.',
+        required: true,
+      },
+      {
+        key: 'notifyWebPush',
+        label: 'Browser push notifications',
+        type: 'select',
+        options: [
+          { value: 'off', label: 'Off' },
+          {
+            value: 'on',
+            label: defaults.webPushProvider
+              ? 'On (this browser)'
+              : 'On (saved; VAPID not configured)',
+          },
+        ],
+        defaultValue: defaults.notifyWebPush ? 'on' : 'off',
+        hint: defaults.webPushProvider
+          ? 'Alerts fan out to this browser when permission is granted.'
+          : 'Preference is stored; outbound push requires OSTOUL_VAPID_* on the API.',
         required: true,
       },
       {

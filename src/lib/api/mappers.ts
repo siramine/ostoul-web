@@ -294,9 +294,11 @@ export function mapDevice(
     mapped: Boolean(d.mapped),
     lastMsg: d.lastMessageAt ? relativeTime(d.lastMessageAt) : '—',
     firmware: d.firmware || '—',
-    // Device list API does not expose GSM/battery yet — keep honest nulls (UI hides them).
-    signal: null,
-    battery: null,
+    // VCS-backed only — never invent client-side values.
+    signal: typeof d.signal === 'number' ? d.signal : null,
+    battery: typeof d.battery === 'number' ? d.battery : null,
+    extPower: typeof d.extPower === 'boolean' ? d.extPower : null,
+    diagUpdatedAt: typeof d.diagUpdatedAt === 'string' ? d.diagUpdatedAt : null,
   };
 }
 

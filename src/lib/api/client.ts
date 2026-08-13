@@ -286,12 +286,26 @@ export interface AuthUser {
 export interface NotificationPrefs {
   email: boolean;
   sms: boolean;
+  webpush: boolean;
 }
 
 export interface NotifyProviders {
   email: boolean;
   sms: boolean;
+  webpush: boolean;
 }
+
+export const emptyNotificationPrefs = (): NotificationPrefs => ({
+  email: false,
+  sms: false,
+  webpush: false,
+});
+
+export const emptyNotifyProviders = (): NotifyProviders => ({
+  email: false,
+  sms: false,
+  webpush: false,
+});
 
 export interface MeResponse {
   user: AuthUser;
@@ -299,6 +313,7 @@ export interface MeResponse {
   notificationPrefs?: NotificationPrefs;
   providers?: NotifyProviders;
   mfaEnabled?: boolean;
+  vapidPublicKey?: string;
 }
 
 export interface Page<T> {
@@ -469,6 +484,12 @@ export interface ApiDevice {
   mapped?: boolean;
   firmware?: string;
   lastMessageAt?: string;
+  /** GSM/signal from VCS; omitted/null when not reported. */
+  signal?: number | null;
+  /** Battery % from VCS; omitted/null when not reported. */
+  battery?: number | null;
+  extPower?: boolean | null;
+  diagUpdatedAt?: string | null;
 }
 
 export interface ApiDeviceAssignment {
@@ -642,6 +663,8 @@ export const api = {
       cancelAtPeriodEnd?: boolean;
       checkoutAvailable?: boolean;
       portalAvailable?: boolean;
+      trialEndsAt?: string;
+      trialDaysLeft?: number;
     }>('/billing/subscription');
   },
   createBillingCheckoutSession(body: {
@@ -660,24 +683,42 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
-  patchBillingPlan(plan: string) {
+  patchBillingPlan(body: { plan: string; status?: string; trialEndsAt?: string }) {
     return request<{
       tenantId: string;
       plan: string;
       status: string;
       entitlements: string[];
+      trialEndsAt?: string;
+      trialDaysLeft?: number;
     }>('/billing/plan', {
       method: 'PATCH',
-      body: JSON.stringify({ plan }),
+      body: JSON.stringify(body),
     });
   },
   me() {
     return request<MeResponse>('/auth/me');
   },
-  updateNotificationPrefs(body: { email?: boolean; sms?: boolean }) {
+  updateNotificationPrefs(body: { email?: boolean; sms?: boolean; webpush?: boolean }) {
     return request<NotificationPrefs>('/auth/me/notification-prefs', {
       method: 'PATCH',
       body: JSON.stringify(body),
+    });
+  },
+  registerWebPush(body: {
+    endpoint: string;
+    keys: { p256dh: string; auth: string };
+    userAgent?: string;
+  }) {
+    return request<{ id: string; endpoint: string }>('/auth/me/web-push', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  unregisterWebPush(endpoint?: string) {
+    return request<void>('/auth/me/web-push', {
+      method: 'DELETE',
+      body: JSON.stringify(endpoint ? { endpoint } : {}),
     });
   },
   logout() {
@@ -1064,6 +1105,66 @@ export const api = {
   },
   updateDriver(id: string, body: Json) {
     return request<Record<string, unknown>>(`/drivers/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  getDriverSafety(id: string) {
+    return request<{
+      driverId: string;
+      date: string;
+      score: number | null;
+      components: {
+        overspeed: number;
+        harshBraking: number;
+        idleTimeout: number;
+        deduction: number;
+      };
+      updatedAt?: string;
+      openCoachingCount?: number;
+    }>(`/drivers/${id}/safety`);
+  },
+  listDriverSafetyHistory(id: string, params?: { days?: number; from?: string; to?: string }) {
+    const q = new URLSearchParams();
+    if (params?.days) q.set('days', String(params.days));
+    if (params?.from) q.set('from', params.from);
+    if (params?.to) q.set('to', params.to);
+    const qs = q.toString();
+    return request<{ items: Array<{ date: string; score: number; components: Record<string, number> }> }>(
+      `/drivers/${id}/safety/history${qs ? `?${qs}` : ''}`,
+    );
+  },
+  listCoaching(params?: { driverId?: string; status?: string; page?: number; pageSize?: number }) {
+    const q = new URLSearchParams();
+    if (params?.driverId) q.set('driverId', params.driverId);
+    if (params?.status) q.set('status', params.status);
+    if (params?.page) q.set('page', String(params.page));
+    if (params?.pageSize) q.set('pageSize', String(params.pageSize));
+    const qs = q.toString();
+    return request<{
+      items: Array<{
+        id: string;
+        driverId: string;
+        alertId?: string;
+        status: string;
+        scoreDate?: string;
+        notes: string;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+      total: number;
+      page: number;
+      pageSize: number;
+    }>(`/coaching${qs ? `?${qs}` : ''}`);
+  },
+  createCoaching(body: Json) {
+    return request<Record<string, unknown>>('/coaching', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchCoaching(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/coaching/${id}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
     });
@@ -1533,6 +1634,29 @@ export const api = {
     return request<{ items: Record<string, unknown>[] }>(
       `/fuel/analytics/by-vehicle${qs ? `?${qs}` : ''}`,
     );
+  },
+  fuelProbeSeries(params: { vehicleId: string; from?: string; to?: string; bucket?: string }) {
+    const sp = new URLSearchParams();
+    sp.set('vehicleId', params.vehicleId);
+    if (params.from) sp.set('from', params.from);
+    if (params.to) sp.set('to', params.to);
+    if (params.bucket) sp.set('bucket', params.bucket);
+    return request<{
+      vehicleId?: string;
+      from?: string;
+      to?: string;
+      bucket?: string;
+      currentPct?: number | null;
+      currentUpdatedAt?: string | null;
+      capFuelProbe?: boolean;
+      points?: Array<{
+        t?: string;
+        avgPct?: number;
+        minPct?: number;
+        maxPct?: number;
+        samples?: number;
+      }>;
+    }>(`/fuel/probe/series?${sp.toString()}`);
   },
   downloadFuelImportTemplate() {
     return (async () => {
@@ -3406,8 +3530,8 @@ export async function restoreSession(): Promise<{
     setSession(token, user.tenantId, user.email || getStoredEmail() || undefined);
     return {
       user,
-      notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
-      providers: me.providers ?? { email: false, sms: false },
+      notificationPrefs: me.notificationPrefs ?? emptyNotificationPrefs(),
+      providers: me.providers ?? emptyNotifyProviders(),
     };
   } catch {
     clearSession();

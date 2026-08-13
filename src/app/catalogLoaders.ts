@@ -388,7 +388,10 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           hireDate: str(d.hireDate) || undefined,
           notes: str(d.notes) || undefined,
           photoUrl: str(d.photoUrl) || undefined,
-          safety: num(d.safety),
+          safety:
+            d.safety == null && d.safetyScore == null
+              ? null
+              : num(d.safety ?? d.safetyScore),
           lastTrip: str(d.lastTrip),
         })),
       };

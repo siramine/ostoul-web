@@ -445,7 +445,16 @@
   "drivers": {
     "title": "Driver Roster",
     "add": "Add driver",
-    "safetyComingSoon": "Driver scoring coming soon"
+    "safetyComingSoon": "Driver scoring coming soon",
+    "safetySummary": "Safety summary",
+    "todayScore": "Today's score",
+    "noScoreYet": "No score yet",
+    "componentOverspeed": "Overspeed events",
+    "componentHarsh": "Harsh braking events",
+    "componentIdle": "Idle timeout events",
+    "historyLabel": "History (30d)",
+    "coachingItem": "Coaching",
+    "coachingEmpty": "No coaching items"
   },
   "reliability": {
     "title": "Fleet Reliability",
@@ -472,6 +481,7 @@
     "lastPosition": "Last position",
     "powerBattery": "Power / battery",
     "gsmSats": "GSM / sats",
+    "diagUpdated": "Diag updated",
     "unassigned": "Unassigned",
     "timeline": "Diagnostic timeline",
     "timelineHint": "Presence transitions recorded from device online/offline and stale detection.",
@@ -742,7 +752,12 @@
     "previewStats": "Preview: {{rows}} rows, {{skipped}} skipped, {{warnings}} warnings",
     "confirmImport": "Confirm import",
     "line": "Line",
-    "message": "Message"
+    "message": "Message",
+    "tankLevel": "Tank level",
+    "probeVehicle": "Probe vehicle",
+    "noProbe": "No fuel probe on assigned device",
+    "noProbeData": "No probe data in this range",
+    "theftTip": "Sudden drop while stationary — possible fuel theft. Check the vehicle and recent alerts."
   },
   "calendar": {
     "displayMode": "Display mode",
@@ -1699,7 +1714,25 @@
       "trialing": "Trialing",
       "pastDue": "Past due",
       "canceled": "Canceled",
-      "suspended": "Suspended"
+      "suspended": "Suspended",
+      "expired": "Expired"
+    },
+    "trial": {
+      "active": "You are on a trial plan.",
+      "daysLeft_one": "1 day left in your trial.",
+      "daysLeft_other": "{{count}} days left in your trial.",
+      "daysLeft": "{{count}} days left in your trial.",
+      "endsAt": "Trial ends {{when}}",
+      "bannerDays_one": "1 day left in your trial.",
+      "bannerDays_other": "{{count}} days left in your trial.",
+      "bannerDays": "{{count}} days left in your trial.",
+      "bannerDaysUntil_one": "Trial ends tomorrow ({{when}}).",
+      "bannerDaysUntil_other": "Trial ends in {{count}} days ({{when}}).",
+      "bannerDaysUntil": "Trial ends in {{count}} days ({{when}}).",
+      "bannerEnded": "Your trial has ended. Convert to keep access.",
+      "ctaCheckout": "Convert with Checkout",
+      "ctaContact": "Contact sales",
+      "ctaBilling": "Billing"
     },
     "entitlement": {
       "fleet": "Fleet tracking",
@@ -2207,6 +2240,13 @@
       "idle": "Idle",
       "harsh": "Harsh event",
       "offline": "Offline",
+      "idle_timeout": "Idle timeout",
+      "harsh_braking": "Harsh braking",
+      "geofence_enter": "Geofence enter",
+      "geofence_exit": "Geofence exit",
+      "battery_low": "Battery low",
+      "ext_power_lost": "External power lost",
+      "fuel_sudden_drop": "Fuel sudden drop (probe)",
       "yes": "Yes",
       "no": "No",
       "on": "On",
@@ -3128,11 +3168,16 @@
         "locale": "Language",
         "density": "Density",
         "notifyEmail": "Email notifications",
+        "notifyWebPush": "Browser push notifications",
         "action": "After apply"
       },
       "hint": {
         "notifyEmailOn": "Sends overspeed and alert fan-out to your account email.",
-        "notifyEmailOff": "Preference is stored; outbound email requires OSTOUL_EMAIL_* on the API."
+        "notifyEmailOff": "Preference is stored; outbound email requires OSTOUL_EMAIL_* on the API.",
+        "notifyWebPushOn": "Alerts fan out to this browser when permission is granted.",
+        "notifyWebPushOff": "Preference is stored; outbound push requires OSTOUL_VAPID_* on the API.",
+        "notifyWebPushUnsupported": "This browser does not support Web Push.",
+        "notifyWebPushFailed": "Could not subscribe this browser for push."
       }
     },
     "switch-org": {

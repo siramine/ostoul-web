@@ -271,6 +271,31 @@
   background: var(--surface);
 }
 
+.trialBanner {
+  flex: none;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 8px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--amber) 35%, var(--border));
+  background: var(--amber-subtle);
+  color: var(--text);
+}
+
+.trialBannerText {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.trialBannerActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .crumbs {
   display: flex;
   align-items: center;

@@ -272,7 +272,7 @@ export interface Driver {
   hireDate?: string;
   notes?: string;
   photoUrl?: string;
-  safety: number;
+  safety: number | null;
   lastTrip: string;
 }
 
@@ -287,10 +287,14 @@ export interface Device {
   mapped?: boolean;
   lastMsg: string;
   firmware: string;
-  /** GSM/signal strength % when known from telemetry; null when not reported. */
+  /** GSM/signal from VCS/reliability; null when not reported (UI shows —). */
   signal: number | null;
-  /** Battery % when known from telemetry; null when not reported. */
+  /** Battery % from VCS/reliability; null when not reported (UI shows —). */
   battery: number | null;
+  /** External power from VCS; null when not reported. */
+  extPower?: boolean | null;
+  /** Last diagnostic extract time from VCS. */
+  diagUpdatedAt?: string | null;
 }
 
 export interface User {

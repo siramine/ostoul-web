@@ -967,7 +967,7 @@ export function buildEntityModel(app: OstoulContextValue) {
       'Jobs',
       'Trips',
       'Messages',
-      'Safety',
+      ...( (app.entitlements || []).includes('driver_safety') ? (['Safety'] as const) : []),
       'Compliance',
       'Documents',
       'Activity',
@@ -1201,7 +1201,36 @@ export function buildEntityModel(app: OstoulContextValue) {
         columns,
       );
     } else if (tab === 'safety') {
-      recordTitle = 'Safety summary';
+      recordTitle = String(
+        i18n.t('drivers.safetySummary', { defaultValue: 'Safety summary' }),
+      );
+      const summary = (d.safetySummary || null) as {
+        score?: number | null;
+        components?: {
+          overspeed?: number;
+          harshBraking?: number;
+          idleTimeout?: number;
+          deduction?: number;
+        };
+        openCoachingCount?: number;
+        date?: string;
+      } | null;
+      const history = Array.isArray(d.safetyHistory)
+        ? (d.safetyHistory as Array<{ date?: string; score?: number }>)
+        : [];
+      const coaching = Array.isArray(d.coachingItems)
+        ? (d.coachingItems as Array<{
+            id?: string;
+            status?: string;
+            notes?: string;
+            scoreDate?: string;
+            updatedAt?: string;
+          }>)
+        : [];
+      const scoreLabel =
+        summary?.score == null
+          ? String(i18n.t('drivers.noScoreYet', { defaultValue: 'No score yet' }))
+          : String(summary.score);
       columns = [col('Metric'), col('Value', 'right')];
       rows = toRows(
         [
@@ -1210,28 +1239,103 @@ export function buildEntityModel(app: OstoulContextValue) {
             cells: [
               text(
                 String(
-                  i18n.t('drivers.safetyComingSoon', {
-                    defaultValue: 'Driver scoring coming soon',
+                  i18n.t('drivers.todayScore', {
+                    defaultValue: "Today's score",
                   }),
                 ),
               ),
-              text('—', { color: 'var(--muted)' }),
+              text(scoreLabel, {
+                mono: true,
+                color: summary?.score == null ? 'var(--muted)' : undefined,
+              }),
+            ],
+          },
+          {
+            id: 'overspeed',
+            cells: [
+              text(
+                String(
+                  i18n.t('drivers.componentOverspeed', {
+                    defaultValue: 'Overspeed events',
+                  }),
+                ),
+              ),
+              text(String(summary?.components?.overspeed ?? 0), { mono: true }),
             ],
           },
           {
             id: 'harsh',
             cells: [
-              text('Harsh events (loaded trips)'),
-              text(String(harshTotal), { mono: true }),
+              text(
+                String(
+                  i18n.t('drivers.componentHarsh', {
+                    defaultValue: 'Harsh braking events',
+                  }),
+                ),
+              ),
+              text(String(summary?.components?.harshBraking ?? 0), { mono: true }),
             ],
           },
           {
-            id: 'trips',
+            id: 'idle',
             cells: [
-              text('Trips (loaded)'),
-              text(String(tripCount), { mono: true }),
+              text(
+                String(
+                  i18n.t('drivers.componentIdle', {
+                    defaultValue: 'Idle timeout events',
+                  }),
+                ),
+              ),
+              text(String(summary?.components?.idleTimeout ?? 0), { mono: true }),
             ],
           },
+          {
+            id: 'history',
+            cells: [
+              text(
+                String(
+                  i18n.t('drivers.historyLabel', {
+                    defaultValue: 'History (30d)',
+                  }),
+                ),
+              ),
+              text(
+                history.length
+                  ? history
+                      .slice(-14)
+                      .map((h) => `${h.date?.slice(5) ?? '?'}:${h.score ?? '—'}`)
+                      .join(' · ')
+                  : '—',
+                { color: history.length ? undefined : 'var(--muted)' },
+              ),
+            ],
+          },
+          ...coaching.slice(0, 8).map((c, i) => ({
+            id: `coach-${c.id || i}`,
+            cells: [
+              text(
+                `${String(i18n.t('drivers.coachingItem', { defaultValue: 'Coaching' }))}: ${c.status || 'open'}${c.scoreDate ? ` (${c.scoreDate})` : ''}`,
+              ),
+              text(c.notes || '—', { color: c.notes ? undefined : 'var(--muted)' }),
+            ],
+          })),
+          ...(coaching.length === 0
+            ? [
+                {
+                  id: 'coach-empty',
+                  cells: [
+                    text(
+                      String(
+                        i18n.t('drivers.coachingEmpty', {
+                          defaultValue: 'No coaching items',
+                        }),
+                      ),
+                    ),
+                    text('—', { color: 'var(--muted)' }),
+                  ],
+                },
+              ]
+            : []),
         ],
         columns,
       );
@@ -1354,12 +1458,31 @@ export function buildEntityModel(app: OstoulContextValue) {
         tab === 'connectivity'
           ? [
               ['State', str('state') || '—'],
-              ...(typeof d.signal === 'number'
-                ? ([['Signal', `${d.signal}%`]] as Array<[string, string]>)
-                : []),
-              ...(typeof d.battery === 'number'
-                ? ([['Battery', `${d.battery}%`]] as Array<[string, string]>)
-                : []),
+              [
+                'External power',
+                d.extPower === true ? 'On' : d.extPower === false ? 'Off' : '—',
+              ],
+              [
+                'Signal',
+                typeof d.signal === 'number' && !Number.isNaN(d.signal)
+                  ? String(d.signal)
+                  : '—',
+              ],
+              [
+                'Battery',
+                typeof d.battery === 'number' && !Number.isNaN(d.battery)
+                  ? `${d.battery}%`
+                  : '—',
+              ],
+              [
+                'Diagnostics updated',
+                d.diagUpdatedAt
+                  ? (() => {
+                      const t = new Date(d.diagUpdatedAt);
+                      return Number.isNaN(t.getTime()) ? '—' : t.toLocaleString();
+                    })()
+                  : '—',
+              ],
               ['Last message', str('lastMsg') || '—'],
             ]
           : tab === 'firmware'
@@ -1768,7 +1891,7 @@ export function buildEntityModel(app: OstoulContextValue) {
               license: (str('license') || 'valid') as Driver['license'],
               status: (str('status') || 'off-duty') as Driver['status'],
               vehicle: str('vehicle'),
-              safety: num('safety'),
+              safety: null,
               lastTrip: str('lastTrip') || '—',
             });
             app.setDetailTab('messages');

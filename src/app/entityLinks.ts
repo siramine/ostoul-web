@@ -30,7 +30,7 @@ const emptyDriver = (
   vehicle: '—',
   phone: '—',
   license: 'valid',
-  safety: 0,
+  safety: null,
   lastTrip: '—',
   ...partial,
 });

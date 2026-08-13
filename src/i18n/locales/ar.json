@@ -445,7 +445,16 @@
   "drivers": {
     "title": "قائمة السائقين",
     "add": "إضافة سائق",
-    "safetyComingSoon": "تقييم السائق قريباً"
+    "safetyComingSoon": "تقييم السائق قريباً",
+    "safetySummary": "ملخص السلامة",
+    "todayScore": "درجة اليوم",
+    "noScoreYet": "لا توجد درجة بعد",
+    "componentOverspeed": "أحداث السرعة الزائدة",
+    "componentHarsh": "أحداث الفرملة القاسية",
+    "componentIdle": "أحداث التوقف",
+    "historyLabel": "السجل (30 يوماً)",
+    "coachingItem": "تدريب",
+    "coachingEmpty": "لا توجد عناصر تدريب"
   },
   "reliability": {
     "title": "موثوقية الأسطول",
@@ -472,6 +481,7 @@
     "lastPosition": "آخر موقع",
     "powerBattery": "الطاقة / البطارية",
     "gsmSats": "GSM / الأقمار",
+    "diagUpdated": "آخر تشخيص",
     "unassigned": "غير مُعيّن",
     "timeline": "المخطط الزمني للتشخيص",
     "timelineHint": "تُسجّل انتقالات التواجد من اتصال الجهاز أو انقطاعه واكتشاف البيانات القديمة.",
@@ -742,7 +752,12 @@
     "previewStats": "المعاينة: {{rows}} صفًا، تم تخطي {{skipped}}، {{warnings}} تحذيرًا",
     "confirmImport": "تأكيد الاستيراد",
     "line": "السطر",
-    "message": "الرسالة"
+    "message": "الرسالة",
+    "tankLevel": "مستوى الخزان",
+    "probeVehicle": "مركبة المسبار",
+    "noProbe": "لا يوجد مسبار وقود على الجهاز المعيَّن",
+    "noProbeData": "لا توجد بيانات مسبار في هذه الفترة",
+    "theftTip": "انخفاض مفاجئ أثناء التوقف — احتمال سرقة وقود. تحقق من المركبة والتنبيهات الأخيرة."
   },
   "calendar": {
     "displayMode": "وضع العرض",
@@ -1647,7 +1662,25 @@
       "trialing": "تجريبي",
       "pastDue": "متأخر الدفع",
       "canceled": "ملغى",
-      "suspended": "موقوف"
+      "suspended": "موقوف",
+      "expired": "منتهي"
+    },
+    "trial": {
+      "active": "أنت في فترة تجريبية.",
+      "daysLeft_one": "يوم واحد متبقٍ في الفترة التجريبية.",
+      "daysLeft_other": "{{count}} أيام متبقية في الفترة التجريبية.",
+      "daysLeft": "{{count}} أيام متبقية في الفترة التجريبية.",
+      "endsAt": "تنتهي الفترة التجريبية في {{when}}",
+      "bannerDays_one": "يوم واحد متبقٍ في الفترة التجريبية.",
+      "bannerDays_other": "{{count}} أيام متبقية في الفترة التجريبية.",
+      "bannerDays": "{{count}} أيام متبقية في الفترة التجريبية.",
+      "bannerDaysUntil_one": "تنتهي الفترة التجريبية غداً ({{when}}).",
+      "bannerDaysUntil_other": "تنتهي الفترة التجريبية خلال {{count}} أيام ({{when}}).",
+      "bannerDaysUntil": "تنتهي الفترة التجريبية خلال {{count}} أيام ({{when}}).",
+      "bannerEnded": "انتهت فترتك التجريبية. حوّل الاشتراك للاحتفاظ بالوصول.",
+      "ctaCheckout": "التحويل عبر Checkout",
+      "ctaContact": "اتصل بالمبيعات",
+      "ctaBilling": "الفوترة"
     },
     "entitlement": {
       "fleet": "تتبع الأسطول",
@@ -2155,6 +2188,13 @@
       "idle": "خامل",
       "harsh": "حدث عنيف",
       "offline": "غير متصل",
+      "idle_timeout": "مهلة الخمول",
+      "harsh_braking": "فرملة عنيفة",
+      "geofence_enter": "دخول السياج الجغرافي",
+      "geofence_exit": "خروج السياج الجغرافي",
+      "battery_low": "بطارية منخفضة",
+      "ext_power_lost": "انقطاع الطاقة الخارجية",
+      "fuel_sudden_drop": "هبوط مفاجئ للوقود (مسبار)",
       "yes": "نعم",
       "no": "لا",
       "on": "تشغيل",
@@ -3076,11 +3116,16 @@
         "locale": "اللغة",
         "density": "الكثافة",
         "notifyEmail": "إشعارات البريد الإلكتروني",
+        "notifyWebPush": "إشعارات المتصفح",
         "action": "بعد التطبيق"
       },
       "hint": {
         "notifyEmailOn": "يرسل إشعارات تجاوز السرعة والتنبيهات إلى البريد الإلكتروني لحسابك.",
-        "notifyEmailOff": "يتم حفظ التفضيل؛ يتطلب البريد الصادر OSTOUL_EMAIL_* على API."
+        "notifyEmailOff": "يتم حفظ التفضيل؛ يتطلب البريد الصادر OSTOUL_EMAIL_* على API.",
+        "notifyWebPushOn": "تُرسل التنبيهات إلى هذا المتصفح عند منح الإذن.",
+        "notifyWebPushOff": "يتم حفظ التفضيل؛ يتطلب الدفع الصادر OSTOUL_VAPID_* على API.",
+        "notifyWebPushUnsupported": "هذا المتصفح لا يدعم إشعارات الويب.",
+        "notifyWebPushFailed": "تعذر الاشتراك في إشعارات هذا المتصفح."
       }
     },
     "switch-org": {

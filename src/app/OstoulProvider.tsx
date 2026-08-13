@@ -22,8 +22,8 @@ import type {
   Vehicle,
 } from '../data/types';
 import type { Geofence } from '../data/domains';
-import { api, ApiError, clearSession, getStoredEmail, getTenantId, getToken, getRefreshToken, loginWithCredentials, completeMfaChallenge, completeMfaEnrollment, loginWithSsoCallback, onUnauthorized, restoreSession, setSession, signupWithCredentials } from '../lib/api/client';
-import type { ApiPosition, AuthUser } from '../lib/api/client';
+import { api, ApiError, clearSession, emptyNotificationPrefs, emptyNotifyProviders, getStoredEmail, getTenantId, getToken, getRefreshToken, loginWithCredentials, completeMfaChallenge, completeMfaEnrollment, loginWithSsoCallback, onUnauthorized, restoreSession, setSession, signupWithCredentials } from '../lib/api/client';
+import type { ApiPosition, AuthUser, NotificationPrefs, NotifyProviders } from '../lib/api/client';
 import { takeReturnRoute } from '../lib/auth/returnUrl';
 import { defaultLandingView } from '../lib/rbac';
 import { AppDialog } from '../components/overlays/AppDialog';
@@ -78,11 +78,28 @@ import {
 import {
   emptyHydrated,
   initialOstoulState,
+  type BillingSnapshot,
   type MapTimeWindow,
   type OstoulState,
 } from './state';
 import { overviewToStatCards } from '../lib/api/overview';
 import { mapAlert, mapDevice, mapTrip, mapVehicle } from '../lib/api/mappers';
+
+function billingSnapshotFromSub(sub: {
+  plan: string;
+  status: string;
+  trialEndsAt?: string;
+  trialDaysLeft?: number;
+  checkoutAvailable?: boolean;
+}): BillingSnapshot {
+  return {
+    plan: sub.plan,
+    status: sub.status,
+    trialEndsAt: sub.trialEndsAt,
+    trialDaysLeft: sub.trialDaysLeft,
+    checkoutAvailable: Boolean(sub.checkoutAvailable),
+  };
+}
 
 const THEME_KEY = 'ostoul-theme';
 const SSE_RETRY_MS = 15_000;
@@ -770,9 +787,10 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       data: Awaited<ReturnType<typeof bootstrapCoreFromApi>>,
       user: AuthUser,
       extras?: {
-        notificationPrefs?: { email: boolean; sms: boolean };
-        providers?: { email: boolean; sms: boolean };
+        notificationPrefs?: NotificationPrefs;
+        providers?: NotifyProviders;
         entitlements?: string[];
+        billing?: BillingSnapshot | null;
       },
     ) => {
       fleetNamesRef.current = data.fleetNames;
@@ -793,6 +811,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         notificationPrefs: extras?.notificationPrefs ?? s.notificationPrefs,
         notifyProviders: extras?.providers ?? s.notifyProviders,
         entitlements: extras?.entitlements ?? s.entitlements,
+        billing: extras?.billing !== undefined ? extras.billing : s.billing,
         plateByVehicle: data.plateByVehicle,
         catalog: emptyCatalog(),
         hydrated: emptyHydrated(),
@@ -833,22 +852,26 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
     async (
       user: AuthUser,
       extras?: {
-        notificationPrefs?: { email: boolean; sms: boolean };
-        providers?: { email: boolean; sms: boolean };
+        notificationPrefs?: NotificationPrefs;
+        providers?: NotifyProviders;
         entitlements?: string[];
+        billing?: BillingSnapshot | null;
       },
     ) => {
       const data = await bootstrapCoreFromApi(user);
       let entitlements = extras?.entitlements ?? [];
+      let billing = extras?.billing ?? null;
       if (!extras?.entitlements) {
         try {
           const sub = await api.billingSubscription();
           entitlements = sub.entitlements || [];
+          billing = billingSnapshotFromSub(sub);
         } catch {
           entitlements = [];
+          billing = null;
         }
       }
-      applyBootstrapped(data, user, { ...extras, entitlements });
+      applyBootstrapped(data, user, { ...extras, entitlements, billing });
       try {
         const flagSlice = await fetchCatalogKey('flags');
         setState((s) => ({
@@ -917,14 +940,17 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         const data = await bootstrapCoreFromApi(user);
         if (cancelled) return;
         let entitlements: string[] = [];
+        let billing: BillingSnapshot | null = null;
         try {
           const sub = await api.billingSubscription();
           entitlements = sub.entitlements || [];
+          billing = billingSnapshotFromSub(sub);
         } catch {
           entitlements = [];
+          billing = null;
         }
         if (cancelled) return;
-        applyBootstrapped(data, user, { notificationPrefs, providers, entitlements });
+        applyBootstrapped(data, user, { notificationPrefs, providers, entitlements, billing });
         try {
           const flagSlice = await fetchCatalogKey('flags');
           if (!cancelled) {
@@ -1696,15 +1722,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         parseLocation(window.location.pathname, window.location.search);
       let extras:
         | {
-            notificationPrefs: { email: boolean; sms: boolean };
-            providers: { email: boolean; sms: boolean };
+            notificationPrefs: NotificationPrefs;
+            providers: NotifyProviders;
           }
         | undefined;
       try {
         const me = await api.me();
         extras = {
-          notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
-          providers: me.providers ?? { email: false, sms: false },
+          notificationPrefs: me.notificationPrefs ?? emptyNotificationPrefs(),
+          providers: me.providers ?? emptyNotifyProviders(),
         };
       } catch {
         /* prefs optional at login */
@@ -1748,15 +1774,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         parseLocation(window.location.pathname, window.location.search);
       let extras:
         | {
-            notificationPrefs: { email: boolean; sms: boolean };
-            providers: { email: boolean; sms: boolean };
+            notificationPrefs: NotificationPrefs;
+            providers: NotifyProviders;
           }
         | undefined;
       try {
         const me = await api.me();
         extras = {
-          notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
-          providers: me.providers ?? { email: false, sms: false },
+          notificationPrefs: me.notificationPrefs ?? emptyNotificationPrefs(),
+          providers: me.providers ?? emptyNotifyProviders(),
         };
       } catch {
         /* prefs optional at login */
@@ -1826,15 +1852,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       );
       let extras:
         | {
-            notificationPrefs: { email: boolean; sms: boolean };
-            providers: { email: boolean; sms: boolean };
+            notificationPrefs: NotificationPrefs;
+            providers: NotifyProviders;
           }
         | undefined;
       try {
         const me = await api.me();
         extras = {
-          notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
-          providers: me.providers ?? { email: false, sms: false },
+          notificationPrefs: me.notificationPrefs ?? emptyNotificationPrefs(),
+          providers: me.providers ?? emptyNotifyProviders(),
         };
       } catch {
         /* prefs optional at signup */
@@ -1875,15 +1901,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       pendingRouteRef.current = fromReturn ?? parseLocation('/', '');
       let extras:
         | {
-            notificationPrefs: { email: boolean; sms: boolean };
-            providers: { email: boolean; sms: boolean };
+            notificationPrefs: NotificationPrefs;
+            providers: NotifyProviders;
           }
         | undefined;
       try {
         const me = await api.me();
         extras = {
-          notificationPrefs: me.notificationPrefs ?? { email: false, sms: false },
-          providers: me.providers ?? { email: false, sms: false },
+          notificationPrefs: me.notificationPrefs ?? emptyNotificationPrefs(),
+          providers: me.providers ?? emptyNotifyProviders(),
         };
       } catch {
         /* prefs optional at login */
@@ -1931,6 +1957,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       apiUser: null,
       apiUserEmail: null,
       entitlements: [],
+      billing: null,
       vehicles: [],
       alertsFull: [],
       alertRules: [],
@@ -2097,6 +2124,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       openDriver: (d) => {
         goDetail('driver', { ...d, crumb: d.name });
         if (!apiConnectedRef.current) return;
+        const hasSafety = (entitlementsRef.current || []).includes('driver_safety');
         void Promise.all([
           api.getDriver(d.id),
           api
@@ -2105,8 +2133,21 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           api
             .listDriverMessages(d.id)
             .catch(() => ({ items: [] as Record<string, unknown>[] })),
+          hasSafety
+            ? api.getDriverSafety(d.id).catch(() => null)
+            : Promise.resolve(null),
+          hasSafety
+            ? api.listDriverSafetyHistory(d.id, { days: 30 }).catch(() => ({ items: [] }))
+            : Promise.resolve({ items: [] as Array<Record<string, unknown>> }),
+          hasSafety
+            ? api.listCoaching({ driverId: d.id, pageSize: 50 }).catch(() => ({ items: [] }))
+            : Promise.resolve({ items: [] as Array<Record<string, unknown>> }),
         ])
-          .then(([raw, jobs, msgs]) => {
+          .then(([raw, jobs, msgs, safety, history, coaching]) => {
+            const safetyVal =
+              raw.safety == null && raw.safetyScore == null
+                ? safety?.score ?? null
+                : Number(raw.safetyScore ?? raw.safety);
             setState((s) => {
               if (s.view !== 'driver') return s;
               return {
@@ -2119,7 +2160,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   license: String(raw.license ?? d.license),
                   status: String(raw.status ?? d.status),
                   vehicle: String(raw.vehiclePlate ?? raw.vehicle ?? d.vehicle),
-                  safety: Number(raw.safetyScore ?? raw.safety ?? d.safety),
+                  safety: safetyVal == null || Number.isNaN(Number(safetyVal)) ? null : Number(safetyVal),
                   lastTrip: String(raw.lastTrip ?? d.lastTrip),
                   licenseClass: String(raw.licenseClass ?? ''),
                   licenseNumber: String(raw.licenseNumber ?? ''),
@@ -2132,6 +2173,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   photoUrl: raw.photoUrl ? String(raw.photoUrl) : undefined,
                   jobs: jobs.items || [],
                   messages: msgs.items || [],
+                  safetySummary: safety,
+                  safetyHistory: history.items || [],
+                  coachingItems: coaching.items || [],
                   crumb: String(raw.name ?? d.name),
                 },
               };

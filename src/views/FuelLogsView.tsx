@@ -72,6 +72,20 @@ export interface FuelImportPreview {
   pendingFile?: File;
 }
 
+export interface FuelProbeSeries {
+  vehicleId: string;
+  currentPct?: number | null;
+  currentUpdatedAt?: string | null;
+  capFuelProbe?: boolean;
+  points: Array<{ t: string; avgPct: number }>;
+  theftTip?: boolean;
+}
+
+export interface FuelProbeVehicleOption {
+  vehicleId: string;
+  plate: string;
+}
+
 export interface FuelLogsViewProps {
   rows: FuelLogRow[];
   loading?: boolean;
@@ -94,6 +108,10 @@ export interface FuelLogsViewProps {
   onImportCancel?: () => void;
   importPreview?: FuelImportPreview | null;
   importBusy?: boolean;
+  probeSeries?: FuelProbeSeries | null;
+  probeVehicles?: FuelProbeVehicleOption[];
+  probeVehicleId?: string;
+  onProbeVehicleChange?: (vehicleId: string) => void;
 }
 
 export function FuelLogsView({
@@ -118,6 +136,10 @@ export function FuelLogsView({
   onImportCancel,
   importPreview,
   importBusy,
+  probeSeries,
+  probeVehicles = [],
+  probeVehicleId = '',
+  onProbeVehicleChange,
 }: FuelLogsViewProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -126,6 +148,9 @@ export function FuelLogsView({
   const pager = useClientPager(rows, query);
   const trend = (analytics?.daily || []).map((d) =>
     Number.isFinite(d.lPer100) ? d.lPer100 : 0,
+  );
+  const tankTrend = (probeSeries?.points || []).map((p) =>
+    Number.isFinite(p.avgPct) ? p.avgPct : 0,
   );
   const canImport = !planRequired && allowWrite && !!onImportDryRun;
 
@@ -295,6 +320,51 @@ export function FuelLogsView({
         </>
       ) : null}
       {analytics?.dataQuality ? <p className={styles.muted}>{analytics.dataQuality}</p> : null}
+
+      {!planRequired && probeVehicles.length > 0 ? (
+        <div className={styles.panel} style={{ marginTop: 16, padding: 12 }}>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
+            <h2 className={styles.panelTitle} style={{ margin: 0 }}>
+              {t('fuel.tankLevel')}
+            </h2>
+            <select
+              className={styles.select}
+              value={probeVehicleId}
+              aria-label={t('fuel.probeVehicle')}
+              onChange={(e) => onProbeVehicleChange?.(e.target.value)}
+            >
+              {probeVehicles.map((v) => (
+                <option key={v.vehicleId} value={v.vehicleId}>
+                  {v.plate || v.vehicleId}
+                </option>
+              ))}
+            </select>
+            <span className={styles.statValue}>
+              {typeof probeSeries?.currentPct === 'number'
+                ? `${probeSeries.currentPct.toFixed(0)}%`
+                : '—'}
+            </span>
+          </div>
+          {probeSeries?.theftTip ? (
+            <p className={styles.muted} style={{ marginTop: 8 }}>
+              {t('fuel.theftTip')}
+            </p>
+          ) : null}
+          {!probeSeries?.capFuelProbe && probeSeries?.currentPct == null ? (
+            <p className={styles.muted} style={{ marginTop: 8 }}>
+              {t('fuel.noProbe')}
+            </p>
+          ) : tankTrend.length > 1 ? (
+            <div style={{ marginTop: 8 }}>
+              <TrendChart data={tankTrend} />
+            </div>
+          ) : (
+            <p className={styles.muted} style={{ marginTop: 8 }}>
+              {t('fuel.noProbeData')}
+            </p>
+          )}
+        </div>
+      ) : null}
 
       {byVehicle.length > 0 ? (
         <div style={{ marginTop: 20 }}>

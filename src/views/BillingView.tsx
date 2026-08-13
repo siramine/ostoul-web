@@ -24,10 +24,15 @@ type SubState = {
   ents: string[];
   periodEnd?: string;
   cancelAtPeriodEnd?: boolean;
+  trialEndsAt?: string;
+  trialDaysLeft?: number;
   checkoutAvailable: boolean;
   portalAvailable: boolean;
   providerConfigured: boolean;
 };
+
+const TRIAL_CONTACT_MAILTO =
+  'mailto:sales@ostoul.com?subject=Convert%20Ostoul%20trial';
 
 export function BillingView({ onToast }: BillingViewProps) {
   const { t } = useTranslation();
@@ -63,6 +68,8 @@ export function BillingView({ onToast }: BillingViewProps) {
           ents: s.entitlements || [],
           periodEnd: s.currentPeriodEnd,
           cancelAtPeriodEnd: Boolean(s.cancelAtPeriodEnd),
+          trialEndsAt: s.trialEndsAt,
+          trialDaysLeft: s.trialDaysLeft,
           checkoutAvailable: Boolean(s.checkoutAvailable),
           portalAvailable: Boolean(s.portalAvailable),
           providerConfigured: Boolean(s.providerConfigured),
@@ -151,6 +158,8 @@ export function BillingView({ onToast }: BillingViewProps) {
   const status = statusRaw ? billingStatusLabel(statusRaw, t) : t('common.emDash');
   const ents = sub?.ents || [];
   const statusBadge = billingStatusBadge(statusRaw);
+  const isTrialing = statusRaw.toLowerCase() === 'trialing';
+  const convertPlan = planRaw === 'starter' || !planRaw ? 'professional' : planRaw;
 
   return (
     <div className={styles.pageFull}>
@@ -160,15 +169,26 @@ export function BillingView({ onToast }: BillingViewProps) {
         actions={
           sub?.providerConfigured ? (
             <div className={styles.pageActions}>
-              {sub.checkoutAvailable && planRaw !== 'enterprise' ? (
+              {sub.checkoutAvailable && (isTrialing || planRaw !== 'enterprise') ? (
                 <Button
                   variant="primary"
                   disabled={busy}
-                  onClick={() =>
-                    void upgrade(planRaw === 'starter' ? 'professional' : 'enterprise')
-                  }
+                  onClick={() => void upgrade(isTrialing ? convertPlan : planRaw === 'starter' ? 'professional' : 'enterprise')}
                 >
-                  {t('billing.upgrade')}
+                  {isTrialing
+                    ? t('billing.trial.ctaCheckout', { defaultValue: 'Convert with Checkout' })
+                    : t('billing.upgrade')}
+                </Button>
+              ) : null}
+              {!sub.checkoutAvailable && isTrialing ? (
+                <Button
+                  variant="primary"
+                  disabled={busy}
+                  onClick={() => {
+                    window.location.href = TRIAL_CONTACT_MAILTO;
+                  }}
+                >
+                  {t('billing.trial.ctaContact', { defaultValue: 'Contact sales' })}
                 </Button>
               ) : null}
               {sub.portalAvailable ? (
@@ -176,6 +196,17 @@ export function BillingView({ onToast }: BillingViewProps) {
                   {t('billing.manage')}
                 </Button>
               ) : null}
+            </div>
+          ) : isTrialing ? (
+            <div className={styles.pageActions}>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  window.location.href = TRIAL_CONTACT_MAILTO;
+                }}
+              >
+                {t('billing.trial.ctaContact', { defaultValue: 'Contact sales' })}
+              </Button>
             </div>
           ) : null
         }
@@ -212,6 +243,29 @@ export function BillingView({ onToast }: BillingViewProps) {
                   </Badge>
                 ) : null}
               </div>
+              {isTrialing ? (
+                <div className={styles.bannerWarn} role="status">
+                  <p className={styles.pageSub} style={{ margin: 0 }}>
+                    {typeof sub?.trialDaysLeft === 'number'
+                      ? t('billing.trial.daysLeft', {
+                          count: sub.trialDaysLeft,
+                          defaultValue:
+                            sub.trialDaysLeft === 1
+                              ? '1 day left in your trial.'
+                              : '{{count}} days left in your trial.',
+                        })
+                      : t('billing.trial.active', { defaultValue: 'You are on a trial plan.' })}
+                  </p>
+                  {sub?.trialEndsAt ? (
+                    <p className={styles.pageSub} style={{ margin: '6px 0 0' }}>
+                      {t('billing.trial.endsAt', {
+                        when: new Date(sub.trialEndsAt).toLocaleString(),
+                        defaultValue: 'Trial ends {{when}}',
+                      })}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               {sub?.periodEnd ? (
                 <p className={styles.pageSub}>
                   {t('billing.periodEnds', {
@@ -257,6 +311,7 @@ function billingStatusBadge(status: string): { color: string; background: string
     case 'canceled':
     case 'cancelled':
     case 'suspended':
+    case 'expired':
       return { color: 'var(--red)', background: 'var(--red-subtle)' };
     default:
       return { color: 'var(--muted)', background: 'var(--surface-2)' };
