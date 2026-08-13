@@ -1,6 +1,7 @@
 /// <reference types="vitest/config" />
 import { defineConfig, loadEnv } from 'vite'
 import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '')
@@ -24,7 +25,53 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react()],
+    plugins: [
+      react(),
+      VitePWA({
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
+        registerType: 'autoUpdate',
+        injectRegister: false,
+        includeAssets: ['favicon.svg', 'pwa-192.png', 'pwa-512.png'],
+        manifest: {
+          name: 'Ostoul Fleet Control',
+          short_name: 'Ostoul',
+          description: 'Fleet ops for managers and drivers',
+          theme_color: '#4E6E82',
+          background_color: '#FFF6EE',
+          display: 'standalone',
+          start_url: '/',
+          scope: '/',
+          lang: 'en',
+          icons: [
+            {
+              src: '/pwa-192.png',
+              sizes: '192x192',
+              type: 'image/png',
+            },
+            {
+              src: '/pwa-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+            },
+            {
+              src: '/pwa-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+        },
+        injectManifest: {
+          globPatterns: ['**/*.{js,css,html,ico,svg,woff2,json,png}'],
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+        },
+        devOptions: {
+          enabled: false,
+        },
+      }),
+    ],
     optimizeDeps: {
       include: ['@event-calendar/core', 'svelte'],
     },

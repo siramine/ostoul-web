@@ -865,6 +865,12 @@
     "placeOnMap": "Move on map",
     "restoringSession": "Restoring session…"
   },
+  "pwa": {
+    "offlineBanner": "You are offline. Cached shell is available; Driver job status and DVIR can queue until you reconnect.",
+    "pushPrompt": "Enable browser notifications for fleet alerts on this device?",
+    "pushEnable": "Enable",
+    "pushLater": "Not now"
+  },
   "topbar": {
     "density": {
       "calm": "Calm",
@@ -3439,6 +3445,15 @@
     "fuelLogFailed": "Fuel log failed",
     "dvirSubmitted": "DVIR submitted",
     "dvirFailed": "DVIR failed",
+    "queuedOffline": "Queued offline",
+    "queuedOfflineJobMsg": "Job status will sync when you are back online.",
+    "queuedOfflineDvirMsg": "DVIR will sync when you are back online.",
+    "offlineQueueSynced": "Offline queue synced",
+    "offlineQueueSyncedMsg": "{{count}} mutation(s) synced.",
+    "offlineSyncConflict": "Offline sync conflict",
+    "offlineSyncConflictMsg": "Server state won for one or more queued mutations.",
+    "pushEnabled": "Push enabled",
+    "pushEnableFailed": "Push enable failed",
     "templateDownloadFailed": "Template download failed",
     "mappingSaved": "Mapping saved",
     "mappingFailed": "Mapping failed",

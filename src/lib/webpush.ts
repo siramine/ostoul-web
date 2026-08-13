@@ -15,6 +15,18 @@ export function webPushSupported(): boolean {
   return typeof navigator !== 'undefined' && 'serviceWorker' in navigator && 'PushManager' in window;
 }
 
+async function activeRegistration(): Promise<ServiceWorkerRegistration> {
+  const existing = await navigator.serviceWorker.getRegistration();
+  if (existing) {
+    await navigator.serviceWorker.ready;
+    return existing;
+  }
+  // Fallback for older W8 path if PWA SW not yet registered.
+  const reg = await navigator.serviceWorker.register('/sw.js');
+  await navigator.serviceWorker.ready;
+  return reg;
+}
+
 export async function subscribeWebPush(vapidPublicKey: string): Promise<void> {
   if (!webPushSupported()) {
     throw new Error('Web Push is not supported in this browser');
@@ -23,8 +35,7 @@ export async function subscribeWebPush(vapidPublicKey: string): Promise<void> {
   if (permission !== 'granted') {
     throw new Error('Notification permission denied');
   }
-  const reg = await navigator.serviceWorker.register('/push-sw.js');
-  await navigator.serviceWorker.ready;
+  const reg = await activeRegistration();
   const sub = await reg.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(vapidPublicKey),
@@ -41,7 +52,7 @@ export async function subscribeWebPush(vapidPublicKey: string): Promise<void> {
 }
 
 export async function unsubscribeWebPush(): Promise<void> {
-  const reg = await navigator.serviceWorker.getRegistration('/push-sw.js');
+  const reg = await navigator.serviceWorker.getRegistration();
   const sub = await reg?.pushManager.getSubscription();
   const endpoint = sub?.endpoint;
   if (sub) {

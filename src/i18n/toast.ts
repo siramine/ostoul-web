@@ -53,6 +53,11 @@ const TITLE_KEYS: Record<string, string> = {
   "Dry-run complete": "toast.dryRunComplete",
   "DVIR failed": "toast.dvirFailed",
   "DVIR submitted": "toast.dvirSubmitted",
+  "Queued offline": "toast.queuedOffline",
+  "Offline queue synced": "toast.offlineQueueSynced",
+  "Offline sync conflict": "toast.offlineSyncConflict",
+  "Push enabled": "toast.pushEnabled",
+  "Push enable failed": "toast.pushEnableFailed",
   "Entry discarded": "toast.entryDiscarded",
   "Exceptions load failed": "toast.exceptionsLoadFailed",
   "Export failed": "toast.exportFailed",
@@ -199,6 +204,10 @@ const TITLE_KEYS: Record<string, string> = {
 };
 
 const MSG_KEYS: Record<string, string> = {
+  "Job status will sync when you are back online.": "toast.queuedOfflineJobMsg",
+  "DVIR will sync when you are back online.": "toast.queuedOfflineDvirMsg",
+  "{{count}} mutation(s) synced.": "toast.offlineQueueSyncedMsg",
+  "Server state won for one or more queued mutations.": "toast.offlineSyncConflictMsg",
   "{{action}} failed": "toast.actionFailed",
   "{{count}} alert(s) acknowledged.": "toast.acknowledgedCount",
   "{{count}} alert(s) resolved.": "toast.resolvedCount",

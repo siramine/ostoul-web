@@ -74,7 +74,7 @@ export interface ReliabilityViewProps {
   onPageSizeChange?: (pageSize: number) => void;
 }
 
-function fmtTime(iso?: string): string {
+function fmtTime(iso?: string | null): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';

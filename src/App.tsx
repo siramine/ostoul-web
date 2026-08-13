@@ -22,6 +22,7 @@ import { AppShell } from './components/layout/AppShell';
 import { Sidebar } from './components/layout/Sidebar';
 import { Topbar } from './components/layout/Topbar';
 import { TrialBanner } from './components/layout/TrialBanner';
+import { OfflineBanner } from './components/layout/OfflineBanner';
 import layoutStyles from './components/layout/layout.module.css';
 import {
   AlertDrawer,
@@ -41,6 +42,8 @@ import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from 
 import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
 import { subscribeWebPush, unsubscribeWebPush, webPushSupported } from './lib/webpush';
+import { flushDriverMutationQueue } from './lib/offline/flush';
+import { setJobStatusQueued, submitDVIRQueued } from './lib/offline/driverMutations';
 import { isAllowedExternalRedirect } from './lib/security/redirectHosts';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
@@ -270,6 +273,8 @@ function AuthenticatedApp() {
   const { t, i18n } = useTranslation();
   const app = useOstoul();
   const [complianceTab, setComplianceTab] = useState<ComplianceTab>('ifta');
+  const [pushPromptOpen, setPushPromptOpen] = useState(false);
+  const pushPromptShownRef = useRef(false);
   const [geoSel, setGeoSel] = useState<string | null>(null);
   const [geoTool, setGeoTool] = useState<GeofenceDrawTool>(null);
   const [geoDirty, setGeoDirty] = useState(false);
@@ -502,6 +507,76 @@ function AuthenticatedApp() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [navOpen]);
+
+  useEffect(() => {
+    if (app.authStatus !== 'authenticated' || !app.apiConnected) return;
+
+    const runFlush = () => {
+      void flushDriverMutationQueue().then((res) => {
+        if (res.synced > 0) {
+          app.pushToast({
+            tone: 'success',
+            title: 'Offline queue synced',
+            msg: `${res.synced} mutation(s) synced.`,
+          });
+        }
+        if (res.failed > 0) {
+          app.pushToast({
+            tone: 'danger',
+            title: 'Offline sync conflict',
+            msg: 'Server state won for one or more queued mutations.',
+          });
+        }
+      });
+    };
+
+    runFlush();
+    const onOnline = () => runFlush();
+    const onVis = () => {
+      if (document.visibilityState === 'visible' && navigator.onLine) runFlush();
+    };
+    const onMsg = (event: MessageEvent) => {
+      if (event.data?.type === 'ostoul-flush-driver-queue') runFlush();
+    };
+    window.addEventListener('online', onOnline);
+    document.addEventListener('visibilitychange', onVis);
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    return () => {
+      window.removeEventListener('online', onOnline);
+      document.removeEventListener('visibilitychange', onVis);
+      navigator.serviceWorker?.removeEventListener('message', onMsg);
+    };
+  }, [app.authStatus, app.apiConnected, app.pushToast]);
+
+  useEffect(() => {
+    if (app.authStatus !== 'authenticated' || !app.apiConnected) return;
+    if (pushPromptShownRef.current) return;
+    if (!webPushSupported()) return;
+    if (typeof Notification === 'undefined' || Notification.permission !== 'default') {
+      return;
+    }
+    try {
+      if (sessionStorage.getItem('ostoul_push_prompt_dismissed') === '1') return;
+    } catch {
+      /* ignore */
+    }
+    let cancelled = false;
+    void (async () => {
+      try {
+        const me = await api.me();
+        if (cancelled) return;
+        if (!me.providers?.webpush || !me.vapidPublicKey) return;
+        if (me.notificationPrefs?.webpush) return;
+        pushPromptShownRef.current = true;
+        setPushPromptOpen(true);
+      } catch {
+        /* ignore */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [app.authStatus, app.apiConnected]);
 
   useEffect(() => {
     if (!app.apiConnected || app.authStatus !== 'authenticated') {
@@ -3626,7 +3701,15 @@ function AuthenticatedApp() {
         onStatus={(status) =>
           void (async () => {
             try {
-              await api.setJobStatus(String(jobDetail.id), status);
+              const outcome = await setJobStatusQueued(String(jobDetail.id), status);
+              if (outcome.queued) {
+                app.pushToast({
+                  tone: 'warning',
+                  title: 'Queued offline',
+                  msg: 'Job status will sync when you are back online.',
+                });
+                return;
+              }
               await loadJobDetail(String(jobDetail.id));
             } catch (e) {
               app.pushToast({
@@ -3815,7 +3898,7 @@ function AuthenticatedApp() {
                           },
                         ]
                       : [];
-                    await api.submitDVIR({
+                    const outcome = await submitDVIRQueued({
                       vehicleId:
                         formString(values, 'vehicleId') ||
                         String(jobDetail.vehicleId || ''),
@@ -3824,6 +3907,14 @@ function AuthenticatedApp() {
                       notes: formString(values, 'notes') || undefined,
                       defects,
                     });
+                    if (outcome.queued) {
+                      app.pushToast({
+                        tone: 'warning',
+                        title: 'Queued offline',
+                        msg: 'DVIR will sync when you are back online.',
+                      });
+                      return;
+                    }
                     app.pushToast({
                       tone: 'success',
                       title: 'DVIR submitted',
@@ -6485,47 +6576,106 @@ function AuthenticatedApp() {
       navOpen={navOpen}
       onNavClose={() => setNavOpen(false)}
       banner={
-        app.billing?.status?.toLowerCase() === 'trialing' ? (
-          <TrialBanner
-            daysLeft={app.billing.trialDaysLeft ?? 0}
-            endsAt={app.billing.trialEndsAt}
-            checkoutAvailable={app.billing.checkoutAvailable}
-            onOpenBilling={() => app.navigate('billing')}
-            onContact={() => {
-              window.location.href =
-                'mailto:sales@ostoul.com?subject=Convert%20Ostoul%20trial';
-            }}
-            onCheckout={() => {
-              void (async () => {
-                const plan =
-                  app.billing?.plan === 'starter' || !app.billing?.plan
-                    ? 'professional'
-                    : app.billing.plan;
-                try {
-                  const sess = await api.createBillingCheckoutSession({
-                    plan,
-                    successUrl: `${window.location.origin}/billing?checkout=success`,
-                    cancelUrl: `${window.location.origin}/billing?checkout=cancel`,
-                  });
-                  if (sess.url) {
-                    if (!isAllowedExternalRedirect(sess.url, 'stripe')) {
-                      app.pushToast({
-                        tone: 'danger',
-                        title: t('billing.redirectBlocked'),
-                      });
+        <>
+          <OfflineBanner />
+          {app.billing?.status?.toLowerCase() === 'trialing' ? (
+            <TrialBanner
+              daysLeft={app.billing.trialDaysLeft ?? 0}
+              endsAt={app.billing.trialEndsAt}
+              checkoutAvailable={app.billing.checkoutAvailable}
+              onOpenBilling={() => app.navigate('billing')}
+              onContact={() => {
+                window.location.href =
+                  'mailto:sales@ostoul.com?subject=Convert%20Ostoul%20trial';
+              }}
+              onCheckout={() => {
+                void (async () => {
+                  const plan =
+                    app.billing?.plan === 'starter' || !app.billing?.plan
+                      ? 'professional'
+                      : app.billing.plan;
+                  try {
+                    const sess = await api.createBillingCheckoutSession({
+                      plan,
+                      successUrl: `${window.location.origin}/billing?checkout=success`,
+                      cancelUrl: `${window.location.origin}/billing?checkout=cancel`,
+                    });
+                    if (sess.url) {
+                      if (!isAllowedExternalRedirect(sess.url, 'stripe')) {
+                        app.pushToast({
+                          tone: 'danger',
+                          title: t('billing.redirectBlocked'),
+                        });
+                        return;
+                      }
+                      window.location.href = sess.url;
                       return;
                     }
-                    window.location.href = sess.url;
-                    return;
+                    app.navigate('billing');
+                  } catch {
+                    app.navigate('billing');
                   }
-                  app.navigate('billing');
-                } catch {
-                  app.navigate('billing');
-                }
-              })();
-            }}
-          />
-        ) : null
+                })();
+              }}
+            />
+          ) : null}
+          {pushPromptOpen ? (
+            <div className={layoutStyles.offlineBanner} role="status">
+              <p className={layoutStyles.offlineBannerText}>
+                {t('pwa.pushPrompt', {
+                  defaultValue:
+                    'Enable browser notifications for fleet alerts on this device?',
+                })}
+              </p>
+              <div className={layoutStyles.trialBannerActions}>
+                <Button
+                  variant="primary"
+                  onClick={() => {
+                    void (async () => {
+                      try {
+                        const me = await api.me();
+                        if (!me.vapidPublicKey) {
+                          setPushPromptOpen(false);
+                          return;
+                        }
+                        await api.updateNotificationPrefs({ webpush: true });
+                        await subscribeWebPush(me.vapidPublicKey);
+                        app.pushToast({
+                          tone: 'success',
+                          title: 'Push enabled',
+                          msg: '',
+                        });
+                      } catch (e) {
+                        app.pushToast({
+                          tone: 'danger',
+                          title: 'Push enable failed',
+                          msg: e instanceof Error ? e.message : 'Request failed',
+                        });
+                      } finally {
+                        setPushPromptOpen(false);
+                      }
+                    })();
+                  }}
+                >
+                  {t('pwa.pushEnable', { defaultValue: 'Enable' })}
+                </Button>
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    try {
+                      sessionStorage.setItem('ostoul_push_prompt_dismissed', '1');
+                    } catch {
+                      /* ignore */
+                    }
+                    setPushPromptOpen(false);
+                  }}
+                >
+                  {t('pwa.pushLater', { defaultValue: 'Not now' })}
+                </Button>
+              </div>
+            </div>
+          ) : null}
+        </>
       }
       sidebar={
         <Sidebar

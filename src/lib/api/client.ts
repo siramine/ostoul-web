@@ -1448,9 +1448,12 @@ export const api = {
       };
     })();
   },
-  setJobStatus(id: string, status: string, reason?: string) {
+  setJobStatus(id: string, status: string, reason?: string, idempotencyKey?: string) {
+    const headers = new Headers();
+    if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
     return request<Record<string, unknown>>(`/jobs/${id}/status`, {
       method: 'POST',
+      headers,
       body: JSON.stringify({ status, reason }),
     });
   },
@@ -1777,9 +1780,12 @@ export const api = {
   listDVIRTemplates() {
     return request<{ items: Record<string, unknown>[] }>('/dvir/templates');
   },
-  submitDVIR(body: Json) {
+  submitDVIR(body: Json, idempotencyKey?: string) {
+    const headers = new Headers();
+    if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
     return request<Record<string, unknown>>('/dvir', {
       method: 'POST',
+      headers,
       body: JSON.stringify(body),
     });
   },

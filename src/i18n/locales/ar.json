@@ -865,6 +865,12 @@
     "placeOnMap": "نقل على الخريطة",
     "restoringSession": "جارٍ استعادة الجلسة…"
   },
+  "pwa": {
+    "offlineBanner": "أنت غير متصل. الواجهة المخزّنة متاحة؛ يمكن وضع حالة المهمة وDVIR للسائق في قائمة الانتظار حتى تعود الشبكة.",
+    "pushPrompt": "تفعيل إشعارات المتصفح لتنبيهات الأسطول على هذا الجهاز؟",
+    "pushEnable": "تفعيل",
+    "pushLater": "ليس الآن"
+  },
   "topbar": {
     "density": {
       "calm": "هادئ",
@@ -3385,6 +3391,15 @@
     "fuelLogFailed": "فشل تسجيل الوقود",
     "dvirSubmitted": "تم إرسال DVIR",
     "dvirFailed": "فشل DVIR",
+    "queuedOffline": "في قائمة الانتظار دون اتصال",
+    "queuedOfflineJobMsg": "ستُزامن حالة المهمة عند عودة الاتصال.",
+    "queuedOfflineDvirMsg": "ستُزامن DVIR عند عودة الاتصال.",
+    "offlineQueueSynced": "تمت مزامنة قائمة الانتظار دون اتصال",
+    "offlineQueueSyncedMsg": "تمت مزامنة {{count}} عملية/عمليات.",
+    "offlineSyncConflict": "تعارض مزامنة دون اتصال",
+    "offlineSyncConflictMsg": "فازت حالة الخادم لعملية واحدة أو أكثر في قائمة الانتظار.",
+    "pushEnabled": "تم تفعيل الدفع",
+    "pushEnableFailed": "فشل تفعيل الدفع",
     "templateDownloadFailed": "فشل تنزيل القالب",
     "mappingSaved": "تم حفظ الربط",
     "mappingFailed": "فشل الربط",

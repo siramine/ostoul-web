@@ -12,6 +12,7 @@ import type {
 } from '../components/ui/DataTable';
 import type { IconName } from '../lib/icons';
 import { api } from '../lib/api/client';
+import { submitDVIRQueued } from '../lib/offline/driverMutations';
 import { runCreateFlow } from '../lib/api/createFlows';
 import { editFormSpecs } from '../lib/forms/specs';
 import { formFile, formString } from '../lib/forms/types';
@@ -1478,7 +1479,7 @@ export function buildEntityModel(app: OstoulContextValue) {
                 'Diagnostics updated',
                 d.diagUpdatedAt
                   ? (() => {
-                      const t = new Date(d.diagUpdatedAt);
+                      const t = new Date(String(d.diagUpdatedAt));
                       return Number.isNaN(t.getTime()) ? '—' : t.toLocaleString();
                     })()
                   : '—',
@@ -1776,13 +1777,21 @@ export function buildEntityModel(app: OstoulContextValue) {
                   },
                 ]
               : [];
-            await api.submitDVIR({
+            const outcome = await submitDVIRQueued({
               vehicleId: formString(body, 'vehicleId') || id,
               templateId: formString(body, 'templateId') || undefined,
               status: formString(body, 'status') || 'passed',
               notes: formString(body, 'notes') || undefined,
               defects,
             });
+            if (outcome.queued) {
+              app.pushToast({
+                tone: 'warning',
+                title: 'Queued offline',
+                msg: 'DVIR will sync when you are back online.',
+              });
+              return;
+            }
             app.pushToast({
               tone: 'success',
               title: 'DVIR submitted',

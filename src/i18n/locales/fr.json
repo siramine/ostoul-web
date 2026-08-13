@@ -865,6 +865,12 @@
     "placeOnMap": "Déplacer sur la carte",
     "restoringSession": "Restauration de la session…"
   },
+  "pwa": {
+    "offlineBanner": "Vous êtes hors ligne. Le shell en cache est disponible ; le statut des missions et le DVIR conducteur peuvent être mis en file jusqu’à la reconnexion.",
+    "pushPrompt": "Activer les notifications navigateur pour les alertes flotte sur cet appareil ?",
+    "pushEnable": "Activer",
+    "pushLater": "Pas maintenant"
+  },
   "topbar": {
     "density": {
       "calm": "Calme",
@@ -3385,6 +3391,15 @@
     "fuelLogFailed": "Échec de l'enregistrement du plein",
     "dvirSubmitted": "DVIR envoyé",
     "dvirFailed": "Échec du DVIR",
+    "queuedOffline": "Mis en file hors ligne",
+    "queuedOfflineJobMsg": "Le statut de la mission se synchronisera à la reconnexion.",
+    "queuedOfflineDvirMsg": "Le DVIR se synchronisera à la reconnexion.",
+    "offlineQueueSynced": "File hors ligne synchronisée",
+    "offlineQueueSyncedMsg": "{{count}} mutation(s) synchronisée(s).",
+    "offlineSyncConflict": "Conflit de sync hors ligne",
+    "offlineSyncConflictMsg": "L’état serveur a prévalu pour une ou plusieurs mutations en file.",
+    "pushEnabled": "Push activé",
+    "pushEnableFailed": "Échec d’activation du push",
     "templateDownloadFailed": "Échec du téléchargement du modèle",
     "mappingSaved": "Mapping enregistré",
     "mappingFailed": "Échec du mapping",
