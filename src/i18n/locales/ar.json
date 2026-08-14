@@ -348,6 +348,7 @@
     "legendPickup": "الاستلام",
     "legendDelivery": "التسليم",
     "legendAssignee": "المكلّف",
+    "roadPathFreeFlow": "مسار الطرق (تقدير بدون ازدحام)",
     "mapEmpty": "لا توجد مواقع على الخريطة بعد. أضف إحداثيات الاستلام/التسليم إلى المهمة، أو عيّن مركبة ذات موقع مباشر.",
     "mapFootAssigneeLive": "· المكلّف مباشر",
     "mapFootAssigneeUpdated": "· تم تحديث المكلّف {{when}}",

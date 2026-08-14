@@ -23,7 +23,7 @@ import type {
 } from '../data/types';
 import type { Geofence } from '../data/domains';
 import { api, ApiError, clearSession, emptyNotificationPrefs, emptyNotifyProviders, getStoredEmail, getTenantId, getToken, getRefreshToken, loginWithCredentials, completeMfaChallenge, completeMfaEnrollment, loginWithSsoCallback, onUnauthorized, restoreSession, setSession, signupWithCredentials } from '../lib/api/client';
-import type { ApiPosition, AuthUser, NotificationPrefs, NotifyProviders } from '../lib/api/client';
+import type { ApiPosition, ApiTripRoute, AuthUser, NotificationPrefs, NotifyProviders } from '../lib/api/client';
 import { takeReturnRoute } from '../lib/auth/returnUrl';
 import { defaultLandingView } from '../lib/rbac';
 import { AppDialog } from '../components/overlays/AppDialog';
@@ -117,14 +117,25 @@ function relativeFromIso(iso: string): string {
 async function fetchTripPlayback(tripId: string, plates: Record<string, string>) {
   const [raw, route, series, events] = await Promise.all([
     api.getTrip(tripId),
-    api.getTripRoute(tripId).catch(() => ({ tripId, points: [] as Array<{ lat: number; lng: number; t: string }> })),
+    api
+      .getTripRoute(tripId, { matched: true })
+      .catch((): ApiTripRoute => ({ tripId, points: [] })),
     api.getTripSeries(tripId).catch(() => ({ speed: [] as number[], fuel: [] as number[] })),
     api.listTripEvents(tripId).catch(() => ({ items: [] as Array<{ type: string; at: string; label?: string; lat?: number; lng?: number }> })),
   ]);
   const mapped = mapTrip(raw, plates);
-  const routePoints = (route.points || [])
-    .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
-    .map((p) => ({ lat: p.lat, lng: p.lng }));
+  const matched = Array.isArray(route.matchedGeometry)
+    ? route.matchedGeometry.filter(
+        (c): c is [number, number] =>
+          Array.isArray(c) && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]),
+      )
+    : [];
+  const routePoints =
+    matched.length >= 2
+      ? matched.map(([lng, lat]) => ({ lat, lng }))
+      : (route.points || [])
+          .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
+          .map((p) => ({ lat: p.lat, lng: p.lng }));
   const tripEvents = (events.items || []).map((e) => ({
     time: relativeFromIso(e.at),
     label: e.label || e.type,

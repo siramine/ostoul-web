@@ -56,6 +56,8 @@ export interface JobDetailViewProps {
   timeline: JobTimelineEntry[];
   messages: Array<{ id: string; body: string; createdAt?: string; direction?: string }>;
   assigneeLocation?: JobAssigneeLocation | null;
+  /** OSRM road polyline [lng, lat] when available. */
+  routeGeometry?: [number, number][] | null;
   allowWrite?: boolean;
   isDriver?: boolean;
   onBack: () => void;
@@ -226,6 +228,7 @@ export function JobDetailView({
   timeline,
   messages,
   assigneeLocation,
+  routeGeometry,
   allowWrite,
   isDriver,
   onBack,
@@ -517,6 +520,9 @@ export function JobDetailView({
               {t('jobs.legendAssignee')}
               {assigneeLocation?.plate ? ` · ${assigneeLocation.plate}` : ''}
             </span>
+            {routeGeometry && routeGeometry.length >= 2 ? (
+              <span className={styles.jobMapLegendItem}>{t('jobs.roadPathFreeFlow')}</span>
+            ) : null}
           </div>
         </div>
         {mapPoints.length > 0 ? (
@@ -526,6 +532,7 @@ export function JobDetailView({
               height="100%"
               className={styles.jobMap}
               points={mapPoints}
+              route={routeGeometry && routeGeometry.length >= 2 ? routeGeometry : undefined}
               fitPadding={64}
               renderPoint={(point) => {
                 if (point.id === 'assignee') {

@@ -348,6 +348,7 @@
     "legendPickup": "Enlèvement",
     "legendDelivery": "Livraison",
     "legendAssignee": "Affecté",
+    "roadPathFreeFlow": "Trajet routier (estimation libre, hors trafic)",
     "mapEmpty": "Aucune position sur la carte. Ajoutez les coordonnées d'enlèvement/livraison, ou assignez un véhicule avec une position récente.",
     "mapFootAssigneeLive": "· affecté en direct",
     "mapFootAssigneeUpdated": "· affecté mis à jour {{when}}",

@@ -318,6 +318,7 @@ function AuthenticatedApp() {
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
   const [jobDetail, setJobDetail] = useState<Record<string, unknown> | null>(null);
   const [jobDetailLoading, setJobDetailLoading] = useState(false);
+  const [jobRouteGeometry, setJobRouteGeometry] = useState<[number, number][] | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const alertNoteTimer = useRef<number | null>(null);
   const [jobTimeline, setJobTimeline] = useState<
@@ -901,6 +902,36 @@ function AuthenticatedApp() {
     void loadJobDetail(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, selectedJobId, app.detail?.id, app.apiConnected]);
+
+  useEffect(() => {
+    if (!app.apiConnected || !selectedJobId) {
+      setJobRouteGeometry(null);
+      return;
+    }
+    if (app.view !== 'map' && app.view !== 'job') return;
+    let cancelled = false;
+    void api
+      .getJobRoute(selectedJobId)
+      .then((res) => {
+        if (cancelled) return;
+        const geom = Array.isArray(res.geometry)
+          ? res.geometry.filter(
+              (c): c is [number, number] =>
+                Array.isArray(c) &&
+                c.length >= 2 &&
+                Number.isFinite(c[0]) &&
+                Number.isFinite(c[1]),
+            )
+          : [];
+        setJobRouteGeometry(geom.length >= 2 ? geom : null);
+      })
+      .catch(() => {
+        if (!cancelled) setJobRouteGeometry(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [app.view, selectedJobId, app.apiConnected, jobDetail?.updatedAt]);
 
   useEffect(() => {
     if (app.view !== 'exceptions' || !app.apiConnected) return;
@@ -3105,6 +3136,7 @@ function AuthenticatedApp() {
             ) as { etaAt?: string } | undefined;
             return {
               stops,
+              geometry: jobRouteGeometry ?? undefined,
               etaLabel: next?.etaAt
                 ? new Date(String(next.etaAt)).toLocaleString()
                 : undefined,
@@ -3431,6 +3463,7 @@ function AuthenticatedApp() {
         messages={jobMessages}
         blockers={jobBlockers}
         assigneeLocation={assigneeLocation}
+        routeGeometry={jobRouteGeometry}
         allowWrite={allowDriverWrite}
         isDriver={isDriverRole(userRoles)}
         coldChainEnabled={(app.entitlements || []).includes('cold_chain')}

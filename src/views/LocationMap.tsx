@@ -12,7 +12,7 @@ import Map, {
   type MapRef,
 } from 'react-map-gl/maplibre';
 import { LngLatBounds } from 'maplibre-gl';
-import type { Feature, FeatureCollection, Polygon, Position } from 'geojson';
+import type { Feature, FeatureCollection, LineString, Polygon, Position } from 'geojson';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import {
   MAP_DEFAULT_VIEW,
@@ -56,6 +56,8 @@ export interface LocationMapProps {
   className?: string;
   points?: LocationMapPoint[];
   zones?: LocationMapZone[];
+  /** Optional road polyline as [lng, lat] (GeoJSON order). */
+  route?: [number, number][];
   selectedId?: string | null;
   onSelect?: (id: string) => void;
   /** Custom marker renderer for points. */
@@ -181,6 +183,7 @@ function fitMap(
   points: LocationMapPoint[],
   zones: LocationMapZone[],
   padding: number,
+  route?: [number, number][],
 ) {
   const bounds = new LngLatBounds();
   let n = 0;
@@ -193,6 +196,12 @@ function fitMap(
   for (const z of zones) {
     if (Number.isFinite(z.lat) && Number.isFinite(z.lng)) {
       bounds.extend([z.lng, z.lat]);
+      n++;
+    }
+  }
+  for (const c of route ?? []) {
+    if (Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+      bounds.extend([c[0], c[1]]);
       n++;
     }
   }
@@ -222,6 +231,7 @@ export function LocationMap({
   className,
   points = [],
   zones = [],
+  route,
   selectedId,
   onSelect,
   renderPoint,
@@ -252,13 +262,28 @@ export function LocationMap({
     return { type: 'FeatureCollection', features };
   }, [zones, selectedId, draft]);
 
+  const routeData = useMemo<FeatureCollection<LineString> | null>(() => {
+    if (!route || route.length < 2) return null;
+    return {
+      type: 'FeatureCollection',
+      features: [
+        {
+          type: 'Feature',
+          properties: {},
+          geometry: { type: 'LineString', coordinates: route },
+        },
+      ],
+    };
+  }, [route]);
+
   const fitKey = useMemo(
     () =>
       [
         ...(points ?? []).map((p) => `${p.id}:${p.lat},${p.lng}`),
         ...(zones ?? []).map((z) => `${z.id}:${z.lat},${z.lng}`),
+        route && route.length >= 2 ? `r:${route.length}:${route[0]?.join(',')}` : '',
       ].join('|'),
-    [points, zones],
+    [points, zones, route],
   );
 
   useEffect(() => {
@@ -275,6 +300,13 @@ export function LocationMap({
       duration: 450,
     });
   }, [selectedId, drawMode, fitKey, points, zones]);
+
+  useEffect(() => {
+    if (!didFit.current) return;
+    const map = mapRef.current;
+    if (!map || drawMode) return;
+    fitMap(map, points, zones, fitPadding, route);
+  }, [fitKey, drawMode, fitPadding, points, zones, route]);
 
   const onMapClick = (e: MapLayerMouseEvent) => {
     if (drawMode && onDrawClick) {
@@ -310,9 +342,22 @@ export function LocationMap({
           if (didFit.current) return;
           didFit.current = true;
           const map = mapRef.current;
-          if (map) fitMap(map, points, zones, fitPadding);
+          if (map) fitMap(map, points, zones, fitPadding, route);
         }}
       >
+        {routeData ? (
+          <Source id="location-route" type="geojson" data={routeData}>
+            <Layer
+              id="location-route-line"
+              type="line"
+              paint={{
+                'line-color': '#C96645',
+                'line-width': 3,
+                'line-opacity': 0.85,
+              }}
+            />
+          </Source>
+        ) : null}
         {zoneData.features.length > 0 ? (
           <Source id="location-zones" type="geojson" data={zoneData}>
             <Layer

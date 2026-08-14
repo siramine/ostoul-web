@@ -348,6 +348,7 @@
     "legendPickup": "Pickup",
     "legendDelivery": "Delivery",
     "legendAssignee": "Assignee",
+    "roadPathFreeFlow": "Road path (free-flow estimate)",
     "mapEmpty": "No map positions yet. Add pickup/delivery coordinates on the job, or assign a vehicle with a live fix.",
     "mapFootAssigneeLive": "· assignee live",
     "mapFootAssigneeUpdated": "· assignee updated {{when}}",

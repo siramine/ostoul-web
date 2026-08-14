@@ -34,6 +34,8 @@ import styles from './views.module.css';
 
 export interface FleetMapJobOverlay {
   stops: Array<{ lat: number; lng: number; kind?: string; seq?: number }>;
+  /** OSRM road polyline as [lng, lat] pairs; when set, replaces straight stop segments. */
+  geometry?: [number, number][];
   etaLabel?: string;
 }
 
@@ -243,6 +245,22 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
     }, [tracked]);
 
     const jobRoute = useMemo<FeatureCollection<LineString> | null>(() => {
+      const road = jobOverlay?.geometry;
+      if (Array.isArray(road) && road.length >= 2) {
+        return {
+          type: 'FeatureCollection',
+          features: [
+            {
+              type: 'Feature',
+              properties: {},
+              geometry: {
+                type: 'LineString',
+                coordinates: road,
+              },
+            },
+          ],
+        };
+      }
       const stops = (jobOverlay?.stops || []).filter(
         (s) => Number.isFinite(s.lat) && Number.isFinite(s.lng) && !(s.lat === 0 && s.lng === 0),
       );
@@ -451,12 +469,20 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
               <Layer
                 id="job-route-line"
                 type="line"
-                paint={{
-                  'line-color': '#C96645',
-                  'line-width': 3,
-                  'line-opacity': 0.85,
-                  'line-dasharray': [1.5, 1.2],
-                }}
+                paint={
+                  jobOverlay?.geometry && jobOverlay.geometry.length >= 2
+                    ? {
+                        'line-color': '#C96645',
+                        'line-width': 3,
+                        'line-opacity': 0.85,
+                      }
+                    : {
+                        'line-color': '#C96645',
+                        'line-width': 3,
+                        'line-opacity': 0.85,
+                        'line-dasharray': [1.5, 1.2],
+                      }
+                }
               />
             </Source>
           ) : null}

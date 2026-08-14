@@ -443,6 +443,11 @@ export interface ApiTrip {
 export interface ApiTripRoute {
   tripId: string;
   points: Array<{ lat: number; lng: number; t: string }>;
+  /** OSRM snap-to-road [[lng,lat],…] when GET ?matched=1 succeeds. */
+  matchedGeometry?: [number, number][];
+  matchedDistanceM?: number;
+  /** `osrm_match` when matchedGeometry is present. */
+  source?: string;
 }
 
 export interface ApiTripEvent {
@@ -995,8 +1000,9 @@ export const api = {
   getTrip(id: string) {
     return request<ApiTrip>(`/trips/${id}`);
   },
-  getTripRoute(id: string) {
-    return request<ApiTripRoute>(`/trips/${id}/route`);
+  getTripRoute(id: string, opts?: { matched?: boolean }) {
+    const qs = opts?.matched ? '?matched=1' : '';
+    return request<ApiTripRoute>(`/trips/${id}/route${qs}`);
   },
   listTripEvents(id: string) {
     return request<{ items: ApiTripEvent[] }>(`/trips/${id}/events`);
@@ -1286,6 +1292,15 @@ export const api = {
   },
   getJob(id: string) {
     return request<Record<string, unknown>>(`/jobs/${id}`);
+  },
+  getJobRoute(id: string) {
+    return request<{
+      distanceM?: number;
+      durationS?: number;
+      geometry?: [number, number][];
+      legs?: Array<{ distanceM: number; durationS: number }>;
+      source?: string;
+    }>(`/jobs/${encodeURIComponent(id)}/route`);
   },
   createJob(body: Json) {
     return request<Record<string, unknown>>('/jobs', {
