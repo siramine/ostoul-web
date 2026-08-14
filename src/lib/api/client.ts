@@ -1302,6 +1302,36 @@ export const api = {
       source?: string;
     }>(`/jobs/${encodeURIComponent(id)}/route`);
   },
+  optimizeJob(id: string, body?: { apply?: boolean }, idempotencyKey?: string) {
+    const headers = new Headers();
+    if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
+    return request<{
+      suggestedStopIds: string[];
+      savings: { durationS: number; distanceM: number };
+      current?: { durationS: number; distanceM: number };
+      suggested?: { durationS: number; distanceM: number };
+      applied?: boolean;
+      job?: Record<string, unknown>;
+    }>(`/jobs/${encodeURIComponent(id)}/optimize`, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(body || {}),
+    });
+  },
+  applyJobOptimize(id: string, idempotencyKey?: string) {
+    const headers = new Headers();
+    if (idempotencyKey) headers.set('Idempotency-Key', idempotencyKey);
+    return request<{
+      suggestedStopIds: string[];
+      savings: { durationS: number; distanceM: number };
+      applied?: boolean;
+      job?: Record<string, unknown>;
+    }>(`/jobs/${encodeURIComponent(id)}/optimize/apply`, {
+      method: 'POST',
+      headers,
+      body: '{}',
+    });
+  },
   createJob(body: Json) {
     return request<Record<string, unknown>>('/jobs', {
       method: 'POST',
@@ -1970,10 +2000,16 @@ export const api = {
       body: JSON.stringify({ locale }),
     });
   },
-  canAssign(vehicleId: string, driverId: string) {
-    return request<{ ok: boolean; blockers: Array<Record<string, string>> }>(
-      `/ops/can-assign?vehicleId=${encodeURIComponent(vehicleId)}&driverId=${encodeURIComponent(driverId)}`,
-    );
+  canAssign(vehicleId: string, driverId: string, jobId?: string) {
+    const q = new URLSearchParams();
+    q.set('vehicleId', vehicleId);
+    q.set('driverId', driverId);
+    if (jobId) q.set('jobId', jobId);
+    return request<{
+      ok: boolean;
+      blockers: Array<Record<string, string>>;
+      roadEtaSec?: number;
+    }>(`/ops/can-assign?${q.toString()}`);
   },
   listDVIRTemplates() {
     return request<{ items: Record<string, unknown>[] }>('/dvir/templates');
@@ -2857,6 +2893,14 @@ export const api = {
     return request<{ items: Record<string, unknown>[] }>(
       `/school/routes/${routeId}/stops`,
     );
+  },
+  getSchoolRouteGeometry(routeId: string) {
+    return request<{
+      distanceM?: number;
+      durationS?: number;
+      geometry?: [number, number][];
+      source?: string;
+    }>(`/school/routes/${routeId}/route`);
   },
   createSchoolRouteStop(routeId: string, body: Json) {
     return request<Record<string, unknown>>(`/school/routes/${routeId}/stops`, {

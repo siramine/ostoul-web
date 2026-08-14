@@ -357,7 +357,17 @@
     "fieldVehicle": "Véhicule",
     "fieldDriver": "Conducteur",
     "fieldTrailer": "Remorque / actif",
-    "fieldNotes": "Notes"
+    "fieldNotes": "Notes",
+    "suggestOrder": "Suggérer un meilleur ordre",
+    "suggestOrderBusy": "Calcul…",
+    "suggestOrderSavings": "Gagne ~{{minutes}} min · {{km}} km (flux libre)",
+    "suggestOrderNoSavings": "L'ordre actuel semble optimal (flux libre)",
+    "suggestOrderApply": "Appliquer l'ordre suggéré",
+    "suggestOrderDismiss": "Ignorer",
+    "suggestOrderUnavailable": "Routage routier indisponible",
+    "suggestOrderFailed": "Impossible de suggérer un meilleur ordre",
+    "suggestOrderApplied": "Ordre des arrêts mis à jour",
+    "roadEtaToFirst": "ETA routier vers le 1er arrêt ~{{minutes}} min (flux libre)"
   },
   "alerts": {
     "title": "Alertes",

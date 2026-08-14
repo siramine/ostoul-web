@@ -357,7 +357,17 @@
     "fieldVehicle": "المركبة",
     "fieldDriver": "السائق",
     "fieldTrailer": "مقطورة / أصل",
-    "fieldNotes": "ملاحظات"
+    "fieldNotes": "ملاحظات",
+    "suggestOrder": "اقتراح ترتيب أفضل",
+    "suggestOrderBusy": "جاري الاقتراح…",
+    "suggestOrderSavings": "يوفر ~{{minutes}} د · {{km}} كم (تدفق حر)",
+    "suggestOrderNoSavings": "الترتيب الحالي يبدو الأفضل (تدفق حر)",
+    "suggestOrderApply": "تطبيق الترتيب المقترح",
+    "suggestOrderDismiss": "تجاهل",
+    "suggestOrderUnavailable": "التوجيه على الطرق غير متاح",
+    "suggestOrderFailed": "تعذر اقتراح ترتيب أفضل",
+    "suggestOrderApplied": "تم تحديث ترتيب التوقفات",
+    "roadEtaToFirst": "وقت الوصول على الطريق لأول توقف ~{{minutes}} د (تدفق حر)"
   },
   "alerts": {
     "title": "التنبيهات",

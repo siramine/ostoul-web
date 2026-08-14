@@ -33,6 +33,8 @@ export interface SchoolRoutesViewProps {
   onDraftChange?: (draft: LocationMapDraft | null) => void;
   onPlaceConfirm?: () => void;
   onPlaceCancel?: () => void;
+  /** OSRM free-flow corridor [lng,lat] when available. */
+  routeGeometry?: [number, number][];
 }
 
 function directionLabel(
@@ -68,6 +70,7 @@ export function SchoolRoutesView({
   onDraftChange,
   onPlaceConfirm,
   onPlaceCancel,
+  routeGeometry,
 }: SchoolRoutesViewProps) {
   const { t } = useTranslation();
   const [selectedRouteLocal, setSelectedRouteLocal] = useState<string | null>(
@@ -247,6 +250,11 @@ export function SchoolRoutesView({
           <LocationMap
             className={styles.sitesMapCanvas}
             points={mapPoints}
+            route={
+              routeGeometry && routeGeometry.length >= 2
+                ? routeGeometry
+                : undefined
+            }
             selectedId={placing ? null : selectedStop?.id}
             onSelect={pickStop}
             drawMode={placing ? 'point' : null}

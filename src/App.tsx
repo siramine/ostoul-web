@@ -292,6 +292,9 @@ function AuthenticatedApp() {
   const [schoolRouteSel, setSchoolRouteSel] = useState<string | null>(null);
   const [schoolStopSel, setSchoolStopSel] = useState<string | null>(null);
   const [schoolStops, setSchoolStops] = useState<SchoolStop[]>([]);
+  const [schoolRouteGeometry, setSchoolRouteGeometry] = useState<
+    [number, number][] | null
+  >(null);
   const [schoolStopPlacing, setSchoolStopPlacing] = useState(false);
   const [schoolStopPlaceMode, setSchoolStopPlaceMode] = useState<
     'create' | 'relocate' | null
@@ -1528,6 +1531,7 @@ function AuthenticatedApp() {
       setSchoolRouteSel(null);
       setSchoolStopSel(null);
       setSchoolStops([]);
+      setSchoolRouteGeometry(null);
       return;
     }
     if (
@@ -1545,9 +1549,12 @@ function AuthenticatedApp() {
     let cancelled = false;
     void (async () => {
       try {
-        const res = await api.listSchoolRouteStops(schoolRouteSel);
+        const [stopsRes, geomRes] = await Promise.all([
+          api.listSchoolRouteStops(schoolRouteSel),
+          api.getSchoolRouteGeometry(schoolRouteSel).catch(() => null),
+        ]);
         if (cancelled) return;
-        const items = (res.items || []).map((raw) => {
+        const items = (stopsRes.items || []).map((raw) => {
           const r = raw as Record<string, unknown>;
           return {
             id: String(r.id ?? ''),
@@ -1568,9 +1575,20 @@ function AuthenticatedApp() {
         setSchoolStopSel((prev) =>
           prev && items.some((s) => s.id === prev) ? prev : null,
         );
+        const geom = Array.isArray(geomRes?.geometry)
+          ? geomRes.geometry.filter(
+              (p): p is [number, number] =>
+                Array.isArray(p) &&
+                p.length >= 2 &&
+                typeof p[0] === 'number' &&
+                typeof p[1] === 'number',
+            )
+          : [];
+        setSchoolRouteGeometry(geom.length >= 2 ? geom : null);
       } catch (e) {
         if (cancelled) return;
         setSchoolStops([]);
+        setSchoolRouteGeometry(null);
         app.pushToast({
           tone: 'danger',
           title: 'Failed to load stops',
@@ -3467,6 +3485,14 @@ function AuthenticatedApp() {
         allowWrite={allowDriverWrite}
         isDriver={isDriverRole(userRoles)}
         coldChainEnabled={(app.entitlements || []).includes('cold_chain')}
+        onStopsReordered={() => {
+          void loadJobDetail(String(jobDetail.id));
+          app.pushToast({
+            tone: 'success',
+            title: 'Stop order updated',
+            msg: '',
+          });
+        }}
         onShowOnMap={() => {
           if (jobDetail.vehicleId) {
             const v = app.vehicles.find((x) => x.id === String(jobDetail.vehicleId));
@@ -3683,7 +3709,14 @@ function AuthenticatedApp() {
                   const vehicleId = formString(values, 'vehicleId');
                   const driverId = formString(values, 'driverId');
                   try {
-                    const preview = await api.canAssign(vehicleId, driverId);
+                    const preview = await api.canAssign(vehicleId, driverId, String(jobDetail.id));
+                    if (typeof preview.roadEtaSec === 'number' && preview.roadEtaSec > 0) {
+                      app.pushToast({
+                        tone: 'info',
+                        title: 'Road ETA',
+                        msg: `~${Math.max(1, Math.round(preview.roadEtaSec / 60))} min to first stop (free-flow)`,
+                      });
+                    }
                     if (!preview.ok) {
                       setJobBlockers(
                         (preview.blockers || []).map((b) => ({
@@ -5748,6 +5781,7 @@ function AuthenticatedApp() {
       <SchoolRoutesView
         routes={schoolRouteItems}
         stops={schoolStops}
+        routeGeometry={schoolRouteGeometry ?? undefined}
         selectedRouteId={schoolRouteSel}
         selectedStopId={schoolStopSel}
         onSelectRoute={(id) => {

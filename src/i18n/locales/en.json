@@ -357,7 +357,17 @@
     "fieldVehicle": "Vehicle",
     "fieldDriver": "Driver",
     "fieldTrailer": "Trailer / asset",
-    "fieldNotes": "Notes"
+    "fieldNotes": "Notes",
+    "suggestOrder": "Suggest better order",
+    "suggestOrderBusy": "Suggesting…",
+    "suggestOrderSavings": "Saves ~{{minutes}} min · {{km}} km (free-flow)",
+    "suggestOrderNoSavings": "Current order looks best (free-flow)",
+    "suggestOrderApply": "Apply suggested order",
+    "suggestOrderDismiss": "Dismiss",
+    "suggestOrderUnavailable": "Road routing unavailable",
+    "suggestOrderFailed": "Could not suggest a better order",
+    "suggestOrderApplied": "Stop order updated",
+    "roadEtaToFirst": "Road ETA to first stop ~{{minutes}} min (free-flow)"
   },
   "alerts": {
     "title": "Alerts",

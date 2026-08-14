@@ -90,6 +90,8 @@ export interface JobDetailViewProps {
   blockers?: Array<{ code: string; message: string; severity: string }>;
   /** Cold-chain entitlement: show shipment profile + excursion strip (CC3). */
   coldChainEnabled?: boolean;
+  /** Called after optimize apply so parent can reload job detail + route. */
+  onStopsReordered?: () => void;
 };
 
 type ShipmentProfile = {
@@ -251,6 +253,7 @@ export function JobDetailView({
   onCopyTrackingLink,
   blockers,
   coldChainEnabled,
+  onStopsReordered,
 }: JobDetailViewProps) {
   const { t, i18n } = useTranslation();
   const [ccStrip, setCcStrip] = useState<JobColdChainPayload | null>(null);
@@ -263,6 +266,75 @@ export function JobDetailView({
   const [ccCreateName, setCcCreateName] = useState('');
   const [ccMinTemp, setCcMinTemp] = useState('2');
   const [ccMaxTemp, setCcMaxTemp] = useState('8');
+  const [optBusy, setOptBusy] = useState(false);
+  const [optError, setOptError] = useState<string | null>(null);
+  const [optSuggest, setOptSuggest] = useState<{
+    suggestedStopIds: string[];
+    savings: { durationS: number; distanceM: number };
+  } | null>(null);
+
+  useEffect(() => {
+    setOptSuggest(null);
+    setOptError(null);
+  }, [job.id]);
+
+  const stopOrderKey = stops.map((s) => `${s.id}:${s.seq}`).join(',');
+  useEffect(() => {
+    setOptSuggest(null);
+  }, [stopOrderKey]);
+
+  const pendingCoordStops = useMemo(
+    () =>
+      stops.filter(
+        (s) =>
+          s.status !== 'completed' &&
+          s.status !== 'skipped' &&
+          s.status !== 'failed' &&
+          s.lat != null &&
+          s.lng != null &&
+          Number.isFinite(s.lat) &&
+          Number.isFinite(s.lng),
+      ),
+    [stops],
+  );
+
+  const runSuggestOrder = async () => {
+    setOptBusy(true);
+    setOptError(null);
+    try {
+      const res = await api.optimizeJob(job.id);
+      setOptSuggest({
+        suggestedStopIds: res.suggestedStopIds || [],
+        savings: res.savings || { durationS: 0, distanceM: 0 },
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : t('jobs.suggestOrderFailed');
+      setOptError(msg);
+      setOptSuggest(null);
+    } finally {
+      setOptBusy(false);
+    }
+  };
+
+  const applySuggestOrder = async () => {
+    if (!optSuggest) return;
+    setOptBusy(true);
+    setOptError(null);
+    try {
+      const key =
+        typeof crypto !== 'undefined' && 'randomUUID' in crypto
+          ? crypto.randomUUID()
+          : `opt-${Date.now()}`;
+      await api.applyJobOptimize(job.id, key);
+      setOptSuggest(null);
+      onStopsReordered?.();
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : t('jobs.suggestOrderFailed');
+      setOptError(msg);
+    } finally {
+      setOptBusy(false);
+    }
+  };
 
   useEffect(() => {
     if (!coldChainEnabled || !job.id) {
@@ -797,7 +869,61 @@ export function JobDetailView({
         </section>
 
         <section className={styles.panel}>
-          <h2 className={styles.panelTitle}>{t('jobs.stops')}</h2>
+          <div className={styles.jobMapHead}>
+            <h2 className={styles.panelTitle}>{t('jobs.stops')}</h2>
+            {allowWrite &&
+            !isDriver &&
+            pendingCoordStops.length >= 2 &&
+            pendingCoordStops.length <= 12 &&
+            job.status !== 'completed' &&
+            job.status !== 'cancelled' ? (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={optBusy}
+                onClick={() => void runSuggestOrder()}
+              >
+                {optBusy && !optSuggest ? t('jobs.suggestOrderBusy') : t('jobs.suggestOrder')}
+              </Button>
+            ) : null}
+          </div>
+          {optError ? <p className={styles.bannerWarn}>{optError}</p> : null}
+          {optSuggest ? (
+            <div className={styles.bannerWarn}>
+              <p className={styles.muted}>
+                {optSuggest.savings.durationS > 1
+                  ? t('jobs.suggestOrderSavings', {
+                      minutes: Math.max(1, Math.round(optSuggest.savings.durationS / 60)),
+                      km: (optSuggest.savings.distanceM / 1000).toFixed(1),
+                    })
+                  : t('jobs.suggestOrderNoSavings')}
+              </p>
+              {optSuggest.savings.durationS > 1 ? (
+                <div className={styles.pageActions}>
+                  <Button
+                    type="button"
+                    variant="primary"
+                    disabled={optBusy}
+                    onClick={() => void applySuggestOrder()}
+                  >
+                    {t('jobs.suggestOrderApply')}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    disabled={optBusy}
+                    onClick={() => setOptSuggest(null)}
+                  >
+                    {t('jobs.suggestOrderDismiss')}
+                  </Button>
+                </div>
+              ) : (
+                <Button type="button" variant="ghost" onClick={() => setOptSuggest(null)}>
+                  {t('jobs.suggestOrderDismiss')}
+                </Button>
+              )}
+            </div>
+          ) : null}
           {stops.length === 0 ? (
             <EmptyState title={t('jobs.noStops')} icon="map-pin" className={styles.sectionEmpty} />
           ) : (
@@ -807,6 +933,12 @@ export function JobDetailView({
                   <div>
                     <strong>
                       #{s.seq + 1} {s.kind}
+                      {optSuggest && optSuggest.suggestedStopIds.includes(s.id) ? (
+                        <span className={styles.muted}>
+                          {' '}
+                          → #{optSuggest.suggestedStopIds.indexOf(s.id) + 1}
+                        </span>
+                      ) : null}
                     </strong>
                     <div className={styles.muted}>{s.address || t('jobs.noAddress')}</div>
                     <div className={styles.muted}>
