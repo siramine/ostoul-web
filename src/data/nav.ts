@@ -95,6 +95,15 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    group: 'Cold-chain',
+    items: [
+      { id: 'coldChainLive', label: 'Live probes', icon: 'activity' },
+      { id: 'coldChainExcursions', label: 'Excursions', icon: 'triangle-alert' },
+      { id: 'coldChainCalibrations', label: 'Calibrations', icon: 'clipboard-list' },
+      { id: 'coldChainCompliance', label: 'Compliance export', icon: 'scroll-text' },
+    ],
+  },
+  {
     group: 'Places',
     items: [
       { id: 'sites', label: 'Sites', icon: 'building-2' },

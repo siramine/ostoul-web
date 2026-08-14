@@ -2795,3 +2795,306 @@
   flex: none;
 }
 
+/* Cold-chain */
+.ccToolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.ccField {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.ccFieldLabel {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.ccToggleRow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 13px;
+  color: var(--text-2);
+  padding-bottom: 4px;
+}
+
+.ccProbeGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ccProbeCard {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ccProbeOk {
+  border-color: color-mix(in srgb, var(--green) 28%, var(--border));
+}
+
+.ccProbeWarn {
+  border-color: color-mix(in srgb, var(--amber) 40%, var(--border));
+  background: color-mix(in srgb, var(--amber-subtle) 55%, var(--surface));
+}
+
+.ccProbeBad {
+  border-color: color-mix(in srgb, var(--red) 40%, var(--border));
+  background: color-mix(in srgb, var(--red-subtle) 55%, var(--surface));
+}
+
+.ccProbeMuted {
+  opacity: 0.85;
+}
+
+.ccProbeTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ccProbeIcon {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text-2);
+  flex: none;
+}
+
+.ccProbeName {
+  flex: 1;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.ccProbeValue {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.ccProbePrimary {
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 28px;
+  font-weight: 600;
+  line-height: 1;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.ccProbeUnit {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ccProbeMeta {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.ccLegend {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.ccLegendItem {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ccLegendSwatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.ccLegendLine {
+  width: 14px;
+  border-top: 1.5px dashed var(--muted);
+  flex: none;
+}
+
+.ccChartWrap {
+  margin-top: 4px;
+}
+
+.ccChartAxis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ccTimelineCard {
+  position: relative;
+  margin-left: 18px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.ccTimelineCard:hover {
+  border-color: var(--border-strong);
+}
+
+.ccTimelineDot {
+  position: absolute;
+  left: -21px;
+  top: 18px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--surface);
+  box-shadow: 0 0 0 1px var(--border);
+}
+
+.ccTimelineBody {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ccTimelineTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ccObserved {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+  margin-top: 2px;
+}
+
+.ccObservedLabel {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.ccObservedValue {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.ccFormPanel {
+  margin-bottom: 16px;
+}
+
+.ccFormGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ccFormWide {
+  grid-column: 1 / -1;
+}
+
+.ccCalList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ccCalCard {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.ccCalCard[data-overdue='true'] {
+  border-color: color-mix(in srgb, var(--red) 40%, var(--border));
+  background: color-mix(in srgb, var(--red-subtle) 40%, var(--surface));
+}
+
+.ccCalMain {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ccCalTop {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.ccCalMeta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.ccCalNotes {
+  font-size: 13px;
+  color: var(--text-2);
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .ccFormGrid {
+    grid-template-columns: 1fr;
+  }
+
+  .ccFormWide {
+    grid-column: auto;
+  }
+}
+

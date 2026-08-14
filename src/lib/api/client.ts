@@ -1661,6 +1661,189 @@ export const api = {
       }>;
     }>(`/fuel/probe/series?${sp.toString()}`);
   },
+  coldChainLive(vehicleId: string) {
+    const sp = new URLSearchParams();
+    sp.set('vehicleId', vehicleId);
+    return request<{
+      vehicleId?: string;
+      capTemp?: boolean;
+      channels?: Array<Record<string, unknown>>;
+    }>(`/cold-chain/live?${sp.toString()}`);
+  },
+  coldChainSeries(params: {
+    vehicleId: string;
+    channel?: string;
+    from?: string;
+    to?: string;
+    bucket?: string;
+  }) {
+    const sp = new URLSearchParams();
+    sp.set('vehicleId', params.vehicleId);
+    if (params.channel) sp.set('channel', params.channel);
+    if (params.from) sp.set('from', params.from);
+    if (params.to) sp.set('to', params.to);
+    if (params.bucket) sp.set('bucket', params.bucket);
+    return request<{
+      vehicleId?: string;
+      channel?: string;
+      from?: string;
+      to?: string;
+      bucket?: string;
+      current?: number | null;
+      capTemp?: boolean;
+      silent?: boolean;
+      thresholdMin?: number | null;
+      thresholdMax?: number | null;
+      points?: Array<{ t?: string; avg?: number; min?: number; max?: number; samples?: number }>;
+      doorIntervals?: Array<{ from?: string; to?: string }>;
+      excursions?: Array<{
+        id?: string;
+        channelKey?: string;
+        status?: string;
+        startedAt?: string;
+        openedAt?: string;
+        endedAt?: string;
+        doorOpenDuring?: boolean;
+      }>;
+    }>(`/cold-chain/series?${sp.toString()}`);
+  },
+  listColdChainChannels(vehicleId: string) {
+    const sp = new URLSearchParams();
+    sp.set('vehicleId', vehicleId);
+    return request<{ items: Record<string, unknown>[] }>(`/cold-chain/channels?${sp.toString()}`);
+  },
+  createColdChainChannel(body: Json) {
+    return request<Record<string, unknown>>('/cold-chain/channels', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  putColdChainThreshold(body: Json) {
+    return request<Record<string, unknown>>('/cold-chain/thresholds', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  },
+  listColdChainExcursions(params?: {
+    vehicleId?: string;
+    status?: string;
+    from?: string;
+    to?: string;
+  }) {
+    const sp = new URLSearchParams();
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    if (params?.status) sp.set('status', params.status);
+    if (params?.from) sp.set('from', params.from);
+    if (params?.to) sp.set('to', params.to);
+    const qs = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/cold-chain/excursions${qs ? `?${qs}` : ''}`,
+    );
+  },
+  ackColdChainExcursion(id: string) {
+    return request<Record<string, unknown>>(`/cold-chain/excursions/${id}/ack`, {
+      method: 'POST',
+      body: '{}',
+    });
+  },
+  listColdChainShipmentProfiles(params?: { jobId?: string; templates?: boolean }) {
+    const sp = new URLSearchParams();
+    if (params?.jobId) sp.set('jobId', params.jobId);
+    if (params?.templates) sp.set('templates', 'true');
+    const qs = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/cold-chain/shipment-profiles${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createColdChainShipmentProfile(body: Json) {
+    return request<Record<string, unknown>>('/cold-chain/shipment-profiles', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  linkJobColdChainProfile(jobId: string, body: Json) {
+    return request<Record<string, unknown>>(`/jobs/${encodeURIComponent(jobId)}/cold-chain-profile`, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  getJobColdChain(jobId: string) {
+    return request<{
+      jobId?: string;
+      vehicleId?: string;
+      from?: string;
+      to?: string;
+      profile?: Record<string, unknown> | null;
+      excursions?: Array<Record<string, unknown>>;
+    }>(`/jobs/${encodeURIComponent(jobId)}/cold-chain`);
+  },
+  listColdChainCalibrations(params?: { vehicleId?: string; dueOnly?: boolean }) {
+    const sp = new URLSearchParams();
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    if (params?.dueOnly) sp.set('dueOnly', 'true');
+    const qs = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/cold-chain/calibrations${qs ? `?${qs}` : ''}`,
+    );
+  },
+  createColdChainCalibration(body: Json) {
+    return request<Record<string, unknown>>('/cold-chain/calibrations', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchColdChainCalibration(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/cold-chain/calibrations/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  coldChainComplianceReport(params?: { vehicleId?: string; from?: string; to?: string }) {
+    const sp = new URLSearchParams();
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    if (params?.from) sp.set('from', params.from);
+    if (params?.to) sp.set('to', params.to);
+    const qs = sp.toString();
+    return request<{
+      from?: string;
+      to?: string;
+      generatedAt?: string;
+      exportId?: string;
+      summary?: Record<string, unknown>;
+      excursions?: Array<Record<string, unknown>>;
+      calibrations?: Array<Record<string, unknown>>;
+    }>(`/cold-chain/reports/compliance${qs ? `?${qs}` : ''}`);
+  },
+  async downloadColdChainComplianceCsv(params?: {
+    vehicleId?: string;
+    from?: string;
+    to?: string;
+  }) {
+    const sp = new URLSearchParams({ format: 'csv' });
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    if (params?.from) sp.set('from', params.from);
+    if (params?.to) sp.set('to', params.to);
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    headers.set('Accept', 'text/csv');
+    const res = await fetch(`${apiBase()}/cold-chain/reports/compliance?${sp}`, { headers });
+    if (!res.ok) {
+      if (res.status === 401) notifyUnauthorized();
+      throw new ApiError(res.status, res.statusText || 'CSV download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'coldchain-compliance.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
   downloadFuelImportTemplate() {
     return (async () => {
       const headers = new Headers();

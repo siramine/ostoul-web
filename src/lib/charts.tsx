@@ -210,3 +210,155 @@ export function ProgressRing({
     </svg>
   );
 }
+
+export interface ColdChainSeriesPoint {
+  t: string;
+  avg: number;
+}
+
+export interface ColdChainTimeWindow {
+  from: string;
+  to: string;
+}
+
+export interface ColdChainSeriesChartProps {
+  points: ColdChainSeriesPoint[];
+  from: string;
+  to: string;
+  doorIntervals?: ColdChainTimeWindow[];
+  excursionWindows?: ColdChainTimeWindow[];
+  thresholdMin?: number | null;
+  thresholdMax?: number | null;
+  className?: string;
+  height?: number;
+}
+
+function xOf(iso: string, fromMs: number, spanMs: number, W: number): number {
+  const t = Date.parse(iso);
+  if (!Number.isFinite(t) || spanMs <= 0) return 0;
+  return ((t - fromMs) / spanMs) * W;
+}
+
+/** Temp/humidity series with door-open bands + excursion overlays (O13 CC2). */
+export function ColdChainSeriesChart({
+  points,
+  from,
+  to,
+  doorIntervals = [],
+  excursionWindows = [],
+  thresholdMin,
+  thresholdMax,
+  className,
+  height = 160,
+}: ColdChainSeriesChartProps) {
+  const W = 480;
+  const H = 120;
+  const pad = 8;
+  const fromMs = Date.parse(from);
+  const toMs = Date.parse(to);
+  const spanMs = Math.max(1, toMs - fromMs);
+
+  const vals = points.map((p) => p.avg).filter((v) => Number.isFinite(v));
+  let mn = vals.length ? Math.min(...vals) : 0;
+  let mx = vals.length ? Math.max(...vals) : 1;
+  if (typeof thresholdMin === 'number' && Number.isFinite(thresholdMin)) {
+    mn = Math.min(mn, thresholdMin);
+  }
+  if (typeof thresholdMax === 'number' && Number.isFinite(thresholdMax)) {
+    mx = Math.max(mx, thresholdMax);
+  }
+  if (mx === mn) {
+    mx = mn + 1;
+  }
+  const yOf = (v: number) => H - ((v - mn) / (mx - mn)) * (H - 2 * pad) - pad;
+
+  const pts = points
+    .filter((p) => Number.isFinite(p.avg) && Number.isFinite(Date.parse(p.t)))
+    .map((p) => [xOf(p.t, fromMs, spanMs, W), yOf(p.avg)] as const);
+  const line = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const area =
+    pts.length > 0
+      ? `M${pts[0][0].toFixed(1)},${H} ` +
+        pts.map((p) => `L${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ') +
+        ` L${pts[pts.length - 1][0].toFixed(1)},${H} Z`
+      : '';
+
+  return (
+    <svg
+      className={className}
+      viewBox={`0 0 ${W} ${H}`}
+      preserveAspectRatio="none"
+      style={{ width: '100%', height, display: 'block' }}
+      role="img"
+    >
+      {doorIntervals.map((d, i) => {
+        const x1 = xOf(d.from, fromMs, spanMs, W);
+        const x2 = xOf(d.to, fromMs, spanMs, W);
+        const w = Math.max(2, x2 - x1);
+        return (
+          <rect
+            key={`door-${i}`}
+            x={x1}
+            y={0}
+            width={w}
+            height={H}
+            fill="var(--warning, #c47800)"
+            opacity={0.16}
+          />
+        );
+      })}
+      {excursionWindows.map((e, i) => {
+        const x1 = xOf(e.from, fromMs, spanMs, W);
+        const x2 = xOf(e.to, fromMs, spanMs, W);
+        const w = Math.max(2, x2 - x1);
+        return (
+          <rect
+            key={`exc-${i}`}
+            x={x1}
+            y={0}
+            width={w}
+            height={H}
+            fill="var(--danger, #c0392b)"
+            opacity={0.12}
+          />
+        );
+      })}
+      {typeof thresholdMin === 'number' && Number.isFinite(thresholdMin) ? (
+        <line
+          x1={0}
+          y1={yOf(thresholdMin)}
+          x2={W}
+          y2={yOf(thresholdMin)}
+          stroke="var(--muted)"
+          strokeWidth={1}
+          strokeDasharray="4 3"
+          vectorEffect="non-scaling-stroke"
+        />
+      ) : null}
+      {typeof thresholdMax === 'number' && Number.isFinite(thresholdMax) ? (
+        <line
+          x1={0}
+          y1={yOf(thresholdMax)}
+          x2={W}
+          y2={yOf(thresholdMax)}
+          stroke="var(--muted)"
+          strokeWidth={1}
+          strokeDasharray="4 3"
+          vectorEffect="non-scaling-stroke"
+        />
+      ) : null}
+      {area ? <path d={area} fill="var(--accent-subtle)" stroke="none" opacity={0.55} /> : null}
+      {pts.length > 1 ? (
+        <polyline
+          points={line}
+          fill="none"
+          stroke="var(--accent)"
+          strokeWidth={2}
+          strokeLinejoin="round"
+          strokeLinecap="round"
+          vectorEffect="non-scaling-stroke"
+        />
+      ) : null}
+    </svg>
+  );
+}

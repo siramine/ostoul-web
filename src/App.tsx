@@ -105,6 +105,8 @@ import {
   OverviewView,
   PlaceholderView,
   ReliabilityView,
+  ColdChainLiveView,
+  ColdChainOpsView,
   OnboardingView,
   InstallView,
   onboardingStepTargetView,
@@ -2077,6 +2079,11 @@ function AuthenticatedApp() {
         return ['schoolSafety'];
       case 'schoolSettings':
         return ['schoolSettings'];
+      case 'coldChainLive':
+      case 'coldChainExcursions':
+      case 'coldChainCalibrations':
+      case 'coldChainCompliance':
+        return [];
       case 'branches':
         return ['branches'];
       case 'roles':
@@ -2170,6 +2177,10 @@ function AuthenticatedApp() {
       schoolOnTimeReport: 'school_transport',
       schoolSafety: 'school_transport',
       schoolSettings: 'school_transport',
+      coldChainLive: 'cold_chain',
+      coldChainExcursions: 'cold_chain',
+      coldChainCalibrations: 'cold_chain',
+      coldChainCompliance: 'cold_chain',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
@@ -3422,6 +3433,7 @@ function AuthenticatedApp() {
         assigneeLocation={assigneeLocation}
         allowWrite={allowDriverWrite}
         isDriver={isDriverRole(userRoles)}
+        coldChainEnabled={(app.entitlements || []).includes('cold_chain')}
         onShowOnMap={() => {
           if (jobDetail.vehicleId) {
             const v = app.vehicles.find((x) => x.id === String(jobDetail.vehicleId));
@@ -4244,6 +4256,29 @@ function AuthenticatedApp() {
         onOpenBilling={() => app.navigate('billing')}
       />
     );
+  } else if (
+    app.view === 'coldChainLive' ||
+    app.view === 'coldChainExcursions' ||
+    app.view === 'coldChainCalibrations' ||
+    app.view === 'coldChainCompliance'
+  ) {
+    const ccVehicles = app.vehicles.map((v) => ({ id: v.id, plate: v.plate }));
+    if (app.view === 'coldChainCalibrations' || app.view === 'coldChainCompliance') {
+      content = (
+        <ColdChainOpsView
+          vehicles={ccVehicles}
+          mode={app.view === 'coldChainCompliance' ? 'compliance' : 'calibrations'}
+          allowWrite={allowWrite}
+        />
+      );
+    } else {
+      content = (
+        <ColdChainLiveView
+          vehicles={ccVehicles}
+          mode={app.view === 'coldChainExcursions' ? 'excursions' : 'live'}
+        />
+      );
+    }
   } else if (app.view === 'onboarding') {
     content = (
       <OnboardingView

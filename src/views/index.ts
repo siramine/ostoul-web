@@ -96,6 +96,11 @@ export type {
   ReliabilityPresenceFilter,
 } from './ReliabilityView';
 
+export { ColdChainLiveView } from './ColdChainLiveView';
+export type { ColdChainLiveViewProps, ColdChainVehicleOption } from './ColdChainLiveView';
+export { ColdChainOpsView } from './ColdChainOpsView';
+export type { ColdChainOpsViewProps } from './ColdChainOpsView';
+
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
 export { AuthActionPage, matchAuthPath } from './AuthActionPage';
 export type { AuthActionMode, AuthActionPageProps } from './AuthActionPage';

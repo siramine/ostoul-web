@@ -86,6 +86,91 @@ export interface JobDetailViewProps {
   onRevokeTrackingLink?: (id: string) => void;
   onCopyTrackingLink?: (url: string) => void;
   blockers?: Array<{ code: string; message: string; severity: string }>;
+  /** Cold-chain entitlement: show shipment profile + excursion strip (CC3). */
+  coldChainEnabled?: boolean;
+};
+
+type ShipmentProfile = {
+  id: string;
+  name: string;
+  description?: string;
+  minTempC?: number;
+  maxTempC?: number;
+  minHumidityPct?: number;
+  maxHumidityPct?: number;
+  durationSec?: number;
+  jobId?: string;
+};
+
+type JobExcursion = {
+  id: string;
+  channelKey: string;
+  status: string;
+  minObserved?: number;
+  maxObserved?: number;
+  startedAt: string;
+  endedAt?: string;
+};
+
+type JobColdChainPayload = {
+  jobId?: string;
+  vehicleId?: string;
+  from?: string;
+  to?: string;
+  profile?: ShipmentProfile | null;
+  excursions?: JobExcursion[];
+};
+
+function asNum(v: unknown): number | undefined {
+  return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+}
+
+function fmtSetpoint(min?: number, max?: number, unit = '°C'): string {
+  if (min == null && max == null) return '—';
+  if (min != null && max != null) return `${min}–${max} ${unit}`;
+  if (min != null) return `≥ ${min} ${unit}`;
+  return `≤ ${max} ${unit}`;
+}
+
+function parseProfile(raw: Record<string, unknown> | null | undefined): ShipmentProfile | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const id = String(raw.id || '');
+  if (!id) return null;
+  return {
+    id,
+    name: String(raw.name || id),
+    description: raw.description ? String(raw.description) : undefined,
+    minTempC: asNum(raw.minTempC),
+    maxTempC: asNum(raw.maxTempC),
+    minHumidityPct: asNum(raw.minHumidityPct),
+    maxHumidityPct: asNum(raw.maxHumidityPct),
+    durationSec: asNum(raw.durationSec),
+    jobId: raw.jobId ? String(raw.jobId) : undefined,
+  };
+}
+
+function parseJobColdChain(raw: Record<string, unknown>): JobColdChainPayload {
+  const profileRaw = raw.profile as Record<string, unknown> | null | undefined;
+  const excursionsRaw = Array.isArray(raw.excursions) ? raw.excursions : [];
+  return {
+    jobId: raw.jobId ? String(raw.jobId) : undefined,
+    vehicleId: raw.vehicleId ? String(raw.vehicleId) : undefined,
+    from: raw.from ? String(raw.from) : undefined,
+    to: raw.to ? String(raw.to) : undefined,
+    profile: parseProfile(profileRaw),
+    excursions: excursionsRaw.map((e) => {
+      const row = e as Record<string, unknown>;
+      return {
+        id: String(row.id || ''),
+        channelKey: String(row.channelKey || ''),
+        status: String(row.status || ''),
+        minObserved: asNum(row.minObserved),
+        maxObserved: asNum(row.maxObserved),
+        startedAt: String(row.startedAt || ''),
+        endedAt: row.endedAt ? String(row.endedAt) : undefined,
+      };
+    }),
+  };
 }
 
 function stopPinClass(kind: string): string {
@@ -162,8 +247,109 @@ export function JobDetailView({
   onRevokeTrackingLink,
   onCopyTrackingLink,
   blockers,
+  coldChainEnabled,
 }: JobDetailViewProps) {
   const { t, i18n } = useTranslation();
+  const [ccStrip, setCcStrip] = useState<JobColdChainPayload | null>(null);
+  const [ccTemplates, setCcTemplates] = useState<ShipmentProfile[]>([]);
+  const [ccLoading, setCcLoading] = useState(false);
+  const [ccBusy, setCcBusy] = useState(false);
+  const [ccError, setCcError] = useState<string | null>(null);
+  const [ccMode, setCcMode] = useState<'pick' | 'create' | null>(null);
+  const [ccPickId, setCcPickId] = useState('');
+  const [ccCreateName, setCcCreateName] = useState('');
+  const [ccMinTemp, setCcMinTemp] = useState('2');
+  const [ccMaxTemp, setCcMaxTemp] = useState('8');
+
+  useEffect(() => {
+    if (!coldChainEnabled || !job.id) {
+      setCcStrip(null);
+      return;
+    }
+    let cancelled = false;
+    setCcLoading(true);
+    setCcError(null);
+    void api
+      .getJobColdChain(job.id)
+      .then((raw) => {
+        if (cancelled) return;
+        setCcStrip(parseJobColdChain(raw as Record<string, unknown>));
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setCcError(e instanceof Error ? e.message : t('coldChain.jobStripLoadFailed'));
+        setCcStrip(null);
+      })
+      .finally(() => {
+        if (!cancelled) setCcLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [coldChainEnabled, job.id, t]);
+
+  const reloadCcStrip = async () => {
+    const raw = await api.getJobColdChain(job.id);
+    setCcStrip(parseJobColdChain(raw as Record<string, unknown>));
+  };
+
+  const openAttach = async () => {
+    setCcMode('pick');
+    setCcError(null);
+    try {
+      const res = await api.listColdChainShipmentProfiles({ templates: true });
+      const items = (res.items || [])
+        .map((r) => parseProfile(r))
+        .filter((p): p is ShipmentProfile => Boolean(p));
+      setCcTemplates(items);
+      setCcPickId(items[0]?.id || '');
+    } catch (e) {
+      setCcError(e instanceof Error ? e.message : t('coldChain.jobStripLoadFailed'));
+      setCcTemplates([]);
+    }
+  };
+
+  const linkSelected = async () => {
+    if (!ccPickId) return;
+    setCcBusy(true);
+    setCcError(null);
+    try {
+      await api.linkJobColdChainProfile(job.id, { profileId: ccPickId });
+      await reloadCcStrip();
+      setCcMode(null);
+    } catch (e) {
+      setCcError(e instanceof Error ? e.message : t('coldChain.linkFailed'));
+    } finally {
+      setCcBusy(false);
+    }
+  };
+
+  const createAndLink = async () => {
+    const name = ccCreateName.trim();
+    const min = Number(ccMinTemp);
+    const max = Number(ccMaxTemp);
+    if (!name || !Number.isFinite(min) || !Number.isFinite(max)) {
+      setCcError(t('coldChain.createValidation'));
+      return;
+    }
+    setCcBusy(true);
+    setCcError(null);
+    try {
+      await api.linkJobColdChainProfile(job.id, {
+        name,
+        minTempC: min,
+        maxTempC: max,
+      });
+      await reloadCcStrip();
+      setCcMode(null);
+      setCcCreateName('');
+    } catch (e) {
+      setCcError(e instanceof Error ? e.message : t('coldChain.linkFailed'));
+    } finally {
+      setCcBusy(false);
+    }
+  };
+
   const mapPoints = useMemo(() => {
     const points: Array<LocationMapPoint & { kind: string; seq: number; label: string }> =
       [];
@@ -388,6 +574,161 @@ export function JobDetailView({
           </p>
         ) : null}
       </section>
+
+      {coldChainEnabled ? (
+        <section className={styles.panel} aria-label={t('coldChain.jobStripTitle')}>
+          <div className={styles.jobMapHead}>
+            <h2 className={styles.panelTitle}>{t('coldChain.jobStripTitle')}</h2>
+            {allowWrite && !isDriver ? (
+              <div className={styles.pageActions}>
+                <Button type="button" variant="secondary" onClick={() => void openAttach()}>
+                  {ccStrip?.profile ? t('coldChain.changeProfile') : t('coldChain.attachProfile')}
+                </Button>
+              </div>
+            ) : null}
+          </div>
+          {ccLoading ? <p className={styles.muted}>{t('common.loading')}</p> : null}
+          {ccError ? <p className={styles.bannerWarn}>{ccError}</p> : null}
+          {ccMode === 'pick' ? (
+            <div className={styles.inlineForm} style={{ flexWrap: 'wrap', marginBottom: 12 }}>
+              {ccTemplates.length > 0 ? (
+                <>
+                  <select
+                    className={styles.search}
+                    value={ccPickId}
+                    onChange={(e) => setCcPickId(e.target.value)}
+                    aria-label={t('coldChain.selectProfile')}
+                  >
+                    {ccTemplates.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.name} ({fmtSetpoint(p.minTempC, p.maxTempC)})
+                      </option>
+                    ))}
+                  </select>
+                  <Button type="button" disabled={ccBusy || !ccPickId} onClick={() => void linkSelected()}>
+                    {t('coldChain.linkProfile')}
+                  </Button>
+                </>
+              ) : (
+                <span className={styles.muted}>{t('coldChain.noTemplates')}</span>
+              )}
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => {
+                  setCcMode('create');
+                  setCcError(null);
+                }}
+              >
+                {t('coldChain.createProfile')}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setCcMode(null)}>
+                {t('common.cancel')}
+              </Button>
+            </div>
+          ) : null}
+          {ccMode === 'create' ? (
+            <div className={styles.inlineForm} style={{ flexWrap: 'wrap', marginBottom: 12 }}>
+              <input
+                className={styles.search}
+                placeholder={t('coldChain.profileName')}
+                value={ccCreateName}
+                onChange={(e) => setCcCreateName(e.target.value)}
+              />
+              <input
+                className={styles.search}
+                style={{ maxWidth: 96 }}
+                type="number"
+                step="0.1"
+                placeholder={t('coldChain.minTemp')}
+                value={ccMinTemp}
+                onChange={(e) => setCcMinTemp(e.target.value)}
+              />
+              <input
+                className={styles.search}
+                style={{ maxWidth: 96 }}
+                type="number"
+                step="0.1"
+                placeholder={t('coldChain.maxTemp')}
+                value={ccMaxTemp}
+                onChange={(e) => setCcMaxTemp(e.target.value)}
+              />
+              <Button type="button" disabled={ccBusy} onClick={() => void createAndLink()}>
+                {t('coldChain.createAndLink')}
+              </Button>
+              <Button type="button" variant="secondary" onClick={() => setCcMode('pick')}>
+                {t('common.back')}
+              </Button>
+            </div>
+          ) : null}
+          {ccStrip?.profile ? (
+            <dl className={styles.dl}>
+              <div>
+                <dt>{t('coldChain.profile')}</dt>
+                <dd>{ccStrip.profile.name}</dd>
+              </div>
+              <div>
+                <dt>{t('coldChain.tempC')}</dt>
+                <dd>{fmtSetpoint(ccStrip.profile.minTempC, ccStrip.profile.maxTempC)}</dd>
+              </div>
+              {ccStrip.profile.minHumidityPct != null || ccStrip.profile.maxHumidityPct != null ? (
+                <div>
+                  <dt>{t('coldChain.humidity')}</dt>
+                  <dd>
+                    {fmtSetpoint(
+                      ccStrip.profile.minHumidityPct,
+                      ccStrip.profile.maxHumidityPct,
+                      '%',
+                    )}
+                  </dd>
+                </div>
+              ) : null}
+              <div>
+                <dt>{t('coldChain.jobWindow')}</dt>
+                <dd>
+                  {ccStrip.from && ccStrip.to
+                    ? `${formatDateTime(ccStrip.from, i18n.language)} → ${formatDateTime(ccStrip.to, i18n.language)}`
+                    : t('common.emDash')}
+                </dd>
+              </div>
+            </dl>
+          ) : !ccLoading && !ccMode ? (
+            <EmptyState
+              title={t('coldChain.noJobProfile')}
+              icon="activity"
+              className={styles.sectionEmpty}
+            />
+          ) : null}
+          {ccStrip?.profile ? (
+            <div style={{ marginTop: 12 }}>
+              <h3 className={styles.panelTitle} style={{ fontSize: '0.95rem' }}>
+                {t('coldChain.jobExcursions')}
+              </h3>
+              {(ccStrip.excursions?.length ?? 0) === 0 ? (
+                <p className={styles.muted}>{t('coldChain.noJobExcursions')}</p>
+              ) : (
+                <ul className={styles.exceptionList}>
+                  {(ccStrip.excursions || []).map((ex) => (
+                    <li key={ex.id} className={styles.exceptionItem}>
+                      <div>
+                        <strong>
+                          {ex.channelKey} · {ex.status}
+                        </strong>
+                        <div className={styles.muted}>
+                          {ex.startedAt ? formatDateTime(ex.startedAt, i18n.language) : ''}
+                          {ex.minObserved != null || ex.maxObserved != null
+                            ? ` · ${t('coldChain.observed')}: ${ex.minObserved ?? '—'}–${ex.maxObserved ?? '—'}`
+                            : ''}
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       <div className={styles.detailGrid}>
         <section className={styles.panel}>

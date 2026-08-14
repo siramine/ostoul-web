@@ -25,6 +25,10 @@ describe('billing labels', () => {
     expect(billingEntitlementLabel('driver_safety', t)).toBe(
       'billing.entitlement.driverSafety',
     );
+    expect(billingEntitlementLabel('cold_chain', t)).toBe('billing.entitlement.coldChain');
+    expect(billingEntitlementLabel('field_service', t)).toBe(
+      'billing.entitlement.fieldService',
+    );
     expect(billingEntitlementLabel('custom_flag', t)).toBe('Custom Flag');
   });
 });
