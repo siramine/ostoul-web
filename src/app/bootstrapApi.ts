@@ -14,6 +14,7 @@ import {
 } from '../lib/api/mappers';
 import { overviewToStatCards } from '../lib/api/overview';
 import type { Alert, AlertRule, Device, Trip, Vehicle, VehicleStatus } from '../data/types';
+import { formatAlertRuleCond } from '../lib/alerts/rules';
 import type { Geofence } from '../data/domains';
 import type { StatCard } from '../data/types';
 
@@ -277,7 +278,7 @@ export async function loadAlertRulesFromApi(): Promise<AlertRule[]> {
   return (res.items || []).map((r) => ({
     id: r.id,
     name: r.name,
-    cond: `${r.ruleType} · threshold ${r.threshold}`,
+    cond: formatAlertRuleCond(r.ruleType, r.threshold),
     sev: 'warning' as const,
     scope: 'Fleet',
     active: r.active,

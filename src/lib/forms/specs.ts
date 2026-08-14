@@ -6,7 +6,12 @@ import {
   currencySelectOptions,
   getStoredCurrency,
 } from '../currency';
+import {
+  alertRuleThresholdHint,
+  alertRuleTypeOptions,
+} from '../alerts/rules';
 
+const ruleTypeOpts = alertRuleTypeOptions;
 const licenseOpts = [
   { value: 'valid', label: 'Valid' },
   { value: 'expiring', label: 'Expiring' },
@@ -90,18 +95,6 @@ const serviceTypeOpts = [
   { value: 'Repair', label: 'Repair' },
   { value: 'Tire', label: 'Tire' },
   { value: 'Oil change', label: 'Oil change' },
-];
-
-const ruleTypeOpts = [
-  { value: 'overspeed', label: 'Overspeed' },
-  { value: 'idle_timeout', label: 'Idle timeout' },
-  { value: 'harsh_braking', label: 'Harsh braking' },
-  { value: 'offline', label: 'Offline' },
-  { value: 'geofence_enter', label: 'Geofence enter' },
-  { value: 'geofence_exit', label: 'Geofence exit' },
-  { value: 'battery_low', label: 'Battery low' },
-  { value: 'ext_power_lost', label: 'External power lost' },
-  { value: 'fuel_sudden_drop', label: 'Fuel sudden drop (probe)' },
 ];
 
 /** Create / invite flows keyed by UI view or action id. */
@@ -1931,6 +1924,8 @@ export const createFormSpecs: Record<string, FormSpec> = {
   'alert-rule': {
     id: 'alert-rule',
     title: 'New alert rule',
+    description:
+      'Choose a rule type and threshold. Seeded rules start paused — enable them when ready.',
     submitLabel: 'Create rule',
     fields: [
       { key: 'name', label: 'Name', required: true },
@@ -1948,6 +1943,18 @@ export const createFormSpecs: Record<string, FormSpec> = {
         type: 'number',
         defaultValue: '120',
         required: true,
+        hint: alertRuleThresholdHint('overspeed'),
+      },
+      {
+        key: 'active',
+        label: 'State',
+        type: 'select',
+        options: [
+          { value: 'true', label: 'Active' },
+          { value: 'false', label: 'Paused' },
+        ],
+        defaultValue: 'false',
+        hint: 'Paused rules do not generate alerts.',
       },
     ],
   },
@@ -2571,6 +2578,7 @@ export const editFormSpecs = {
         type: 'number',
         defaultValue: defaults.threshold ?? '120',
         required: true,
+        hint: alertRuleThresholdHint(defaults.ruleType ?? 'overspeed'),
       },
       {
         key: 'active',
@@ -2581,6 +2589,7 @@ export const editFormSpecs = {
           { value: 'false', label: 'Paused' },
         ],
         defaultValue: defaults.active ? 'true' : 'false',
+        hint: 'Paused rules stop generating alerts immediately.',
       },
     ],
   }),

@@ -2942,11 +2942,13 @@
     },
     "alert-rule": {
       "title": "New alert rule",
+      "description": "Choose a rule type and threshold. Seeded rules start paused — enable them when ready.",
       "submit": "Create rule",
       "fields": {
         "name": "Name",
         "ruleType": "Rule type",
-        "threshold": "Threshold"
+        "threshold": "Threshold",
+        "active": "State"
       }
     },
     "tracking-link": {

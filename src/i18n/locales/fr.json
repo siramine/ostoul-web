@@ -2890,11 +2890,13 @@
     },
     "alert-rule": {
       "title": "Nouvelle règle d'alerte",
+      "description": "Choisissez un type et un seuil. Les règles seed démarrent en pause — activez-les quand vous êtes prêt.",
       "submit": "Créer la règle",
       "fields": {
         "name": "Nom",
         "ruleType": "Type de règle",
-        "threshold": "Seuil"
+        "threshold": "Seuil",
+        "active": "État"
       }
     },
     "tracking-link": {

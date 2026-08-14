@@ -642,7 +642,7 @@ export async function submitCreateFlow(
         name: s('name'),
         ruleType: s('ruleType') || 'overspeed',
         threshold: numOr(s('threshold'), 120),
-        active: true,
+        active: s('active') === 'true',
       });
     default:
       throw new Error(`No create flow for view: ${view}`);
