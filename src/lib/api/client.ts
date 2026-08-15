@@ -1912,6 +1912,150 @@ export const api = {
       items?: Record<string, unknown>[];
     }>(`/field-service/reports/sla${q ? `?${q}` : ''}`);
   },
+  listWasteContracts() {
+    return request<{ items: Record<string, unknown>[] }>('/waste/contracts');
+  },
+  createWasteContract(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/waste/contracts', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  getWasteContract(id: string) {
+    return request<Record<string, unknown>>(`/waste/contracts/${encodeURIComponent(id)}`);
+  },
+  patchWasteContract(id: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(`/waste/contracts/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listWasteRoutes(params?: { contractId?: string; active?: boolean }) {
+    const sp = new URLSearchParams();
+    if (params?.contractId) sp.set('contractId', params.contractId);
+    if (params?.active != null) sp.set('active', String(params.active));
+    const q = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/waste/routes${q ? `?${q}` : ''}`,
+    );
+  },
+  createWasteRoute(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/waste/routes', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  getWasteRoute(id: string) {
+    return request<Record<string, unknown>>(`/waste/routes/${encodeURIComponent(id)}`);
+  },
+  patchWasteRoute(id: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(`/waste/routes/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  listWasteRouteStops(routeId: string) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/waste/routes/${encodeURIComponent(routeId)}/stops`,
+    );
+  },
+  createWasteRouteStop(routeId: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(
+      `/waste/routes/${encodeURIComponent(routeId)}/stops`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+  reorderWasteRouteStops(routeId: string, body: { stopIds: string[] }) {
+    return request<{ items: Record<string, unknown>[] }>(
+      `/waste/routes/${encodeURIComponent(routeId)}/reorder-stops`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+  patchWasteStop(id: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(`/waste/stops/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteWasteStop(id: string) {
+    return request<void>(`/waste/stops/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  },
+  generateWasteRuns(body: { date?: string; routeIds?: string[] }) {
+    return request<{ items: Record<string, unknown>[] }>('/waste/runs/generate', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  listWasteRuns(params?: {
+    date?: string;
+    status?: string;
+    routeId?: string;
+    driverId?: string;
+  }) {
+    const sp = new URLSearchParams();
+    if (params?.date) sp.set('date', params.date);
+    if (params?.status) sp.set('status', params.status);
+    if (params?.routeId) sp.set('routeId', params.routeId);
+    if (params?.driverId) sp.set('driverId', params.driverId);
+    const q = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/waste/runs${q ? `?${q}` : ''}`,
+    );
+  },
+  getWasteRun(id: string) {
+    return request<Record<string, unknown>>(`/waste/runs/${encodeURIComponent(id)}`);
+  },
+  patchWasteRun(id: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(`/waste/runs/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  startWasteRun(id: string) {
+    return request<Record<string, unknown>>(
+      `/waste/runs/${encodeURIComponent(id)}/start`,
+      { method: 'POST', body: '{}' },
+    );
+  },
+  completeWasteRun(id: string) {
+    return request<Record<string, unknown>>(
+      `/waste/runs/${encodeURIComponent(id)}/complete`,
+      { method: 'POST', body: '{}' },
+    );
+  },
+  getWasteRunProgress(id: string) {
+    return request<Record<string, unknown>>(
+      `/waste/runs/${encodeURIComponent(id)}/progress`,
+    );
+  },
+  serviceWasteRunStop(runId: string, stopId: string, body?: Record<string, unknown>) {
+    return request<Record<string, unknown>>(
+      `/waste/runs/${encodeURIComponent(runId)}/stops/${encodeURIComponent(stopId)}/service`,
+      { method: 'POST', body: JSON.stringify(body || {}) },
+    );
+  },
+  skipWasteRunStop(runId: string, stopId: string, body?: Record<string, unknown>) {
+    return request<Record<string, unknown>>(
+      `/waste/runs/${encodeURIComponent(runId)}/stops/${encodeURIComponent(stopId)}/skip`,
+      { method: 'POST', body: JSON.stringify(body || {}) },
+    );
+  },
+  listWasteMisses(params?: {
+    date?: string;
+    routeId?: string;
+    runId?: string;
+    contractId?: string;
+  }) {
+    const q = new URLSearchParams();
+    if (params?.date) q.set('date', params.date);
+    if (params?.routeId) q.set('routeId', params.routeId);
+    if (params?.runId) q.set('runId', params.runId);
+    if (params?.contractId) q.set('contractId', params.contractId);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/waste/misses${qs ? `?${qs}` : ''}`,
+    );
+  },
   coldChainSeries(params: {
     vehicleId: string;
     channel?: string;

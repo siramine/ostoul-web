@@ -113,6 +113,14 @@ export { FieldServiceProofPacksView } from './FieldServiceProofPacksView';
 export type { FieldServiceProofPacksViewProps } from './FieldServiceProofPacksView';
 export { FieldServiceSLAReportView } from './FieldServiceSLAReportView';
 export type { FieldServiceSLAReportViewProps } from './FieldServiceSLAReportView';
+export { WasteContractsView } from './WasteContractsView';
+export type { WasteContractsViewProps } from './WasteContractsView';
+export { WasteRoutesView } from './WasteRoutesView';
+export type { WasteRoutesViewProps } from './WasteRoutesView';
+export { WasteRunsView } from './WasteRunsView';
+export type { WasteRunsViewProps } from './WasteRunsView';
+export { WasteMissesView } from './WasteMissesView';
+export type { WasteMissesViewProps } from './WasteMissesView';
 
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
 export { AuthActionPage, matchAuthPath } from './AuthActionPage';

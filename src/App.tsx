@@ -113,6 +113,10 @@ import {
   FieldServicePresetsView,
   FieldServiceProofPacksView,
   FieldServiceSLAReportView,
+  WasteContractsView,
+  WasteRoutesView,
+  WasteRunsView,
+  WasteMissesView,
   OnboardingView,
   InstallView,
   onboardingStepTargetView,
@@ -2197,6 +2201,10 @@ function AuthenticatedApp() {
       case 'fieldServicePresets':
       case 'fieldServiceProofPacks':
       case 'fieldServiceSlaReport':
+      case 'wasteContracts':
+      case 'wasteRoutes':
+      case 'wasteRuns':
+      case 'wasteMisses':
         return [];
       case 'branches':
         return ['branches'];
@@ -2303,6 +2311,10 @@ function AuthenticatedApp() {
       fieldServicePresets: 'field_service',
       fieldServiceProofPacks: 'field_service',
       fieldServiceSlaReport: 'field_service',
+      wasteContracts: 'waste',
+      wasteRoutes: 'waste',
+      wasteRuns: 'waste',
+      wasteMisses: 'waste',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
@@ -4474,6 +4486,35 @@ function AuthenticatedApp() {
         planRequired={!(app.entitlements || []).includes('field_service')}
         onOpenBilling={() => app.navigate('billing')}
         onOpenJob={(id) => app.openJob(id)}
+      />
+    );
+  } else if (app.view === 'wasteContracts') {
+    content = (
+      <WasteContractsView
+        planRequired={!(app.entitlements || []).includes('waste')}
+        onOpenBilling={() => app.navigate('billing')}
+      />
+    );
+  } else if (app.view === 'wasteRoutes') {
+    content = (
+      <WasteRoutesView
+        planRequired={!(app.entitlements || []).includes('waste')}
+        onOpenBilling={() => app.navigate('billing')}
+        onOpenGeofences={() => app.navigate('geofences')}
+      />
+    );
+  } else if (app.view === 'wasteRuns') {
+    content = (
+      <WasteRunsView
+        planRequired={!(app.entitlements || []).includes('waste')}
+        onOpenBilling={() => app.navigate('billing')}
+      />
+    );
+  } else if (app.view === 'wasteMisses') {
+    content = (
+      <WasteMissesView
+        planRequired={!(app.entitlements || []).includes('waste')}
+        onOpenBilling={() => app.navigate('billing')}
       />
     );
   } else if (app.view === 'onboarding') {

@@ -122,6 +122,15 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    group: 'Waste',
+    items: [
+      { id: 'wasteContracts', label: 'Contracts', icon: 'clipboard-list' },
+      { id: 'wasteRoutes', label: 'Routes', icon: 'route' },
+      { id: 'wasteRuns', label: "Today's runs", icon: 'file-text' },
+      { id: 'wasteMisses', label: 'Misses', icon: 'triangle-alert' },
+    ],
+  },
+  {
     group: 'Places',
     items: [
       { id: 'sites', label: 'Sites', icon: 'building-2' },
