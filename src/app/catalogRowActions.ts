@@ -383,7 +383,7 @@ export function maintenanceTemplateRowActions(
   app: OstoulContextValue,
   t: MaintenanceTemplate,
 ): RowAction[] {
-  return [
+  const actions: RowAction[] = [
     edit(() => void manageMaintenanceTemplate(app, t, 'edit')),
     act(
       'materialize',
@@ -392,8 +392,19 @@ export function maintenanceTemplateRowActions(
       () => void manageMaintenanceTemplate(app, t, 'materialize'),
       'accent',
     ),
-    del(() => void manageMaintenanceTemplate(app, t, 'delete')),
   ];
+  if (t.intervalHours > 0) {
+    actions.push(
+      act(
+        'enrollHours',
+        'Hour schedule',
+        'clock',
+        () => void manageMaintenanceTemplate(app, t, 'enrollHours'),
+      ),
+    );
+  }
+  actions.push(del(() => void manageMaintenanceTemplate(app, t, 'delete')));
+  return actions;
 }
 
 export function complianceDocTypeRowActions(

@@ -173,6 +173,7 @@ export async function submitCreateFlow(
         priority: s('priority') || 'Medium',
         intervalDays: s('intervalDays') ? Number(s('intervalDays')) : 0,
         intervalKm: s('intervalKm') ? Number(s('intervalKm')) : 0,
+        intervalHours: s('intervalHours') ? Number(s('intervalHours')) : 0,
         defaultVendorId: s('defaultVendorId') || undefined,
         notes: s('notes') || undefined,
         active: s('active') !== 'false',

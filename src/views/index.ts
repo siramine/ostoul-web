@@ -103,6 +103,8 @@ export type { ColdChainOpsViewProps } from './ColdChainOpsView';
 
 export { ConstructionView } from './ConstructionView';
 export type { ConstructionViewProps, ConstructionViewMode } from './ConstructionView';
+export { ConstructionWorksitesView } from './ConstructionWorksitesView';
+export type { ConstructionWorksitesViewProps } from './ConstructionWorksitesView';
 
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
 export { AuthActionPage, matchAuthPath } from './AuthActionPage';

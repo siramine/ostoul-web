@@ -896,6 +896,7 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           priority: str(t.priority, 'Medium'),
           intervalDays: num(t.intervalDays),
           intervalKm: num(t.intervalKm),
+          intervalHours: num(t.intervalHours),
           defaultVendorId: str(t.defaultVendorId) || undefined,
           notes: str(t.notes) || undefined,
           active: bool(t.active, true),

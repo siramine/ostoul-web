@@ -6,7 +6,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { api } from '../lib/api/client';
 import styles from './views.module.css';
 
-export type ConstructionViewMode = 'hours' | 'utilization';
+export type ConstructionViewMode = 'hours' | 'utilization' | 'movement';
 
 export interface ConstructionViewProps {
   mode?: ConstructionViewMode;
@@ -34,6 +34,20 @@ type UtilRow = {
   dayCount?: number;
 };
 
+type MovementRow = {
+  id?: string;
+  vehicleId?: string;
+  plate?: string;
+  worksiteId?: string;
+  siteName?: string;
+  kind?: string;
+  status?: string;
+  occurredAt?: string;
+  lat?: number;
+  lng?: number;
+  alertId?: string;
+};
+
 function defaultDates(): { from: string; to: string } {
   const to = new Date();
   const from = new Date(to.getTime() - 30 * 24 * 60 * 60 * 1000);
@@ -46,6 +60,13 @@ function defaultDates(): { from: string; to: string } {
 function fmtHours(n?: number): string {
   if (n == null || Number.isNaN(n)) return '—';
   return n.toFixed(1);
+}
+
+function fmtWhen(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleString();
 }
 
 export function ConstructionView({
@@ -61,6 +82,8 @@ export function ConstructionView({
   const [error, setError] = useState<string | null>(null);
   const [hours, setHours] = useState<HourRow[]>([]);
   const [util, setUtil] = useState<UtilRow[]>([]);
+  const [movement, setMovement] = useState<MovementRow[]>([]);
+  const [acking, setAcking] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     if (planRequired) {
@@ -76,15 +99,23 @@ export function ConstructionView({
         const res = await api.listConstructionUtilization(fromIso, toIso);
         setUtil((res.items || []) as UtilRow[]);
         setHours([]);
+        setMovement([]);
+      } else if (mode === 'movement') {
+        const res = await api.listConstructionMovementEvents({ from: fromIso, to: toIso });
+        setMovement((res.items || []) as MovementRow[]);
+        setHours([]);
+        setUtil([]);
       } else {
         const res = await api.listConstructionHours({ from: fromIso, to: toIso });
         setHours((res.items || []) as HourRow[]);
         setUtil([]);
+        setMovement([]);
       }
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
       setHours([]);
       setUtil([]);
+      setMovement([]);
     } finally {
       setLoading(false);
     }
@@ -94,14 +125,31 @@ export function ConstructionView({
     void load();
   }, [load]);
 
+  const ack = async (id: string) => {
+    setAcking(id);
+    setError(null);
+    try {
+      await api.ackConstructionMovementEvent(id);
+      await load();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setAcking(null);
+    }
+  };
+
   const title =
     mode === 'utilization'
       ? t('construction.utilizationTitle')
-      : t('construction.hoursTitle');
+      : mode === 'movement'
+        ? t('construction.movementTitle')
+        : t('construction.hoursTitle');
   const subtitle =
     mode === 'utilization'
       ? t('construction.utilizationSubtitle')
-      : t('construction.hoursSubtitle');
+      : mode === 'movement'
+        ? t('construction.movementSubtitle')
+        : t('construction.hoursSubtitle');
 
   if (planRequired) {
     return (
@@ -180,6 +228,61 @@ export function ConstructionView({
                       <td>{fmtHours(row.deltaHours ?? row.workingHours)}</td>
                       <td>{row.source || '—'}</td>
                       <td>{row.dayCount ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : mode === 'movement' ? (
+          movement.length === 0 ? (
+            <EmptyState
+              title={t('construction.emptyMovement')}
+              hint={t('construction.emptyMovementHint')}
+              icon="triangle-alert"
+            />
+          ) : (
+            <div className={styles.tableWrap}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th>{t('construction.when')}</th>
+                    <th>{t('construction.vehicle')}</th>
+                    <th>{t('construction.worksite')}</th>
+                    <th>{t('construction.kind')}</th>
+                    <th>{t('construction.status')}</th>
+                    <th>{t('construction.actions')}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {movement.map((row) => (
+                    <tr key={row.id}>
+                      <td>{fmtWhen(row.occurredAt)}</td>
+                      <td>{row.plate || row.vehicleId}</td>
+                      <td>{row.siteName || row.worksiteId || '—'}</td>
+                      <td>
+                        {row.kind === 'unauthorized_site_exit'
+                          ? t('construction.kindUnauthorizedExit')
+                          : t('construction.kindAfterHours')}
+                      </td>
+                      <td>
+                        {row.status === 'acked'
+                          ? t('construction.statusAcked')
+                          : t('construction.statusOpen')}
+                      </td>
+                      <td>
+                        {row.status === 'open' && row.id ? (
+                          <Button
+                            variant="secondary"
+                            onClick={() => void ack(row.id!)}
+                            disabled={acking === row.id}
+                          >
+                            {t('construction.ack')}
+                          </Button>
+                        ) : (
+                          '—'
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>

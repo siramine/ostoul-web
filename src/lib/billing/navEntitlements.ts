@@ -53,6 +53,8 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   coldChainCompliance: 'cold_chain',
   constructionHours: 'construction',
   constructionUtilization: 'construction',
+  constructionWorksites: 'construction',
+  constructionMovement: 'construction',
   geofences: 'fleet',
   branches: 'branches',
   roles: 'custom_roles',

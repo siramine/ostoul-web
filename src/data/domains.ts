@@ -869,9 +869,23 @@ export interface MaintenanceTemplate {
   priority: string;
   intervalDays: number;
   intervalKm: number;
+  intervalHours: number;
   defaultVendorId?: string;
   notes?: string;
   active: boolean;
+}
+
+export interface MaintenanceHourSchedule {
+  id: string;
+  vehicleId: string;
+  templateId: string;
+  nextDueHours: number;
+  lastServiceHours: number;
+  lastWorkOrderId?: string;
+  active: boolean;
+  plate?: string;
+  templateName?: string;
+  intervalHours?: number;
 }
 
 export interface ComplianceDocType {

@@ -2176,6 +2176,49 @@ export async function manageMaintenanceTemplate(
     }
     return;
   }
+  if (preferredAction === 'enrollHours') {
+    const values = await app.openForm({
+      id: 'enroll-hour-schedule',
+      title: `Hour schedule · ${t.name}`,
+      submitLabel: 'Enroll',
+      fields: [
+        {
+          key: 'vehicleId',
+          label: 'Vehicle',
+          type: 'entity',
+          entity: 'vehicleId',
+          required: true,
+        },
+        {
+          key: 'nextDueHours',
+          label: 'Next due (engine hours)',
+          type: 'number',
+          required: false,
+        },
+      ],
+    });
+    if (!values) return;
+    try {
+      const nextRaw = formString(values, 'nextDueHours');
+      await api.createMaintenanceHourSchedule({
+        vehicleId: formString(values, 'vehicleId'),
+        templateId: t.id,
+        nextDueHours: nextRaw ? Number(nextRaw) : undefined,
+      });
+      app.pushToast({
+        tone: 'success',
+        title: 'Hour schedule enrolled',
+        msg: t.name,
+      });
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Hour schedule failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    }
+    return;
+  }
   const values = await app.openForm(
     editFormSpecs.editMaintenanceTemplate({
       name: t.name,
@@ -2183,6 +2226,7 @@ export async function manageMaintenanceTemplate(
       priority: t.priority,
       intervalDays: String(t.intervalDays || ''),
       intervalKm: String(t.intervalKm || ''),
+      intervalHours: String(t.intervalHours || ''),
       defaultVendorId: t.defaultVendorId,
       notes: t.notes,
       active: t.active,
@@ -2213,6 +2257,9 @@ export async function manageMaintenanceTemplate(
         : undefined,
       intervalKm: formString(values, 'intervalKm')
         ? Number(formString(values, 'intervalKm'))
+        : undefined,
+      intervalHours: formString(values, 'intervalHours')
+        ? Number(formString(values, 'intervalHours'))
         : undefined,
       defaultVendorId: formString(values, 'defaultVendorId') || undefined,
       notes: formString(values, 'notes') || undefined,

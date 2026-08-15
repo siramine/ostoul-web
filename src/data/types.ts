@@ -61,6 +61,8 @@ export type AppView =
   | 'coldChainCompliance'
   | 'constructionHours'
   | 'constructionUtilization'
+  | 'constructionWorksites'
+  | 'constructionMovement'
   | 'classes'
   | 'groups'
   | 'copairs'

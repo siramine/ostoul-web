@@ -1794,11 +1794,13 @@ export function buildListModel(
     columns = cols('Template', 'Type', 'Interval', 'Priority', 'Active');
     cat.maintenanceTemplates.forEach((t) => {
       const interval =
-        t.intervalDays > 0
-          ? `${t.intervalDays}d`
-          : t.intervalKm > 0
-            ? `${t.intervalKm} km`
-            : '—';
+        t.intervalHours > 0
+          ? `${t.intervalHours} h`
+          : t.intervalDays > 0
+            ? `${t.intervalDays}d`
+            : t.intervalKm > 0
+              ? `${t.intervalKm} km`
+              : '—';
       add(
         t.id,
         [t.id, t.name, t.serviceType].join(' '),

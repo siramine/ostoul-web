@@ -108,6 +108,7 @@ import {
   ColdChainLiveView,
   ColdChainOpsView,
   ConstructionView,
+  ConstructionWorksitesView,
   OnboardingView,
   InstallView,
   onboardingStepTargetView,
@@ -2186,6 +2187,8 @@ function AuthenticatedApp() {
       case 'coldChainCompliance':
       case 'constructionHours':
       case 'constructionUtilization':
+      case 'constructionWorksites':
+      case 'constructionMovement':
         return [];
       case 'branches':
         return ['branches'];
@@ -2286,6 +2289,8 @@ function AuthenticatedApp() {
       coldChainCompliance: 'cold_chain',
       constructionHours: 'construction',
       constructionUtilization: 'construction',
+      constructionWorksites: 'construction',
+      constructionMovement: 'construction',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
@@ -4402,12 +4407,30 @@ function AuthenticatedApp() {
         />
       );
     }
-  } else if (app.view === 'constructionHours' || app.view === 'constructionUtilization') {
+  } else if (
+    app.view === 'constructionHours' ||
+    app.view === 'constructionUtilization' ||
+    app.view === 'constructionMovement'
+  ) {
     content = (
       <ConstructionView
-        mode={app.view === 'constructionUtilization' ? 'utilization' : 'hours'}
+        mode={
+          app.view === 'constructionUtilization'
+            ? 'utilization'
+            : app.view === 'constructionMovement'
+              ? 'movement'
+              : 'hours'
+        }
         planRequired={!(app.entitlements || []).includes('construction')}
         onOpenBilling={() => app.navigate('billing')}
+      />
+    );
+  } else if (app.view === 'constructionWorksites') {
+    content = (
+      <ConstructionWorksitesView
+        planRequired={!(app.entitlements || []).includes('construction')}
+        onOpenBilling={() => app.navigate('billing')}
+        onOpenGeofences={() => app.navigate('geofences')}
       />
     );
   } else if (app.view === 'onboarding') {

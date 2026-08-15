@@ -1032,6 +1032,12 @@ export const createFormSpecs: Record<string, FormSpec> = {
         required: false,
       },
       {
+        key: 'intervalHours',
+        label: 'Interval (engine hours)',
+        type: 'number',
+        required: false,
+      },
+      {
         key: 'defaultVendorId',
         label: 'Default vendor',
         type: 'entity',
@@ -4592,6 +4598,7 @@ export const editFormSpecs = {
     priority?: string;
     intervalDays?: string;
     intervalKm?: string;
+    intervalHours?: string;
     defaultVendorId?: string;
     notes?: string;
     active?: boolean;
@@ -4634,6 +4641,12 @@ export const editFormSpecs = {
         label: 'Interval (km)',
         type: 'number',
         defaultValue: defaults.intervalKm ?? '',
+      },
+      {
+        key: 'intervalHours',
+        label: 'Interval (engine hours)',
+        type: 'number',
+        defaultValue: defaults.intervalHours ?? '',
       },
       {
         key: 'defaultVendorId',

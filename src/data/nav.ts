@@ -108,6 +108,8 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'constructionHours', label: 'Hour meters', icon: 'clock' },
       { id: 'constructionUtilization', label: 'Utilization', icon: 'gauge' },
+      { id: 'constructionWorksites', label: 'Worksites', icon: 'hexagon' },
+      { id: 'constructionMovement', label: 'Movement board', icon: 'triangle-alert' },
     ],
   },
   {

@@ -1742,10 +1742,77 @@ export const api = {
       `/construction/hours${q ? `?${q}` : ''}`,
     );
   },
-  listConstructionUtilization(from: string, to: string) {
+  listConstructionUtilization(from: string, to: string, siteId?: string) {
     const sp = new URLSearchParams({ from, to });
+    if (siteId) sp.set('siteId', siteId);
     return request<{ items: Record<string, unknown>[] }>(
       `/construction/reports/utilization?${sp}`,
+    );
+  },
+  listConstructionWorksites() {
+    return request<{ items: Record<string, unknown>[] }>('/construction/worksites');
+  },
+  createConstructionWorksite(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/construction/worksites', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchConstructionWorksite(id: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(
+      `/construction/worksites/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    );
+  },
+  listConstructionAssignments(params?: {
+    worksiteId?: string;
+    vehicleId?: string;
+    active?: boolean;
+  }) {
+    const sp = new URLSearchParams();
+    if (params?.worksiteId) sp.set('worksiteId', params.worksiteId);
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    if (params?.active) sp.set('active', 'true');
+    const q = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/construction/assignments${q ? `?${q}` : ''}`,
+    );
+  },
+  createConstructionAssignment(body: {
+    worksiteId: string;
+    vehicleId: string;
+    startsAt?: string;
+    endsAt?: string;
+  }) {
+    return request<Record<string, unknown>>('/construction/assignments', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  listConstructionMovementEvents(params?: {
+    from?: string;
+    to?: string;
+    vehicleId?: string;
+    worksiteId?: string;
+    kind?: string;
+    status?: string;
+  }) {
+    const sp = new URLSearchParams();
+    if (params?.from) sp.set('from', params.from);
+    if (params?.to) sp.set('to', params.to);
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    if (params?.worksiteId) sp.set('worksiteId', params.worksiteId);
+    if (params?.kind) sp.set('kind', params.kind);
+    if (params?.status) sp.set('status', params.status);
+    const q = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/construction/movement-events${q ? `?${q}` : ''}`,
+    );
+  },
+  ackConstructionMovementEvent(id: string) {
+    return request<Record<string, unknown>>(
+      `/construction/movement-events/${encodeURIComponent(id)}/ack`,
+      { method: 'POST', body: '{}' },
     );
   },
   coldChainSeries(params: {
@@ -3265,6 +3332,26 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(body),
     });
+  },
+
+  listMaintenanceHourSchedules(vehicleId?: string) {
+    const q = vehicleId ? `?vehicleId=${encodeURIComponent(vehicleId)}` : '';
+    return request<{ items: Record<string, unknown>[] }>(`/maintenance/hour-schedules${q}`);
+  },
+  createMaintenanceHourSchedule(body: Json) {
+    return request<Record<string, unknown>>('/maintenance/hour-schedules', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchMaintenanceHourSchedule(id: string, body: Json) {
+    return request<Record<string, unknown>>(`/maintenance/hour-schedules/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteMaintenanceHourSchedule(id: string) {
+    return request<void>(`/maintenance/hour-schedules/${id}`, { method: 'DELETE' });
   },
 
   listWorkOrderLines(workOrderId: string) {
