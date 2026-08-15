@@ -37,6 +37,12 @@ interface PublicView {
   freeFlow?: boolean;
   podAvailable?: boolean;
   expiresAt: string;
+  branding?: {
+    reportHeader?: string;
+    reportFooter?: string;
+    hasLogo?: boolean;
+    logoUrl?: string;
+  };
 }
 
 const POLL_BASE_MS = 20_000;
@@ -208,13 +214,27 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
     };
   }, [token, t]);
 
+  const logoSrc = view?.branding?.hasLogo ? api.publicTrackLogoURL(token) : null;
+
   const brandHeader = (
     <div className={styles.publicTrackHeader}>
       <div className={styles.loginBrand}>
-        <OstoulMark />
+        {logoSrc ? (
+          <img
+            src={logoSrc}
+            alt=""
+            className={styles.publicTrackLogo}
+            width={40}
+            height={40}
+          />
+        ) : (
+          <OstoulMark />
+        )}
         <div>
           <h1 className={styles.loginTitle}>{view?.tenantName || 'Ostoul'}</h1>
-          <p className={styles.loginSubtitle}>{t('tracking.title')}</p>
+          <p className={styles.loginSubtitle}>
+            {view?.branding?.reportHeader || t('tracking.title')}
+          </p>
         </div>
       </div>
       <PublicTrackLangSwitch
@@ -357,6 +377,9 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
               {t('tracking.podSignature')}
             </a>
           </div>
+        ) : null}
+        {view.branding?.reportFooter ? (
+          <p className={styles.publicTrackBrandFooter}>{view.branding.reportFooter}</p>
         ) : null}
         <LegalFooter />
       </div>

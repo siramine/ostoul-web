@@ -1594,6 +1594,9 @@ export const api = {
   publicTrackPodURL(token: string, kind: 'photo' | 'signature') {
     return `${apiBase()}/public/track/${encodeURIComponent(token)}/pod/${kind}`;
   },
+  publicTrackLogoURL(token: string) {
+    return `${apiBase()}/public/track/${encodeURIComponent(token)}/logo`;
+  },
   getOnboarding() {
     return request<Record<string, unknown>>('/onboarding');
   },
@@ -1814,6 +1817,100 @@ export const api = {
       `/construction/movement-events/${encodeURIComponent(id)}/ack`,
       { method: 'POST', body: '{}' },
     );
+  },
+  listFieldServicePresets() {
+    return request<{ items: Record<string, unknown>[] }>('/field-service/presets');
+  },
+  getFieldServicePreset(id: string) {
+    return request<Record<string, unknown>>(`/field-service/presets/${encodeURIComponent(id)}`);
+  },
+  createFieldServicePreset(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/field-service/presets', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchFieldServicePreset(id: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(`/field-service/presets/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  createFieldServiceJob(body: Record<string, unknown>) {
+    return request<{ job: Record<string, unknown>; ext: Record<string, unknown> }>(
+      '/field-service/jobs',
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+  listFieldServiceBoard(params?: {
+    date?: string;
+    branchId?: string;
+    sla?: string;
+    status?: string;
+    priority?: string;
+  }) {
+    const sp = new URLSearchParams();
+    if (params?.date) sp.set('date', params.date);
+    if (params?.branchId) sp.set('branchId', params.branchId);
+    if (params?.sla) sp.set('sla', params.sla);
+    if (params?.status) sp.set('status', params.status);
+    if (params?.priority) sp.set('priority', params.priority);
+    const q = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/field-service/board${q ? `?${q}` : ''}`,
+    );
+  },
+  createFieldServiceTrackingLink(jobId: string, body?: Record<string, unknown>) {
+    return request<Record<string, unknown>>(
+      `/field-service/jobs/${encodeURIComponent(jobId)}/tracking-link`,
+      { method: 'POST', body: JSON.stringify(body || {}) },
+    );
+  },
+  async downloadFieldServiceProofPack(jobId: string, format?: 'zip' | 'pdf') {
+    const sp = new URLSearchParams();
+    if (format === 'pdf') sp.set('format', 'pdf');
+    const q = sp.toString();
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    headers.set('X-Requested-With', REQUESTED_WITH);
+    const res = await fetch(
+      `${apiBase()}/field-service/jobs/${encodeURIComponent(jobId)}/proof-pack${q ? `?${q}` : ''}`,
+      { headers },
+    );
+    if (!res.ok) {
+      if (res.status === 401) notifyUnauthorized();
+      throw new ApiError(res.status, res.statusText || 'proof pack download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = format === 'pdf' ? `proof-pack-${jobId}.pdf` : `proof-pack-${jobId}.zip`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  getFieldServiceSLAReport(params?: { from?: string; to?: string }) {
+    const sp = new URLSearchParams();
+    if (params?.from) sp.set('from', params.from);
+    if (params?.to) sp.set('to', params.to);
+    const q = sp.toString();
+    return request<{
+      from?: string;
+      to?: string;
+      jobsWithSla?: number;
+      onTime?: number;
+      breached?: number;
+      rescued?: number;
+      openBreached?: number;
+      openOk?: number;
+      onTimeRatePct?: number;
+      items?: Record<string, unknown>[];
+    }>(`/field-service/reports/sla${q ? `?${q}` : ''}`);
   },
   coldChainSeries(params: {
     vehicleId: string;

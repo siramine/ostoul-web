@@ -113,6 +113,15 @@ export const NAV_GROUPS: NavGroup[] = [
     ],
   },
   {
+    group: 'Field service',
+    items: [
+      { id: 'fieldServiceBoard', label: 'Board', icon: 'file-text' },
+      { id: 'fieldServicePresets', label: 'Presets', icon: 'clipboard-list' },
+      { id: 'fieldServiceProofPacks', label: 'Proof packs', icon: 'scroll-text' },
+      { id: 'fieldServiceSlaReport', label: 'SLA report', icon: 'scroll-text' },
+    ],
+  },
+  {
     group: 'Places',
     items: [
       { id: 'sites', label: 'Sites', icon: 'building-2' },

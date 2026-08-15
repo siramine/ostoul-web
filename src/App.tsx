@@ -109,6 +109,10 @@ import {
   ColdChainOpsView,
   ConstructionView,
   ConstructionWorksitesView,
+  FieldServiceBoardView,
+  FieldServicePresetsView,
+  FieldServiceProofPacksView,
+  FieldServiceSLAReportView,
   OnboardingView,
   InstallView,
   onboardingStepTargetView,
@@ -2189,6 +2193,10 @@ function AuthenticatedApp() {
       case 'constructionUtilization':
       case 'constructionWorksites':
       case 'constructionMovement':
+      case 'fieldServiceBoard':
+      case 'fieldServicePresets':
+      case 'fieldServiceProofPacks':
+      case 'fieldServiceSlaReport':
         return [];
       case 'branches':
         return ['branches'];
@@ -2291,6 +2299,10 @@ function AuthenticatedApp() {
       constructionUtilization: 'construction',
       constructionWorksites: 'construction',
       constructionMovement: 'construction',
+      fieldServiceBoard: 'field_service',
+      fieldServicePresets: 'field_service',
+      fieldServiceProofPacks: 'field_service',
+      fieldServiceSlaReport: 'field_service',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
@@ -4431,6 +4443,37 @@ function AuthenticatedApp() {
         planRequired={!(app.entitlements || []).includes('construction')}
         onOpenBilling={() => app.navigate('billing')}
         onOpenGeofences={() => app.navigate('geofences')}
+      />
+    );
+  } else if (app.view === 'fieldServiceBoard') {
+    content = (
+      <FieldServiceBoardView
+        planRequired={!(app.entitlements || []).includes('field_service')}
+        onOpenBilling={() => app.navigate('billing')}
+        onOpenJob={(id) => app.openJob(id)}
+      />
+    );
+  } else if (app.view === 'fieldServicePresets') {
+    content = (
+      <FieldServicePresetsView
+        planRequired={!(app.entitlements || []).includes('field_service')}
+        onOpenBilling={() => app.navigate('billing')}
+      />
+    );
+  } else if (app.view === 'fieldServiceProofPacks') {
+    content = (
+      <FieldServiceProofPacksView
+        planRequired={!(app.entitlements || []).includes('field_service')}
+        onOpenBilling={() => app.navigate('billing')}
+        onOpenJob={(id) => app.openJob(id)}
+      />
+    );
+  } else if (app.view === 'fieldServiceSlaReport') {
+    content = (
+      <FieldServiceSLAReportView
+        planRequired={!(app.entitlements || []).includes('field_service')}
+        onOpenBilling={() => app.navigate('billing')}
+        onOpenJob={(id) => app.openJob(id)}
       />
     );
   } else if (app.view === 'onboarding') {

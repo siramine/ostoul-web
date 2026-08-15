@@ -516,6 +516,21 @@
   margin-bottom: 8px;
 }
 
+.publicTrackLogo {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  border-radius: var(--radius);
+  flex-shrink: 0;
+}
+
+.publicTrackBrandFooter {
+  margin-top: 20px;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.4;
+}
+
 .publicTrackLang {
   display: flex;
   gap: 4px;
@@ -2161,6 +2176,30 @@
   font-size: 12px;
   font-weight: 600;
   text-transform: capitalize;
+}
+
+.slaPillBreached {
+  background: color-mix(in srgb, var(--danger, #b42318) 16%, transparent);
+  color: var(--danger, #b42318);
+}
+
+.slaPillRescued {
+  background: color-mix(in srgb, var(--warning, #b54708) 14%, transparent);
+  color: var(--warning, #b54708);
+}
+
+.slaPillOk {
+  background: color-mix(in srgb, var(--success, #027a48) 14%, transparent);
+  color: var(--success, #027a48);
+}
+
+.slaPillDueSoon {
+  background: color-mix(in srgb, var(--warning, #b54708) 12%, transparent);
+  color: var(--warning, #b54708);
+}
+
+.slaRowBreached td {
+  background: color-mix(in srgb, var(--danger, #b42318) 6%, transparent);
 }
 
 .muted {

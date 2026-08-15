@@ -105,6 +105,14 @@ export { ConstructionView } from './ConstructionView';
 export type { ConstructionViewProps, ConstructionViewMode } from './ConstructionView';
 export { ConstructionWorksitesView } from './ConstructionWorksitesView';
 export type { ConstructionWorksitesViewProps } from './ConstructionWorksitesView';
+export { FieldServiceBoardView } from './FieldServiceBoardView';
+export type { FieldServiceBoardViewProps } from './FieldServiceBoardView';
+export { FieldServicePresetsView } from './FieldServicePresetsView';
+export type { FieldServicePresetsViewProps } from './FieldServicePresetsView';
+export { FieldServiceProofPacksView } from './FieldServiceProofPacksView';
+export type { FieldServiceProofPacksViewProps } from './FieldServiceProofPacksView';
+export { FieldServiceSLAReportView } from './FieldServiceSLAReportView';
+export type { FieldServiceSLAReportViewProps } from './FieldServiceSLAReportView';
 
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
 export { AuthActionPage, matchAuthPath } from './AuthActionPage';
