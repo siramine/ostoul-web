@@ -59,6 +59,8 @@ export type AppView =
   | 'coldChainExcursions'
   | 'coldChainCalibrations'
   | 'coldChainCompliance'
+  | 'constructionHours'
+  | 'constructionUtilization'
   | 'classes'
   | 'groups'
   | 'copairs'

@@ -107,6 +107,7 @@ import {
   ReliabilityView,
   ColdChainLiveView,
   ColdChainOpsView,
+  ConstructionView,
   OnboardingView,
   InstallView,
   onboardingStepTargetView,
@@ -2183,6 +2184,8 @@ function AuthenticatedApp() {
       case 'coldChainExcursions':
       case 'coldChainCalibrations':
       case 'coldChainCompliance':
+      case 'constructionHours':
+      case 'constructionUtilization':
         return [];
       case 'branches':
         return ['branches'];
@@ -2281,6 +2284,8 @@ function AuthenticatedApp() {
       coldChainExcursions: 'cold_chain',
       coldChainCalibrations: 'cold_chain',
       coldChainCompliance: 'cold_chain',
+      constructionHours: 'construction',
+      constructionUtilization: 'construction',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
@@ -4397,6 +4402,14 @@ function AuthenticatedApp() {
         />
       );
     }
+  } else if (app.view === 'constructionHours' || app.view === 'constructionUtilization') {
+    content = (
+      <ConstructionView
+        mode={app.view === 'constructionUtilization' ? 'utilization' : 'hours'}
+        planRequired={!(app.entitlements || []).includes('construction')}
+        onOpenBilling={() => app.navigate('billing')}
+      />
+    );
   } else if (app.view === 'onboarding') {
     content = (
       <OnboardingView

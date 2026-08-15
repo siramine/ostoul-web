@@ -1718,6 +1718,36 @@ export const api = {
       channels?: Array<Record<string, unknown>>;
     }>(`/cold-chain/live?${sp.toString()}`);
   },
+  listConstructionAssets() {
+    return request<{ items: Record<string, unknown>[] }>('/construction/assets');
+  },
+  getConstructionAsset(vehicleId: string) {
+    return request<Record<string, unknown>>(
+      `/construction/assets/${encodeURIComponent(vehicleId)}`,
+    );
+  },
+  patchConstructionAsset(vehicleId: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(
+      `/construction/assets/${encodeURIComponent(vehicleId)}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    );
+  },
+  listConstructionHours(params?: { vehicleId?: string; from?: string; to?: string }) {
+    const sp = new URLSearchParams();
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    if (params?.from) sp.set('from', params.from);
+    if (params?.to) sp.set('to', params.to);
+    const q = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/construction/hours${q ? `?${q}` : ''}`,
+    );
+  },
+  listConstructionUtilization(from: string, to: string) {
+    const sp = new URLSearchParams({ from, to });
+    return request<{ items: Record<string, unknown>[] }>(
+      `/construction/reports/utilization?${sp}`,
+    );
+  },
   coldChainSeries(params: {
     vehicleId: string;
     channel?: string;

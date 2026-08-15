@@ -101,6 +101,9 @@ export type { ColdChainLiveViewProps, ColdChainVehicleOption } from './ColdChain
 export { ColdChainOpsView } from './ColdChainOpsView';
 export type { ColdChainOpsViewProps } from './ColdChainOpsView';
 
+export { ConstructionView } from './ConstructionView';
+export type { ConstructionViewProps, ConstructionViewMode } from './ConstructionView';
+
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
 export { AuthActionPage, matchAuthPath } from './AuthActionPage';
 export type { AuthActionMode, AuthActionPageProps } from './AuthActionPage';
