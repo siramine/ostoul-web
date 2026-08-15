@@ -54,6 +54,8 @@ export interface FleetMapCanvasProps {
   /** Cluster vehicle points at low zoom (default true). */
   cluster?: boolean;
   jobOverlay?: FleetMapJobOverlay | null;
+  /** Return-to-depot ETA chip (free-flow); server-sourced only. */
+  depotEtaLabel?: string | null;
 }
 
 export interface FleetMapHandle {
@@ -227,6 +229,7 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
       follow = false,
       cluster = true,
       jobOverlay = null,
+      depotEtaLabel = null,
     },
     ref,
   ) {
@@ -682,6 +685,16 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
         {jobOverlay?.etaLabel ? (
           <div className={styles.jobEtaChip} aria-live="polite">
             Next stop ETA · {jobOverlay.etaLabel}
+          </div>
+        ) : null}
+
+        {depotEtaLabel ? (
+          <div
+            className={styles.jobEtaChip}
+            style={jobOverlay?.etaLabel ? { bottom: 64 } : undefined}
+            aria-live="polite"
+          >
+            {depotEtaLabel}
           </div>
         ) : null}
 

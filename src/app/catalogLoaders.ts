@@ -840,15 +840,23 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
     case 'branches': {
       const res = await api.listBranches();
       return {
-        branches: (res.items || []).map((b) => ({
-          id: str(b.id),
-          name: str(b.name),
-          code: str(b.code) || undefined,
-          address: str(b.address) || undefined,
-          city: str(b.city) || undefined,
-          contact: str(b.contact) || undefined,
-          notes: str(b.notes) || undefined,
-        })),
+        branches: (res.items || []).map((b) => {
+          const lat =
+            typeof b.lat === 'number' && Number.isFinite(b.lat) ? b.lat : undefined;
+          const lng =
+            typeof b.lng === 'number' && Number.isFinite(b.lng) ? b.lng : undefined;
+          return {
+            id: str(b.id),
+            name: str(b.name),
+            code: str(b.code) || undefined,
+            address: str(b.address) || undefined,
+            city: str(b.city) || undefined,
+            contact: str(b.contact) || undefined,
+            notes: str(b.notes) || undefined,
+            lat,
+            lng,
+          };
+        }),
       };
     }
     case 'roles': {

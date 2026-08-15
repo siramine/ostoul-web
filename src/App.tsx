@@ -322,6 +322,7 @@ function AuthenticatedApp() {
   const [jobDetail, setJobDetail] = useState<Record<string, unknown> | null>(null);
   const [jobDetailLoading, setJobDetailLoading] = useState(false);
   const [jobRouteGeometry, setJobRouteGeometry] = useState<[number, number][] | null>(null);
+  const [depotEtaLabel, setDepotEtaLabel] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const alertNoteTimer = useRef<number | null>(null);
   const [jobTimeline, setJobTimeline] = useState<
@@ -935,6 +936,56 @@ function AuthenticatedApp() {
       cancelled = true;
     };
   }, [app.view, selectedJobId, app.apiConnected, jobDetail?.updatedAt]);
+
+  useEffect(() => {
+    if (app.view !== 'map' || !app.apiConnected || !app.selected) {
+      setDepotEtaLabel(null);
+      return;
+    }
+    if (!(app.entitlements || []).includes('branches')) {
+      setDepotEtaLabel(null);
+      return;
+    }
+    const vehicleId = app.selected;
+    const veh = app.vehicles.find((v) => v.id === vehicleId);
+    if (!veh?.branchId || veh.lat == null || veh.lng == null) {
+      setDepotEtaLabel(null);
+      return;
+    }
+    let cancelled = false;
+    const load = () => {
+      void api
+        .getVehicleReturnToDepot(vehicleId)
+        .then((res) => {
+          if (cancelled) return;
+          const mins = Math.max(1, Math.round((res.durationS || 0) / 60));
+          setDepotEtaLabel(
+            t('map.depotEtaFreeFlow', {
+              minutes: mins,
+              branch: res.branchName || 'depot',
+            }),
+          );
+        })
+        .catch(() => {
+          if (!cancelled) setDepotEtaLabel(null);
+        });
+    };
+    load();
+    const timer = window.setInterval(load, 60_000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(timer);
+    };
+  }, [
+    app.view,
+    app.apiConnected,
+    app.selected,
+    app.entitlements,
+    // Re-run when selected vehicle gains branch / first fix (not every SSE tick).
+    app.vehicles.find((v) => v.id === app.selected)?.branchId,
+    app.vehicles.find((v) => v.id === app.selected)?.lat == null,
+    t,
+  ]);
 
   useEffect(() => {
     if (app.view !== 'exceptions' || !app.apiConnected) return;
@@ -3203,6 +3254,7 @@ function AuthenticatedApp() {
         onTimeFilter={() => app.cycleMapTimeWindow()}
         legend={legend}
         jobOverlay={mapJobOverlay}
+        depotEtaLabel={depotEtaLabel}
       />
     );
   } else if (app.view === 'alerts') {

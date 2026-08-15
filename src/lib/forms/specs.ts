@@ -943,6 +943,20 @@ export const createFormSpecs: Record<string, FormSpec> = {
       { key: 'address', label: 'Address', required: false, wide: true },
       { key: 'city', label: 'City', required: false },
       { key: 'contact', label: 'Contact', required: false },
+      {
+        key: 'lat',
+        label: 'Depot latitude',
+        type: 'number',
+        required: false,
+        hint: 'WGS84 — used for return-to-depot ETA',
+      },
+      {
+        key: 'lng',
+        label: 'Depot longitude',
+        type: 'number',
+        required: false,
+        hint: 'WGS84 — pair with latitude',
+      },
       { key: 'notes', label: 'Notes', type: 'textarea', required: false, wide: true },
     ],
   },
@@ -4430,6 +4444,8 @@ export const editFormSpecs = {
     city?: string;
     contact?: string;
     notes?: string;
+    lat?: number;
+    lng?: number;
   }): FormSpec => ({
     id: 'edit-branch',
     title: 'Edit branch',
@@ -4450,6 +4466,26 @@ export const editFormSpecs = {
       },
       { key: 'city', label: 'City', defaultValue: defaults.city ?? '' },
       { key: 'contact', label: 'Contact', defaultValue: defaults.contact ?? '' },
+      {
+        key: 'lat',
+        label: 'Depot latitude',
+        type: 'number',
+        hint: 'WGS84 — used for return-to-depot ETA',
+        defaultValue:
+          defaults.lat != null && Number.isFinite(defaults.lat)
+            ? String(defaults.lat)
+            : '',
+      },
+      {
+        key: 'lng',
+        label: 'Depot longitude',
+        type: 'number',
+        hint: 'WGS84 — pair with latitude',
+        defaultValue:
+          defaults.lng != null && Number.isFinite(defaults.lng)
+            ? String(defaults.lng)
+            : '',
+      },
       {
         key: 'notes',
         label: 'Notes',

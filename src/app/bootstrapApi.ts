@@ -148,6 +148,7 @@ export function applyPositionToVehicle(
       model: v.model,
       status: liveStatus,
       deviceId: v.device,
+      branchId: v.branchId,
       updatedAt: pos.recordedAt,
       city: v.city !== '—' ? v.city : undefined,
       odo: v.odo || undefined,

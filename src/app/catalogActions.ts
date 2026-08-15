@@ -2004,18 +2004,27 @@ export async function manageBranch(
       city: b.city,
       contact: b.contact,
       notes: b.notes,
+      lat: b.lat,
+      lng: b.lng,
     }),
   );
   if (!values) return;
   try {
-    await api.patchBranch(b.id, {
+    const latRaw = formString(values, 'lat').trim();
+    const lngRaw = formString(values, 'lng').trim();
+    const body: Record<string, unknown> = {
       name: formString(values, 'name'),
       code: formString(values, 'code') || undefined,
       address: formString(values, 'address') || undefined,
       city: formString(values, 'city') || undefined,
       contact: formString(values, 'contact') || undefined,
       notes: formString(values, 'notes') || undefined,
-    });
+    };
+    if (latRaw && lngRaw) {
+      body.lat = Number(latRaw);
+      body.lng = Number(lngRaw);
+    }
+    await api.patchBranch(b.id, body);
     await app.refreshCatalog(['branches']);
     app.pushToast({ tone: 'success', title: 'Branch updated', msg: b.name });
   } catch (e) {

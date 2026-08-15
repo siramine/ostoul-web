@@ -839,6 +839,10 @@ export interface Branch {
   city?: string;
   contact?: string;
   notes?: string;
+  /** WGS84 depot latitude when set. */
+  lat?: number;
+  /** WGS84 depot longitude when set. */
+  lng?: number;
 }
 
 export interface CustomRole {

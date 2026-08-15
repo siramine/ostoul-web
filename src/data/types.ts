@@ -176,6 +176,8 @@ export interface Vehicle {
   schoolPositionSource?: string;
   /** Soft-delete timestamp when includeDeleted is used. */
   deletedAt?: string;
+  /** Home branch / depot when assigned. */
+  branchId?: string;
   /** Rental customer when live position is inside an active agreement window. */
   rentalCustomerId?: string;
   rentalAgreementId?: string;

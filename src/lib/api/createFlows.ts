@@ -144,6 +144,9 @@ export async function submitCreateFlow(
         city: s('city') || undefined,
         contact: s('contact') || undefined,
         notes: s('notes') || undefined,
+        ...(s('lat').trim() && s('lng').trim()
+          ? { lat: Number(s('lat')), lng: Number(s('lng')) }
+          : {}),
       });
     case 'roles':
       return api.createRole({

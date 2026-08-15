@@ -278,6 +278,7 @@
     "groupAll": "All groups",
     "time15m": "Last 15 min",
     "mapStyle": "Map style",
+    "depotEtaFreeFlow": "Depot ETA · ~{{minutes}} min to {{branch}} (free-flow)",
     "styles": {
       "bright": "Bright",
       "liberty": "Liberty",

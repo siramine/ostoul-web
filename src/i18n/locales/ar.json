@@ -278,6 +278,7 @@
     "groupAll": "جميع المجموعات",
     "time15m": "آخر 15 دقيقة",
     "mapStyle": "نمط الخريطة",
+    "depotEtaFreeFlow": "وصول للمستودع · ~{{minutes}} د إلى {{branch}} (تدفق حر)",
     "styles": {
       "bright": "ساطع",
       "liberty": "ليبرتي",

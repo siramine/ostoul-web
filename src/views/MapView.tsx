@@ -67,6 +67,7 @@ export interface MapViewProps {
   timeLabel?: string;
   legend: MapLegendItem[];
   jobOverlay?: FleetMapJobOverlay | null;
+  depotEtaLabel?: string | null;
 }
 
 const MAP_LIST_ROW_H = 54;
@@ -219,6 +220,7 @@ function MapViewInner({
   timeLabel = 'Any time',
   legend,
   jobOverlay = null,
+  depotEtaLabel = null,
 }: MapViewProps) {
   const { t } = useTranslation();
   const mapRef = useRef<FleetMapHandle>(null);
@@ -331,6 +333,7 @@ function MapViewInner({
             follow={follow}
             cluster={cluster}
             jobOverlay={jobOverlay}
+            depotEtaLabel={depotEtaLabel}
             onVehicleSelect={onVehicleSelect}
           />
 

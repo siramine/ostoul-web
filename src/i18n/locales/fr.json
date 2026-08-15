@@ -278,6 +278,7 @@
     "groupAll": "Tous les groupes",
     "time15m": "15 dernières min",
     "mapStyle": "Style de carte",
+    "depotEtaFreeFlow": "ETA dépôt · ~{{minutes}} min vers {{branch}} (flux libre)",
     "styles": {
       "bright": "Bright",
       "liberty": "Liberty",

@@ -327,6 +327,7 @@ export interface ApiVehicle {
   id: string;
   tenantId: string;
   fleetId?: string;
+  branchId?: string;
   plate: string;
   model: string;
   vin?: string;
@@ -425,6 +426,8 @@ export interface ApiTrip {
   startedAt: string;
   endedAt?: string;
   distanceKm: number;
+  /** Present when trip was finalized with OSRM match (R3b); distanceKm already uses this value. */
+  matchedDistanceKm?: number;
   plate?: string;
   driverName?: string;
   from?: string;
@@ -443,7 +446,7 @@ export interface ApiTrip {
 export interface ApiTripRoute {
   tripId: string;
   points: Array<{ lat: number; lng: number; t: string }>;
-  /** OSRM snap-to-road [[lng,lat],…] when GET ?matched=1 succeeds. */
+  /** OSRM snap-to-road [[lng,lat],…] when GET ?matched=1 (stored R3b or ephemeral). */
   matchedGeometry?: [number, number][];
   matchedDistanceM?: number;
   /** `osrm_match` when matchedGeometry is present. */
@@ -3138,6 +3141,34 @@ export const api = {
   },
   listMyBranches() {
     return request<{ items: Record<string, unknown>[] }>('/me/branches');
+  },
+  getBranchReturnEta(branchId: string, vehicleId: string) {
+    const q = new URLSearchParams({ vehicleId });
+    return request<{
+      vehicleId: string;
+      branchId: string;
+      branchName: string;
+      distanceM: number;
+      durationS: number;
+      etaAt: string;
+      etaSource: string;
+      freeFlow: boolean;
+    }>(`/branches/${branchId}/return-eta?${q}`);
+  },
+  getVehicleReturnToDepot(vehicleId: string, branchId?: string) {
+    const q = new URLSearchParams();
+    if (branchId) q.set('branchId', branchId);
+    const qs = q.toString();
+    return request<{
+      vehicleId: string;
+      branchId: string;
+      branchName: string;
+      distanceM: number;
+      durationS: number;
+      etaAt: string;
+      etaSource: string;
+      freeFlow: boolean;
+    }>(`/vehicles/${vehicleId}/return-to-depot${qs ? `?${qs}` : ''}`);
   },
 
   listPermissions() {
