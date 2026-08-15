@@ -63,6 +63,7 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   wasteRoutes: 'waste',
   wasteRuns: 'waste',
   wasteMisses: 'waste',
+  wasteCompletionReports: 'waste',
   geofences: 'fleet',
   branches: 'branches',
   roles: 'custom_roles',

@@ -128,6 +128,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'wasteRoutes', label: 'Routes', icon: 'route' },
       { id: 'wasteRuns', label: "Today's runs", icon: 'file-text' },
       { id: 'wasteMisses', label: 'Misses', icon: 'triangle-alert' },
+      { id: 'wasteCompletionReports', label: 'Completion reports', icon: 'scroll-text' },
     ],
   },
   {

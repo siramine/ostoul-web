@@ -28,6 +28,7 @@ type ProgressStop = {
   seq: number;
   name: string;
   status: string;
+  evidenceObjectKey?: string;
 };
 
 type Progress = {
@@ -54,6 +55,7 @@ export function WasteRunsView({ planRequired, onOpenBilling }: WasteRunsViewProp
   const [busyId, setBusyId] = useState<string | null>(null);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [progress, setProgress] = useState<Progress | null>(null);
+  const [photoByStop, setPhotoByStop] = useState<Record<string, File | null>>({});
 
   const load = useCallback(async () => {
     if (planRequired) {
@@ -161,7 +163,16 @@ export function WasteRunsView({ planRequired, onOpenBilling }: WasteRunsViewProp
     setBusyId(`${runId}:${stopId}:service`);
     setError(null);
     try {
-      await api.serviceWasteRunStop(runId, stopId, { method: 'driver_confirm' });
+      const photo = photoByStop[stopId];
+      if (photo) {
+        const form = new FormData();
+        form.set('method', 'driver_confirm');
+        form.set('photo', photo);
+        await api.serviceWasteRunStop(runId, stopId, form);
+        setPhotoByStop((prev) => ({ ...prev, [stopId]: null }));
+      } else {
+        await api.serviceWasteRunStop(runId, stopId, { method: 'driver_confirm' });
+      }
       await loadProgress(runId);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -369,7 +380,19 @@ export function WasteRunsView({ planRequired, onOpenBilling }: WasteRunsViewProp
                             </div>
                           </div>
                           {selected.status === 'in_progress' && s.status === 'pending' ? (
-                            <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                            <div style={{ display: 'flex', gap: 6, flexShrink: 0, alignItems: 'center', flexWrap: 'wrap' }}>
+                              <label className={styles.muted} style={{ fontSize: 12 }}>
+                                {t('waste.photoOptional')}
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  style={{ display: 'block', maxWidth: 140 }}
+                                  onChange={(e) => {
+                                    const file = e.target.files?.[0] ?? null;
+                                    setPhotoByStop((prev) => ({ ...prev, [s.stopId]: file }));
+                                  }}
+                                />
+                              </label>
                               <Button
                                 variant="primary"
                                 onClick={() => void serviceStop(selected.id, s.stopId)}
@@ -385,6 +408,8 @@ export function WasteRunsView({ planRequired, onOpenBilling }: WasteRunsViewProp
                                 {t('waste.skipStop')}
                               </Button>
                             </div>
+                          ) : s.status === 'serviced' && s.evidenceObjectKey ? (
+                            <span className={styles.muted}>{t('waste.evidenceYes')}</span>
                           ) : null}
                         </div>
                       ))}

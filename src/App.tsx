@@ -117,6 +117,7 @@ import {
   WasteRoutesView,
   WasteRunsView,
   WasteMissesView,
+  WasteCompletionReportsView,
   OnboardingView,
   InstallView,
   onboardingStepTargetView,
@@ -2205,6 +2206,7 @@ function AuthenticatedApp() {
       case 'wasteRoutes':
       case 'wasteRuns':
       case 'wasteMisses':
+      case 'wasteCompletionReports':
         return [];
       case 'branches':
         return ['branches'];
@@ -2315,6 +2317,7 @@ function AuthenticatedApp() {
       wasteRoutes: 'waste',
       wasteRuns: 'waste',
       wasteMisses: 'waste',
+      wasteCompletionReports: 'waste',
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
@@ -4513,6 +4516,13 @@ function AuthenticatedApp() {
   } else if (app.view === 'wasteMisses') {
     content = (
       <WasteMissesView
+        planRequired={!(app.entitlements || []).includes('waste')}
+        onOpenBilling={() => app.navigate('billing')}
+      />
+    );
+  } else if (app.view === 'wasteCompletionReports') {
+    content = (
+      <WasteCompletionReportsView
         planRequired={!(app.entitlements || []).includes('waste')}
         onOpenBilling={() => app.navigate('billing')}
       />

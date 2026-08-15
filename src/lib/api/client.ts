@@ -2028,10 +2028,18 @@ export const api = {
       `/waste/runs/${encodeURIComponent(id)}/progress`,
     );
   },
-  serviceWasteRunStop(runId: string, stopId: string, body?: Record<string, unknown>) {
+  serviceWasteRunStop(
+    runId: string,
+    stopId: string,
+    body?: Record<string, unknown> | FormData,
+  ) {
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
     return request<Record<string, unknown>>(
       `/waste/runs/${encodeURIComponent(runId)}/stops/${encodeURIComponent(stopId)}/service`,
-      { method: 'POST', body: JSON.stringify(body || {}) },
+      {
+        method: 'POST',
+        body: isForm ? body : JSON.stringify(body || {}),
+      },
     );
   },
   skipWasteRunStop(runId: string, stopId: string, body?: Record<string, unknown>) {
@@ -2055,6 +2063,78 @@ export const api = {
     return request<{ items: Record<string, unknown>[] }>(
       `/waste/misses${qs ? `?${qs}` : ''}`,
     );
+  },
+  getWasteCompletionReport(params: { contractId: string; from: string; to: string }) {
+    const sp = new URLSearchParams();
+    sp.set('contractId', params.contractId);
+    sp.set('from', params.from);
+    sp.set('to', params.to);
+    return request<Record<string, unknown>>(`/waste/reports/completion?${sp}`);
+  },
+  async downloadWasteCompletionCsv(params: {
+    contractId: string;
+    from: string;
+    to: string;
+  }) {
+    const sp = new URLSearchParams({
+      format: 'csv',
+      contractId: params.contractId,
+      from: params.from,
+      to: params.to,
+    });
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    headers.set('Accept', 'text/csv');
+    headers.set('X-Ostoul-Requested-With', REQUESTED_WITH);
+    const res = await fetch(`${apiBase()}/waste/reports/completion?${sp}`, { headers });
+    if (!res.ok) {
+      if (res.status === 401) notifyUnauthorized();
+      throw new ApiError(res.status, res.statusText || 'CSV download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'waste-completion.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  },
+  async downloadWasteCompletionPdf(params: {
+    contractId: string;
+    from: string;
+    to: string;
+  }) {
+    const sp = new URLSearchParams({
+      format: 'pdf',
+      contractId: params.contractId,
+      from: params.from,
+      to: params.to,
+    });
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    headers.set('X-Ostoul-Requested-With', REQUESTED_WITH);
+    const res = await fetch(`${apiBase()}/waste/reports/completion?${sp}`, { headers });
+    if (!res.ok) {
+      if (res.status === 401) notifyUnauthorized();
+      throw new ApiError(res.status, res.statusText || 'PDF download failed');
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'waste-completion.pdf';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   },
   coldChainSeries(params: {
     vehicleId: string;

@@ -71,6 +71,7 @@ export type AppView =
   | 'wasteRoutes'
   | 'wasteRuns'
   | 'wasteMisses'
+  | 'wasteCompletionReports'
   | 'classes'
   | 'groups'
   | 'copairs'

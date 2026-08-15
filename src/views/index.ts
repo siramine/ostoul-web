@@ -121,6 +121,8 @@ export { WasteRunsView } from './WasteRunsView';
 export type { WasteRunsViewProps } from './WasteRunsView';
 export { WasteMissesView } from './WasteMissesView';
 export type { WasteMissesViewProps } from './WasteMissesView';
+export { WasteCompletionReportsView } from './WasteCompletionReportsView';
+export type { WasteCompletionReportsViewProps } from './WasteCompletionReportsView';
 
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
 export { AuthActionPage, matchAuthPath } from './AuthActionPage';
