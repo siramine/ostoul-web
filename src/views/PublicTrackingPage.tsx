@@ -31,6 +31,10 @@ interface PublicView {
   etaLatest?: string;
   stops: PublicStop[];
   vehicle?: { lat: number; lng: number; updatedAt?: string };
+  /** OSRM free-flow [[lng,lat],…] snapped to link precision. */
+  routeGeometry?: [number, number][];
+  routeSource?: string;
+  freeFlow?: boolean;
   podAvailable?: boolean;
   expiresAt: string;
 }
@@ -250,6 +254,18 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
     );
   }
 
+  const route =
+    Array.isArray(view.routeGeometry) && view.routeGeometry.length >= 2
+      ? view.routeGeometry.filter(
+          (c): c is [number, number] =>
+            Array.isArray(c) && c.length >= 2 && Number.isFinite(c[0]) && Number.isFinite(c[1]),
+        )
+      : undefined;
+  const hasRoute = !!route && route.length >= 2;
+  const hasVehicle =
+    !!view.vehicle && Number.isFinite(view.vehicle.lat) && Number.isFinite(view.vehicle.lng);
+  const showMap = hasVehicle || hasRoute;
+
   return (
     <div className={styles.publicTrackPage}>
       <div className={styles.publicTrackPanel}>
@@ -271,37 +287,41 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             {t('tracking.eta')}: {fmt(view.etaEarliest)} – {fmt(view.etaLatest)}
           </p>
         )}
-        {view.vehicle &&
-        Number.isFinite(view.vehicle.lat) &&
-        Number.isFinite(view.vehicle.lng) ? (
+        {showMap ? (
           <div className={styles.publicTrackMapBlock}>
             <p className={styles.muted}>
-              {t('tracking.location')}
-              {view.vehicle.updatedAt
+              {hasVehicle ? t('tracking.location') : t('tracking.route')}
+              {hasVehicle && view.vehicle?.updatedAt
                 ? ` · ${t('tracking.locationUpdated', { time: fmt(view.vehicle.updatedAt) })}`
                 : ''}
             </p>
+            {hasRoute || view.freeFlow ? (
+              <p className={styles.muted}>{t('tracking.freeFlowRoute')}</p>
+            ) : null}
             <LocationMap
               height={240}
               className={styles.publicTrackMap}
-              points={[
-                {
-                  id: 'vehicle',
-                  lat: view.vehicle.lat,
-                  lng: view.vehicle.lng,
-                },
-              ]}
-              zones={[
-                {
-                  id: 'approx',
-                  lat: view.vehicle.lat,
-                  lng: view.vehicle.lng,
-                  shape: 'circle',
-                  radiusM: 200,
-                  active: true,
-                },
-              ]}
-              selectedId="vehicle"
+              route={hasRoute ? route : undefined}
+              points={
+                hasVehicle && view.vehicle
+                  ? [{ id: 'vehicle', lat: view.vehicle.lat, lng: view.vehicle.lng }]
+                  : []
+              }
+              zones={
+                hasVehicle && view.vehicle
+                  ? [
+                      {
+                        id: 'approx',
+                        lat: view.vehicle.lat,
+                        lng: view.vehicle.lng,
+                        shape: 'circle',
+                        radiusM: 200,
+                        active: true,
+                      },
+                    ]
+                  : []
+              }
+              selectedId={hasVehicle ? 'vehicle' : null}
               renderPoint={() => (
                 <span
                   className={styles.entityLocationDot}

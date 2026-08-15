@@ -546,6 +546,8 @@
     "stops": "Arrêts",
     "location": "Position approximative",
     "locationUpdated": "Mis à jour {{time}}",
+    "route": "Itinéraire de livraison",
+    "freeFlowRoute": "Le tracé routier est une estimation en flux libre (pas le trafic en direct).",
     "expired": "Ce lien de suivi est indisponible.",
     "share": "Partager le suivi",
     "copied": "Lien de suivi copié",

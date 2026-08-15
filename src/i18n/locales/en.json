@@ -546,6 +546,8 @@
     "stops": "Stops",
     "location": "Approximate location",
     "locationUpdated": "Updated {{time}}",
+    "route": "Delivery route",
+    "freeFlowRoute": "Road path is a free-flow estimate (not live traffic).",
     "expired": "This tracking link is unavailable.",
     "unavailable": "Tracking unavailable",
     "loadFailed": "Could not load tracking details",
