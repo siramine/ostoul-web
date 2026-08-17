@@ -14,7 +14,9 @@ export type FormFieldType =
   /** Click map to set pickup + delivery lat/lng (JSON string value). */
   | 'mapStops'
   /** Canvas signature → PNG File. */
-  | 'signature';
+  | 'signature'
+  /** Boolean stored as "true" / "false". */
+  | 'checkbox';
 
 /** Live entity pickers — options resolved from API/app state. */
 export type FormEntity =
@@ -78,6 +80,8 @@ export interface FormField {
   hint?: string;
   /** Full-width row spanning both columns when layout is grid */
   wide?: boolean;
+  /** Group consecutive fields under a section heading in the modal. */
+  section?: string;
   /** Accept attribute for file/image inputs */
   accept?: string;
 }

@@ -75,6 +75,8 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'rentalOverdue', label: 'Overdue', icon: 'clock' },
       { id: 'rentalStolen', label: 'Stolen cases', icon: 'octagon-alert' },
       { id: 'rentalUtilization', label: 'Utilization', icon: 'gauge' },
+      { id: 'rentalCustomerHistory', label: 'Renter history', icon: 'clipboard-list' },
+      { id: 'rentalReviewFlags', label: 'Review flags', icon: 'flag' },
       { id: 'immobilizeRequests', label: 'Immobilize', icon: 'shield-alert' },
     ],
   },

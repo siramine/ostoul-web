@@ -118,6 +118,8 @@ import {
   WasteRunsView,
   WasteMissesView,
   WasteCompletionReportsView,
+  RentalCustomerHistoryView,
+  RentalReviewFlagsView,
   OnboardingView,
   InstallView,
   onboardingStepTargetView,
@@ -2166,6 +2168,10 @@ function AuthenticatedApp() {
         return ['rentalStolen', 'rentalAgreements', 'immobilizeRequests'];
       case 'rentalUtilization':
         return ['rentalUtilization', 'rentalCustomers', 'rentalAgreements'];
+      case 'rentalCustomerHistory':
+        return ['rentalCustomers'];
+      case 'rentalReviewFlags':
+        return ['rentalCustomers'];
       case 'immobilizeRequests':
         return ['immobilizeRequests'];
       case 'schoolStudents':
@@ -2289,6 +2295,8 @@ function AuthenticatedApp() {
       rentalOverdue: 'rental',
       rentalStolen: 'rental',
       rentalUtilization: 'rental',
+      rentalCustomerHistory: 'rental',
+      rentalReviewFlags: 'rental',
       immobilizeRequests: 'immobilize',
       schoolStudents: 'school_transport',
       schoolGuardians: 'school_transport',
@@ -4525,6 +4533,25 @@ function AuthenticatedApp() {
       <WasteCompletionReportsView
         planRequired={!(app.entitlements || []).includes('waste')}
         onOpenBilling={() => app.navigate('billing')}
+      />
+    );
+  } else if (app.view === 'rentalCustomerHistory') {
+    content = (
+      <RentalCustomerHistoryView
+        planRequired={!(app.entitlements || []).includes('rental')}
+        onOpenBilling={() => app.navigate('billing')}
+        customers={app.catalog.rentalCustomers}
+        selectedId={typeof app.detail?.id === 'string' ? app.detail.id : undefined}
+        allowWrite={allowWrite}
+        allowAdmin={allowAdmin}
+      />
+    );
+  } else if (app.view === 'rentalReviewFlags') {
+    content = (
+      <RentalReviewFlagsView
+        planRequired={!(app.entitlements || []).includes('rental')}
+        onOpenBilling={() => app.navigate('billing')}
+        allowAdmin={allowAdmin}
       />
     );
   } else if (app.view === 'onboarding') {
@@ -7203,6 +7230,7 @@ const PARENT_VIEW_LOOKUP: Partial<Record<AppView, AppView>> = {
   driver: 'drivers',
   otaDetail: 'ota',
   job: 'jobs',
+  rentalCustomerHistory: 'rentalCustomers',
 };
 
 export default function App() {

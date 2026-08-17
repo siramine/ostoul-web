@@ -17,6 +17,7 @@ export type PromptDialogOptions = {
   kind: 'prompt';
   title: string;
   message?: string;
+  fieldLabel?: string;
   defaultValue?: string;
   placeholder?: string;
   confirmLabel?: string;
@@ -143,7 +144,9 @@ export function AppDialog({
         {options.kind === 'prompt' ? (
           <form className={styles.dialogBody} onSubmit={handlePromptSubmit}>
             <label className={styles.formFieldWide}>
-              <span className={styles.formLabel}>{t('dialog.name', { defaultValue: 'Name' })}</span>
+              <span className={styles.formLabel}>
+                {options.fieldLabel || t('dialog.name', { defaultValue: 'Name' })}
+              </span>
               <input
                 ref={inputRef}
                 className={styles.formControl}

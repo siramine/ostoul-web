@@ -123,6 +123,10 @@ export { WasteMissesView } from './WasteMissesView';
 export type { WasteMissesViewProps } from './WasteMissesView';
 export { WasteCompletionReportsView } from './WasteCompletionReportsView';
 export type { WasteCompletionReportsViewProps } from './WasteCompletionReportsView';
+export { RentalCustomerHistoryView } from './RentalCustomerHistoryView';
+export type { RentalCustomerHistoryViewProps } from './RentalCustomerHistoryView';
+export { RentalReviewFlagsView } from './RentalReviewFlagsView';
+export type { RentalReviewFlagsViewProps } from './RentalReviewFlagsView';
 
 export { PublicTrackingPage, isPublicTrackingPath } from './PublicTrackingPage';
 export { AuthActionPage, matchAuthPath } from './AuthActionPage';

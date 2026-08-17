@@ -2881,6 +2881,71 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  uploadRentalReturnPhoto(id: string, file: File) {
+    const fd = new FormData();
+    fd.append('file', file);
+    return request<{ key?: string; return?: Record<string, unknown> }>(
+      `/rental/agreements/${id}/return/photos`,
+      { method: 'POST', body: fd },
+    );
+  },
+  createRentalRenterReview(
+    id: string,
+    body: {
+      punctuality: number;
+      cleanliness: number;
+      communication: number;
+      vehicleRespect: number;
+      comment?: string;
+    },
+  ) {
+    return request<Record<string, unknown>>(
+      `/rental/agreements/${id}/renter-review`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+  getRentalRenterReview(id: string) {
+    return request<Record<string, unknown>>(
+      `/rental/agreements/${id}/renter-review`,
+    );
+  },
+  getRentalCustomerHistory(id: string) {
+    return request<{
+      customer?: Record<string, unknown>;
+      stats?: Record<string, unknown>;
+      recentAgreements?: Record<string, unknown>[];
+      recentReviews?: Record<string, unknown>[];
+    }>(`/rental/customers/${id}/history`);
+  },
+  flagRentalRenterReview(id: string, body: { reason: string; notes?: string }) {
+    return request<Record<string, unknown>>(
+      `/rental/renter-reviews/${id}/flags`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+  listRentalReviewFlags(params?: { status?: string }) {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    const qs = q.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/rental/renter-reviews/flags${qs ? `?${qs}` : ''}`,
+    );
+  },
+  resolveRentalReviewFlag(
+    id: string,
+    body: { status?: string; notes?: string },
+  ) {
+    return request<Record<string, unknown>>(
+      `/rental/renter-reviews/flags/${id}/resolve`,
+      { method: 'POST', body: JSON.stringify(body) },
+    );
+  },
+  setRentalRenterReviewVisibility(id: string, visibility: 'visible' | 'hidden') {
+    return request<Record<string, unknown>>(
+      `/rental/renter-reviews/${id}/visibility`,
+      { method: 'POST', body: JSON.stringify({ visibility }) },
+    );
+  },
   extendRentalAgreement(id: string, body: Json) {
     return request<Record<string, unknown>>(`/rental/agreements/${id}/extend`, {
       method: 'POST',

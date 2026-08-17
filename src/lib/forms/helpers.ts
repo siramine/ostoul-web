@@ -21,6 +21,8 @@ export function defaultsFromSpec(spec: FormSpec): FormValues {
       values[f.key] = f.defaultValue
         ? toDateTimeLocalValue(f.defaultValue)
         : '';
+    } else if (f.type === 'checkbox') {
+      values[f.key] = f.defaultValue === 'true' ? 'true' : 'false';
     } else {
       values[f.key] = f.defaultValue ?? '';
     }
@@ -46,20 +48,21 @@ export function validateForm(
     } else if (f.required !== false) {
       mustFill = true;
     }
-    if (!mustFill) continue;
     if (f.type === 'image' || f.type === 'file' || f.type === 'signature') {
-      if (!formFile(values, f.key)) return `${f.label} is required.`;
+      if (mustFill && !formFile(values, f.key)) return `${f.label} is required.`;
       continue;
     }
     if (f.type === 'mapStops') {
+      if (!mustFill) continue;
       const parsed = parseMapStopsValue(formString(values, f.key));
       if (!mapStopsComplete(parsed)) {
         return 'Place both pickup and delivery pins on the map.';
       }
       continue;
     }
+    if (f.type === 'checkbox') continue;
     const v = formString(values, f.key).trim();
-    if (!v) return `${f.label} is required.`;
+    if (mustFill && !v) return `${f.label} is required.`;
     if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
       return `Enter a valid email for ${f.label}.`;
     }

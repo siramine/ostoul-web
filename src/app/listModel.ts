@@ -106,6 +106,7 @@ import {
   maintenanceTemplateRowActions,
   modelRowActions,
   rentalAgreementRowActions,
+  rentalCustomerRowActions,
   roleRowActions,
   rmaRowActions,
   stolenCaseRowActions,
@@ -918,8 +919,12 @@ export function buildListModel(
         ],
       },
     ];
-    columns = cols('Customer', 'Email', 'Phone', 'License', 'Status');
+    columns = cols('Customer', 'Email', 'Phone', 'Rating', 'Completed', 'Status');
     cat.rentalCustomers.forEach((c) => {
+      const rating =
+        c.avgOverall != null
+          ? `${c.avgOverall.toFixed(1)} (${c.reviewCount ?? 0})`
+          : '—';
       add(
         c.id,
         [c.id, c.name, c.email, c.phone].join(' '),
@@ -927,7 +932,8 @@ export function buildListModel(
           two(c.name, c.id),
           text(c.email || '—'),
           text(c.phone || '—'),
-          text(c.licenseNo || '—', { mono: true }),
+          text(rating, { mono: true }),
+          text(String(c.completedAgreementCount ?? 0)),
           badge(
             c.blacklisted
               ? ['Blacklisted', 'var(--red)', 'var(--red-subtle)']
@@ -936,6 +942,7 @@ export function buildListModel(
         ],
         () => void manageRentalCustomer(app, c),
         { blacklisted: String(c.blacklisted) },
+        rentalCustomerRowActions(app, c),
       );
     });
   } else if (view === 'rentalRatePlans') {

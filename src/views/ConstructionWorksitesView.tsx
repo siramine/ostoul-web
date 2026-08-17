@@ -339,7 +339,7 @@ export function ConstructionWorksitesView({
                   ) : null}
                 </p>
               ) : (
-                <div className={styles.ccToolbar} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+                <div className={styles.inlineFormGrid}>
                   <label className={styles.ccField}>
                     <span className={styles.ccFieldLabel}>{t('construction.siteName')}</span>
                     <input
@@ -387,7 +387,7 @@ export function ConstructionWorksitesView({
                       />
                     </div>
                   </label>
-                  <div style={{ display: 'flex', gap: 8 }}>
+                    <div className={styles.inlineFormActions}>
                     <Button variant="primary" onClick={() => void saveCreate()} disabled={saving}>
                       {t('construction.save')}
                     </Button>

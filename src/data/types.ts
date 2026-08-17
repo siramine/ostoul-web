@@ -44,6 +44,8 @@ export type AppView =
   | 'rentalUtilization'
   | 'rentalStolen'
   | 'immobilizeRequests'
+  | 'rentalCustomerHistory'
+  | 'rentalReviewFlags'
   | 'schoolStudents'
   | 'schoolGuardians'
   | 'schoolAppInvites'

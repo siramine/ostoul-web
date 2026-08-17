@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
+import { DataTable } from '../components/ui/DataTable';
+import type { DataTableColumn, DataTableRow } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/EmptyState';
+import { FilterMenu } from '../components/ui/FilterMenu';
 import { PageHeader } from '../components/ui/PageHeader';
 import { api } from '../lib/api/client';
+import { jobMeta } from '../lib/meta';
 import styles from './views.module.css';
 
 export interface FieldServiceBoardViewProps {
@@ -30,6 +34,20 @@ type BoardRow = {
 
 function todayISODate(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+function slaMetaFor(
+  state: string | undefined,
+  t: (key: string, opts?: Record<string, unknown>) => string,
+): [string, string, string] {
+  const labels: Record<string, [string, string, string]> = {
+    breached: [t('fieldService.slaBreached'), 'var(--red)', 'var(--red-subtle)'],
+    due_soon: [t('fieldService.slaDueSoon'), 'var(--amber)', 'var(--amber-subtle)'],
+    rescued: [t('fieldService.slaRescued'), 'var(--blue)', 'var(--blue-subtle)'],
+    ok: [t('fieldService.slaOk'), 'var(--green)', 'var(--green-subtle)'],
+    none: [t('fieldService.slaNone'), 'var(--muted)', 'var(--surface-2)'],
+  };
+  return labels[state || ''] ?? [state || '—', 'var(--muted)', 'var(--surface-2)'];
 }
 
 function fmtWhen(iso?: string): string {
@@ -124,37 +142,84 @@ export function FieldServiceBoardView({
     }
   };
 
-  const slaLabel = (state?: string) => {
-    switch (state) {
-      case 'breached':
-        return t('fieldService.slaBreached');
-      case 'due_soon':
-        return t('fieldService.slaDueSoon');
-      case 'rescued':
-        return t('fieldService.slaRescued');
-      case 'ok':
-        return t('fieldService.slaOk');
-      case 'none':
-        return t('fieldService.slaNone');
-      default:
-        return state || '—';
-    }
-  };
+  const columns: DataTableColumn[] = useMemo(
+    () => [
+      { id: 'reference', label: t('fieldService.reference') },
+      { id: 'customer', label: t('fieldService.customer') },
+      { id: 'customerRef', label: t('fieldService.customerRef') },
+      { id: 'status', label: t('fieldService.status') },
+      { id: 'priority', label: t('fieldService.priority') },
+      { id: 'sla', label: t('fieldService.sla') },
+      { id: 'due', label: t('fieldService.slaDue') },
+      { id: 'actions', label: '', align: 'right' },
+    ],
+    [t],
+  );
 
-  const slaPillClass = (state?: string) => {
-    switch (state) {
-      case 'breached':
-        return styles.slaPillBreached;
-      case 'due_soon':
-        return styles.slaPillDueSoon;
-      case 'rescued':
-        return styles.slaPillRescued;
-      case 'ok':
-        return styles.slaPillOk;
-      default:
-        return '';
-    }
-  };
+  const tableRows: DataTableRow[] = useMemo(
+    () =>
+      rows
+        .filter((row) => row.jobId)
+        .map((row) => {
+          const [stLabel, stColor, stBg] = jobMeta(row.status || 'draft');
+          const [slaLabelText, slaColor, slaBg] = slaMetaFor(row.slaState, t);
+          return {
+            id: row.jobId!,
+            onClick: onOpenJob ? () => onOpenJob(row.jobId!) : undefined,
+            cells: {
+              reference: { kind: 'text', value: row.reference || row.jobId!, weight: 600 },
+              customer: { kind: 'text', value: row.customerName || '—' },
+              customerRef: { kind: 'text', value: row.customerRef || '—' },
+              status: {
+                kind: 'badge',
+                label: stLabel,
+                color: stColor,
+                background: stBg,
+                dot: true,
+              },
+              priority: { kind: 'text', value: row.priority || '—' },
+              sla: {
+                kind: 'badge',
+                label: slaLabelText,
+                color: slaColor,
+                background: slaBg,
+                dot: true,
+              },
+              due: { kind: 'text', value: fmtWhen(row.slaDueAt) },
+              actions: {
+                kind: 'actions',
+                actions: [
+                  ...(onOpenJob
+                    ? [
+                        {
+                          id: 'open',
+                          label: t('fieldService.openJob'),
+                          icon: 'file-text' as const,
+                          tone: 'accent' as const,
+                          onClick: () => onOpenJob(row.jobId!),
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'pack',
+                    label: t('fieldService.downloadProofPack'),
+                    icon: 'download' as const,
+                    disabled: busyId === row.jobId,
+                    onClick: () => {
+                      setBusyId(row.jobId!);
+                      void api
+                        .downloadFieldServiceProofPack(row.jobId!)
+                        .catch((e) => setError(e instanceof Error ? e.message : String(e)))
+                        .finally(() => setBusyId(null));
+                    },
+                  },
+                ],
+              },
+            },
+          };
+        }),
+    [rows, onOpenJob, t, busyId],
+  );
 
   if (planRequired) {
     return (
@@ -190,7 +255,7 @@ export function FieldServiceBoardView({
         }
       />
       <div className={styles.jobsBody}>
-        <div className={styles.ccToolbar}>
+        <div className={styles.listToolbar}>
           <label className={styles.ccField}>
             <span className={styles.ccFieldLabel}>{t('fieldService.date')}</span>
             <input
@@ -209,180 +274,126 @@ export function FieldServiceBoardView({
               placeholder={t('fieldService.branchOptional')}
             />
           </label>
-          <label className={styles.ccField}>
-            <span className={styles.ccFieldLabel}>{t('fieldService.slaFilter')}</span>
-            <select className={styles.select} value={sla} onChange={(e) => setSla(e.target.value)}>
-              <option value="">{t('fieldService.slaAll')}</option>
-              <option value="ok">{t('fieldService.slaOk')}</option>
-              <option value="due_soon">{t('fieldService.slaDueSoon')}</option>
-              <option value="breached">{t('fieldService.slaBreached')}</option>
-              <option value="rescued">{t('fieldService.slaRescued')}</option>
-              <option value="none">{t('fieldService.slaNone')}</option>
-            </select>
-          </label>
-          <label className={styles.ccField}>
-            <span className={styles.ccFieldLabel}>{t('fieldService.status')}</span>
-            <select className={styles.select} value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">{t('fieldService.statusAll')}</option>
-              <option value="draft">draft</option>
-              <option value="assigned">assigned</option>
-              <option value="in_progress">in_progress</option>
-              <option value="completed">completed</option>
-              <option value="cancelled">cancelled</option>
-              <option value="failed">failed</option>
-            </select>
-          </label>
-          <label className={styles.ccField}>
-            <span className={styles.ccFieldLabel}>{t('fieldService.priority')}</span>
-            <select
-              className={styles.select}
-              value={priority}
-              onChange={(e) => setPriority(e.target.value)}
-            >
-              <option value="">{t('fieldService.priorityAll')}</option>
-              <option value="Low">Low</option>
-              <option value="Medium">Medium</option>
-              <option value="High">High</option>
-              <option value="Urgent">Urgent</option>
-            </select>
-          </label>
+          <FilterMenu
+            label={t('fieldService.slaFilter')}
+            value={sla || null}
+            onChange={(v) => setSla(v ?? '')}
+            allLabel={t('fieldService.slaAll')}
+            options={[
+              { value: 'ok', label: t('fieldService.slaOk') },
+              { value: 'due_soon', label: t('fieldService.slaDueSoon') },
+              { value: 'breached', label: t('fieldService.slaBreached') },
+              { value: 'rescued', label: t('fieldService.slaRescued') },
+              { value: 'none', label: t('fieldService.slaNone') },
+            ]}
+          />
+          <FilterMenu
+            label={t('fieldService.status')}
+            value={status || null}
+            onChange={(v) => setStatus(v ?? '')}
+            allLabel={t('fieldService.statusAll')}
+            options={[
+              { value: 'draft', label: jobMeta('draft')[0] },
+              { value: 'assigned', label: jobMeta('assigned')[0] },
+              { value: 'in_progress', label: jobMeta('in_progress')[0] },
+              { value: 'completed', label: jobMeta('completed')[0] },
+              { value: 'cancelled', label: jobMeta('cancelled')[0] },
+              { value: 'failed', label: jobMeta('failed')[0] },
+            ]}
+          />
+          <FilterMenu
+            label={t('fieldService.priority')}
+            value={priority || null}
+            onChange={(v) => setPriority(v ?? '')}
+            allLabel={t('fieldService.priorityAll')}
+            options={[
+              { value: 'Low', label: t('jobs.priorityLow', { defaultValue: 'Low' }) },
+              { value: 'Medium', label: t('jobs.priorityMedium', { defaultValue: 'Medium' }) },
+              { value: 'High', label: t('jobs.priorityHigh', { defaultValue: 'High' }) },
+              { value: 'Urgent', label: t('jobs.priorityUrgent', { defaultValue: 'Urgent' }) },
+            ]}
+          />
           <Button variant="secondary" onClick={() => void load()}>
             {t('fieldService.refresh')}
           </Button>
         </div>
 
         {creating ? (
-          <div className={styles.ccToolbar} style={{ flexDirection: 'column', alignItems: 'stretch', marginBottom: 16 }}>
-            <h3 style={{ margin: 0 }}>{t('fieldService.newJob')}</h3>
-            <label className={styles.ccField}>
-              <span className={styles.ccFieldLabel}>{t('fieldService.preset')}</span>
-              <select
-                className={styles.select}
-                value={jobForm.presetId}
-                onChange={(e) => setJobForm((f) => ({ ...f, presetId: e.target.value }))}
-              >
-                <option value="">{t('fieldService.selectPreset')}</option>
-                {presets.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className={styles.ccField}>
-              <span className={styles.ccFieldLabel}>{t('fieldService.customerRef')}</span>
-              <input
-                className={styles.select}
-                value={jobForm.customerRef}
-                onChange={(e) => setJobForm((f) => ({ ...f, customerRef: e.target.value }))}
-              />
-            </label>
-            <label className={styles.ccField}>
-              <span className={styles.ccFieldLabel}>{t('fieldService.reference')}</span>
-              <input
-                className={styles.select}
-                value={jobForm.reference}
-                onChange={(e) => setJobForm((f) => ({ ...f, reference: e.target.value }))}
-              />
-            </label>
-            <label className={styles.ccField}>
-              <span className={styles.ccFieldLabel}>{t('fieldService.customerName')}</span>
-              <input
-                className={styles.select}
-                value={jobForm.customerName}
-                onChange={(e) => setJobForm((f) => ({ ...f, customerName: e.target.value }))}
-              />
-            </label>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <Button variant="secondary" onClick={() => setCreating(false)} disabled={saving}>
-                {t('fieldService.cancel')}
-              </Button>
-              <Button
-                variant="primary"
-                onClick={() => void createJob()}
-                disabled={saving || !jobForm.presetId}
-              >
-                {saving ? t('fieldService.saving') : t('fieldService.createJob')}
-              </Button>
+          <div className={styles.inlineFormCard}>
+            <h3 className={styles.inlineFormCardTitle}>{t('fieldService.newJob')}</h3>
+            <div className={styles.inlineFormGrid}>
+              <label className={styles.ccField}>
+                <span className={styles.ccFieldLabel}>{t('fieldService.preset')}</span>
+                <select
+                  className={styles.select}
+                  value={jobForm.presetId}
+                  onChange={(e) => setJobForm((f) => ({ ...f, presetId: e.target.value }))}
+                >
+                  <option value="">{t('fieldService.selectPreset')}</option>
+                  {presets.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className={styles.ccField}>
+                <span className={styles.ccFieldLabel}>{t('fieldService.customerName')}</span>
+                <input
+                  className={styles.select}
+                  value={jobForm.customerName}
+                  onChange={(e) => setJobForm((f) => ({ ...f, customerName: e.target.value }))}
+                  placeholder={t('fieldService.customerNamePh', { defaultValue: 'Customer name' })}
+                />
+              </label>
+              <label className={styles.ccField}>
+                <span className={styles.ccFieldLabel}>{t('fieldService.customerRef')}</span>
+                <input
+                  className={styles.select}
+                  value={jobForm.customerRef}
+                  onChange={(e) => setJobForm((f) => ({ ...f, customerRef: e.target.value }))}
+                  placeholder={t('fieldService.customerRefPh', { defaultValue: 'Work order / PO' })}
+                />
+              </label>
+              <label className={styles.ccField}>
+                <span className={styles.ccFieldLabel}>{t('fieldService.reference')}</span>
+                <input
+                  className={styles.select}
+                  value={jobForm.reference}
+                  onChange={(e) => setJobForm((f) => ({ ...f, reference: e.target.value }))}
+                  placeholder={t('fieldService.referencePh', { defaultValue: 'Optional job reference' })}
+                />
+              </label>
+              <div className={styles.inlineFormActions}>
+                <Button variant="secondary" onClick={() => setCreating(false)} disabled={saving}>
+                  {t('fieldService.cancel')}
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={() => void createJob()}
+                  disabled={saving || !jobForm.presetId}
+                >
+                  {saving ? t('fieldService.saving') : t('fieldService.createJob')}
+                </Button>
+              </div>
             </div>
           </div>
         ) : null}
 
         {error ? <p className={styles.bannerWarn}>{error}</p> : null}
-        {loading ? (
-          <p className={styles.muted}>{t('fieldService.loading')}</p>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            title={t('fieldService.emptyBoard')}
-            hint={t('fieldService.emptyBoardHint')}
-            icon="file-text"
-          />
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>{t('fieldService.reference')}</th>
-                  <th>{t('fieldService.customer')}</th>
-                  <th>{t('fieldService.customerRef')}</th>
-                  <th>{t('fieldService.status')}</th>
-                  <th>{t('fieldService.priority')}</th>
-                  <th>{t('fieldService.sla')}</th>
-                  <th>{t('fieldService.slaDue')}</th>
-                  <th>{t('fieldService.actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr
-                    key={row.jobId}
-                    className={row.slaState === 'breached' ? styles.slaRowBreached : undefined}
-                  >
-                    <td>{row.reference || row.jobId}</td>
-                    <td>{row.customerName || '—'}</td>
-                    <td>{row.customerRef || '—'}</td>
-                    <td>{row.status || '—'}</td>
-                    <td>{row.priority || '—'}</td>
-                    <td>
-                      <span className={`${styles.pill} ${slaPillClass(row.slaState)}`}>
-                        {slaLabel(row.slaState)}
-                      </span>
-                    </td>
-                    <td>{fmtWhen(row.slaDueAt)}</td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {row.jobId && onOpenJob ? (
-                          <Button variant="secondary" onClick={() => onOpenJob(row.jobId!)}>
-                            {t('fieldService.openJob')}
-                          </Button>
-                        ) : null}
-                        {row.jobId ? (
-                          <Button
-                            variant="secondary"
-                            disabled={busyId === row.jobId}
-                            onClick={() => {
-                              setBusyId(row.jobId!);
-                              void api
-                                .downloadFieldServiceProofPack(row.jobId!)
-                                .catch((e) =>
-                                  setError(e instanceof Error ? e.message : String(e)),
-                                )
-                                .finally(() => setBusyId(null));
-                            }}
-                          >
-                            {t('fieldService.downloadProofPack')}
-                          </Button>
-                        ) : (
-                          '—'
-                        )}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          columns={columns}
+          rows={tableRows}
+          loading={loading}
+          skeletonRows={8}
+          emptyState={
+            <EmptyState
+              title={t('fieldService.emptyBoard')}
+              hint={t('fieldService.emptyBoardHint')}
+              icon="file-text"
+            />
+          }
+        />
       </div>
     </div>
   );

@@ -23,12 +23,38 @@ import { defaultsFromSpec, validateForm } from '../../lib/forms/helpers';
 import type { FormField, FormSpec, FormValue, FormValues } from '../../lib/forms/types';
 import { formString } from '../../lib/forms/types';
 import { Button } from '../ui/Button';
+import { ToggleSwitch } from '../ui/ToggleSwitch';
 import { MapStopsField } from './MapStopsField';
 import { SignaturePadField } from './SignaturePadField';
 import styles from './overlays.module.css';
 
 function fieldLabel(t: TFunction, field: FormField): string {
   return t(`forms.fields.${field.key}`, { defaultValue: field.label });
+}
+
+function fieldIsWide(field: FormField, specLen: number): boolean {
+  const type = field.type ?? 'text';
+  return (
+    !!field.wide ||
+    type === 'textarea' ||
+    type === 'image' ||
+    type === 'file' ||
+    type === 'signature' ||
+    type === 'mapStops' ||
+    !!field.multiple ||
+    specLen === 1
+  );
+}
+
+function groupFieldsBySection(fields: FormField[]): { title?: string; fields: FormField[] }[] {
+  const groups: { title?: string; fields: FormField[] }[] = [];
+  for (const field of fields) {
+    const title = field.section?.trim() || undefined;
+    const last = groups[groups.length - 1];
+    if (last && last.title === title) last.fields.push(field);
+    else groups.push({ title, fields: [field] });
+  }
+  return groups;
 }
 
 export interface FormModalProps {
@@ -162,6 +188,20 @@ function FieldControl({
   }
 
   const str = typeof value === 'string' ? value : '';
+
+  if (type === 'checkbox') {
+    const checked = str === 'true' || str === '1' || str === 'yes';
+    return (
+      <div className={styles.formToggleRow}>
+        <ToggleSwitch
+          checked={checked}
+          disabled={disabled}
+          onChange={(next) => onChange(next ? 'true' : 'false')}
+          aria-labelledby={id}
+        />
+      </div>
+    );
+  }
 
   if ((type === 'select' || type === 'entity') && field.multiple) {
     const selected = new Set(parseMultiValues(str));
@@ -523,79 +563,88 @@ export function FormModal({
               {t('form.loadingOptions', { defaultValue: 'Loading options…' })}
             </p>
           ) : null}
-          <div className={styles.formGrid}>
-            {spec.fields.map((field, index) => {
-              const id = `${spec.id}-${field.key}`;
-              const value = values[field.key] ?? (field.type === 'image' || field.type === 'file' ? null : '');
-              const type = field.type ?? 'text';
-              const wide =
-                field.wide ||
-                type === 'textarea' ||
-                type === 'entity' ||
-                type === 'image' ||
-                type === 'file' ||
-                type === 'mapStops' ||
-                spec.fields.length === 1;
-              const options = optionsForField(field, lists, values);
-              const FieldWrap =
-                type === 'mapStops' || field.multiple ? 'div' : 'label';
-              return (
-                <FieldWrap
-                  key={field.key}
-                  className={wide ? styles.formFieldWide : styles.formField}
-                  {...(type === 'mapStops' || field.multiple
-                    ? {}
-                    : { htmlFor: id })}
-                >
-                  <span className={styles.formLabel}>
-                    {fieldLabel(t, field)}
-                    {(() => {
-                      const when = field.requiredWhen;
-                      let optional: boolean;
-                      if (when != null) {
-                        const skipped =
-                          !!when.unlessField &&
-                          !!formString(values, when.unlessField).trim();
-                        const whenActive =
-                          formString(values, when.field).trim() === when.equals;
-                        optional = skipped || !whenActive;
-                      } else {
-                        optional = field.required === false;
-                      }
-                      return optional ? (
-                        <span className={styles.formOptional}>
-                          {t('form.optional', { defaultValue: 'Optional' })}
+          {groupFieldsBySection(spec.fields).map((group, groupIndex) => (
+            <div
+              key={group.title ?? `__ungrouped-${groupIndex}`}
+              className={styles.formSection}
+            >
+              {group.title ? (
+                <h3 className={styles.formSectionTitle}>
+                  {t(`forms.sections.${group.title}`, { defaultValue: group.title })}
+                </h3>
+              ) : null}
+              <div className={styles.formGrid}>
+                {group.fields.map((field) => {
+                  const id = `${spec.id}-${field.key}`;
+                  const value =
+                    values[field.key] ??
+                    (field.type === 'image' || field.type === 'file' ? null : '');
+                  const type = field.type ?? 'text';
+                  const wide = fieldIsWide(field, spec.fields.length);
+                  const options = optionsForField(field, lists, values);
+                  const useDiv =
+                    type === 'mapStops' ||
+                    type === 'checkbox' ||
+                    field.multiple;
+                  const FieldWrap = useDiv ? 'div' : 'label';
+                  const globalIndex = spec.fields.findIndex((f) => f.key === field.key);
+                  return (
+                    <FieldWrap
+                      key={field.key}
+                      className={wide ? styles.formFieldWide : styles.formField}
+                      {...(useDiv ? {} : { htmlFor: id })}
+                    >
+                      <span className={styles.formLabel} id={type === 'checkbox' ? id : undefined}>
+                        {fieldLabel(t, field)}
+                        {(() => {
+                          const when = field.requiredWhen;
+                          let optional: boolean;
+                          if (when != null) {
+                            const skipped =
+                              !!when.unlessField &&
+                              !!formString(values, when.unlessField).trim();
+                            const whenActive =
+                              formString(values, when.field).trim() === when.equals;
+                            optional = skipped || !whenActive;
+                          } else {
+                            optional = field.required === false || type === 'checkbox';
+                          }
+                          return optional ? (
+                            <span className={styles.formOptional}>
+                              {t('form.optional', { defaultValue: 'Optional' })}
+                            </span>
+                          ) : null;
+                        })()}
+                      </span>
+                      <FieldControl
+                        field={field}
+                        id={id}
+                        value={value}
+                        options={options}
+                        disabled={submitting || loadingEntities}
+                        autoFocus={globalIndex === 0 && type !== 'mapStops' && type !== 'checkbox'}
+                        onChange={(v) => setField(field.key, v)}
+                      />
+                      {field.type === 'entity' &&
+                      !loadingEntities &&
+                      options.length === 0 ? (
+                        <span className={styles.formHint}>
+                          {t('form.noRecords', {
+                            defaultValue: 'No {{field}} records found.',
+                            field: fieldLabel(t, field).toLowerCase(),
+                          })}
                         </span>
-                      ) : null;
-                    })()}
-                  </span>
-                  <FieldControl
-                    field={field}
-                    id={id}
-                    value={value}
-                    options={options}
-                    disabled={submitting || loadingEntities}
-                    autoFocus={index === 0 && type !== 'mapStops'}
-                    onChange={(v) => setField(field.key, v)}
-                  />
-                  {field.type === 'entity' &&
-                  !loadingEntities &&
-                  options.length === 0 ? (
-                    <span className={styles.formHint}>
-                      {t('form.noRecords', {
-                        defaultValue: 'No {{field}} records found.',
-                        field: fieldLabel(t, field).toLowerCase(),
-                      })}
-                    </span>
-                  ) : field.hint ? (
-                    <span className={styles.formHint}>
-                      {t(`forms.hints.${field.key}`, { defaultValue: field.hint })}
-                    </span>
-                  ) : null}
-                </FieldWrap>
-              );
-            })}
-          </div>
+                      ) : field.hint ? (
+                        <span className={styles.formHint}>
+                          {t(`forms.hints.${field.key}`, { defaultValue: field.hint })}
+                        </span>
+                      ) : null}
+                    </FieldWrap>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
           {displayError ? (
             <div className={styles.formError} role="alert">

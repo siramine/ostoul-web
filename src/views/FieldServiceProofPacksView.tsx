@@ -1,9 +1,13 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
+import { DataTable } from '../components/ui/DataTable';
+import type { DataTableColumn, DataTableRow } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/EmptyState';
+import { FilterMenu } from '../components/ui/FilterMenu';
 import { PageHeader } from '../components/ui/PageHeader';
 import { api } from '../lib/api/client';
+import { jobMeta } from '../lib/meta';
 import styles from './views.module.css';
 
 export interface FieldServiceProofPacksViewProps {
@@ -67,7 +71,7 @@ export function FieldServiceProofPacksView({
     void load();
   }, [load]);
 
-  const downloadPack = async (jobId: string, format?: 'zip' | 'pdf') => {
+  const downloadPack = useCallback(async (jobId: string, format?: 'zip' | 'pdf') => {
     setBusyId(jobId);
     setError(null);
     try {
@@ -77,9 +81,9 @@ export function FieldServiceProofPacksView({
     } finally {
       setBusyId(null);
     }
-  };
+  }, []);
 
-  const shareTracking = async (jobId: string) => {
+  const shareTracking = useCallback(async (jobId: string) => {
     setBusyId(jobId);
     setError(null);
     setShareMsg(null);
@@ -98,13 +102,87 @@ export function FieldServiceProofPacksView({
     } finally {
       setBusyId(null);
     }
-  };
+  }, [t]);
+
+  const columns: DataTableColumn[] = useMemo(
+    () => [
+      { id: 'reference', label: t('fieldService.reference') },
+      { id: 'customer', label: t('fieldService.customer') },
+      { id: 'customerRef', label: t('fieldService.customerRef') },
+      { id: 'status', label: t('fieldService.status') },
+      { id: 'pod', label: t('fieldService.pod') },
+      { id: 'actions', label: '', align: 'right' },
+    ],
+    [t],
+  );
+
+  const tableRows: DataTableRow[] = useMemo(
+    () =>
+      rows
+        .filter((row) => row.jobId)
+        .map((row) => {
+          const [stLabel, stColor, stBg] = jobMeta(row.status || 'draft');
+          return {
+            id: row.jobId!,
+            onClick: onOpenJob ? () => onOpenJob(row.jobId!) : undefined,
+            cells: {
+              reference: { kind: 'text', value: row.reference || row.jobId!, weight: 600 },
+              customer: { kind: 'text', value: row.customerName || '—' },
+              customerRef: { kind: 'text', value: row.customerRef || '—' },
+              status: {
+                kind: 'badge',
+                label: stLabel,
+                color: stColor,
+                background: stBg,
+                dot: true,
+              },
+              pod: {
+                kind: 'badge',
+                label: row.hasPod ? t('fieldService.podYes') : t('fieldService.podNo'),
+                color: row.hasPod ? 'var(--green)' : 'var(--muted)',
+                background: row.hasPod ? 'var(--green-subtle)' : 'var(--surface-2)',
+              },
+              actions: {
+                kind: 'actions',
+                actions: [
+                  ...(onOpenJob
+                    ? [
+                        {
+                          id: 'open',
+                          label: t('fieldService.openJob'),
+                          icon: 'file-text' as const,
+                          tone: 'accent' as const,
+                          onClick: () => onOpenJob(row.jobId!),
+                        },
+                      ]
+                    : []),
+                  {
+                    id: 'zip',
+                    label: t('fieldService.downloadProofPack'),
+                    icon: 'download' as const,
+                    disabled: busyId === row.jobId,
+                    onClick: () => void downloadPack(row.jobId!),
+                  },
+                  {
+                    id: 'share',
+                    label: t('fieldService.shareTracking'),
+                    icon: 'copy' as const,
+                    disabled: busyId === row.jobId,
+                    onClick: () => void shareTracking(row.jobId!),
+                  },
+                ],
+              },
+            },
+          };
+        }),
+    [rows, onOpenJob, t, busyId, downloadPack, shareTracking],
+  );
 
   if (planRequired) {
     return (
-      <div className={styles.page}>
+      <div className={styles.pageFull}>
         <PageHeader title={t('fieldService.proofPacksTitle')} subtitle={t('fieldService.subtitle')} />
-        <div className={styles.panelPad}>
+        <div className={styles.jobsBody}>
           <EmptyState
             title={t('fieldService.planRequired')}
             hint={t('fieldService.planRequiredHint')}
@@ -123,33 +201,35 @@ export function FieldServiceProofPacksView({
   }
 
   return (
-    <div className={styles.page}>
+    <div className={styles.pageFull}>
       <PageHeader
         title={t('fieldService.proofPacksTitle')}
         subtitle={t('fieldService.proofPacksSubtitle')}
       />
-      <div className={styles.panelPad}>
-        <div className={styles.ccToolbar}>
+      <div className={styles.jobsBody}>
+        <div className={styles.listToolbar}>
           <label className={styles.ccField}>
             <span className={styles.ccFieldLabel}>{t('fieldService.date')}</span>
             <input
-              className={styles.input}
+              className={styles.select}
               type="date"
               value={date}
               onChange={(e) => setDate(e.target.value)}
             />
           </label>
-          <label className={styles.ccField}>
-            <span className={styles.ccFieldLabel}>{t('fieldService.status')}</span>
-            <select className={styles.input} value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="">{t('fieldService.statusAll')}</option>
-              <option value="draft">draft</option>
-              <option value="assigned">assigned</option>
-              <option value="in_progress">in_progress</option>
-              <option value="completed">completed</option>
-              <option value="cancelled">cancelled</option>
-            </select>
-          </label>
+          <FilterMenu
+            label={t('fieldService.status')}
+            value={status || null}
+            onChange={(v) => setStatus(v ?? '')}
+            allLabel={t('fieldService.statusAll')}
+            options={[
+              { value: 'draft', label: jobMeta('draft')[0] },
+              { value: 'assigned', label: jobMeta('assigned')[0] },
+              { value: 'in_progress', label: jobMeta('in_progress')[0] },
+              { value: 'completed', label: jobMeta('completed')[0] },
+              { value: 'cancelled', label: jobMeta('cancelled')[0] },
+            ]}
+          />
           <Button variant="secondary" onClick={() => void load()}>
             {t('fieldService.refresh')}
           </Button>
@@ -158,68 +238,19 @@ export function FieldServiceProofPacksView({
         {error ? <p className={styles.bannerWarn}>{error}</p> : null}
         {shareMsg ? <p className={styles.muted}>{shareMsg}</p> : null}
 
-        {loading ? (
-          <p className={styles.muted}>{t('fieldService.loading')}</p>
-        ) : rows.length === 0 ? (
-          <EmptyState
-            title={t('fieldService.emptyProofPacks')}
-            hint={t('fieldService.emptyProofPacksHint')}
-            icon="file-text"
-          />
-        ) : (
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>{t('fieldService.reference')}</th>
-                  <th>{t('fieldService.customer')}</th>
-                  <th>{t('fieldService.customerRef')}</th>
-                  <th>{t('fieldService.status')}</th>
-                  <th>{t('fieldService.pod')}</th>
-                  <th>{t('fieldService.actions')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map((row) => (
-                  <tr key={row.jobId}>
-                    <td>{row.reference || row.jobId}</td>
-                    <td>{row.customerName || '—'}</td>
-                    <td>{row.customerRef || '—'}</td>
-                    <td>{row.status || '—'}</td>
-                    <td>{row.hasPod ? t('fieldService.podYes') : t('fieldService.podNo')}</td>
-                    <td>
-                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                        {row.jobId && onOpenJob ? (
-                          <Button variant="secondary" onClick={() => onOpenJob(row.jobId!)}>
-                            {t('fieldService.openJob')}
-                          </Button>
-                        ) : null}
-                        {row.jobId ? (
-                          <Button
-                            variant="secondary"
-                            disabled={busyId === row.jobId}
-                            onClick={() => void downloadPack(row.jobId!)}
-                          >
-                            {t('fieldService.downloadProofPack')}
-                          </Button>
-                        ) : null}
-                        {row.jobId ? (
-                          <Button
-                            variant="secondary"
-                            disabled={busyId === row.jobId}
-                            onClick={() => void shareTracking(row.jobId!)}
-                          >
-                            {t('fieldService.shareTracking')}
-                          </Button>
-                        ) : null}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <DataTable
+          columns={columns}
+          rows={tableRows}
+          loading={loading}
+          skeletonRows={6}
+          emptyState={
+            <EmptyState
+              title={t('fieldService.emptyProofPacks')}
+              hint={t('fieldService.emptyProofPacksHint')}
+              icon="file-text"
+            />
+          }
+        />
       </div>
     </div>
   );

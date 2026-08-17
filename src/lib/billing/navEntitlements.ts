@@ -35,6 +35,8 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   rentalOverdue: 'rental',
   rentalStolen: 'rental',
   rentalUtilization: 'rental',
+  rentalCustomerHistory: 'rental',
+  rentalReviewFlags: 'rental',
   immobilizeRequests: 'immobilize',
   schoolStudents: 'school_transport',
   schoolGuardians: 'school_transport',

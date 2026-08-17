@@ -231,7 +231,7 @@ export function FieldServicePresetsView({
         <div className={styles.sitesMapPane}>
           {creating ? (
             <Panel title={t('fieldService.newPreset')} className={styles.sitesDetailPanel}>
-              <div className={styles.ccToolbar} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+              <div className={styles.inlineFormGrid}>
                 <label className={styles.ccField}>
                   <span className={styles.ccFieldLabel}>{t('fieldService.name')}</span>
                   <input
@@ -259,11 +259,16 @@ export function FieldServicePresetsView({
                 </label>
                 <label className={styles.ccField}>
                   <span className={styles.ccFieldLabel}>{t('fieldService.priority')}</span>
-                  <input
+                  <select
                     className={styles.select}
                     value={form.priority}
                     onChange={(e) => setForm((f) => ({ ...f, priority: e.target.value }))}
-                  />
+                  >
+                    <option value="Low">{t('jobs.priorityLow', { defaultValue: 'Low' })}</option>
+                    <option value="Medium">{t('jobs.priorityMedium', { defaultValue: 'Medium' })}</option>
+                    <option value="High">{t('jobs.priorityHigh', { defaultValue: 'High' })}</option>
+                    <option value="Urgent">{t('jobs.priorityUrgent', { defaultValue: 'Urgent' })}</option>
+                  </select>
                 </label>
                 <label className={styles.ccField}>
                   <span className={styles.ccFieldLabel}>{t('fieldService.slaHours')}</span>
@@ -296,7 +301,7 @@ export function FieldServicePresetsView({
                     onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                   />
                 </label>
-                <div style={{ display: 'flex', gap: 8 }}>
+                <div className={styles.inlineFormActions}>
                   <Button variant="secondary" onClick={() => setCreating(false)} disabled={saving}>
                     {t('fieldService.cancel')}
                   </Button>

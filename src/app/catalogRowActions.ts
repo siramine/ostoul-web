@@ -16,6 +16,7 @@ import type {
   MaintenanceTemplate,
   MaintenanceVendor,
   RentalAgreement,
+  RentalCustomer,
   RentalStolenCase,
   RmaCase,
   SupportTicket,
@@ -43,6 +44,8 @@ import {
   manageMaintenanceVendor,
   manageModel,
   manageRentalAgreement,
+  manageRentalCustomer,
+  openRentalCustomerHistory,
   manageRma,
   manageRole,
   manageStolenCase,
@@ -98,6 +101,18 @@ export function rowActionsEditDelete(
   return [edit(editClick), del(deleteClick)];
 }
 
+export function rentalCustomerRowActions(
+  app: OstoulContextValue,
+  c: RentalCustomer,
+): RowAction[] {
+  return [
+    edit(() => void manageRentalCustomer(app, c)),
+    act('history', 'History', 'clipboard-list', () =>
+      openRentalCustomerHistory(app, c),
+    ),
+  ];
+}
+
 export function rentalAgreementRowActions(
   app: OstoulContextValue,
   a: RentalAgreement,
@@ -132,9 +147,14 @@ export function rentalAgreementRowActions(
     );
   } else if (status === 'returned') {
     actions.push(
+      act('reviewRenter', 'Review renter', 'star', run('reviewRenter'), 'accent'),
       act('damage', 'Log damage', 'triangle-alert', run('damage'), 'warning'),
       act('recomputeCharges', 'Recompute charges', 'credit-card', run('recomputeCharges')),
       act('close', 'Close', 'archive', run('close'), 'accent'),
+    );
+  } else if (status === 'closed') {
+    actions.push(
+      act('reviewRenter', 'Review renter', 'star', run('reviewRenter'), 'accent'),
     );
   }
   // stolen / cancelled / closed: edit only

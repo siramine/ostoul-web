@@ -394,6 +394,13 @@ export interface RentalCustomer {
   docsNotes?: string;
   blacklisted: boolean;
   notes?: string;
+  reviewCount?: number;
+  completedAgreementCount?: number;
+  avgPunctuality?: number;
+  avgCleanliness?: number;
+  avgCommunication?: number;
+  avgVehicleRespect?: number;
+  avgOverall?: number;
 }
 
 export interface RentalRatePlan {

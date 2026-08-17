@@ -563,7 +563,7 @@ export function WasteRoutesView({
 
           {creatingRoute ? (
             <Panel title={t('waste.newRoute')} className={styles.sitesDetailPanel}>
-              <div className={styles.ccToolbar} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+              <div className={styles.inlineFormGrid}>
                 <label className={styles.ccField}>
                   <span className={styles.ccFieldLabel}>{t('waste.name')}</span>
                   <input
@@ -629,7 +629,7 @@ export function WasteRoutesView({
                     ))}
                   </select>
                 </label>
-                <div className={styles.ccField}>
+                <div className={styles.ccField + ' ' + styles.inlineFormSpan}>
                   <span className={styles.ccFieldLabel}>{t('waste.weekdays')}</span>
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                     {WEEKDAY_BITS.map((d) => {
@@ -655,7 +655,7 @@ export function WasteRoutesView({
                     onChange={(e) => setRouteForm((f) => ({ ...f, notes: e.target.value }))}
                   />
                 </label>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div className={styles.inlineFormActions}>
                   <Button
                     variant="primary"
                     onClick={() => void createRoute()}
@@ -677,7 +677,7 @@ export function WasteRoutesView({
             </Panel>
           ) : placing && placingMode === 'create' ? (
             <Panel title={t('waste.newStop')} className={styles.sitesDetailPanel}>
-              <div className={styles.ccToolbar} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+              <div className={styles.inlineFormGrid}>
                 <label className={styles.ccField}>
                   <span className={styles.ccFieldLabel}>{t('waste.stopName')}</span>
                   <input

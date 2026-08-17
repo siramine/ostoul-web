@@ -232,7 +232,7 @@ export function WasteContractsView({ planRequired, onOpenBilling }: WasteContrac
         <div className={styles.sitesMapPane}>
           {creating ? (
             <Panel title={t('waste.newContract')} className={styles.sitesDetailPanel}>
-              <div className={styles.ccToolbar} style={{ flexDirection: 'column', alignItems: 'stretch' }}>
+              <div className={styles.inlineFormGrid}>
                 <label className={styles.ccField}>
                   <span className={styles.ccFieldLabel}>{t('waste.name')}</span>
                   <input
@@ -305,7 +305,7 @@ export function WasteContractsView({ planRequired, onOpenBilling }: WasteContrac
                     onChange={(e) => setForm((f) => ({ ...f, notes: e.target.value }))}
                   />
                 </label>
-                <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <div className={styles.inlineFormActions}>
                   <Button variant="primary" onClick={() => void create()} disabled={saving || !form.name.trim()}>
                     {saving ? t('waste.saving') : t('waste.create')}
                   </Button>

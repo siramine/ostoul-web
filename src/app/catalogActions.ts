@@ -778,6 +778,13 @@ export async function manageRentalCustomer(
   }
 }
 
+export function openRentalCustomerHistory(
+  app: OstoulContextValue,
+  c: RentalCustomer,
+) {
+  app.goDetail('rentalCustomerHistory', { id: c.id, crumb: c.name });
+}
+
 export async function manageSchoolStudent(
   app: OstoulContextValue,
   s: SchoolStudent,
@@ -1397,6 +1404,7 @@ export async function manageRentalAgreement(
     | 'rentalUtilization'
     | 'rentalStolen'
     | 'immobilizeRequests'
+    | 'rentalCustomers'
   > = [
     'rentalAgreements',
     'rentalAvailability',
@@ -1404,6 +1412,7 @@ export async function manageRentalAgreement(
     'rentalUtilization',
     'rentalStolen',
     'immobilizeRequests',
+    'rentalCustomers',
   ];
 
   try {
@@ -1443,11 +1452,45 @@ export async function manageRentalAgreement(
       const values = await app.openForm(editFormSpecs.rentalReturn());
       if (!values) return;
       const odo = formString(values, 'odoKm');
+      const photoKeys: string[] = [];
+      for (const key of ['photo1', 'photo2', 'photo3', 'photo4'] as const) {
+        const file = formFile(values, key);
+        if (!file) continue;
+        const uploaded = await api.uploadRentalReturnPhoto(a.id, file);
+        if (uploaded.key) photoKeys.push(String(uploaded.key));
+      }
       await api.returnRentalAgreement(a.id, {
         odoKm: odo ? Number(odo) : undefined,
         fuelLevel: formString(values, 'fuelLevel') || undefined,
+        damageStatus: formString(values, 'damageStatus') || 'none',
+        damageNotes: formString(values, 'damageNotes') || undefined,
+        photoKeys: photoKeys.length ? photoKeys : undefined,
         notes: formString(values, 'notes') || undefined,
       });
+      await app.refreshCatalog(refreshKeys);
+      app.pushToast({ tone: 'success', title: 'Vehicle returned', msg: a.id });
+      const reviewNow = await app.confirm({
+        title: 'Review renter?',
+        message: 'Submit a renter review for this completed rental?',
+        confirmLabel: 'Review renter',
+      });
+      if (reviewNow) {
+        await manageRentalAgreement(app, { ...a, status: 'returned' }, 'reviewRenter');
+      }
+      return;
+    } else if (preferredAction === 'reviewRenter') {
+      const values = await app.openForm(editFormSpecs.rentalRenterReview());
+      if (!values) return;
+      await api.createRentalRenterReview(a.id, {
+        punctuality: Number(formString(values, 'punctuality') || 5),
+        cleanliness: Number(formString(values, 'cleanliness') || 5),
+        communication: Number(formString(values, 'communication') || 5),
+        vehicleRespect: Number(formString(values, 'vehicleRespect') || 5),
+        comment: formString(values, 'comment') || undefined,
+      });
+      await app.refreshCatalog(['rentalAgreements', 'rentalCustomers']);
+      app.pushToast({ tone: 'success', title: 'Renter reviewed', msg: a.id });
+      return;
     } else if (preferredAction === 'extend') {
       const values = await app.openForm(
         editFormSpecs.rentalExtend({ endAt: a.endAt }),

@@ -51,6 +51,8 @@ export const BUILT_VIEWS: AppView[] = [
   'rentalOverdue',
   'rentalStolen',
   'rentalUtilization',
+  'rentalCustomerHistory',
+  'rentalReviewFlags',
   'immobilizeRequests',
   'schoolStudents',
   'schoolGuardians',
@@ -121,6 +123,7 @@ export const PARENT_VIEW: Partial<Record<AppView, AppView>> = {
   device: 'devices',
   driver: 'drivers',
   otaDetail: 'ota',
+  rentalCustomerHistory: 'rentalCustomers',
 };
 
 const SUBS_EN: Partial<Record<AppView, string>> = {
@@ -148,6 +151,8 @@ const SUBS_EN: Partial<Record<AppView, string>> = {
   rentalOverdue: 'Active agreements past end + grace',
   rentalStolen: 'Stolen / loss cases linked to immobilize',
   rentalUtilization: 'Days out, distance, and draft charges',
+  rentalCustomerHistory: 'Averages, completed rentals, and prior reviews',
+  rentalReviewFlags: 'Flagged renter reviews for admin moderation',
   immobilizeRequests: 'Safety-gated remote immobilize requests',
   schoolStudents: 'Students, grades, and medical notes',
   schoolGuardians: 'Guardian contacts and notification prefs',

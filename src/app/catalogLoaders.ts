@@ -281,6 +281,10 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['rentalStolen', 'rentalAgreements', 'immobilizeRequests'];
     case 'rentalUtilization':
       return ['rentalUtilization', 'rentalCustomers'];
+    case 'rentalCustomerHistory':
+      return ['rentalCustomers'];
+    case 'rentalReviewFlags':
+      return ['rentalCustomers'];
     case 'immobilizeRequests':
       return ['immobilizeRequests'];
     case 'schoolStudents':
@@ -530,6 +534,13 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           docsNotes: str(c.docsNotes) || undefined,
           blacklisted: bool(c.blacklisted),
           notes: str(c.notes) || undefined,
+          reviewCount: num(c.reviewCount) || undefined,
+          completedAgreementCount: num(c.completedAgreementCount) || undefined,
+          avgPunctuality: typeof c.avgPunctuality === 'number' ? c.avgPunctuality : undefined,
+          avgCleanliness: typeof c.avgCleanliness === 'number' ? c.avgCleanliness : undefined,
+          avgCommunication: typeof c.avgCommunication === 'number' ? c.avgCommunication : undefined,
+          avgVehicleRespect: typeof c.avgVehicleRespect === 'number' ? c.avgVehicleRespect : undefined,
+          avgOverall: typeof c.avgOverall === 'number' ? c.avgOverall : undefined,
         })),
       };
     }

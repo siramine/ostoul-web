@@ -2123,7 +2123,8 @@
   font-size: 13px;
 }
 
-.select {
+.select,
+.input {
   height: 34px;
   padding: 0 10px;
   border: 1px solid var(--border);
@@ -2131,6 +2132,120 @@
   background: var(--elevated);
   color: var(--text);
   font-size: 13px;
+}
+
+.ccField .select,
+.ccField .input,
+.inlineFormGrid .select,
+.inlineFormGrid .input {
+  width: 100%;
+  min-width: 0;
+}
+
+textarea.select,
+textarea.input {
+  height: auto;
+  min-height: 72px;
+  padding: 9px 11px;
+  line-height: 1.4;
+  font-family: inherit;
+  resize: vertical;
+}
+
+.inlineFormGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 12px;
+  align-items: start;
+}
+
+.inlineFormGrid .ccField:has(textarea) {
+  grid-column: 1 / -1;
+}
+
+.inlineFormActions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.inlineFormSpan {
+  grid-column: 1 / -1;
+}
+
+.inlineFormCard {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  margin-bottom: 16px;
+}
+
+.inlineFormCardTitle {
+  margin: 0 0 14px;
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.panelPad {
+  padding: 14px 22px 28px;
+}
+
+.sectionHead {
+  margin: 22px 0 10px;
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.reviewList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.reviewCard {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+.reviewCardTop {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.reviewMeta {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.scoreChips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.reviewActions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 720px) {
+  .inlineFormGrid {
+    grid-template-columns: 1fr;
+  }
 }
 
 .tableWrap {
