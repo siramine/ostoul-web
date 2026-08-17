@@ -54,6 +54,13 @@ describe('rbac', () => {
     expect(canAccessNavItem(['Dispatcher'], 'Live', 'overview')).toBe(true);
   });
 
+  it('hides Review flags from non-admins', () => {
+    expect(canAccessNavItem(['Dispatcher'], 'Rental', 'rentalReviewFlags')).toBe(false);
+    expect(canAccessNavItem(['Manager'], 'Rental', 'rentalReviewFlags')).toBe(false);
+    expect(canAccessNavItem(['Viewer'], 'Rental', 'rentalReviewFlags')).toBe(false);
+    expect(canAccessNavItem(['Admin'], 'Rental', 'rentalReviewFlags')).toBe(true);
+  });
+
   it('gates organization admin items', () => {
     expect(canAccessNavItem(['Viewer'], 'Organization', 'branches')).toBe(true);
     expect(canAccessNavItem(['Viewer'], 'Organization', 'users')).toBe(false);

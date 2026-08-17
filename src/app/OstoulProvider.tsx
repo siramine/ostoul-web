@@ -893,13 +893,8 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
       } catch {
         /* flags require admin; non-admins keep SSE-only live updates */
       }
-      pushToast({
-        tone: 'success',
-        title: 'Connected to Ostoul API',
-        msg: `Signed in as ${user.email}`,
-      });
     },
-    [applyBootstrapped, pushToast],
+    [applyBootstrapped],
   );
 
   useEffect(() => {
@@ -974,11 +969,6 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         } catch {
           /* optional */
         }
-        pushToast({
-          tone: 'success',
-          title: 'Connected to Ostoul API',
-          msg: `Signed in as ${user.email}`,
-        });
       } catch (err) {
         if (cancelled) return;
         const token = (() => {

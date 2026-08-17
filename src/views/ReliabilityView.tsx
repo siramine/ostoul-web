@@ -72,6 +72,9 @@ export interface ReliabilityViewProps {
   total?: number;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
+  /** Same helper as Overview / Map — vehicles only, not unpaired devices. */
+  fleetSize?: number;
+  unpairedDevices?: number;
 }
 
 function fmtTime(iso?: string | null): string {
@@ -124,6 +127,8 @@ export function ReliabilityView({
   total,
   onPageChange,
   onPageSizeChange,
+  fleetSize: fleetSizeProp,
+  unpairedDevices = 0,
 }: ReliabilityViewProps) {
   const { t } = useTranslation();
   const titleId = useId();
@@ -180,6 +185,7 @@ export function ReliabilityView({
     withoutDevice: 0,
     staleOrOffline: 0,
   };
+  const totalVehicles = fleetSizeProp ?? s.totalVehicles;
 
   return (
     <div className={styles.pageFull}>
@@ -205,7 +211,7 @@ export function ReliabilityView({
         <div className={styles.statCard}>
           <div className={styles.statLabel}>{t('reliability.total')}</div>
           <div className={styles.statValueRow}>
-            <span className={styles.statValue}>{s.totalVehicles}</span>
+            <span className={styles.statValue}>{totalVehicles}</span>
           </div>
         </div>
         <div className={styles.statCard}>
@@ -234,6 +240,12 @@ export function ReliabilityView({
           withoutDevice: s.withoutDevice,
           attention: s.staleOrOffline,
         })}
+        {unpairedDevices > 0
+          ? ` · ${t('reliability.unpairedDevices', { count: unpairedDevices })}`
+          : null}
+        {fleetSizeProp != null && s.totalVehicles !== fleetSizeProp
+          ? ` · ${t('reliability.countDiffers', { api: s.totalVehicles, fleet: fleetSizeProp })}`
+          : null}
       </p>
 
       {loading ? (

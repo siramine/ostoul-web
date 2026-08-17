@@ -164,6 +164,8 @@ export interface Vehicle {
   classId?: string;
   groupId?: string;
   driver: string;
+  /** Catalog driver id when the vehicle has a roster assignment. */
+  driverId?: string;
   group: string;
   cls: string;
   status: VehicleStatus;

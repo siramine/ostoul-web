@@ -150,6 +150,7 @@ export function mapVehicle(
     classId: v.classId || undefined,
     groupId: v.groupId || undefined,
     driver: opts?.driverName || '—',
+    driverId: v.driverId || undefined,
     group: opts?.fleetName || '—',
     cls: '—',
     status,

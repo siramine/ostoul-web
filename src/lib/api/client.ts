@@ -1280,11 +1280,12 @@ export const api = {
     });
   },
 
-  listJobs(params?: { status?: string; driverId?: string; vehicleId?: string }) {
+  listJobs(params?: { status?: string; driverId?: string; vehicleId?: string; pageSize?: number }) {
     const q = new URLSearchParams();
     if (params?.status) q.set('status', params.status);
     if (params?.driverId) q.set('driverId', params.driverId);
     if (params?.vehicleId) q.set('vehicleId', params.vehicleId);
+    if (params?.pageSize) q.set('pageSize', String(params.pageSize));
     const qs = q.toString();
     return request<{ items: Record<string, unknown>[]; total?: number }>(
       `/jobs${qs ? `?${qs}` : ''}`,

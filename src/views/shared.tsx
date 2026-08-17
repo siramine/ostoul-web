@@ -240,6 +240,17 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
     const vehiclesByIdRef = useRef<Map<string, Vehicle>>(new Map());
 
     const tracked = useMemo(() => positioned(vehicles), [vehicles]);
+    const trackedRef = useRef(tracked);
+    trackedRef.current = tracked;
+
+    useEffect(() => {
+      if (didInitialFit.current) return;
+      if (tracked.length === 0) return;
+      const map = mapRef.current;
+      if (!map) return;
+      didInitialFit.current = true;
+      fitToVehicles(map, tracked);
+    }, [tracked]);
 
     useEffect(() => {
       const m = new Map<string, Vehicle>();
@@ -434,9 +445,11 @@ const FleetMapCanvasInner = forwardRef<FleetMapHandle, FleetMapCanvasProps>(
           onLoad={() => {
             attachStyleImageFallback(getMapInstance(mapRef.current));
             if (didInitialFit.current) return;
+            const pts = trackedRef.current;
+            if (pts.length === 0) return;
             didInitialFit.current = true;
             const map = mapRef.current;
-            if (map && tracked.length > 0) fitToVehicles(map, tracked);
+            if (map) fitToVehicles(map, pts);
           }}
         >
           {heatmap && heatData.features.length > 0 ? (

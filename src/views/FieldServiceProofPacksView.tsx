@@ -14,6 +14,7 @@ export interface FieldServiceProofPacksViewProps {
   planRequired?: boolean;
   onOpenBilling?: () => void;
   onOpenJob?: (jobId: string) => void;
+  onOpenPresets?: () => void;
 }
 
 type BoardRow = {
@@ -36,6 +37,7 @@ export function FieldServiceProofPacksView({
   planRequired,
   onOpenBilling,
   onOpenJob,
+  onOpenPresets,
 }: FieldServiceProofPacksViewProps) {
   const { t } = useTranslation();
   const [date, setDate] = useState(todayISODate);
@@ -248,6 +250,13 @@ export function FieldServiceProofPacksView({
               title={t('fieldService.emptyProofPacks')}
               hint={t('fieldService.emptyProofPacksHint')}
               icon="file-text"
+              action={
+                onOpenPresets ? (
+                  <Button variant="primary" onClick={onOpenPresets}>
+                    {t('fieldService.openPresets')}
+                  </Button>
+                ) : undefined
+              }
             />
           }
         />

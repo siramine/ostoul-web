@@ -12,6 +12,7 @@ export interface ConstructionViewProps {
   mode?: ConstructionViewMode;
   planRequired?: boolean;
   onOpenBilling?: () => void;
+  onOpenWorksites?: () => void;
 }
 
 type HourRow = {
@@ -73,6 +74,7 @@ export function ConstructionView({
   mode = 'hours',
   planRequired,
   onOpenBilling,
+  onOpenWorksites,
 }: ConstructionViewProps) {
   const { t } = useTranslation();
   const initial = defaultDates();
@@ -209,6 +211,13 @@ export function ConstructionView({
               title={t('construction.emptyUtilization')}
               hint={t('construction.emptyHint')}
               icon="gauge"
+              action={
+                onOpenWorksites ? (
+                  <Button variant="primary" onClick={onOpenWorksites}>
+                    {t('construction.openWorksites')}
+                  </Button>
+                ) : null
+              }
             />
           ) : (
             <div className={styles.tableWrap}>
@@ -240,6 +249,13 @@ export function ConstructionView({
               title={t('construction.emptyMovement')}
               hint={t('construction.emptyMovementHint')}
               icon="triangle-alert"
+              action={
+                onOpenWorksites ? (
+                  <Button variant="primary" onClick={onOpenWorksites}>
+                    {t('construction.openWorksites')}
+                  </Button>
+                ) : null
+              }
             />
           ) : (
             <div className={styles.tableWrap}>
@@ -294,6 +310,13 @@ export function ConstructionView({
             title={t('construction.emptyHours')}
             hint={t('construction.emptyHint')}
             icon="clock"
+            action={
+              onOpenWorksites ? (
+                <Button variant="primary" onClick={onOpenWorksites}>
+                  {t('construction.openWorksites')}
+                </Button>
+              ) : null
+            }
           />
         ) : (
           <div className={styles.tableWrap}>

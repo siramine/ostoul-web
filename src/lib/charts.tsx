@@ -30,16 +30,39 @@ export interface ProgressRingProps {
   trackColor?: string;
 }
 
+/** SVG polyline points. Length 0–1 is a flat line so we never divide by length-1. */
+export function trendChartPoints(
+  data: number[],
+  width = 320,
+  height = 88,
+  pad = 6,
+): Array<[number, number]> {
+  if (data.length === 0) {
+    const y = height * 0.5;
+    return [
+      [0, y],
+      [width, y],
+    ];
+  }
+  const mx = Math.max(...data);
+  const mn = Math.min(...data);
+  const range = mx - mn || 1;
+  const yOf = (v: number) => height - ((v - mn) / range) * (height - 2 * pad) - pad;
+  if (data.length === 1) {
+    const y = yOf(data[0]!);
+    return [
+      [0, y],
+      [width, y],
+    ];
+  }
+  const span = data.length - 1;
+  return data.map((v, i) => [(i / span) * width, yOf(v)]);
+}
+
 export function TrendChart({ data, className }: TrendChartProps) {
   const W = 320;
   const H = 88;
-  const pad = 6;
-  const mx = Math.max(...data);
-  const mn = Math.min(...data);
-  const pts = data.map((v, i) => [
-    (i / (data.length - 1)) * W,
-    H - ((v - mn) / ((mx - mn) || 1)) * (H - 2 * pad) - pad,
-  ]);
+  const pts = trendChartPoints(data, W, H, 6);
   const line = pts.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
   const area =
     `M0,${H} ` +

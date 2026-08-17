@@ -10,6 +10,7 @@ export interface FieldServiceSLAReportViewProps {
   planRequired?: boolean;
   onOpenBilling?: () => void;
   onOpenJob?: (jobId: string) => void;
+  onOpenPresets?: () => void;
 }
 
 type SLARow = {
@@ -71,6 +72,7 @@ export function FieldServiceSLAReportView({
   planRequired,
   onOpenBilling,
   onOpenJob,
+  onOpenPresets,
 }: FieldServiceSLAReportViewProps) {
   const { t } = useTranslation();
   const initial = defaultDates();
@@ -206,6 +208,13 @@ export function FieldServiceSLAReportView({
             title={t('fieldService.emptySlaReport')}
             hint={t('fieldService.emptySlaReportHint')}
             icon="file-text"
+            action={
+              onOpenPresets ? (
+                <Button variant="primary" onClick={onOpenPresets}>
+                  {t('fieldService.openPresets')}
+                </Button>
+              ) : null
+            }
           />
         ) : (
           <div className={styles.tableWrap}>

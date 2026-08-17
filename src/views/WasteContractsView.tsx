@@ -147,6 +147,30 @@ export function WasteContractsView({ planRequired, onOpenBilling }: WasteContrac
     );
   }
 
+  if (!loading && contracts.length === 0 && !creating && !query.trim()) {
+    return (
+      <div className={styles.pageFull}>
+        <div className={styles.listPageHeader}>
+          <h1 className={styles.pageTitleSm}>{t('waste.contractsTitle')}</h1>
+          <p className={styles.subtitleSm}>{t('waste.subtitle')}</p>
+        </div>
+        <div className={styles.jobsBody}>
+          {error ? <p className={styles.bannerWarn}>{error}</p> : null}
+          <EmptyState
+            title={t('waste.emptyContracts')}
+            hint={t('waste.emptyContractsHint')}
+            icon="clipboard-list"
+            action={
+              <Button variant="primary" onClick={startCreate}>
+                {t('waste.newContract')}
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.pageFull}>
       <div className={styles.listPageHeader}>

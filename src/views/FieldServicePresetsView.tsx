@@ -143,6 +143,30 @@ export function FieldServicePresetsView({
     );
   }
 
+  if (!loading && presets.length === 0 && !creating && !query.trim()) {
+    return (
+      <div className={styles.pageFull}>
+        <div className={styles.listPageHeader}>
+          <h1 className={styles.pageTitleSm}>{t('fieldService.presetsTitle')}</h1>
+          <p className={styles.subtitleSm}>{t('fieldService.subtitle')}</p>
+        </div>
+        <div className={styles.jobsBody}>
+          {error ? <p className={styles.bannerWarn}>{error}</p> : null}
+          <EmptyState
+            title={t('fieldService.emptyPresets')}
+            hint={t('fieldService.emptyPresetsHint')}
+            icon="clipboard-list"
+            action={
+              <Button variant="primary" onClick={startCreate}>
+                {t('fieldService.newPreset')}
+              </Button>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.pageFull}>
       <div className={styles.listPageHeader}>

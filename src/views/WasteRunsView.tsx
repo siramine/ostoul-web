@@ -9,6 +9,7 @@ import styles from './views.module.css';
 export interface WasteRunsViewProps {
   planRequired?: boolean;
   onOpenBilling?: () => void;
+  onOpenContracts?: () => void;
 }
 
 type Run = {
@@ -44,7 +45,7 @@ function todayISODate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function WasteRunsView({ planRequired, onOpenBilling }: WasteRunsViewProps) {
+export function WasteRunsView({ planRequired, onOpenBilling, onOpenContracts }: WasteRunsViewProps) {
   const { t } = useTranslation();
   const [date, setDate] = useState(todayISODate);
   const [status, setStatus] = useState('');
@@ -286,7 +287,18 @@ export function WasteRunsView({ planRequired, onOpenBilling }: WasteRunsViewProp
             {loading ? (
               <div className={styles.sitesListEmpty}>{t('waste.loading')}</div>
             ) : runs.length === 0 ? (
-              <div className={styles.sitesListEmpty}>{t('waste.emptyRuns')}</div>
+              <EmptyState
+                title={t('waste.emptyRuns')}
+                hint={t('waste.emptyRunsHint')}
+                icon="file-text"
+                action={
+                  onOpenContracts ? (
+                    <Button variant="primary" onClick={onOpenContracts}>
+                      {t('waste.openContracts')}
+                    </Button>
+                  ) : null
+                }
+              />
             ) : (
               runs.map((r) => {
                 const active = r.id === selectedId;

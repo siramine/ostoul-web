@@ -9,6 +9,7 @@ import styles from './views.module.css';
 export interface WasteMissesViewProps {
   planRequired?: boolean;
   onOpenBilling?: () => void;
+  onOpenContracts?: () => void;
 }
 
 type Miss = {
@@ -30,7 +31,7 @@ function todayISODate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
-export function WasteMissesView({ planRequired, onOpenBilling }: WasteMissesViewProps) {
+export function WasteMissesView({ planRequired, onOpenBilling, onOpenContracts }: WasteMissesViewProps) {
   const { t } = useTranslation();
   const [date, setDate] = useState(todayISODate);
   const [loading, setLoading] = useState(true);
@@ -130,7 +131,18 @@ export function WasteMissesView({ planRequired, onOpenBilling }: WasteMissesView
             {loading ? (
               <div className={styles.sitesListEmpty}>{t('waste.loading')}</div>
             ) : misses.length === 0 ? (
-              <div className={styles.sitesListEmpty}>{t('waste.emptyMisses')}</div>
+              <EmptyState
+                title={t('waste.emptyMisses')}
+                hint={t('waste.emptyMissesHint')}
+                icon="file-text"
+                action={
+                  onOpenContracts ? (
+                    <Button variant="primary" onClick={onOpenContracts}>
+                      {t('waste.openContracts')}
+                    </Button>
+                  ) : null
+                }
+              />
             ) : (
               misses.map((m) => {
                 const active = m.id === selectedId;

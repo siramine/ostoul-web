@@ -9,6 +9,7 @@ import styles from './views.module.css';
 export interface WasteCompletionReportsViewProps {
   planRequired?: boolean;
   onOpenBilling?: () => void;
+  onOpenContracts?: () => void;
 }
 
 type Contract = {
@@ -59,6 +60,7 @@ function defaultDates(): { from: string; to: string } {
 export function WasteCompletionReportsView({
   planRequired,
   onOpenBilling,
+  onOpenContracts,
 }: WasteCompletionReportsViewProps) {
   const { t } = useTranslation();
   const initial = defaultDates();
@@ -230,7 +232,18 @@ export function WasteCompletionReportsView({
       {loading ? (
         <p className={styles.muted}>{t('waste.loading')}</p>
       ) : !contractId ? (
-        <EmptyState title={t('waste.emptyContracts')} hint={t('waste.completionEmptyHint')} icon="file-text" />
+        <EmptyState
+          title={t('waste.emptyContracts')}
+          hint={t('waste.emptyContractsHint')}
+          icon="file-text"
+          action={
+            onOpenContracts ? (
+              <Button variant="primary" onClick={onOpenContracts}>
+                {t('waste.openContracts')}
+              </Button>
+            ) : null
+          }
+        />
       ) : report ? (
         <>
           <div className={styles.listToolbar} style={{ gap: 16, flexWrap: 'wrap' }}>

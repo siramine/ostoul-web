@@ -524,22 +524,28 @@ export function AlertsView({
             </tbody>
           </table>
           {empty ? (
-            <div
-              style={{
-                padding: '56px 20px',
-                textAlign: 'center',
-                fontSize: '13.5px',
-                color: 'var(--text-2)',
-              }}
-            >
-              No alerts in this tab.
-            </div>
+            <EmptyState
+              title={t('alerts.empty')}
+              hint={t('alerts.emptyHint', {
+                defaultValue: 'New alerts will appear here when rules fire.',
+              })}
+              icon="triangle-alert"
+            />
           ) : null}
         </div>
       ) : null}
 
       {showTimeline ? (
         <div style={{ flex: 1, overflow: 'auto', padding: '16px 22px 28px' }}>
+          {empty ? (
+            <EmptyState
+              title={t('alerts.empty')}
+              hint={t('alerts.emptyHint', {
+                defaultValue: 'New alerts will appear here when rules fire.',
+              })}
+              icon="triangle-alert"
+            />
+          ) : (
           <div className={styles.timelineWrap}>
             <div className={styles.timelineRail} aria-hidden />
             {rows.map((r) => {
@@ -615,6 +621,7 @@ export function AlertsView({
               );
             })}
           </div>
+          )}
         </div>
       ) : null}
 
@@ -647,7 +654,26 @@ export function AlertsView({
                 </Button>
               ) : null}
             </div>
-            {rules.map(({ rule, onToggle, onEdit, onDelete }) => {
+            {rules.length === 0 ? (
+              <EmptyState
+                title={t('alerts.emptyRules', {
+                  defaultValue: 'No alert rules yet',
+                })}
+                hint={t('alerts.emptyRulesHint', {
+                  defaultValue: 'Create a rule to start receiving alerts.',
+                })}
+                icon="triangle-alert"
+                action={
+                  onNewRule ? (
+                    <Button variant="primary" onClick={onNewRule}>
+                      <Icon name="plus" size={14} style={{ marginRight: 6 }} />
+                      {t('alerts.newRule')}
+                    </Button>
+                  ) : null
+                }
+              />
+            ) : (
+              rules.map(({ rule, onToggle, onEdit, onDelete }) => {
               const sm = sevMeta(rule.sev);
               return (
                 <div
@@ -697,7 +723,8 @@ export function AlertsView({
                   />
                 </div>
               );
-            })}
+            })
+            )}
           </div>
         </div>
       ) : null}

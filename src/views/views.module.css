@@ -709,6 +709,22 @@
   width: min(240px, 36vw);
 }
 
+@media (max-width: 900px) {
+  .mapSplit {
+    position: relative;
+  }
+
+  .mapList {
+    position: absolute;
+    inset-inline-start: 0;
+    top: 0;
+    bottom: 0;
+    z-index: 6;
+    width: min(296px, 88vw);
+    box-shadow: var(--shadow);
+  }
+}
+
 /* List view */
 .listPageHeader {
   flex: none;
@@ -1510,7 +1526,7 @@
   font-weight: 600;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  color: var(--muted);
+  color: var(--text-2);
   padding: 8px 10px;
   border-bottom: 1px solid var(--border);
   white-space: nowrap;
@@ -2707,6 +2723,38 @@ textarea.input {
   border-bottom: none;
   background: transparent;
   flex: unset;
+}
+
+.overviewPageHeader .listHeaderRow {
+  padding-bottom: 8px;
+}
+
+.attentionBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin-bottom: 10px;
+  padding: 6px 10px;
+}
+
+.attentionChip {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+
+.attentionSep {
+  width: 1px;
+  height: 14px;
+  background: color-mix(in srgb, var(--amber) 35%, var(--border));
+  flex: none;
+}
+
+.attentionBarAction {
+  margin-left: 0;
 }
 
 .onboardingBanner {

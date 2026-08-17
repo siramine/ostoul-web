@@ -61,6 +61,7 @@ export function LoginView({
   const nameId = useId();
   const termsId = useId();
   const mfaCodeId = useId();
+  const loginErrorId = useId();
   const [mode, setMode] = useState<Mode>('login');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -381,10 +382,12 @@ export function LoginView({
               onChange={(e) => setMfaCode(e.target.value)}
               required
               disabled={busy}
+              aria-invalid={error ? true : undefined}
+              aria-describedby={error ? loginErrorId : undefined}
             />
             <p className={styles.loginHint}>{t('auth.mfa.codeHint')}</p>
             {error ? (
-              <p className={styles.loginError} role="alert">
+              <p id={loginErrorId} className={styles.loginError} role="alert">
                 {error}
               </p>
             ) : null}
@@ -478,6 +481,8 @@ export function LoginView({
             onChange={(e) => setEmail(e.target.value)}
             required
             disabled={busy}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? loginErrorId : undefined}
           />
           <label className={styles.loginLabel} htmlFor={passwordId}>
             {t('auth.password')}
@@ -492,6 +497,8 @@ export function LoginView({
             required
             minLength={mode === 'signup' ? 12 : undefined}
             disabled={busy}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? loginErrorId : undefined}
           />
           {mode === 'signup' ? (
             <p className={styles.loginHint}>{t('auth.passwordHint')}</p>
@@ -527,7 +534,7 @@ export function LoginView({
             </p>
           ) : null}
           {error ? (
-            <p className={styles.loginError} role="alert">
+            <p id={loginErrorId} className={styles.loginError} role="alert">
               {error}
             </p>
           ) : null}

@@ -221,6 +221,36 @@ export function ConstructionWorksitesView({
     );
   }
 
+  if (!loading && sites.length === 0 && !creating && !query.trim()) {
+    return (
+      <div className={styles.pageFull}>
+        <div className={styles.listPageHeader}>
+          <h1 className={styles.pageTitleSm}>{t('construction.worksitesTitle')}</h1>
+          <p className={styles.subtitleSm}>{t('construction.subtitle')}</p>
+        </div>
+        <div className={styles.jobsBody}>
+          <EmptyState
+            title={t('construction.emptyWorksites')}
+            hint={t('construction.needGeofence')}
+            icon="hexagon"
+            action={
+              <>
+                {onOpenGeofences ? (
+                  <Button variant="secondary" onClick={onOpenGeofences}>
+                    {t('construction.openGeofences')}
+                  </Button>
+                ) : null}
+                <Button variant="primary" onClick={startCreate}>
+                  {t('construction.addWorksite')}
+                </Button>
+              </>
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className={styles.pageFull}>
       <div className={styles.listPageHeader}>

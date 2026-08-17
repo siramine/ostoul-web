@@ -14,6 +14,7 @@ export interface WasteRoutesViewProps {
   planRequired?: boolean;
   onOpenBilling?: () => void;
   onOpenGeofences?: () => void;
+  onOpenContracts?: () => void;
 }
 
 type Route = {
@@ -66,6 +67,7 @@ export function WasteRoutesView({
   planRequired,
   onOpenBilling,
   onOpenGeofences,
+  onOpenContracts,
 }: WasteRoutesViewProps) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(true);
@@ -385,6 +387,37 @@ export function WasteRoutesView({
                   {t('waste.openBilling')}
                 </Button>
               ) : null
+            }
+          />
+        </div>
+      </div>
+    );
+  }
+
+  if (!loading && routes.length === 0 && !creatingRoute && !query.trim()) {
+    return (
+      <div className={styles.pageFull}>
+        <div className={styles.listPageHeader}>
+          <h1 className={styles.pageTitleSm}>{t('waste.routesTitle')}</h1>
+          <p className={styles.subtitleSm}>{t('waste.subtitle')}</p>
+        </div>
+        <div className={styles.jobsBody}>
+          {error ? <p className={styles.bannerWarn}>{error}</p> : null}
+          <EmptyState
+            title={t('waste.emptyRoutes')}
+            hint={t('waste.emptyRoutesHint')}
+            icon="route"
+            action={
+              <>
+                {onOpenContracts ? (
+                  <Button variant="primary" onClick={onOpenContracts}>
+                    {t('waste.openContracts')}
+                  </Button>
+                ) : null}
+                <Button variant="secondary" onClick={startCreateRoute}>
+                  {t('waste.newRoute')}
+                </Button>
+              </>
             }
           />
         </div>

@@ -14,6 +14,7 @@ import { Icon } from '../lib/icons';
 import { statusMeta } from '../lib/meta';
 import { useMapStyle } from '../lib/map/useMapStyle';
 import type { MapStyleId } from '../lib/map/config';
+import { fleetCountSplit, positionedCount } from '../lib/fleet';
 import { Button } from '../components/ui/Button';
 import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
@@ -68,6 +69,8 @@ export interface MapViewProps {
   legend: MapLegendItem[];
   jobOverlay?: FleetMapJobOverlay | null;
   depotEtaLabel?: string | null;
+  /** Driver map: assigned units only — no “in fleet” copy or group filters. */
+  driverPersona?: boolean;
 }
 
 const MAP_LIST_ROW_H = 54;
@@ -221,11 +224,26 @@ function MapViewInner({
   legend,
   jobOverlay = null,
   depotEtaLabel = null,
+  driverPersona = false,
 }: MapViewProps) {
   const { t } = useTranslation();
   const mapRef = useRef<FleetMapHandle>(null);
   const { styleId, options: mapStyleOptions, setStyleId } = useMapStyle();
   const activeChip = statusChips.find((c) => c.active)?.id ?? statusChips[0]?.id ?? 'all';
+  const inView = positionedCount(vehicles);
+  const countSplit = driverPersona
+    ? { inView, fleet: mapCount, split: false }
+    : fleetCountSplit(inView, mapCount);
+  const listCountLabel = driverPersona
+    ? t('map.assigned', { count: mapCount })
+    : countSplit.split
+      ? t('map.inViewOfFleet', { inView: countSplit.inView, fleet: countSplit.fleet })
+      : t('map.vehicles', { count: mapCount });
+  const liveLabel = driverPersona
+    ? t('map.live', { count: mapCount })
+    : countSplit.split
+      ? t('map.inViewOfFleet', { inView: countSplit.inView, fleet: countSplit.fleet })
+      : t('map.live', { count: mapCount });
 
   const chipOptions = useMemo(
     () =>
@@ -259,7 +277,7 @@ function MapViewInner({
         <SearchInput
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          placeholder={t('map.search')}
+          placeholder={driverPersona ? t('map.searchMine') : t('map.search')}
           wrapperClassName={styles.mapSearch}
         />
         <SegmentedControl
@@ -267,14 +285,18 @@ function MapViewInner({
           onChange={(id) => statusChips.find((c) => c.id === id)?.onSelect()}
           options={chipOptions}
         />
-        <Button variant="secondary" onClick={onGroupFilter}>
-          <Icon name="sliders-horizontal" size={14} style={{ marginRight: 6 }} />
-          {groupLabel}
-        </Button>
-        <Button variant="secondary" onClick={onTimeFilter}>
-          <Icon name="clock" size={14} style={{ marginRight: 6 }} />
-          {timeLabel}
-        </Button>
+        {driverPersona ? null : (
+          <>
+            <Button variant="secondary" onClick={onGroupFilter}>
+              <Icon name="sliders-horizontal" size={14} style={{ marginRight: 6 }} />
+              {groupLabel}
+            </Button>
+            <Button variant="secondary" onClick={onTimeFilter}>
+              <Icon name="clock" size={14} style={{ marginRight: 6 }} />
+              {timeLabel}
+            </Button>
+          </>
+        )}
         <select
           className={styles.mapStyleSelect}
           value={styleId}
@@ -289,14 +311,14 @@ function MapViewInner({
           ))}
         </select>
         <div style={{ flex: 1 }} />
-        <LivePulse label={t('map.live', { count: mapCount })} />
+        <LivePulse label={liveLabel} />
       </div>
 
       <div className={styles.mapSplit}>
         {listOpen ? (
           <div className={styles.mapList}>
             <div className={styles.mapListHead}>
-              <span className={styles.sectionTitle}>{t('map.vehicles', { count: mapCount })}</span>
+              <span className={styles.sectionTitle}>{listCountLabel}</span>
               <IconButton label={t('map.collapseList')} onClick={onToggleList}>
                 <Icon name="panel-left" size={16} />
               </IconButton>
@@ -310,7 +332,9 @@ function MapViewInner({
                   color: 'var(--muted)',
                 }}
               >
-                {t('map.emptyFilter')}
+                {driverPersona && !query.trim()
+                  ? t('map.emptyAssigned')
+                  : t('map.emptyFilter')}
               </div>
             ) : (
               <VirtualVehicleList
@@ -362,7 +386,7 @@ function MapViewInner({
                 }}
               >
                 <Icon name="panel-left" size={15} />
-                {t('map.vehicles', { count: mapCount })}
+                {listCountLabel}
               </button>
             ) : null}
 
@@ -378,7 +402,7 @@ function MapViewInner({
               }}
             >
               <MapToolBtn
-                title={t('map.fitToFleet')}
+                title={driverPersona ? t('map.fitView') : t('map.fitToFleet')}
                 onClick={() => {
                   mapRef.current?.fit();
                   onFit?.();

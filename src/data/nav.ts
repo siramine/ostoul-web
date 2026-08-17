@@ -1,5 +1,66 @@
 import type { NavGroup } from './types';
 
+export const NAV_GROUP_PREFS_KEY = 'ostoul_nav_groups';
+
+/** Default expanded: a day's work. Everything else starts collapsed. */
+export const NAV_GROUPS_EXPANDED_BY_DEFAULT = new Set([
+  'Live',
+  'Dispatch',
+  'Fleet',
+  'People',
+]);
+
+export const VERTICAL_NAV_GROUPS = new Set([
+  'Rental',
+  'School',
+  'Cold-chain',
+  'Construction',
+  'Field service',
+  'Waste',
+]);
+
+export function navGroupExpandedByDefault(group: string): boolean {
+  return NAV_GROUPS_EXPANDED_BY_DEFAULT.has(group);
+}
+
+export function parseNavGroupPrefs(raw: string | null | undefined): Record<string, boolean> {
+  if (!raw) return {};
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+    const out: Record<string, boolean> = {};
+    for (const [key, value] of Object.entries(parsed as Record<string, unknown>)) {
+      if (typeof value === 'boolean') out[key] = value;
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+export function isNavGroupExpanded(
+  group: string,
+  prefs: Record<string, boolean>,
+): boolean {
+  return Object.prototype.hasOwnProperty.call(prefs, group)
+    ? Boolean(prefs[group])
+    : navGroupExpandedByDefault(group);
+}
+
+export function toggleNavGroupPref(
+  group: string,
+  prefs: Record<string, boolean>,
+): Record<string, boolean> {
+  const next = { ...prefs };
+  const expanded = !isNavGroupExpanded(group, prefs);
+  if (expanded === navGroupExpandedByDefault(group)) {
+    delete next[group];
+  } else {
+    next[group] = expanded;
+  }
+  return next;
+}
+
 export const NAV_GROUPS: NavGroup[] = [
   {
     group: 'Live',
@@ -74,7 +135,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'rentalAvailability', label: 'Availability', icon: 'calendar' },
       { id: 'rentalOverdue', label: 'Overdue', icon: 'clock' },
       { id: 'rentalStolen', label: 'Stolen cases', icon: 'octagon-alert' },
-      { id: 'rentalUtilization', label: 'Utilization', icon: 'gauge' },
+      { id: 'rentalUtilization', label: 'Rental utilization', icon: 'gauge' },
       { id: 'rentalCustomerHistory', label: 'Renter history', icon: 'clipboard-list' },
       { id: 'rentalReviewFlags', label: 'Review flags', icon: 'flag' },
       { id: 'immobilizeRequests', label: 'Immobilize', icon: 'shield-alert' },
@@ -86,9 +147,9 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'schoolStudents', label: 'Students', icon: 'users' },
       { id: 'schoolGuardians', label: 'Guardians', icon: 'user-plus' },
       { id: 'schoolAppInvites', label: 'App invites', icon: 'user-check' },
-      { id: 'schoolRoutes', label: 'Routes', icon: 'route' },
+      { id: 'schoolRoutes', label: 'School routes', icon: 'route' },
       { id: 'schoolAssignments', label: 'Assignments', icon: 'truck' },
-      { id: 'schoolRuns', label: "Today's runs", icon: 'list-checks' },
+      { id: 'schoolRuns', label: "School today's runs", icon: 'list-checks' },
       { id: 'schoolCalendar', label: 'Calendar', icon: 'calendar' },
       { id: 'schoolAttendanceReport', label: 'Attendance report', icon: 'clipboard-list' },
       { id: 'schoolOnTimeReport', label: 'On-time report', icon: 'clock' },
@@ -109,7 +170,7 @@ export const NAV_GROUPS: NavGroup[] = [
     group: 'Construction',
     items: [
       { id: 'constructionHours', label: 'Hour meters', icon: 'clock' },
-      { id: 'constructionUtilization', label: 'Utilization', icon: 'gauge' },
+      { id: 'constructionUtilization', label: 'Construction utilization', icon: 'gauge' },
       { id: 'constructionWorksites', label: 'Worksites', icon: 'hexagon' },
       { id: 'constructionMovement', label: 'Movement board', icon: 'triangle-alert' },
     ],
@@ -127,8 +188,8 @@ export const NAV_GROUPS: NavGroup[] = [
     group: 'Waste',
     items: [
       { id: 'wasteContracts', label: 'Contracts', icon: 'clipboard-list' },
-      { id: 'wasteRoutes', label: 'Routes', icon: 'route' },
-      { id: 'wasteRuns', label: "Today's runs", icon: 'file-text' },
+      { id: 'wasteRoutes', label: 'Waste routes', icon: 'route' },
+      { id: 'wasteRuns', label: "Waste today's runs", icon: 'file-text' },
       { id: 'wasteMisses', label: 'Misses', icon: 'triangle-alert' },
       { id: 'wasteCompletionReports', label: 'Completion reports', icon: 'scroll-text' },
     ],

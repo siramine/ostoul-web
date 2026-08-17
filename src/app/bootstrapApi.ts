@@ -165,6 +165,7 @@ export function applyPositionToVehicle(
     ...v,
     ...mapped,
     driver: v.driver,
+    driverId: v.driverId,
     group: v.group,
     cls: v.cls,
     rentalCustomerId: pos.customerId || undefined,

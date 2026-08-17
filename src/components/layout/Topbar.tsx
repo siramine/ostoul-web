@@ -37,12 +37,43 @@ export interface TopbarProps {
   avatarInitials?: string;
   connected?: boolean;
   searchPlaceholder?: string;
+  showDensity?: boolean;
+  showCommandHint?: boolean;
 }
 
 const DENSITY_LABEL_EN: Record<Density, string> = {
   calm: 'Calm',
   operational: 'Operational',
 };
+
+const DENSITY_HINT_STORAGE_KEY = 'ostoul_density_hint_seen';
+
+export function readDensityHintSeen(storage: Storage | undefined = getStorage()): boolean {
+  if (!storage) return true;
+  try {
+    return storage.getItem(DENSITY_HINT_STORAGE_KEY) === '1';
+  } catch {
+    return true;
+  }
+}
+
+export function markDensityHintSeen(storage: Storage | undefined = getStorage()): void {
+  if (!storage) return;
+  try {
+    storage.setItem(DENSITY_HINT_STORAGE_KEY, '1');
+  } catch {
+    /* ignore quota / private mode */
+  }
+}
+
+function getStorage(): Storage | undefined {
+  if (typeof window === 'undefined') return undefined;
+  try {
+    return window.localStorage;
+  } catch {
+    return undefined;
+  }
+}
 
 function isApplePlatform(): boolean {
   if (typeof navigator === 'undefined') return false;
@@ -68,6 +99,8 @@ export function Topbar({
   avatarInitials = 'IR',
   connected = true,
   searchPlaceholder,
+  showDensity = true,
+  showCommandHint = true,
 }: TopbarProps) {
   const { t } = useTranslation();
   const shortcutLabel = useMemo(() => (isApplePlatform() ? '⌘K' : 'Ctrl+K'), []);
@@ -75,9 +108,25 @@ export function Topbar({
     searchPlaceholder ??
     t('topbar.searchPlaceholder', { defaultValue: 'Search fleet, drivers, devices…' });
   const [accountOpen, setAccountOpen] = useState(false);
+  const [densityHintOpen, setDensityHintOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
+  const densityRef = useRef<HTMLDivElement>(null);
   const accountMenuId = useId();
+  const densityHintId = useId();
   const hasAccountMenu = (accountMenuItems?.length ?? 0) > 0;
+  const densityModeLabel = t(`topbar.density.${density}`, {
+    defaultValue: DENSITY_LABEL_EN[density],
+  });
+  const densityTitle = t('topbar.densityTooltip', {
+    mode: densityModeLabel,
+    defaultValue:
+      'Row density — Operational (compact) or Calm (spacious). Currently {{mode}}. Not connection status.',
+  });
+
+  useEffect(() => {
+    if (!showDensity) return;
+    if (!readDensityHintSeen()) setDensityHintOpen(true);
+  }, [showDensity]);
 
   useEffect(() => {
     if (!accountOpen) return;
@@ -94,6 +143,33 @@ export function Topbar({
       document.removeEventListener('keydown', onKey);
     };
   }, [accountOpen]);
+
+  useEffect(() => {
+    if (!densityHintOpen) return;
+    const onDoc = (e: MouseEvent) => {
+      if (!densityRef.current?.contains(e.target as Node)) {
+        markDensityHintSeen();
+        setDensityHintOpen(false);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        markDensityHintSeen();
+        setDensityHintOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [densityHintOpen]);
+
+  const dismissDensityHint = () => {
+    markDensityHintSeen();
+    setDensityHintOpen(false);
+  };
 
   return (
     <header className={styles.topbar}>
@@ -128,21 +204,40 @@ export function Topbar({
       <button type="button" className={styles.cmdkTrigger} onClick={onOpenCommandPalette}>
         <Icon name="search" size={15} />
         <span className={styles.cmdkPlaceholder}>{placeholder}</span>
-        <Kbd>{shortcutLabel}</Kbd>
+        {showCommandHint ? <Kbd>{shortcutLabel}</Kbd> : null}
       </button>
       <div className={styles.topbarSpacer} />
-      <button
-        type="button"
-        className={styles.densityBtn}
-        onClick={onToggleDensity}
-        title={t('topbar.toggleDensity', { defaultValue: 'Toggle density' })}
-        aria-label={t('topbar.toggleDensity', { defaultValue: 'Toggle density' })}
-      >
-        <Icon name="sliders-horizontal" size={15} />
-        <span className={styles.hideMd}>
-          {t(`topbar.density.${density}`, { defaultValue: DENSITY_LABEL_EN[density] })}
-        </span>
-      </button>
+      {showDensity ? (
+        <div className={styles.densityWrap} ref={densityRef}>
+          <button
+            type="button"
+            className={styles.densityBtn}
+            onClick={() => {
+              dismissDensityHint();
+              onToggleDensity();
+            }}
+            title={densityTitle}
+            aria-label={densityTitle}
+            aria-describedby={densityHintOpen ? densityHintId : undefined}
+          >
+            <Icon name="sliders-horizontal" size={15} />
+            <span className={styles.hideMd}>{densityModeLabel}</span>
+          </button>
+          {densityHintOpen ? (
+            <div
+              id={densityHintId}
+              className={styles.densityHint}
+              role="status"
+              onClick={dismissDensityHint}
+            >
+              {t('topbar.densityFirstUse', {
+                defaultValue:
+                  'Operational vs Calm changes row spacing — not connection health.',
+              })}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
       <IconButton
         label={
           theme === 'dark'

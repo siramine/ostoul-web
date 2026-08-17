@@ -36,17 +36,26 @@ import type { NotificationItem } from './components/overlays';
 import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { Button } from './components/ui/Button';
 import { EmptyState } from './components/ui/EmptyState';
-import { statusRaw } from './data/fleet';
 import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
 import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
+import { fleetSize, fleetStatusSegments, isCountedVehicle, unpairedDeviceCount } from './lib/fleet';
+import { driverMapVehicles, orgChromeMode } from './lib/driverScope';
+import {
+  DEFAULT_JOB_STATUS_FILTER,
+  isActiveJobStatus,
+  jobMatchesStatusFilter,
+  listJobsForFilter,
+} from './lib/jobs';
+import { ORG_TIMEZONE, latestRecordedAt, overviewUpdated } from './lib/overviewClock';
 import { subscribeWebPush, unsubscribeWebPush, webPushSupported } from './lib/webpush';
 import { flushDriverMutationQueue } from './lib/offline/flush';
 import { setJobStatusQueued, submitDVIRQueued } from './lib/offline/driverMutations';
 import { isAllowedExternalRedirect } from './lib/security/redirectHosts';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
+import { billingPlanLabel } from './lib/billing/labels';
 import { navItemEntitlement } from './lib/billing/navEntitlements';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
 import {
@@ -83,6 +92,12 @@ import {
   parseMapStopsValue,
 } from './components/overlays/MapStopsField';
 import { canAdmin, canDriverWrite, canWrite, isDriverRole } from './lib/rbac';
+import {
+  EMPTY_VERTICAL_EXCEPTIONS,
+  todayISODate,
+  verticalGroupBadges,
+  type VerticalExceptionCounts,
+} from './lib/verticalExceptions';
 import type { CatalogKey } from './app/catalogLoaders';
 import { linkAsset, linkDriver, linkVehicle } from './app/entityLinks';
 import { BUILT_VIEWS, compass, statusMeta } from './lib/meta';
@@ -327,16 +342,18 @@ function AuthenticatedApp() {
   const [dlqEntries, setDlqEntries] = useState<DlqEntry[]>([]);
   const [dlqLoading, setDlqLoading] = useState(false);
   const [jobRows, setJobRows] = useState<JobRow[]>([]);
-  const [jobStatusFilter, setJobStatusFilter] = useState('');
+  const [jobStatusFilter, setJobStatusFilter] = useState(DEFAULT_JOB_STATUS_FILTER);
   const [jobQuery, setJobQuery] = useState('');
   const [jobsLoading, setJobsLoading] = useState(false);
   const [jobsPlanRequired, setJobsPlanRequired] = useState(false);
   const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
+  const driverMapListInit = useRef(false);
   const [jobDetail, setJobDetail] = useState<Record<string, unknown> | null>(null);
   const [jobDetailLoading, setJobDetailLoading] = useState(false);
   const [jobRouteGeometry, setJobRouteGeometry] = useState<[number, number][] | null>(null);
   const [depotEtaLabel, setDepotEtaLabel] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
+  const [coreLoadedAt, setCoreLoadedAt] = useState<string | null>(null);
   const alertNoteTimer = useRef<number | null>(null);
   const [jobTimeline, setJobTimeline] = useState<
     Array<{ id: string; type: string; at: string; actorId?: string }>
@@ -440,6 +457,7 @@ function AuthenticatedApp() {
     plan?: string;
     currency?: string;
   } | null>(null);
+  const [orgCount, setOrgCount] = useState(0);
   const [overviewCharts, setOverviewCharts] = useState<{
     loaded: boolean;
     statusSegments: StatusSegment[];
@@ -466,6 +484,9 @@ function AuthenticatedApp() {
     recentAlerts: [],
   });
   const [lateStopCount, setLateStopCount] = useState(0);
+  const [verticalExceptions, setVerticalExceptions] = useState<VerticalExceptionCounts>(
+    EMPTY_VERTICAL_EXCEPTIONS,
+  );
 
   const geofenceItems = app.geofences;
   const siteItems = app.catalog.sites;
@@ -599,8 +620,17 @@ function AuthenticatedApp() {
   }, [app.authStatus, app.apiConnected]);
 
   useEffect(() => {
+    if (app.apiConnected) {
+      setCoreLoadedAt((prev) => prev ?? new Date().toISOString());
+    } else {
+      setCoreLoadedAt(null);
+    }
+  }, [app.apiConnected]);
+
+  useEffect(() => {
     if (!app.apiConnected || app.authStatus !== 'authenticated') {
       setCurrentOrg(null);
+      setOrgCount(0);
       return;
     }
     let cancelled = false;
@@ -608,6 +638,7 @@ function AuthenticatedApp() {
       try {
         const res = await api.listOrgs();
         if (cancelled) return;
+        setOrgCount(res.items?.length ?? 0);
         const tid = app.apiUser?.tenantId;
         const match =
           res.items?.find((o) => o.id === tid) || res.items?.[0] || null;
@@ -644,6 +675,7 @@ function AuthenticatedApp() {
         }
       } catch {
         if (!cancelled && app.apiUser?.tenantId) {
+          setOrgCount(0);
           setCurrentOrg({
             id: app.apiUser.tenantId,
             name: app.apiUser.tenantId,
@@ -728,8 +760,13 @@ function AuthenticatedApp() {
       const driverOnly = isDriverRole(app.apiUser?.roles);
       const res = driverOnly
         ? await api.listMyJobs()
-        : await api.listJobs({ status: jobStatusFilter || undefined });
-      setJobRows((res.items || []).map((j) => mapJobRow(j)));
+        : await listJobsForFilter(jobStatusFilter);
+      const items = (res.items || []).filter((j) =>
+        driverOnly
+          ? jobMatchesStatusFilter(String(j.status || ''), jobStatusFilter)
+          : true,
+      );
+      setJobRows(items.map((j) => mapJobRow(j)));
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) {
         setJobsPlanRequired(true);
@@ -905,18 +942,26 @@ function AuthenticatedApp() {
   };
 
   useEffect(() => {
-    if (app.view !== 'jobs' || !app.apiConnected) return;
+    if (!app.apiConnected) return;
+    const driverMap = app.view === 'map' && isDriverRole(app.apiUser?.roles);
+    if (app.view !== 'jobs' && !driverMap) return;
     void refreshJobs();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [app.view, app.apiConnected, jobStatusFilter]);
+  }, [app.view, app.apiConnected, jobStatusFilter, app.apiUser?.roles]);
 
   useEffect(() => {
-    if (app.view !== 'job' || !app.apiConnected) return;
-    const fromDetail = app.detail?.id ? String(app.detail.id) : '';
-    const id = selectedJobId || fromDetail;
-    if (!id) return;
-    if (id !== selectedJobId) setSelectedJobId(id);
-    void loadJobDetail(id);
+    if (!app.apiConnected) return;
+    if (app.view === 'job') {
+      const fromDetail = app.detail?.id ? String(app.detail.id) : '';
+      const id = selectedJobId || fromDetail;
+      if (!id) return;
+      if (id !== selectedJobId) setSelectedJobId(id);
+      void loadJobDetail(id);
+      return;
+    }
+    if (app.view === 'map' && selectedJobId) {
+      void loadJobDetail(selectedJobId);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, selectedJobId, app.detail?.id, app.apiConnected]);
 
@@ -949,6 +994,28 @@ function AuthenticatedApp() {
       cancelled = true;
     };
   }, [app.view, selectedJobId, app.apiConnected, jobDetail?.updatedAt]);
+
+  useEffect(() => {
+    if (app.view !== 'map' || !app.apiConnected) return;
+    if (!isDriverRole(app.apiUser?.roles)) return;
+    if (selectedJobId) return;
+    const current = jobRows.find((j) => isActiveJobStatus(String(j.status)));
+    if (current?.id) setSelectedJobId(current.id);
+  }, [app.view, app.apiConnected, jobRows, selectedJobId, app.apiUser?.roles]);
+
+  useEffect(() => {
+    if (app.view !== 'map' || !isDriverRole(app.apiUser?.roles)) return;
+    if (driverMapListInit.current) return;
+    driverMapListInit.current = true;
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia('(max-width: 900px)').matches &&
+      app.listOpen
+    ) {
+      app.toggleListOpen();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiUser?.roles]);
 
   useEffect(() => {
     if (app.view !== 'map' || !app.apiConnected || !app.selected) {
@@ -1420,9 +1487,9 @@ function AuthenticatedApp() {
     const hasAnalytics = (app.entitlements || []).includes('analytics');
     if (!hasAnalytics) {
       try {
-        const jobsRes = await api
-          .listJobs({ status: 'in_progress' })
-          .catch(() => ({ items: [] as Record<string, unknown>[] }));
+        const jobsRes = await listJobsForFilter(DEFAULT_JOB_STATUS_FILTER).catch(() => ({
+          items: [] as Record<string, unknown>[],
+        }));
         const activeJobs = (jobsRes.items || []).slice(0, 8).map((j) => {
           const stops = Array.isArray(j.stops) ? j.stops : [];
           const next = stops.find(
@@ -1466,23 +1533,14 @@ function AuthenticatedApp() {
       return;
     }
     try {
-      const [statusRes, trendRes, activeRes, recentRes, jobsRes] = await Promise.all([
-        api.overviewStatusDistribution(),
+      const [trendRes, activeRes, recentRes, jobsRes] = await Promise.all([
         api.overviewDistanceTrend(),
         api.overviewActiveTrips(),
         api.overviewRecentAlerts(8),
-        api.listJobs({ status: 'in_progress' }).catch(() => ({ items: [] as Record<string, unknown>[] })),
+        listJobsForFilter(DEFAULT_JOB_STATUS_FILTER).catch(() => ({
+          items: [] as Record<string, unknown>[],
+        })),
       ]);
-      const styleByLabel = Object.fromEntries(statusRaw.map((s) => [s.label, s]));
-      const statusSegments: StatusSegment[] = (statusRes.items || []).map((seg) => {
-        const style = styleByLabel[seg.label];
-        return {
-          label: seg.label,
-          count: seg.count,
-          color: style?.color || 'var(--muted)',
-          icon: style?.icon || 'circle',
-        };
-      });
       const points = trendRes.points || [];
       const n = Math.max(1, points.length);
       const mid = Math.floor((n - 1) / 2);
@@ -1510,7 +1568,7 @@ function AuthenticatedApp() {
       });
       setOverviewCharts({
         loaded: true,
-        statusSegments,
+        statusSegments: [],
         trend: points,
         trendAxis: [
           n > 1 ? `${n - 1}d ago` : 'start',
@@ -1667,7 +1725,10 @@ function AuthenticatedApp() {
   }, [app.view, schoolRouteSel, app.apiConnected, schoolStopsEpoch]);
 
   const breadcrumbs = useMemo(() => buildBreadcrumbs(app), [app]);
-  const cmdkResults = useMemo(() => buildCmdkResults(app), [app]);
+  const cmdkResults = useMemo(
+    () => buildCmdkResults(app, { jobs: jobRows }),
+    [app, jobRows],
+  );
   const listModel = useMemo(
     () => buildListModel(app, app.vehicles),
     // Recompute list chrome when locale changes
@@ -1748,6 +1809,11 @@ function AuthenticatedApp() {
     app.catalog.maintenance,
   ]);
 
+  const groupBadges = useMemo(
+    () => verticalGroupBadges(verticalExceptions),
+    [verticalExceptions],
+  );
+
   useEffect(() => {
     if (!app.apiConnected) {
       setLateStopCount(0);
@@ -1784,6 +1850,64 @@ function AuthenticatedApp() {
     // Poll every 60s — do NOT depend on app.tick (SSE positions would hammer /ops/exceptions).
   }, [app.apiConnected]);
 
+  const entitlementKey = (app.entitlements || []).slice().sort().join(',');
+  useEffect(() => {
+    if (!app.apiConnected) {
+      setVerticalExceptions(EMPTY_VERTICAL_EXCEPTIONS);
+      return;
+    }
+    const ents = new Set(entitlementKey ? entitlementKey.split(',') : []);
+    let cancelled = false;
+    const load = async () => {
+      const next: VerticalExceptionCounts = { ...EMPTY_VERTICAL_EXCEPTIONS };
+      const jobs: Array<Promise<void>> = [];
+      if (ents.has('rental')) {
+        jobs.push(
+          api
+            .listRentalOverdue()
+            .then((res) => {
+              next.rentalOverdue = (res.items || []).length;
+            })
+            .catch(() => {
+              next.rentalOverdue = 0;
+            }),
+        );
+      }
+      if (ents.has('waste')) {
+        jobs.push(
+          api
+            .listWasteMisses({ date: todayISODate() })
+            .then((res) => {
+              next.wasteMisses = (res.items || []).length;
+            })
+            .catch(() => {
+              next.wasteMisses = 0;
+            }),
+        );
+      }
+      if (ents.has('cold_chain')) {
+        jobs.push(
+          api
+            .listColdChainExcursions({ status: 'open' })
+            .then((res) => {
+              next.coldChainOpen = (res.items || []).length;
+            })
+            .catch(() => {
+              next.coldChainOpen = 0;
+            }),
+        );
+      }
+      await Promise.all(jobs);
+      if (!cancelled) setVerticalExceptions(next);
+    };
+    void load();
+    const id = window.setInterval(() => void load(), 60000);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [app.apiConnected, entitlementKey]);
+
   const mapGroupOptions = useMemo(() => {
     const groups = Array.from(
       new Set(app.vehicles.map((v) => v.group).filter((g) => g && g !== '—')),
@@ -1791,13 +1915,24 @@ function AuthenticatedApp() {
     return ['all', ...groups];
   }, [app.vehicles]);
 
+  const mapSourceVehicles = useMemo(
+    () =>
+      driverMapVehicles(app.vehicles, {
+        roles: app.apiUser?.roles,
+        driverId: app.apiUser?.driverId,
+        jobVehicleIds: jobRows.map((j) => j.vehicleId),
+      }),
+    [app.vehicles, app.apiUser?.roles, app.apiUser?.driverId, jobRows],
+  );
+
   const mapList = useMemo(() => {
     const fq = (app.mapQuery || '').toLowerCase().trim();
     const stf = app.mapStatus || 'all';
     const group = app.mapGroup || 'all';
     const time = app.mapTimeWindow || 'all';
     const now = Date.now();
-    return app.vehicles.filter((v) => {
+    return mapSourceVehicles.filter((v) => {
+      if (!isCountedVehicle(v)) return false;
       if (stf !== 'all' && v.status !== stf) return false;
       if (group !== 'all' && v.group !== group) return false;
       if (time === '15m') {
@@ -1816,7 +1951,7 @@ function AuthenticatedApp() {
       return true;
     });
   }, [
-    app.vehicles,
+    mapSourceVehicles,
     app.mapQuery,
     app.mapStatus,
     app.mapGroup,
@@ -1869,7 +2004,7 @@ function AuthenticatedApp() {
 
   const mapChips = useMemo(() => {
     const counts: Record<string, number> = {
-      all: app.vehicles.length,
+      all: fleetSize(mapSourceVehicles),
       moving: 0,
       idling: 0,
       parked: 0,
@@ -1877,7 +2012,8 @@ function AuthenticatedApp() {
       maintenance: 0,
       critical: 0,
     };
-    for (const v of app.vehicles) {
+    for (const v of mapSourceVehicles) {
+      if (!isCountedVehicle(v)) continue;
       counts[v.status] = (counts[v.status] || 0) + 1;
     }
     return (
@@ -1897,7 +2033,7 @@ function AuthenticatedApp() {
       status: c.key as Vehicle['status'] | 'all',
       onSelect: () => app.setMapStatus(c.key),
     }));
-  }, [app.vehicles, app.mapStatus]);
+  }, [mapSourceVehicles, app.mapStatus]);
 
   const legend = [
     { label: 'Moving', color: 'var(--green)' },
@@ -3014,33 +3150,24 @@ function AuthenticatedApp() {
               onSelect: () => app.openTrip(t),
             }))
         : [];
-    const statusSegments = useLiveCharts
-      ? overviewCharts.statusSegments
-      : hasAnalytics
-        ? statusRaw.map((seg) => {
-            const key =
-              seg.label === 'Moving'
-                ? 'moving'
-                : seg.label === 'Idling'
-                  ? 'idling'
-                  : seg.label === 'Parked'
-                    ? 'parked'
-                    : seg.label === 'Offline'
-                      ? 'offline'
-                      : seg.label === 'Maintenance'
-                        ? 'maintenance'
-                        : seg.label === 'Critical'
-                          ? 'critical'
-                          : null;
-            return {
-              ...seg,
-              count: key ? app.vehicles.filter((v) => v.status === key).length : 0,
-            };
-          })
-        : [];
+    const statusSegments = hasAnalytics ? fleetStatusSegments(app.vehicles) : [];
     const dist24 = app.overviewStats?.distanceKm24h ?? 0;
     const trend = useLiveCharts ? overviewCharts.trend : [0];
     const trendSum = trend.reduce((a, b) => a + b, 0);
+    const vehiclesInFleet = fleetSize(app.vehicles);
+    const unpaired = unpairedDeviceCount(app.devices);
+    const stamp = latestRecordedAt(app.vehicles) ?? coreLoadedAt ?? undefined;
+    const upd = overviewUpdated(stamp);
+    const updatedLabel =
+      upd.kind === 'justNow'
+        ? t('overview.updatedJustNow')
+        : upd.kind === 'minutes'
+          ? t('overview.updatedMinutesAgo', { count: upd.minutes })
+          : upd.kind === 'hours'
+            ? t('overview.updatedHoursAgo', { count: upd.hours })
+            : upd.kind === 'at'
+              ? t('overview.updatedAt', { at: upd.at })
+              : t('overview.updatedUnknown');
     content = (
       <OverviewView
         stats={stats}
@@ -3084,10 +3211,18 @@ function AuthenticatedApp() {
         recentAlerts={recent}
         subtitle={
           app.apiConnected
-            ? t('overview.subtitleLive', {
-                account: app.apiUserEmail || t('overview.signedIn'),
-                count: app.vehicles.length,
-              })
+            ? unpaired > 0
+              ? t('overview.subtitleLiveUnpaired', {
+                  timezone: ORG_TIMEZONE,
+                  updated: updatedLabel,
+                  count: vehiclesInFleet,
+                  unpaired,
+                })
+              : t('overview.subtitleLive', {
+                  timezone: ORG_TIMEZONE,
+                  updated: updatedLabel,
+                  count: vehiclesInFleet,
+                })
             : t('overview.subtitleOffline')
         }
         mapFooter={
@@ -3277,8 +3412,10 @@ function AuthenticatedApp() {
         onFit={() =>
           app.pushToast({
             tone: 'info',
-            title: 'Map fitted',
-            msg: `${mapList.length} vehicle${mapList.length === 1 ? '' : 's'} in view`,
+            title: isDriverRole(userRoles) ? t('map.fitView') : t('map.fitToFleet'),
+            msg: isDriverRole(userRoles)
+              ? t('map.assigned', { count: mapList.length })
+              : `${mapList.length} vehicle${mapList.length === 1 ? '' : 's'} in view`,
           })
         }
         onToggleHeatmap={app.toggleHeatmap}
@@ -3300,6 +3437,7 @@ function AuthenticatedApp() {
         legend={legend}
         jobOverlay={mapJobOverlay}
         depotEtaLabel={depotEtaLabel}
+        driverPersona={isDriverRole(userRoles)}
       />
     );
   } else if (app.view === 'alerts') {
@@ -3468,7 +3606,7 @@ function AuthenticatedApp() {
       : jobRows;
     content = (
       <JobsView
-        title={isDriverRole(userRoles) ? 'My Jobs' : 'Jobs'}
+        persona={isDriverRole(userRoles) ? 'driver' : 'dispatcher'}
         rows={filtered}
         loading={jobsLoading}
         planRequired={jobsPlanRequired || !(app.entitlements || []).includes('dispatch')}
@@ -4370,6 +4508,8 @@ function AuthenticatedApp() {
         rows={reliabilityRows}
         loading={reliabilityLoading}
         planRequired={reliabilityPlanRequired}
+        fleetSize={fleetSize(app.vehicles)}
+        unpairedDevices={unpairedDeviceCount(app.devices)}
         presenceFilter={reliabilityPresence}
         onPresenceFilterChange={(v) => {
           setReliabilityPresence(v);
@@ -4458,6 +4598,7 @@ function AuthenticatedApp() {
         }
         planRequired={!(app.entitlements || []).includes('construction')}
         onOpenBilling={() => app.navigate('billing')}
+        onOpenWorksites={() => app.navigate('constructionWorksites')}
       />
     );
   } else if (app.view === 'constructionWorksites') {
@@ -4474,6 +4615,7 @@ function AuthenticatedApp() {
         planRequired={!(app.entitlements || []).includes('field_service')}
         onOpenBilling={() => app.navigate('billing')}
         onOpenJob={(id) => app.openJob(id)}
+        onOpenPresets={() => app.navigate('fieldServicePresets')}
       />
     );
   } else if (app.view === 'fieldServicePresets') {
@@ -4489,6 +4631,7 @@ function AuthenticatedApp() {
         planRequired={!(app.entitlements || []).includes('field_service')}
         onOpenBilling={() => app.navigate('billing')}
         onOpenJob={(id) => app.openJob(id)}
+        onOpenPresets={() => app.navigate('fieldServicePresets')}
       />
     );
   } else if (app.view === 'fieldServiceSlaReport') {
@@ -4497,6 +4640,7 @@ function AuthenticatedApp() {
         planRequired={!(app.entitlements || []).includes('field_service')}
         onOpenBilling={() => app.navigate('billing')}
         onOpenJob={(id) => app.openJob(id)}
+        onOpenPresets={() => app.navigate('fieldServicePresets')}
       />
     );
   } else if (app.view === 'wasteContracts') {
@@ -4512,6 +4656,7 @@ function AuthenticatedApp() {
         planRequired={!(app.entitlements || []).includes('waste')}
         onOpenBilling={() => app.navigate('billing')}
         onOpenGeofences={() => app.navigate('geofences')}
+        onOpenContracts={() => app.navigate('wasteContracts')}
       />
     );
   } else if (app.view === 'wasteRuns') {
@@ -4519,6 +4664,7 @@ function AuthenticatedApp() {
       <WasteRunsView
         planRequired={!(app.entitlements || []).includes('waste')}
         onOpenBilling={() => app.navigate('billing')}
+        onOpenContracts={() => app.navigate('wasteContracts')}
       />
     );
   } else if (app.view === 'wasteMisses') {
@@ -4526,6 +4672,7 @@ function AuthenticatedApp() {
       <WasteMissesView
         planRequired={!(app.entitlements || []).includes('waste')}
         onOpenBilling={() => app.navigate('billing')}
+        onOpenContracts={() => app.navigate('wasteContracts')}
       />
     );
   } else if (app.view === 'wasteCompletionReports') {
@@ -4533,6 +4680,7 @@ function AuthenticatedApp() {
       <WasteCompletionReportsView
         planRequired={!(app.entitlements || []).includes('waste')}
         onOpenBilling={() => app.navigate('billing')}
+        onOpenContracts={() => app.navigate('wasteContracts')}
       />
     );
   } else if (app.view === 'rentalCustomerHistory') {
@@ -4542,8 +4690,14 @@ function AuthenticatedApp() {
         onOpenBilling={() => app.navigate('billing')}
         customers={app.catalog.rentalCustomers}
         selectedId={typeof app.detail?.id === 'string' ? app.detail.id : undefined}
+        loading={!app.hydrated.rentalCustomers}
         allowWrite={allowWrite}
         allowAdmin={allowAdmin}
+        onOpenCustomer={(c) =>
+          app.goDetail('rentalCustomerHistory', { id: c.id, crumb: c.name })
+        }
+        onBack={() => app.goDetail('rentalCustomerHistory', {})}
+        onOpenCustomers={() => app.navigate('rentalCustomers')}
       />
     );
   } else if (app.view === 'rentalReviewFlags') {
@@ -6993,13 +7147,19 @@ function AuthenticatedApp() {
           activeView={PARENT_VIEW_LOOKUP[app.view] || app.view}
           onNavigate={(view) => app.navigate(view as AppView)}
           onCloseNav={() => setNavOpen(false)}
-          onOrgClick={() => void openOrgSwitcher()}
+          onOrgClick={
+            orgChromeMode(orgCount, isDriverRole(userRoles)) === 'switcher'
+              ? () => void openOrgSwitcher()
+              : undefined
+          }
           onSettingsClick={() => void openSettings()}
           orgName={currentOrg?.name}
           orgMeta={
-            currentOrg
-              ? [currentOrg.plan, currentOrg.id].filter(Boolean).join(' · ')
-              : undefined
+            isDriverRole(userRoles)
+              ? undefined
+              : currentOrg?.plan
+                ? billingPlanLabel(currentOrg.plan, t)
+                : undefined
           }
           orgInitials={(currentOrg?.name || 'OR')
             .split(/\s+/)
@@ -7007,7 +7167,9 @@ function AuthenticatedApp() {
             .join('')
             .slice(0, 2)
             .toUpperCase()}
+          orgChrome={orgChromeMode(orgCount, isDriverRole(userRoles))}
           badges={navBadges}
+          groupBadges={groupBadges}
           userName={
             app.apiUser?.name ||
             app.apiUserEmail?.split('@')[0] ||
@@ -7027,6 +7189,11 @@ function AuthenticatedApp() {
           onOpenCommandPalette={app.openCmdk}
           onToggleDensity={app.toggleDensity}
           onToggleTheme={app.toggleTheme}
+          searchPlaceholder={
+            isDriverRole(userRoles) ? t('topbar.searchMyJobs') : undefined
+          }
+          showDensity={!isDriverRole(userRoles)}
+          showCommandHint={!isDriverRole(userRoles)}
           onNavToggle={() => setNavOpen((o) => !o)}
           onNotifications={() => {
             setNotifOpen((o) => !o);

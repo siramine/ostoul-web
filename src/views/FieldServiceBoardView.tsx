@@ -14,6 +14,7 @@ export interface FieldServiceBoardViewProps {
   planRequired?: boolean;
   onOpenBilling?: () => void;
   onOpenJob?: (jobId: string) => void;
+  onOpenPresets?: () => void;
 }
 
 type BoardRow = {
@@ -61,6 +62,7 @@ export function FieldServiceBoardView({
   planRequired,
   onOpenBilling,
   onOpenJob,
+  onOpenPresets,
 }: FieldServiceBoardViewProps) {
   const { t } = useTranslation();
   const [date, setDate] = useState(todayISODate);
@@ -391,6 +393,13 @@ export function FieldServiceBoardView({
               title={t('fieldService.emptyBoard')}
               hint={t('fieldService.emptyBoardHint')}
               icon="file-text"
+              action={
+                onOpenPresets ? (
+                  <Button variant="primary" onClick={onOpenPresets}>
+                    {t('fieldService.openPresets')}
+                  </Button>
+                ) : null
+              }
             />
           }
         />

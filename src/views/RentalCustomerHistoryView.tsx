@@ -7,9 +7,11 @@ import { DataTable } from '../components/ui/DataTable';
 import type { DataTableColumn, DataTableRow } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
+import { SearchInput } from '../components/ui/SearchInput';
 import { rentalAgreementStatusMeta } from '../data/domains';
 import type { RentalCustomer } from '../data/domains';
 import { api } from '../lib/api/client';
+import { filterRentalCustomers, fmtAvgScore } from '../lib/rentalHistory';
 import styles from './views.module.css';
 
 export interface RentalCustomerHistoryViewProps {
@@ -17,8 +19,12 @@ export interface RentalCustomerHistoryViewProps {
   onOpenBilling?: () => void;
   customers: RentalCustomer[];
   selectedId?: string;
+  loading?: boolean;
   allowWrite?: boolean;
   allowAdmin?: boolean;
+  onOpenCustomer?: (c: RentalCustomer) => void;
+  onBack?: () => void;
+  onOpenCustomers?: () => void;
 }
 
 type History = {
@@ -56,10 +62,6 @@ type History = {
   }>;
 };
 
-function fmtAvg(n?: number) {
-  return typeof n === 'number' && Number.isFinite(n) ? n.toFixed(2) : '—';
-}
-
 function fmtWhen(iso?: string) {
   if (!iso) return '—';
   const d = new Date(iso);
@@ -82,11 +84,16 @@ export function RentalCustomerHistoryView({
   onOpenBilling,
   customers,
   selectedId,
+  loading,
   allowWrite,
   allowAdmin,
+  onOpenCustomer,
+  onBack,
+  onOpenCustomers,
 }: RentalCustomerHistoryViewProps) {
   const { t } = useTranslation();
-  const [customerId, setCustomerId] = useState(selectedId || customers[0]?.id || '');
+  const [customerId, setCustomerId] = useState(selectedId || '');
+  const [query, setQuery] = useState('');
   const [data, setData] = useState<History | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -95,7 +102,7 @@ export function RentalCustomerHistoryView({
   const [pendingVisibility, setPendingVisibility] = useState<'visible' | 'hidden' | null>(null);
 
   useEffect(() => {
-    if (selectedId) setCustomerId(selectedId);
+    setCustomerId(selectedId || '');
   }, [selectedId]);
 
   const load = useCallback(async (id: string) => {
@@ -121,9 +128,76 @@ export function RentalCustomerHistoryView({
   }, [customerId, load]);
 
   const title = t('rental.historyTitle', { defaultValue: 'Renter history' });
-  const sortedCustomers = useMemo(
-    () => [...customers].sort((a, b) => a.name.localeCompare(b.name)),
-    [customers],
+  const filteredCustomers = useMemo(
+    () => filterRentalCustomers(customers, query),
+    [customers, query],
+  );
+
+  const openDossier = useCallback(
+    (c: RentalCustomer) => {
+      setCustomerId(c.id);
+      onOpenCustomer?.(c);
+    },
+    [onOpenCustomer],
+  );
+
+  const backToList = () => {
+    setCustomerId('');
+    setData(null);
+    onBack?.();
+  };
+
+  const listColumns: DataTableColumn[] = useMemo(
+    () => [
+      { id: 'name', label: t('rental.customer', { defaultValue: 'Customer' }) },
+      { id: 'completed', label: t('rental.colCompleted', { defaultValue: 'Completed' }) },
+      { id: 'avg', label: t('rental.colAvgScore', { defaultValue: 'Avg score' }) },
+      { id: 'reviews', label: t('rental.reviews', { defaultValue: 'Reviews' }) },
+      { id: 'status', label: t('common.status', { defaultValue: 'Status' }) },
+    ],
+    [t],
+  );
+
+  const listRows: DataTableRow[] = useMemo(
+    () =>
+      filteredCustomers.map((c) => {
+        const [stLabel, stColor, stBg] = c.blacklisted
+          ? [
+              t('rental.blacklisted', { defaultValue: 'Blacklisted' }),
+              'var(--red)',
+              'var(--red-subtle)',
+            ]
+          : [
+              t('rental.inGoodStanding', { defaultValue: 'In standing' }),
+              'var(--green)',
+              'var(--green-subtle)',
+            ];
+        return {
+          id: c.id,
+          onClick: () => openDossier(c),
+          cells: {
+            name: {
+              kind: 'two-line',
+              primary: c.name,
+              secondary: c.email || c.phone || '',
+            },
+            completed: {
+              kind: 'text',
+              value: String(c.completedAgreementCount ?? 0),
+            },
+            avg: { kind: 'text', value: fmtAvgScore(c.avgOverall) },
+            reviews: { kind: 'text', value: String(c.reviewCount ?? 0) },
+            status: {
+              kind: 'badge',
+              label: stLabel,
+              color: stColor,
+              background: stBg,
+              dot: true,
+            },
+          },
+        };
+      }),
+    [filteredCustomers, openDossier, t],
   );
 
   const agreementColumns: DataTableColumn[] = useMemo(
@@ -235,7 +309,7 @@ export function RentalCustomerHistoryView({
           <EmptyState
             title={t('rental.planRequired', { defaultValue: 'Rental plan required' })}
             hint={t('rental.planRequiredHint', {
-              defaultValue: 'Professional+ entitlement rental',
+              defaultValue: 'Renter history needs the rental entitlement.',
             })}
             icon="clipboard-list"
             action={
@@ -253,61 +327,101 @@ export function RentalCustomerHistoryView({
 
   const stats = data?.stats;
   const blacklisted = data?.customer?.blacklisted;
+  const dossierName =
+    data?.customer?.name || customers.find((c) => c.id === customerId)?.name || customerId;
+
+  if (!customerId) {
+    const emptyFilter = query.trim().length > 0;
+    return (
+      <div className={styles.pageFull}>
+        <PageHeader
+          title={title}
+          subtitle={t('rental.historyListSubtitle', {
+            defaultValue: 'Completed rentals and average scores — open a renter for the dossier',
+          })}
+          actions={
+            onOpenCustomers ? (
+              <Button variant="secondary" onClick={onOpenCustomers}>
+                {t('rental.addCustomer', { defaultValue: 'Add customer' })}
+              </Button>
+            ) : undefined
+          }
+        />
+        <div className={styles.jobsBody}>
+          <div className={styles.listToolbar}>
+            <SearchInput
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={t('rental.searchCustomers', {
+                defaultValue: 'Search renters…',
+              })}
+              wrapperClassName={styles.listSearch}
+            />
+          </div>
+          <DataTable
+            columns={listColumns}
+            rows={listRows}
+            loading={loading}
+            skeletonRows={8}
+            emptyState={
+              <EmptyState
+                title={
+                  emptyFilter
+                    ? t('rental.emptyFilter', { defaultValue: 'No renters match this search' })
+                    : t('rental.emptyList', { defaultValue: 'No renters yet' })
+                }
+                hint={
+                  emptyFilter
+                    ? t('rental.emptyFilterHint', {
+                        defaultValue: 'Try another name, email, or phone.',
+                      })
+                    : t('rental.emptyListHint', {
+                        defaultValue:
+                          'Add a rental customer to start scoring completed agreements.',
+                      })
+                }
+                icon="users"
+                action={
+                  !emptyFilter && onOpenCustomers ? (
+                    <Button variant="primary" onClick={onOpenCustomers}>
+                      {t('rental.addCustomer', { defaultValue: 'Add customer' })}
+                    </Button>
+                  ) : undefined
+                }
+              />
+            }
+          />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.pageFull}>
       <PageHeader
-        title={title}
+        title={dossierName}
         subtitle={t('rental.historySubtitle', {
           defaultValue: 'Averages, completed rentals, and prior reviews',
         })}
         actions={
-          <Button
-            variant="secondary"
-            onClick={() => void load(customerId)}
-            disabled={!customerId || busy}
-          >
-            {t('common.refresh', { defaultValue: 'Refresh' })}
-          </Button>
+          <>
+            <Button variant="secondary" onClick={backToList}>
+              {t('rental.backToList', { defaultValue: 'All renters' })}
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => void load(customerId)}
+              disabled={!customerId || busy}
+            >
+              {t('common.refresh', { defaultValue: 'Refresh' })}
+            </Button>
+          </>
         }
       />
       <div className={styles.jobsBody}>
-        <div className={styles.listToolbar}>
-          <label className={styles.ccField}>
-            <span className={styles.ccFieldLabel}>
-              {t('rental.customer', { defaultValue: 'Customer' })}
-            </span>
-            <select
-              className={styles.select}
-              value={customerId}
-              onChange={(e) => setCustomerId(e.target.value)}
-            >
-              <option value="">{t('rental.selectCustomer', { defaultValue: 'Select…' })}</option>
-              {sortedCustomers.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                  {c.blacklisted
-                    ? ` · ${t('rental.blacklisted', { defaultValue: 'blacklisted' })}`
-                    : ''}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
         {error ? <p className={styles.bannerWarn}>{error}</p> : null}
 
-        {!customerId ? (
-          <EmptyState
-            title={t('rental.pickCustomer', { defaultValue: 'Pick a renter' })}
-            hint={t('rental.pickCustomerHint', {
-              defaultValue: 'Choose a customer to see completed rentals and review averages.',
-            })}
-            icon="users"
-          />
-        ) : null}
-
-        {customerId && stats ? (
+        {stats ? (
           <>
             <div className={styles.statsGrid}>
               <div className={styles.statCard}>
@@ -321,7 +435,7 @@ export function RentalCustomerHistoryView({
                     </Badge>
                   ) : null}
                 </div>
-                <div className={styles.statValue}>{fmtAvg(stats.avgOverall)}</div>
+                <div className={styles.statValue}>{fmtAvgScore(stats.avgOverall)}</div>
                 <div className={styles.statNote}>
                   {t('rental.outOfFive', { defaultValue: 'Average of 1–5 scores' })}
                 </div>
@@ -342,25 +456,25 @@ export function RentalCustomerHistoryView({
                 <div className={styles.statLabel}>
                   {t('rental.punctuality', { defaultValue: 'Punctuality' })}
                 </div>
-                <div className={styles.statValue}>{fmtAvg(stats.avgPunctuality)}</div>
+                <div className={styles.statValue}>{fmtAvgScore(stats.avgPunctuality)}</div>
               </div>
               <div className={styles.statCard}>
                 <div className={styles.statLabel}>
                   {t('rental.cleanliness', { defaultValue: 'Cleanliness' })}
                 </div>
-                <div className={styles.statValue}>{fmtAvg(stats.avgCleanliness)}</div>
+                <div className={styles.statValue}>{fmtAvgScore(stats.avgCleanliness)}</div>
               </div>
               <div className={styles.statCard}>
                 <div className={styles.statLabel}>
                   {t('rental.communication', { defaultValue: 'Communication' })}
                 </div>
-                <div className={styles.statValue}>{fmtAvg(stats.avgCommunication)}</div>
+                <div className={styles.statValue}>{fmtAvgScore(stats.avgCommunication)}</div>
               </div>
               <div className={styles.statCard}>
                 <div className={styles.statLabel}>
                   {t('rental.vehicleRespect', { defaultValue: 'Vehicle respect' })}
                 </div>
-                <div className={styles.statValue}>{fmtAvg(stats.avgVehicleRespect)}</div>
+                <div className={styles.statValue}>{fmtAvgScore(stats.avgVehicleRespect)}</div>
               </div>
             </div>
 
@@ -399,7 +513,7 @@ export function RentalCustomerHistoryView({
                       <div className={styles.reviewCardTop}>
                         <div>
                           <strong>
-                            {fmtAvg(rev.overallScore)}{' '}
+                            {fmtAvgScore(rev.overallScore)}{' '}
                             {t('rental.overall', { defaultValue: 'overall' })}
                           </strong>
                           <div className={styles.reviewMeta}>
@@ -416,19 +530,19 @@ export function RentalCustomerHistoryView({
                       <div className={styles.scoreChips}>
                         <Badge color="var(--text-2)" background="var(--surface-2)">
                           {t('rental.punctuality', { defaultValue: 'Punctuality' })}{' '}
-                          {fmtAvg(rev.punctuality)}
+                          {fmtAvgScore(rev.punctuality)}
                         </Badge>
                         <Badge color="var(--text-2)" background="var(--surface-2)">
                           {t('rental.cleanliness', { defaultValue: 'Cleanliness' })}{' '}
-                          {fmtAvg(rev.cleanliness)}
+                          {fmtAvgScore(rev.cleanliness)}
                         </Badge>
                         <Badge color="var(--text-2)" background="var(--surface-2)">
                           {t('rental.communication', { defaultValue: 'Communication' })}{' '}
-                          {fmtAvg(rev.communication)}
+                          {fmtAvgScore(rev.communication)}
                         </Badge>
                         <Badge color="var(--text-2)" background="var(--surface-2)">
                           {t('rental.vehicleRespect', { defaultValue: 'Vehicle respect' })}{' '}
-                          {fmtAvg(rev.vehicleRespect)}
+                          {fmtAvgScore(rev.vehicleRespect)}
                         </Badge>
                       </div>
                       {rev.comment ? <p className={styles.statNote}>{rev.comment}</p> : null}
@@ -459,6 +573,8 @@ export function RentalCustomerHistoryView({
               </div>
             )}
           </>
+        ) : busy ? (
+          <p className={styles.muted}>{t('common.loading', { defaultValue: 'Loading…' })}</p>
         ) : null}
       </div>
 

@@ -15,6 +15,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { StatusPill } from '../components/ui/Badge';
+import { fleetCountSplit, fleetSize, overviewDonutCenter, positionedCount } from '../lib/fleet';
 import { FleetMapCanvas, SectionLink } from './shared';
 import styles from './views.module.css';
 
@@ -88,6 +89,8 @@ function statDeltaClass(tone: StatCard['tone']): string {
   return styles.statDeltaNeutral;
 }
 
+export { overviewDonutCenter } from '../lib/fleet';
+
 export function OverviewView({
   stats,
   trend,
@@ -130,10 +133,16 @@ export function OverviewView({
     tr('overview.trendAxisToday'),
   ] as [string, string, string]);
   const distTotal = statusSegments.reduce((a, s) => a + s.count, 0);
-  const tracked = vehicles.slice(0, 10);
-  const activeTotal = statusSegments
-    .filter((s) => s.icon !== 'wifi-off' && s.label !== 'Offline')
-    .reduce((a, s) => a + s.count, 0);
+  const fleet = fleetSize(vehicles);
+  const inView = positionedCount(vehicles);
+  const countSplit = fleetCountSplit(inView, fleet);
+  const donut = overviewDonutCenter(statusSegments);
+  const showOnboarding = Boolean(
+    onboardingBanner && !onboardingBanner.ready && onOpenOnboarding,
+  );
+  const showDueSoon = Boolean(
+    dueSoon && (dueSoon.workOrders > 0 || dueSoon.complianceDocs > 0),
+  );
   const billingAction = onOpenBilling ? (
     <Button variant="primary" onClick={onOpenBilling}>
       {tr('overview.openBilling')}
@@ -160,51 +169,58 @@ export function OverviewView({
         }
       />
 
-      {onboardingBanner && !onboardingBanner.ready && onOpenOnboarding ? (
-        <div className={`${styles.bannerWarn} ${styles.onboardingBanner}`}>
-          <strong>{tr('overview.onboarding')}</strong>
-          <span className={`${styles.muted} ${styles.onboardingBannerDetail}`}>
-            {tr('overview.stepsComplete', {
-              completed: onboardingBanner.completed,
-              total: onboardingBanner.total,
-            })}
-          </span>
-          <Button
-            variant="secondary"
-            onClick={onOpenOnboarding}
-            className={styles.onboardingBannerAction}
-          >
-            {tr('overview.continueSetup')}
-          </Button>
-        </div>
-      ) : null}
-
-      {dueSoon && (dueSoon.workOrders > 0 || dueSoon.complianceDocs > 0) ? (
-        <div className={`${styles.bannerWarn} ${styles.onboardingBanner}`}>
-          <strong>{tr('overview.dueSoonTitle')}</strong>
-          <span className={`${styles.muted} ${styles.onboardingBannerDetail}`}>
-            {tr('overview.dueSoonDetail', {
-              workOrders: dueSoon.workOrders,
-              docs: dueSoon.complianceDocs,
-            })}
-          </span>
-          {dueSoon.workOrders > 0 && onOpenMaintenance ? (
-            <Button
-              variant="secondary"
-              onClick={onOpenMaintenance}
-              className={styles.onboardingBannerAction}
-            >
-              {tr('overview.dueSoonMaintenance')}
-            </Button>
+      {showOnboarding || showDueSoon ? (
+        <div className={`${styles.bannerWarn} ${styles.attentionBar}`}>
+          {showOnboarding && showDueSoon ? (
+            <span className={styles.attentionChip}>{tr('overview.needsAttention')}</span>
           ) : null}
-          {dueSoon.complianceDocs > 0 && onOpenCompliance ? (
-            <Button
-              variant="secondary"
-              onClick={onOpenCompliance}
-              className={styles.onboardingBannerAction}
-            >
-              {tr('overview.dueSoonCompliance')}
-            </Button>
+          {showOnboarding && onboardingBanner ? (
+            <>
+              <strong>{tr('overview.onboarding')}</strong>
+              <span className={styles.muted}>
+                {tr('overview.stepsComplete', {
+                  completed: onboardingBanner.completed,
+                  total: onboardingBanner.total,
+                })}
+              </span>
+              <Button
+                variant="secondary"
+                onClick={onOpenOnboarding}
+                className={styles.attentionBarAction}
+              >
+                {tr('overview.continueSetup')}
+              </Button>
+            </>
+          ) : null}
+          {showDueSoon && dueSoon ? (
+            <>
+              {showOnboarding ? <span className={styles.attentionSep} aria-hidden="true" /> : null}
+              <strong>{tr('overview.dueSoonTitle')}</strong>
+              <span className={styles.muted}>
+                {tr('overview.dueSoonDetail', {
+                  workOrders: dueSoon.workOrders,
+                  docs: dueSoon.complianceDocs,
+                })}
+              </span>
+              {dueSoon.workOrders > 0 && onOpenMaintenance ? (
+                <Button
+                  variant="secondary"
+                  onClick={onOpenMaintenance}
+                  className={styles.attentionBarAction}
+                >
+                  {tr('overview.dueSoonMaintenance')}
+                </Button>
+              ) : null}
+              {dueSoon.complianceDocs > 0 && onOpenCompliance ? (
+                <Button
+                  variant="secondary"
+                  onClick={onOpenCompliance}
+                  className={styles.attentionBarAction}
+                >
+                  {tr('overview.dueSoonCompliance')}
+                </Button>
+              ) : null}
+            </>
           ) : null}
         </div>
       ) : null}
@@ -230,20 +246,30 @@ export function OverviewView({
           {stats.map((s) => (
             <div key={s.label} className={styles.statCard}>
               <div className={styles.statCardHead}>
-                <span className={styles.statLabel}>{s.label}</span>
+                <span className={styles.statLabel}>
+                  {tr(s.label, { defaultValue: s.label })}
+                </span>
                 <Icon name={s.icon} size={15} className={styles.statCardIcon} />
               </div>
               <div className={styles.statValueRow}>
                 <span className={styles.statValue}>{s.value}</span>
                 {s.unit ? <span className={styles.statUnit}>{s.unit}</span> : null}
               </div>
-              <div className={styles.statDeltaRow}>
-                <span className={[styles.statDelta, statDeltaClass(s.tone)].join(' ')}>
-                  <Icon name={s.dir === 'up' ? 'trending-up' : 'trending-down'} size={13} />
-                  {s.delta}
-                </span>
-                <span className={styles.statNote}>{s.note}</span>
-              </div>
+              {s.delta || s.note ? (
+                <div className={styles.statDeltaRow}>
+                  {s.delta ? (
+                    <span className={[styles.statDelta, statDeltaClass(s.tone)].join(' ')}>
+                      <Icon name={s.dir === 'up' ? 'trending-up' : 'trending-down'} size={13} />
+                      {s.delta}
+                    </span>
+                  ) : null}
+                  {s.note ? (
+                    <span className={styles.statNote}>
+                      {tr(s.note, { defaultValue: s.note })}
+                    </span>
+                  ) : null}
+                </div>
+              ) : null}
             </div>
           ))}
         </div>
@@ -258,7 +284,12 @@ export function OverviewView({
                 <div className={styles.ovPanelHeadStart}>
                   <span className={styles.sectionTitle}>{tr('overview.livePositions')}</span>
                   <span className={styles.ovPanelHeadMeta}>
-                    {tr('overview.trackedCount', { count: tracked.length })}
+                    {countSplit.split
+                      ? tr('overview.inViewOfFleet', {
+                          inView: countSplit.inView,
+                          fleet: countSplit.fleet,
+                        })
+                      : tr('overview.trackedCount', { count: fleet })}
                   </span>
                 </div>
                 <SectionLink onClick={onOpenMap}>{tr('overview.openLiveMap')}</SectionLink>
@@ -267,7 +298,7 @@ export function OverviewView({
           >
             <FleetMapCanvas
               height={288}
-              vehicles={tracked}
+              vehicles={vehicles}
               onVehicleSelect={onVehicleSelect}
               footer={resolvedMapFooter}
             />
@@ -455,15 +486,19 @@ export function OverviewView({
                 <div className={styles.donutWrap}>
                   <DonutChart segments={statusSegments} />
                   <div className={styles.donutCenter}>
-                    <span className={styles.donutTotal}>{activeTotal || distTotal}</span>
-                    <span className={styles.donutLabel}>{tr('overview.donutActive')}</span>
+                    <span className={styles.donutTotal}>{donut.value}</span>
+                    <span className={styles.donutLabel}>{tr(donut.labelKey)}</span>
                   </div>
                 </div>
                 <div className={styles.statusLegendList}>
                   {statusSegments.map((d) => (
                     <div key={d.label} className={styles.statusLegendRow}>
                       <span className={styles.statusSwatch} style={{ background: d.color }} />
-                      <span className={styles.statusLegendLabel}>{d.label}</span>
+                      <span className={styles.statusLegendLabel}>
+                        {tr(`overview.status.${d.label.toLowerCase()}`, {
+                          defaultValue: d.label,
+                        })}
+                      </span>
                       <span className={styles.statusLegendCount}>{d.count}</span>
                       <span className={styles.statusLegendPct}>
                         {distTotal ? Math.round((d.count / distTotal) * 100) : 0}%

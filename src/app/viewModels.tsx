@@ -1,4 +1,6 @@
 import { NAV_GROUPS } from '../data/nav';
+import { driverMapVehicles } from '../lib/driverScope';
+import { canAccessNavItem, isDriverRole } from '../lib/rbac';
 import type {
   Alert,
   Driver,
@@ -169,29 +171,37 @@ function relativeClock(iso: string): string {
   return `${Math.round(sec / 86400)}d ago`;
 }
 
-export function buildCmdkResults(app: OstoulContextValue) {
+export function buildCmdkResults(
+  app: OstoulContextValue,
+  extras?: { jobs?: Array<{ id: string; reference: string; vehicleId?: string }> },
+) {
   const q = (app.cmdkQuery || '').toLowerCase().trim();
+  const roles = app.apiUser?.roles;
+  const driverOnly = isDriverRole(roles);
   const navFlat = NAV_GROUPS.flatMap((g) =>
-    g.items.map((it) => ({
-      label: it.label,
-      section: g.group,
-      icon: it.icon,
-      run: () => app.navigate(it.id as typeof app.view),
-    })),
+    g.items
+      .filter((it) => canAccessNavItem(roles, g.group, it.id))
+      .map((it) => ({
+        label: it.label,
+        section: g.group,
+        icon: it.icon,
+        run: () => app.navigate(it.id as typeof app.view),
+      })),
   );
-  const actions = [
+  const themeAction = {
+    label: 'Toggle dark theme',
+    section: 'Action',
+    icon: 'moon' as const,
+    run: () => app.toggleTheme(),
+  };
+  const dispatcherActions = [
     {
       label: 'Toggle density mode',
       section: 'Action',
       icon: 'sliders-horizontal' as const,
       run: () => app.toggleDensity(),
     },
-    {
-      label: 'Toggle dark theme',
-      section: 'Action',
-      icon: 'moon' as const,
-      run: () => app.toggleTheme(),
-    },
+    themeAction,
     {
       label: 'Add vehicle',
       section: 'Action',
@@ -253,13 +263,26 @@ export function buildCmdkResults(app: OstoulContextValue) {
       },
     },
   ];
-  const vehItems = app.vehicles.map((v) => ({
+  const actions = driverOnly ? [themeAction] : dispatcherActions;
+  const vehItems = driverMapVehicles(app.vehicles, {
+    roles,
+    driverId: app.apiUser?.driverId,
+    jobVehicleIds: extras?.jobs?.map((j) => j.vehicleId),
+  }).map((v) => ({
     label: `${v.plate} · ${v.driver}`,
     section: 'Vehicle',
     icon: 'truck' as const,
     run: () => app.openVehicle(v),
   }));
-  let pool = [...navFlat, ...vehItems, ...actions];
+  const jobItems = driverOnly
+    ? (extras?.jobs || []).map((j) => ({
+        label: j.reference,
+        section: 'Job',
+        icon: 'file-text' as const,
+        run: () => app.openJob(j.id),
+      }))
+    : [];
+  let pool = [...navFlat, ...jobItems, ...vehItems, ...actions];
   if (q) {
     pool = pool.filter(
       (i) =>

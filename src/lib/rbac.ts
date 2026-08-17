@@ -59,12 +59,18 @@ const DRIVER_MAINTENANCE_ITEMS = new Set(['compliance']);
 /** Organization items that require Admin. */
 const ORG_ADMIN_ITEMS = new Set(['users', 'roles']);
 
+/** Screens that render an empty “Admin only” state for everyone else. */
+const ADMIN_ONLY_ITEMS = new Set(['rentalReviewFlags']);
+
 export function canAccessNavItem(
   roles: string[] | undefined | null,
   group: string,
   itemId: string,
 ): boolean {
   if (!canAccessNavGroup(roles, group)) return false;
+  if (ADMIN_ONLY_ITEMS.has(itemId) && !canAdmin(roles)) {
+    return false;
+  }
   if (group === 'Organization' && ORG_ADMIN_ITEMS.has(itemId) && !canAdmin(roles)) {
     return false;
   }

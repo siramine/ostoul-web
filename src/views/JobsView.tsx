@@ -9,6 +9,7 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { SearchInput } from '../components/ui/SearchInput';
 import { TablePagination } from '../components/ui/TablePagination';
 import { useClientPager } from '../components/ui/useClientPager';
+import { isActiveJobFilter } from '../lib/jobs';
 import { jobMeta } from '../lib/meta';
 import styles from './views.module.css';
 
@@ -48,9 +49,11 @@ export interface JobsViewProps {
   onOpenJob: (id: string) => void;
   onCreate?: () => void;
   allowWrite?: boolean;
+  persona?: 'dispatcher' | 'driver';
 }
 
 const STATUS_OPTS = [
+  'active',
   'draft',
   'unassigned',
   'assigned',
@@ -59,6 +62,40 @@ const STATUS_OPTS = [
   'cancelled',
   'failed',
 ] as const;
+
+export function jobsEmptyI18nKeys(
+  query: string,
+  statusFilter: string,
+  persona: 'dispatcher' | 'driver' = 'dispatcher',
+): {
+  title:
+    | 'jobs.emptyNone'
+    | 'jobs.empty'
+    | 'jobs.emptyActive'
+    | 'jobs.emptyDriver'
+    | 'jobs.emptyDriverSearch';
+  hint:
+    | 'jobs.emptyNoneHint'
+    | 'jobs.emptyHint'
+    | 'jobs.emptyActiveHint'
+    | 'jobs.emptyDriverHint'
+    | 'jobs.emptyDriverSearchHint';
+} {
+  if (persona === 'driver') {
+    if (query.trim()) {
+      return { title: 'jobs.emptyDriverSearch', hint: 'jobs.emptyDriverSearchHint' };
+    }
+    return { title: 'jobs.emptyDriver', hint: 'jobs.emptyDriverHint' };
+  }
+  const unfiltered = !query.trim() && !statusFilter;
+  if (unfiltered) {
+    return { title: 'jobs.emptyNone', hint: 'jobs.emptyNoneHint' };
+  }
+  if (!query.trim() && isActiveJobFilter(statusFilter)) {
+    return { title: 'jobs.emptyActive', hint: 'jobs.emptyActiveHint' };
+  }
+  return { title: 'jobs.empty', hint: 'jobs.emptyHint' };
+}
 
 export function JobsView({
   title,
@@ -73,9 +110,11 @@ export function JobsView({
   onOpenJob,
   onCreate,
   allowWrite,
+  persona = 'dispatcher',
 }: JobsViewProps) {
   const { t } = useTranslation();
-  const pageTitle = title || t('jobs.title');
+  const isDriver = persona === 'driver';
+  const pageTitle = title || (isDriver ? t('jobs.myTitle') : t('jobs.title'));
 
   if (planRequired) {
     return (
@@ -156,14 +195,21 @@ export function JobsView({
 
   const statusOptions = STATUS_OPTS.map((s) => ({
     value: s,
-    label: s.replace(/_/g, ' '),
+    label: s === 'active' ? t('jobs.statusActive') : s.replace(/_/g, ' '),
   }));
+  const emptyKeys = jobsEmptyI18nKeys(query, statusFilter, persona);
+  const emptyAction =
+    allowWrite && onCreate ? (
+      <Button variant="primary" onClick={onCreate}>
+        {t('jobs.new')}
+      </Button>
+    ) : null;
 
   return (
     <div className={styles.pageFull}>
       <PageHeader
         title={pageTitle}
-        subtitle={t('jobs.subtitle')}
+        subtitle={isDriver ? t('jobs.driverSubtitle') : t('jobs.subtitle')}
         actions={
           allowWrite && onCreate ? (
             <Button variant="primary" onClick={onCreate}>
@@ -177,7 +223,7 @@ export function JobsView({
           <SearchInput
             value={query}
             onChange={(e) => onQueryChange(e.target.value)}
-            placeholder={t('jobs.search')}
+            placeholder={isDriver ? t('jobs.searchDriver') : t('jobs.search')}
             wrapperClassName={styles.listSearch}
           />
           <FilterMenu
@@ -195,9 +241,10 @@ export function JobsView({
           skeletonRows={8}
           emptyState={
             <EmptyState
-              title={t('jobs.empty')}
-              hint={t('jobs.emptyHint')}
+              title={t(emptyKeys.title)}
+              hint={t(emptyKeys.hint)}
               icon="file-text"
+              action={emptyAction}
             />
           }
         />

@@ -92,6 +92,11 @@ export interface FormSpec {
   description?: string;
   submitLabel?: string;
   fields: FormField[];
+  /**
+   * Section titles that start collapsed as a disclosure
+   * (e.g. vehicle “More details”). Required fields stay visible.
+   */
+  collapsedSections?: string[];
 }
 
 export type FormValue = string | File | null;

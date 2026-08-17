@@ -6,10 +6,12 @@ import type {
 } from '../components/ui/DataTable';
 import type { ListFilterDef } from '../app/listModel';
 import type { SavedListView } from '../app/listPrefs';
+import { listEmptyI18nKeys } from '../lib/listEmpty';
 import { Icon } from '../lib/icons';
 import { ActionMenu } from '../components/ui/ActionMenu';
 import { Button } from '../components/ui/Button';
 import { DataTable } from '../components/ui/DataTable';
+import { EmptyState } from '../components/ui/EmptyState';
 import { FilterMenu } from '../components/ui/FilterMenu';
 import { SearchInput } from '../components/ui/SearchInput';
 import { TablePagination } from '../components/ui/TablePagination';
@@ -90,6 +92,15 @@ export function ListView({
   }, [rows, hiddenColumns]);
 
   const empty = !loading && visibleRows.length === 0;
+  const canCreate = !!primaryLabel && !!onPrimary;
+  const emptyKeys = listEmptyI18nKeys(listQuery, filterValues, canCreate);
+  const emptyAction =
+    canCreate && emptyKeys.title === 'list.emptyNone' ? (
+      <Button variant="primary" onClick={onPrimary}>
+        <Icon name="plus" size={14} style={{ marginRight: 7 }} />
+        {primaryLabel}
+      </Button>
+    ) : null;
   const showPager =
     typeof page === 'number' &&
     typeof pageSize === 'number' &&
@@ -208,17 +219,29 @@ export function ListView({
           loading={loading}
           skeletonRows={8}
           stickyHeader
+          emptyState={
+            empty ? (
+              <EmptyState
+                title={t(emptyKeys.title, {
+                  defaultValue:
+                    emptyKeys.title === 'list.emptyNone'
+                      ? 'Nothing here yet'
+                      : 'No results match this filter.',
+                })}
+                hint={t(emptyKeys.hint, {
+                  defaultValue:
+                    emptyKeys.hint === 'list.emptyNoneHintCreate'
+                      ? 'Add the first one to get started.'
+                      : emptyKeys.hint === 'list.emptyNoneHint'
+                        ? 'Records will appear here when available.'
+                        : 'Try a different filter or clear the search.',
+                })}
+                icon="file-text"
+                action={emptyAction}
+              />
+            ) : undefined
+          }
         />
-        {empty ? (
-          <div style={{ padding: '60px 20px', textAlign: 'center' }}>
-            <div style={{ fontSize: '13.5px', color: 'var(--text-2)' }}>
-              {t('list.noResults', {
-                defaultValue: 'No results match “{{query}}”.',
-                query: listQuery,
-              })}
-            </div>
-          </div>
-        ) : null}
       </div>
       {showPager ? (
         <div style={{ padding: '0 16px 12px' }}>
