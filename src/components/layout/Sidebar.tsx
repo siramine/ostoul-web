@@ -4,6 +4,7 @@ import { isNavGroupExpanded, NAV_GROUP_PREFS_KEY, NAV_GROUPS, parseNavGroupPrefs
 import type { AppView } from '../../data/types';
 import { hasNavEntitlement } from '../../lib/billing/navEntitlements';
 import type { OrgChromeMode } from '../../lib/driverScope';
+import { OstoulMark } from '../brand/OstoulMark';
 import { Icon } from '../../lib/icons';
 import { canAccessNavGroup, canAccessNavItem, canAdmin } from '../../lib/rbac';
 import styles from './layout.module.css';
@@ -82,13 +83,7 @@ export function Sidebar({
     <aside className={styles.sidebar}>
       <div className={styles.sidebarBrand}>
         <div className={styles.brandRow}>
-          <div className={styles.brandMark} aria-hidden>
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="var(--brand-on-accent)" strokeWidth="1.9">
-              <circle cx="12" cy="12" r="7" />
-              <circle cx="12" cy="12" r="2.4" fill="var(--brand-on-accent)" stroke="none" />
-              <path d="M12 5V2.4" />
-            </svg>
-          </div>
+          <OstoulMark size={32} />
           <div>
             <div className={styles.brandTitle}>Ostoul</div>
             <div className={styles.brandSub}>{t('nav.brandSub', { defaultValue: 'Fleet Control' })}</div>

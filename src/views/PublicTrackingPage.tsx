@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { OstoulMark } from '../components/brand/OstoulMark';
 import { EmptyState } from '../components/ui/EmptyState';
 import { api, ApiError } from '../lib/api/client';
 import { setAppLocale, type AppLocale, isAppLocale } from '../i18n';
@@ -84,18 +85,6 @@ export function trackStopStatusLabel(
 ): string {
   const key = `tracking.stopStatus.${status}`;
   return t(key, { defaultValue: status.replace(/_/g, ' ') });
-}
-
-function OstoulMark() {
-  return (
-    <div className={styles.loginMark} aria-hidden>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-        <circle cx="12" cy="12" r="7" />
-        <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
-        <path d="M12 5V2.4" />
-      </svg>
-    </div>
-  );
 }
 
 function setRobotsNoIndex(enabled: boolean) {
@@ -228,7 +217,7 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             height={40}
           />
         ) : (
-          <OstoulMark />
+          <OstoulMark size={40} />
         )}
         <div>
           <h1 className={styles.loginTitle}>{view?.tenantName || 'Ostoul'}</h1>

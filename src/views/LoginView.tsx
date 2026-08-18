@@ -11,6 +11,7 @@ import {
   stashReturnUrl,
 } from '../lib/auth/returnUrl';
 import { isAllowedExternalRedirect } from '../lib/security/redirectHosts';
+import { OstoulMark } from '../components/brand/OstoulMark';
 import { Button } from '../components/ui/Button';
 import { LegalFooter } from './LegalPage';
 import styles from './views.module.css';
@@ -306,13 +307,7 @@ export function LoginView({
     <div className={styles.loginPage}>
       <div className={styles.loginPanel}>
         <div className={styles.loginBrand}>
-          <div className={styles.loginMark} aria-hidden>
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-              <circle cx="12" cy="12" r="7" />
-              <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
-              <path d="M12 5V2.4" />
-            </svg>
-          </div>
+          <OstoulMark size={42} />
           <div>
             <h1 className={styles.loginTitle}>Ostoul</h1>
             <p className={styles.loginSubtitle}>{t('auth.subtitle')}</p>

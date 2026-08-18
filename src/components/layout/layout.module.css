@@ -61,17 +61,6 @@
   gap: 10px;
 }
 
-.brandMark {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: var(--accent);
-  display: grid;
-  place-items: center;
-  flex: none;
-  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.06);
-}
-
 .brandTitle {
   font-family: 'Source Serif 4', Georgia, serif;
   font-size: 20px;

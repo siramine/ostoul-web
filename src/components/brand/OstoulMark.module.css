@@ -1,0 +1,6 @@
+.mark {
+  display: block;
+  flex: none;
+  border-radius: 22%;
+  object-fit: cover;
+}

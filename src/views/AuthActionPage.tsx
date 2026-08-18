@@ -1,6 +1,7 @@
 import { useEffect, useId, useState, type FormEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ApiError, api, setSession } from '../lib/api/client';
+import { OstoulMark } from '../components/brand/OstoulMark';
 import { Button } from '../components/ui/Button';
 import { LegalFooter } from './LegalPage';
 import styles from './views.module.css';
@@ -9,18 +10,6 @@ export type AuthActionMode = 'verify' | 'reset' | 'forgot' | 'accept-invite';
 
 export interface AuthActionPageProps {
   mode: AuthActionMode;
-}
-
-function OstoulMark() {
-  return (
-    <div className={styles.loginMark} aria-hidden>
-      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9">
-        <circle cx="12" cy="12" r="7" />
-        <circle cx="12" cy="12" r="2.4" fill="currentColor" stroke="none" />
-        <path d="M12 5V2.4" />
-      </svg>
-    </div>
-  );
 }
 
 function tokenFromSearch(): string {
