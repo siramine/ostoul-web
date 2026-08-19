@@ -76,6 +76,7 @@ export interface EntityDetailViewProps {
   /** Authenticated photo path from API (e.g. /api/v1/files/...). */
   photoUrl?: string;
   recordTitle?: string;
+  recordNotice?: ReactNode;
   recordColumns?: DataTableColumn[];
   recordRows?: DataTableRow[];
   recordEmpty?: ReactNode;
@@ -110,6 +111,7 @@ export function EntityDetailView({
   mapMarker,
   photoUrl,
   recordTitle,
+  recordNotice,
   recordColumns,
   recordRows,
   recordEmpty,
@@ -407,6 +409,7 @@ export function EntityDetailView({
           </div>
         ) : (
           <div style={{ maxWidth: 1100, margin: '0 auto' }}>
+            {recordNotice ?? null}
             <Panel title={recordTitle ?? t('entity.records')} noBodyPadding>
               <DataTable
                 columns={recordColumns ?? []}

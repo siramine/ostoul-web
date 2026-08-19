@@ -2084,14 +2084,21 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           api
             .listJobs({ vehicleId: v.id })
             .catch(() => ({ items: [] as Record<string, unknown>[] })),
+          api
+            .getVehicleServiceHistory(v.id)
+            .catch(() => ({ summary: {}, items: [] as Record<string, unknown>[] })),
         ])
-          .then(([raw, jobs]) => {
+          .then(async ([raw, jobs, serviceHistory]) => {
             const mapped = mapVehicle(raw, {
               fleetName:
                 fleetLabel(raw.fleetId, fleetNamesRef.current) || v.group,
               deviceSerial: raw.deviceId || v.device,
               driverName: v.driver,
             });
+            const historySummary = (serviceHistory.summary || {}) as Record<string, unknown>;
+            const assignPreview = await api
+              .canAssign(v.id, String(raw.driverId || v.driverId || ''))
+              .catch(() => ({ blockers: [] as Record<string, unknown>[] }));
             setState((s) => {
               if (s.view !== 'vehicle') return s;
               return {
@@ -2115,6 +2122,56 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   heading: mapped.heading || v.heading,
                   x: mapped.lat != null ? mapped.x : v.x,
                   y: mapped.lat != null ? mapped.y : v.y,
+                  serviceHistorySummary: {
+                    completedCount: Number(historySummary.completedCount || 0),
+                    inProgressCount: Number(historySummary.inProgressCount || 0),
+                    blockingOpenCount: Number(historySummary.blockingOpenCount || 0),
+                    blockingStatus: String(historySummary.blockingStatus || 'clear'),
+                    totalCost: String(historySummary.totalCost || '') || undefined,
+                    currency: String(historySummary.currency || '') || undefined,
+                    lastCompletedDue:
+                      String(historySummary.lastCompletedDue || '') || undefined,
+                    lastCompletedWorkOrderId:
+                      String(historySummary.lastCompletedWorkOrderId || '') || undefined,
+                  },
+                  serviceHistory: (serviceHistory.items || []).map((row) => ({
+                    workOrderId: String(row.workOrderId || ''),
+                    vehicleId: String(row.vehicleId || v.id),
+                    vehicle: String(row.vehicle || v.plate),
+                    serviceType: String(row.serviceType || ''),
+                    priority: String(row.priority || '') || undefined,
+                    status: String(row.status || 'scheduled'),
+                    assignee: String(row.assignee || '') || undefined,
+                    due: String(row.due || '') || undefined,
+                    templateId: String(row.templateId || '') || undefined,
+                    approvalStatus: String(row.approvalStatus || '') || undefined,
+                    blocksDispatch: row.blocksDispatch === true,
+                    blockingStatus: String(row.blockingStatus || '') || undefined,
+                    totalCost: String(row.totalCost || '') || undefined,
+                    currency: String(row.currency || '') || undefined,
+                    odometerDue:
+                      typeof row.odometerDue === 'number' ? row.odometerDue : undefined,
+                    costPerKm: String(row.costPerKm || '') || undefined,
+                    costPerKmDeltaKm:
+                      typeof row.costPerKmDeltaKm === 'number'
+                        ? row.costPerKmDeltaKm
+                        : undefined,
+                    downtimeStartHint:
+                      String(row.downtimeStartHint || '') || undefined,
+                    downtimeEndHint:
+                      String(row.downtimeEndHint || '') || undefined,
+                  })),
+                  assignPreviewBlockers: (assignPreview.blockers || []).map((row) => ({
+                    code: String(row.code || ''),
+                    message: String(row.message || ''),
+                    severity: String(row.severity || 'block'),
+                    vehicleId: String(row.vehicleId || v.id) || undefined,
+                    driverId: String(row.driverId || raw.driverId || '') || undefined,
+                    workOrderId: String(row.workOrderId || '') || undefined,
+                    workOrderStatus: String(row.workOrderStatus || '') || undefined,
+                    workOrderDue: String(row.workOrderDue || '') || undefined,
+                    dvirId: String(row.dvirId || '') || undefined,
+                  })),
                   crumb: mapped.plate,
                 },
               };

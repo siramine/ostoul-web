@@ -790,7 +790,7 @@
   },
   "reports": {
     "title": "Executive reports",
-    "subtitle": "Scheduled daily or weekly operations summaries",
+    "subtitle": "Scheduled executive and maintenance summaries",
     "runNow": "Run now",
     "create": "Create schedule",
     "preview": "Preview",
@@ -800,8 +800,11 @@
     "next": "next",
     "cadenceDaily": "daily",
     "cadenceWeekly": "weekly",
+    "cadenceMonthly": "monthly",
+    "templateExecutive": "Executive summary",
+    "templateMaintenanceMonthly": "Maintenance costs (monthly)",
     "emptySchedules": "No schedules yet",
-    "emptySchedulesHint": "Create a daily or weekly executive report. Set language per recipient with email|fr or email|ar.",
+    "emptySchedulesHint": "Create an executive or maintenance schedule. Set language per recipient with email|fr or email|ar.",
     "emptyRuns": "No runs yet.",
     "planRequired": "Professional plan required",
     "planHint": "Scheduled reports are on Professional and Enterprise.",
@@ -2639,6 +2642,22 @@
       "device": "Device",
       "hitchedAsset": "Hitched asset",
       "assignment": "Assignment"
+    },
+    "maintenance": {
+      "recordTitle": "Service history",
+      "recordTitleBlocked": "Service history · blocking now",
+      "assignBlockersTitle": "Assign blockers",
+      "blockingActive": "Blocks dispatch",
+      "blockingResolved": "Downtime logged",
+      "col": {
+        "workOrder": "Work order",
+        "service": "Service",
+        "due": "Due",
+        "cost": "Cost",
+        "costPerKm": "Cost/km",
+        "blocking": "Blocking",
+        "status": "Status"
+      }
     },
     "nothingYet": "Nothing to show here yet."
   },

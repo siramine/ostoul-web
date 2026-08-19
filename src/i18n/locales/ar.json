@@ -790,7 +790,7 @@
   },
   "reports": {
     "title": "التقارير التنفيذية",
-    "subtitle": "ملخصات تشغيلية يومية أو أسبوعية مجدولة",
+    "subtitle": "ملخصات تنفيذية وصيانة مجدولة",
     "runNow": "تشغيل الآن",
     "create": "إنشاء جدول",
     "preview": "معاينة",
@@ -800,8 +800,11 @@
     "next": "التالي",
     "cadenceDaily": "يومي",
     "cadenceWeekly": "أسبوعي",
+    "cadenceMonthly": "شهري",
+    "templateExecutive": "ملخص تنفيذي",
+    "templateMaintenanceMonthly": "تكاليف الصيانة (شهري)",
     "emptySchedules": "لا توجد جداول بعد",
-    "emptySchedulesHint": "أنشئ تقريرًا تنفيذيًا يوميًا أو أسبوعيًا. حدّد اللغة لكل مستلم باستخدام email|fr أو email|ar.",
+    "emptySchedulesHint": "أنشئ جدولًا تنفيذيًا أو للصيانة. حدّد اللغة لكل مستلم باستخدام email|fr أو email|ar.",
     "emptyRuns": "لا توجد عمليات تشغيل بعد.",
     "planRequired": "يلزم اشتراك Professional",
     "planHint": "التقارير المجدولة متاحة في خطتي Professional وEnterprise.",
@@ -2585,6 +2588,22 @@
       "device": "الجهاز",
       "hitchedAsset": "الأصل المقطور",
       "assignment": "التعيين"
+    },
+    "maintenance": {
+      "recordTitle": "سجل الصيانة",
+      "recordTitleBlocked": "سجل الصيانة · يوجد حظر حالي",
+      "assignBlockersTitle": "عوائق الإسناد",
+      "blockingActive": "يحظر الإسناد",
+      "blockingResolved": "تم تسجيل فترة التوقف",
+      "col": {
+        "workOrder": "أمر العمل",
+        "service": "الخدمة",
+        "due": "الاستحقاق",
+        "cost": "التكلفة",
+        "costPerKm": "التكلفة/كم",
+        "blocking": "الحظر",
+        "status": "الحالة"
+      }
     },
     "nothingYet": "لا يوجد ما يُعرض هنا بعد."
   },

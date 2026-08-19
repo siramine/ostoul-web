@@ -836,6 +836,14 @@ export const api = {
   getVehicle(id: string) {
     return request<ApiVehicle>(`/vehicles/${id}`);
   },
+  getVehicleServiceHistory(id: string) {
+    return request<{
+      vehicleId: string;
+      vehicle: string;
+      summary: Record<string, unknown>;
+      items: Record<string, unknown>[];
+    }>(`/vehicles/${id}/service-history`);
+  },
   createVehicle(body: {
     fleetId?: string;
     plate: string;

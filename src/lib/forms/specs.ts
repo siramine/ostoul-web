@@ -2326,11 +2326,22 @@ export const createFormSpecs: Record<string, FormSpec> = {
   },
   'report-schedule': {
     id: 'report-schedule',
-    title: 'Executive report schedule',
+    title: 'Report schedule',
     description:
-      'Email a daily or weekly operations summary (HTML). Day of week applies to weekly only. Language is the default; override per recipient with |en, |fr, or |ar. PDF attachments are not available yet.',
+      'Email a scheduled HTML report. Executive summary supports daily or weekly cadence. Maintenance costs uses a monthly cadence. Language is the default; override per recipient with |en, |fr, or |ar. PDF attachments are not available yet.',
     submitLabel: 'Save schedule',
     fields: [
+      {
+        key: 'template',
+        label: 'Template',
+        type: 'select',
+        required: true,
+        defaultValue: 'executive',
+        options: [
+          { value: 'executive', label: 'Executive summary' },
+          { value: 'maintenance_monthly', label: 'Maintenance costs (monthly)' },
+        ],
+      },
       { key: 'name', label: 'Name', type: 'text', required: true, defaultValue: 'Weekly executive report' },
       {
         key: 'cadence',
@@ -2341,6 +2352,7 @@ export const createFormSpecs: Record<string, FormSpec> = {
         options: [
           { value: 'weekly', label: 'Weekly' },
           { value: 'daily', label: 'Daily' },
+          { value: 'monthly', label: 'Monthly' },
         ],
       },
       {

@@ -765,7 +765,7 @@
   },
   "reports": {
     "title": "Rapports exécutifs",
-    "subtitle": "Résumés opérationnels quotidiens ou hebdomadaires",
+    "subtitle": "Résumés planifiés exécutifs et maintenance",
     "runNow": "Exécuter",
     "create": "Créer un planning",
     "preview": "Aperçu",
@@ -775,8 +775,11 @@
     "next": "prochain",
     "cadenceDaily": "quotidien",
     "cadenceWeekly": "hebdomadaire",
+    "cadenceMonthly": "mensuel",
+    "templateExecutive": "Résumé exécutif",
+    "templateMaintenanceMonthly": "Coûts de maintenance (mensuel)",
     "emptySchedules": "Aucun planning",
-    "emptySchedulesHint": "Créez un rapport quotidien ou hebdomadaire. Langue par destinataire : email|fr ou email|ar.",
+    "emptySchedulesHint": "Créez un planning exécutif ou maintenance. Langue par destinataire : email|fr ou email|ar.",
     "emptyRuns": "Aucune exécution.",
     "planRequired": "Offre Professionnelle requise",
     "planHint": "Les rapports planifiés sont inclus dans Professionnel et Entreprise.",
@@ -2557,6 +2560,22 @@
       "device": "Appareil",
       "hitchedAsset": "Actif attelé",
       "assignment": "Affectation"
+    },
+    "maintenance": {
+      "recordTitle": "Historique d'entretien",
+      "recordTitleBlocked": "Historique d'entretien · blocage actif",
+      "assignBlockersTitle": "Blocages d'affectation",
+      "blockingActive": "Bloque l'affectation",
+      "blockingResolved": "Immobilisation enregistrée",
+      "col": {
+        "workOrder": "Ordre",
+        "service": "Service",
+        "due": "Échéance",
+        "cost": "Coût",
+        "costPerKm": "Coût/km",
+        "blocking": "Blocage",
+        "status": "Statut"
+      }
     }
   },
   "placeholder": {

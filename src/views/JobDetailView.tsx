@@ -5,6 +5,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { RowActions, type RowAction } from '../components/ui/RowActions';
 import { api } from '../lib/api/client';
 import { formatDateTime } from '../i18n/format';
+import type { AssignmentBlocker } from '../data/types';
 import { LocationMap, type LocationMapPoint } from './LocationMap';
 import styles from './views.module.css';
 
@@ -87,7 +88,8 @@ export interface JobDetailViewProps {
   }>;
   onRevokeTrackingLink?: (id: string) => void;
   onCopyTrackingLink?: (url: string) => void;
-  blockers?: Array<{ code: string; message: string; severity: string }>;
+  blockers?: AssignmentBlocker[];
+  onOpenBlockingWorkOrder?: (workOrderId: string) => void;
   /** Cold-chain entitlement: show shipment profile + excursion strip (CC3). */
   coldChainEnabled?: boolean;
   /** Called after optimize apply so parent can reload job detail + route. */
@@ -252,6 +254,7 @@ export function JobDetailView({
   onRevokeTrackingLink,
   onCopyTrackingLink,
   blockers,
+  onOpenBlockingWorkOrder,
   coldChainEnabled,
   onStopsReordered,
 }: JobDetailViewProps) {
@@ -562,6 +565,18 @@ export function JobDetailView({
             {blockers!.map((b) => (
               <li key={b.code}>
                 [{b.severity}] {b.message}
+                {b.workOrderId && onOpenBlockingWorkOrder ? (
+                  <>
+                    {' '}
+                    <button
+                      type="button"
+                      className={styles.linkBtn}
+                      onClick={() => onOpenBlockingWorkOrder(b.workOrderId!)}
+                    >
+                      {b.workOrderId}
+                    </button>
+                  </>
+                ) : null}
               </li>
             ))}
           </ul>

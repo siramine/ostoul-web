@@ -37,7 +37,7 @@ import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { Button } from './components/ui/Button';
 import { EmptyState } from './components/ui/EmptyState';
 import { NAV_GROUPS } from './data/nav';
-import type { ActiveTrip, AppView, OverviewAlert, StatusSegment, Vehicle } from './data/types';
+import type { ActiveTrip, AppView, AssignmentBlocker, OverviewAlert, StatusSegment, Vehicle } from './data/types';
 import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
 import { fleetSize, fleetStatusSegments, isCountedVehicle, unpairedDeviceCount } from './lib/fleet';
@@ -168,6 +168,22 @@ import {
 } from './views';
 import type { LocationMapDraft } from './views/LocationMap';
 import type { SchoolStop } from './data/domains';
+
+function mapAssignmentBlockers(
+  items: Array<Record<string, unknown>> | undefined,
+): AssignmentBlocker[] {
+  return (items || []).map((b) => ({
+    code: String(b.code || ''),
+    message: String(b.message || ''),
+    severity: String(b.severity || 'block'),
+    vehicleId: b.vehicleId ? String(b.vehicleId) : undefined,
+    driverId: b.driverId ? String(b.driverId) : undefined,
+    workOrderId: b.workOrderId ? String(b.workOrderId) : undefined,
+    workOrderStatus: b.workOrderStatus ? String(b.workOrderStatus) : undefined,
+    workOrderDue: b.workOrderDue ? String(b.workOrderDue) : undefined,
+    dvirId: b.dvirId ? String(b.dvirId) : undefined,
+  }));
+}
 
 function userInitials(user: { name?: string; email: string } | null): string {
   if (!user) return '—';
@@ -361,9 +377,7 @@ function AuthenticatedApp() {
   const [jobMessages, setJobMessages] = useState<
     Array<{ id: string; body: string; createdAt?: string; direction?: string }>
   >([]);
-  const [jobBlockers, setJobBlockers] = useState<
-    Array<{ code: string; message: string; severity: string }>
-  >([]);
+  const [jobBlockers, setJobBlockers] = useState<AssignmentBlocker[]>([]);
   const [jobTrackingLinks, setJobTrackingLinks] = useState<
     Array<{
       id: string;
@@ -817,6 +831,15 @@ function AuthenticatedApp() {
         }),
       );
       const driverId = String(j.driverId || '');
+      const vehicleId = String(j.vehicleId || '');
+      if (vehicleId) {
+        const preview = await api
+          .canAssign(vehicleId, driverId, id)
+          .catch(() => ({ blockers: [] as Record<string, unknown>[] }));
+        setJobBlockers(mapAssignmentBlockers(preview.blockers));
+      } else {
+        setJobBlockers([]);
+      }
       if (driverId) {
         const msgs = await api.listDriverMessages(driverId).catch(() => ({ items: [] }));
         setJobMessages(
@@ -1357,6 +1380,7 @@ function AuthenticatedApp() {
       setReportSchedules(
         (sched.items || []).map((s) => ({
           id: String(s.id || ''),
+          template: s.template ? String(s.template) : 'executive',
           name: String(s.name || ''),
           cadence: String(s.cadence || ''),
           locale: String(s.locale || 'en'),
@@ -3730,6 +3754,10 @@ function AuthenticatedApp() {
         timeline={jobTimeline}
         messages={jobMessages}
         blockers={jobBlockers}
+        onOpenBlockingWorkOrder={(workOrderId) => {
+          app.navigate('maintenance');
+          app.setListQuery(workOrderId);
+        }}
         assigneeLocation={assigneeLocation}
         routeGeometry={jobRouteGeometry}
         allowWrite={allowDriverWrite}
@@ -3968,13 +3996,7 @@ function AuthenticatedApp() {
                       });
                     }
                     if (!preview.ok) {
-                      setJobBlockers(
-                        (preview.blockers || []).map((b) => ({
-                          code: String(b.code || ''),
-                          message: String(b.message || ''),
-                          severity: String(b.severity || 'block'),
-                        })),
-                      );
+                      setJobBlockers(mapAssignmentBlockers(preview.blockers));
                       const first = preview.blockers?.[0];
                       app.pushToast({
                         tone: 'danger',
@@ -3989,11 +4011,7 @@ function AuthenticatedApp() {
                       vehicleId,
                       driverId,
                     });
-                    const assignedBlockers = (res.blockers || []).map((b) => ({
-                      code: String(b.code || ''),
-                      message: String(b.message || ''),
-                      severity: String(b.severity || ''),
-                    }));
+                    const assignedBlockers = mapAssignmentBlockers(res.blockers);
                     setJobBlockers(assignedBlockers);
                     const warn = assignedBlockers.find((b) => b.severity === 'warn');
                     if (warn) {
@@ -4008,16 +4026,10 @@ function AuthenticatedApp() {
                     await loadJobDetail(String(jobDetail.id));
                   } catch (e) {
                     const withBlockers = e as Error & {
-                      blockers?: Array<Record<string, string>>;
+                      blockers?: Array<Record<string, unknown>>;
                     };
                     if (withBlockers.blockers?.length) {
-                      setJobBlockers(
-                        withBlockers.blockers.map((b) => ({
-                          code: String(b.code || ''),
-                          message: String(b.message || ''),
-                          severity: String(b.severity || 'block'),
-                        })),
-                      );
+                      setJobBlockers(mapAssignmentBlockers(withBlockers.blockers));
                     }
                     const msg = e instanceof Error ? e.message : 'Request failed';
                     app.pushToast({ tone: 'danger', title: 'Assign blocked', msg });
@@ -5011,9 +5023,24 @@ function AuthenticatedApp() {
               return;
             }
             try {
+              const template = formString(values, 'template') || 'executive';
+              const cadence =
+                template === 'maintenance_monthly'
+                  ? 'monthly'
+                  : formString(values, 'cadence') || 'weekly';
+              const rawName = formString(values, 'name');
+              const name =
+                (!rawName ||
+                (template === 'maintenance_monthly' && rawName === 'Weekly executive report')
+                  ? ''
+                  : rawName) ||
+                (template === 'maintenance_monthly'
+                  ? 'Maintenance costs (monthly)'
+                  : 'Executive report');
               await api.createReportSchedule({
-                name: formString(values, 'name') || 'Executive report',
-                cadence: formString(values, 'cadence') || 'weekly',
+                template,
+                name,
+                cadence,
                 timezone: formString(values, 'timezone') || 'Africa/Casablanca',
                 dayOfWeek: Number(formString(values, 'dayOfWeek') || 1),
                 hourLocal: Number(formString(values, 'hourLocal') || 8),
@@ -5675,6 +5702,7 @@ function AuthenticatedApp() {
         mapMarker={entity.mapMarker}
         photoUrl={entity.photoUrl}
         recordTitle={entity.recordTitle}
+        recordNotice={entity.recordNotice}
         recordColumns={entity.recordColumns}
         recordRows={entity.recordRows}
         recordEmpty={

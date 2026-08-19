@@ -14,6 +14,7 @@ export interface ReportRecipient {
 
 export interface ReportScheduleRow {
   id: string;
+  template?: string;
   name: string;
   cadence: string;
   locale: string;
@@ -182,7 +183,17 @@ export function ReportsView({
               <div>
                 <strong>{s.name}</strong>
                 <div className={styles.muted}>
-                  {s.cadence === 'daily' ? t('reports.cadenceDaily') : t('reports.cadenceWeekly')}
+                  {s.template === 'maintenance_monthly'
+                    ? t('reports.templateMaintenanceMonthly', {
+                        defaultValue: 'Maintenance costs (monthly)',
+                      })
+                    : t('reports.templateExecutive', { defaultValue: 'Executive summary' })}
+                  {' · '}
+                  {s.cadence === 'daily'
+                    ? t('reports.cadenceDaily')
+                    : s.cadence === 'monthly'
+                      ? t('reports.cadenceMonthly', { defaultValue: 'monthly' })
+                      : t('reports.cadenceWeekly')}
                   {' · '}
                   {s.locale}
                   {' · '}

@@ -1,11 +1,15 @@
+import type { ReactNode } from 'react';
 import { NAV_GROUPS } from '../data/nav';
 import { driverMapVehicles } from '../lib/driverScope';
 import { canAccessNavItem, isDriverRole } from '../lib/rbac';
 import type {
   Alert,
+  AssignmentBlocker,
   Driver,
   OtaCampaign,
   Trip,
+  VehicleServiceHistoryItem,
+  VehicleServiceHistorySummary,
 } from '../data/types';
 import type {
   DataTableCell,
@@ -682,6 +686,7 @@ export function buildEntityModel(app: OstoulContextValue) {
   let hasMap = false;
   let mapMarker: { lat: number; lng: number; color: string } | null = null;
   let recordTitle = '';
+  let recordNotice: ReactNode;
   let columns: DataTableColumn[] = [];
   let rows: DataTableRow[] = [];
   let addr = '';
@@ -879,23 +884,132 @@ export function buildEntityModel(app: OstoulContextValue) {
         columns,
       );
     } else if (tab === 'maintenance') {
-      recordTitle = 'Work orders';
-      columns = [col('Work order'), col('Service'), col('Due'), col('Cost', 'right'), col('Status')];
-      rows = toRows(
-        app.catalog.maintenance
-          .filter((w) => w.vehicle === plate)
-          .map((w) => ({
-            id: w.id,
-            cells: [
-              text(w.id, { weight: 600, mono: true }),
-              text(w.type, { color: 'var(--text-2)' }),
-              text(w.due, { color: 'var(--text-2)' }),
-              text(w.cost || '—', { mono: true }),
-              badge(mtMeta(w.status)),
-            ],
-          })),
-        columns,
-      );
+      const assignPreviewBlockers = Array.isArray(d.assignPreviewBlockers)
+        ? (d.assignPreviewBlockers as AssignmentBlocker[])
+        : [];
+      if (assignPreviewBlockers.length > 0) {
+        recordNotice = (
+          <div
+            style={{
+              marginBottom: 14,
+              padding: '10px 12px',
+              borderRadius: 'var(--radius)',
+              background: 'var(--amber-subtle)',
+              color: 'var(--text)',
+              fontSize: 13,
+            }}
+          >
+            <strong>{i18n.t('entity.maintenance.assignBlockersTitle', 'Assign blockers')}</strong>
+            <ul style={{ margin: '8px 0 0', paddingLeft: 18 }}>
+              {assignPreviewBlockers.map((blocker) => (
+                <li key={`${blocker.code}:${blocker.workOrderId || blocker.dvirId || blocker.message}`}>
+                  [{blocker.severity}] {blocker.message}{' '}
+                  {blocker.workOrderId ? (
+                    <button
+                      type="button"
+                      style={{
+                        border: 0,
+                        padding: 0,
+                        background: 'transparent',
+                        color: 'var(--blue)',
+                        cursor: 'pointer',
+                        font: 'inherit',
+                      }}
+                      onClick={() => {
+                        app.navigate('maintenance');
+                        app.setListQuery(blocker.workOrderId!);
+                      }}
+                    >
+                      {blocker.workOrderId}
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        );
+      } else {
+        recordNotice = undefined;
+      }
+      const serviceHistory = Array.isArray(d.serviceHistory)
+        ? (d.serviceHistory as VehicleServiceHistoryItem[])
+        : null;
+      const serviceSummary = (d.serviceHistorySummary ?? null) as VehicleServiceHistorySummary | null;
+      if (serviceHistory) {
+        recordTitle =
+          serviceSummary?.blockingStatus === 'blocked'
+            ? i18n.t('entity.maintenance.recordTitleBlocked', 'Service history · blocking now')
+            : i18n.t('entity.maintenance.recordTitle', 'Service history');
+        columns = [
+          col(i18n.t('entity.maintenance.col.workOrder', 'Work order')),
+          col(i18n.t('entity.maintenance.col.service', 'Service')),
+          col(i18n.t('entity.maintenance.col.due', 'Due')),
+          col(i18n.t('entity.maintenance.col.cost', 'Cost'), 'right'),
+          col(i18n.t('entity.maintenance.col.costPerKm', 'Cost/km'), 'right'),
+          col(i18n.t('entity.maintenance.col.blocking', 'Blocking')),
+          col(i18n.t('entity.maintenance.col.status', 'Status')),
+        ];
+        rows = toRows(
+          serviceHistory.map((item) => {
+            const cost =
+              item.totalCost && item.currency
+                ? `${item.totalCost} ${item.currency}`
+                : item.totalCost || '—';
+            const costPerKm =
+              item.costPerKm && item.currency
+                ? `${item.costPerKm} ${item.currency}/km`
+                : item.costPerKm || '—';
+            const blocking =
+              item.blocksDispatch
+                ? badge(
+                    item.blockingStatus === 'active'
+                      ? [
+                          i18n.t('entity.maintenance.blockingActive', 'Blocks dispatch'),
+                          'var(--red)',
+                          'var(--red-subtle)',
+                        ]
+                      : [
+                          i18n.t('entity.maintenance.blockingResolved', 'Downtime logged'),
+                          'var(--amber)',
+                          'var(--amber-subtle)',
+                        ],
+                  )
+                : text('—', { color: 'var(--text-2)' });
+            return {
+              id: item.workOrderId,
+              onClick: () => app.navigate('maintenance'),
+              cells: [
+                text(item.workOrderId, { weight: 600, mono: true }),
+                text(item.serviceType || '—', { color: 'var(--text-2)' }),
+                text(item.due || '—', { color: 'var(--text-2)' }),
+                text(cost, { mono: true }),
+                text(costPerKm, { mono: true }),
+                blocking,
+                badge(mtMeta(item.status)),
+              ],
+            };
+          }),
+          columns,
+        );
+      } else {
+        recordTitle = 'Work orders';
+        columns = [col('Work order'), col('Service'), col('Due'), col('Cost', 'right'), col('Status')];
+        rows = toRows(
+          app.catalog.maintenance
+            .filter((w) => w.vehicle === plate)
+            .map((w) => ({
+              id: w.id,
+              cells: [
+                text(w.id, { weight: 600, mono: true }),
+                text(w.type, { color: 'var(--text-2)' }),
+                text(w.due, { color: 'var(--text-2)' }),
+                text(w.cost || '—', { mono: true }),
+                badge(mtMeta(w.status)),
+              ],
+            })),
+          columns,
+        );
+      }
     } else if (tab === 'documents') {
       recordTitle = 'Documents';
       columns = [col('Document'), col('Entity'), col('Expiry'), col('Status')];
@@ -2053,6 +2167,7 @@ export function buildEntityModel(app: OstoulContextValue) {
     mapMarker,
     photoUrl,
     recordTitle,
+    recordNotice,
     recordColumns: columns,
     recordRows: rows,
     recordEmpty: rows.length === 0,

@@ -390,6 +390,51 @@ export interface MaintenancePmDueSummary {
   total: number;
 }
 
+export interface VehicleServiceHistoryItem {
+  workOrderId: string;
+  vehicleId: string;
+  vehicle: string;
+  serviceType: string;
+  priority?: string;
+  status: WorkOrderStatus | string;
+  assignee?: string;
+  due?: string;
+  templateId?: string;
+  approvalStatus?: string;
+  blocksDispatch: boolean;
+  blockingStatus?: 'active' | 'resolved' | string;
+  totalCost?: string;
+  currency?: string;
+  odometerDue?: number;
+  costPerKm?: string;
+  costPerKmDeltaKm?: number;
+  downtimeStartHint?: string;
+  downtimeEndHint?: string;
+}
+
+export interface VehicleServiceHistorySummary {
+  completedCount: number;
+  inProgressCount: number;
+  blockingOpenCount: number;
+  blockingStatus: 'blocked' | 'clear' | string;
+  totalCost?: string;
+  currency?: string;
+  lastCompletedDue?: string;
+  lastCompletedWorkOrderId?: string;
+}
+
+export interface AssignmentBlocker {
+  code: string;
+  message: string;
+  severity: string;
+  vehicleId?: string;
+  driverId?: string;
+  workOrderId?: string;
+  workOrderStatus?: string;
+  workOrderDue?: string;
+  dvirId?: string;
+}
+
 export interface OtaCampaign {
   id: string;
   name: string;
