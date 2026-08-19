@@ -21,6 +21,7 @@ export interface ReliabilitySummary {
   withDevice: number;
   withoutDevice: number;
   staleOrOffline: number;
+  openSupportTickets?: number;
 }
 
 export interface ReliabilityVehicleRow {
@@ -53,6 +54,44 @@ export interface ReliabilityTimelineEvent {
   message?: string;
 }
 
+export interface ReliabilityOpsTicket {
+  id: string;
+  subject: string;
+  severity: string;
+  status: string;
+  slaDueAt?: string;
+  createdAt?: string;
+}
+
+export interface ReliabilityOpsInstall {
+  id: string;
+  status: string;
+  deviceId: string;
+  createdAt?: string;
+}
+
+export interface ReliabilityOpsWarranty {
+  id: string;
+  status: string;
+  provider?: string;
+  endsAt?: string;
+}
+
+export interface ReliabilityOpsRma {
+  id: string;
+  status: string;
+  reason?: string;
+  createdAt?: string;
+}
+
+export interface ReliabilityOpsContext {
+  openTickets: ReliabilityOpsTicket[];
+  activeInstallSessions: ReliabilityOpsInstall[];
+  warranty?: ReliabilityOpsWarranty | null;
+  openRmaCases?: ReliabilityOpsRma[];
+  actions: Array<{ code: string; target?: string }>;
+}
+
 export interface ReliabilityViewProps {
   summary: ReliabilitySummary | null;
   rows: ReliabilityVehicleRow[];
@@ -67,6 +106,19 @@ export interface ReliabilityViewProps {
   selectedVehicleId?: string | null;
   timelineEvents?: ReliabilityTimelineEvent[];
   timelineLoading?: boolean;
+  opsContext?: ReliabilityOpsContext | null;
+  opsContextLoading?: boolean;
+  canWrite?: boolean;
+  hasSupport?: boolean;
+  hasInstall?: boolean;
+  hasWarranty?: boolean;
+  creatingTicket?: boolean;
+  onCreateSupportTicket?: () => void;
+  onViewSupportTicket?: (ticketId: string) => void;
+  onCreateInstallSession?: () => void;
+  onViewInstallSession?: (sessionId: string) => void;
+  onViewWarranty?: (warrantyId: string) => void;
+  onViewRma?: (rmaId: string) => void;
   page?: number;
   pageSize?: number;
   total?: number;
@@ -122,6 +174,19 @@ export function ReliabilityView({
   selectedVehicleId,
   timelineEvents = [],
   timelineLoading,
+  opsContext,
+  opsContextLoading,
+  canWrite,
+  hasSupport,
+  hasInstall,
+  hasWarranty,
+  creatingTicket,
+  onCreateSupportTicket,
+  onViewSupportTicket,
+  onCreateInstallSession,
+  onViewInstallSession,
+  onViewWarranty,
+  onViewRma,
   page = 1,
   pageSize = 10,
   total,
@@ -250,6 +315,15 @@ export function ReliabilityView({
             {t('reliability.stats.needsAttentionHint', { pct: attentionPct })}
           </div>
         </div>
+        {hasSupport && typeof s.openSupportTickets === 'number' ? (
+          <div className={styles.statCard}>
+            <div className={styles.statLabel}>{t('reliability.stats.openTickets')}</div>
+            <div className={styles.statValueRow}>
+              <span className={styles.statValue}>{s.openSupportTickets}</span>
+            </div>
+            <div className={styles.fuelStatMeta}>{t('reliability.stats.openTicketsHint')}</div>
+          </div>
+        ) : null}
       </div>
 
       {s.staleOrOffline > 0 ? (
@@ -441,6 +515,164 @@ export function ReliabilityView({
               </button>
             </header>
             <div className={overlayStyles.formBody}>
+              {(opsContextLoading || opsContext) && (
+                <section style={{ marginBottom: 16 }}>
+                  <h3 className={overlayStyles.formTitle} style={{ fontSize: '0.95rem' }}>
+                    {t('reliability.ops.title')}
+                  </h3>
+                  {opsContextLoading ? (
+                    <p className={styles.muted}>{t('common.loading')}</p>
+                  ) : opsContext ? (
+                    <>
+                      {hasSupport && opsContext.openTickets.length > 0 ? (
+                        <div style={{ marginBottom: 12 }}>
+                          <div className={styles.muted} style={{ marginBottom: 6 }}>
+                            {t('reliability.ops.openTickets')}
+                          </div>
+                          <ul className={styles.skeletonList} style={{ listStyle: 'none', padding: 0 }}>
+                            {opsContext.openTickets.map((tk) => (
+                              <li key={tk.id} style={{ marginBottom: 8 }}>
+                                <button
+                                  type="button"
+                                  className={styles.linkBtn}
+                                  onClick={() => onViewSupportTicket?.(tk.id)}
+                                >
+                                  {tk.subject}
+                                </button>
+                                <span className={styles.muted}>
+                                  {' · '}
+                                  {tk.status}
+                                  {tk.slaDueAt ? ` · SLA ${fmtTime(tk.slaDueAt)}` : ''}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                      {hasInstall && opsContext.activeInstallSessions.length > 0 ? (
+                        <div style={{ marginBottom: 12 }}>
+                          <div className={styles.muted} style={{ marginBottom: 6 }}>
+                            {t('reliability.ops.activeInstalls')}
+                          </div>
+                          <ul className={styles.skeletonList} style={{ listStyle: 'none', padding: 0 }}>
+                            {opsContext.activeInstallSessions.map((sess) => (
+                              <li key={sess.id} style={{ marginBottom: 8 }}>
+                                <button
+                                  type="button"
+                                  className={styles.linkBtn}
+                                  onClick={() => onViewInstallSession?.(sess.id)}
+                                >
+                                  {sess.id}
+                                </button>
+                                <span className={styles.muted}>
+                                  {' · '}
+                                  {sess.status}
+                                  {sess.deviceId ? ` · ${sess.deviceId}` : ''}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                      {hasWarranty && opsContext.warranty ? (
+                        <div style={{ marginBottom: 12 }}>
+                          <div className={styles.muted} style={{ marginBottom: 6 }}>
+                            {t('reliability.ops.warranty')}
+                          </div>
+                          <button
+                            type="button"
+                            className={styles.linkBtn}
+                            onClick={() => onViewWarranty?.(opsContext.warranty!.id)}
+                          >
+                            {opsContext.warranty.provider || opsContext.warranty.id}
+                          </button>
+                          <span className={styles.muted}>
+                            {' · '}
+                            {opsContext.warranty.status}
+                            {opsContext.warranty.endsAt
+                              ? ` · ${t('reliability.ops.warrantyEnds', { date: fmtTime(opsContext.warranty.endsAt) })}`
+                              : ''}
+                          </span>
+                        </div>
+                      ) : null}
+                      {hasWarranty && (opsContext.openRmaCases || []).length > 0 ? (
+                        <div style={{ marginBottom: 12 }}>
+                          <div className={styles.muted} style={{ marginBottom: 6 }}>
+                            {t('reliability.ops.openRma')}
+                          </div>
+                          <ul className={styles.skeletonList} style={{ listStyle: 'none', padding: 0 }}>
+                            {(opsContext.openRmaCases || []).map((rma) => (
+                              <li key={rma.id} style={{ marginBottom: 8 }}>
+                                <button
+                                  type="button"
+                                  className={styles.linkBtn}
+                                  onClick={() => onViewRma?.(rma.id)}
+                                >
+                                  {rma.reason || rma.id}
+                                </button>
+                                <span className={styles.muted}>
+                                  {' · '}
+                                  {rma.status}
+                                </span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
+                      <div className={styles.triageFilterRow}>
+                        {opsContext.actions.map((action) => {
+                          if (action.code === 'create_support_ticket' && hasSupport && canWrite) {
+                            return (
+                              <Button
+                                key={action.code}
+                                variant="primary"
+                                disabled={creatingTicket}
+                                onClick={() => onCreateSupportTicket?.()}
+                              >
+                                {t('reliability.ops.createTicket')}
+                              </Button>
+                            );
+                          }
+                          if (action.code === 'view_support_ticket' && action.target && hasSupport) {
+                            return (
+                              <Button
+                                key={`${action.code}-${action.target}`}
+                                variant="secondary"
+                                onClick={() => onViewSupportTicket?.(action.target!)}
+                              >
+                                {t('reliability.ops.viewTicket')}
+                              </Button>
+                            );
+                          }
+                          if (action.code === 'create_install_session' && hasInstall && canWrite) {
+                            return (
+                              <Button
+                                key={action.code}
+                                variant="secondary"
+                                onClick={() => onCreateInstallSession?.()}
+                              >
+                                {t('reliability.ops.createInstall')}
+                              </Button>
+                            );
+                          }
+                          if (action.code === 'view_install_session' && action.target && hasInstall) {
+                            return (
+                              <Button
+                                key={`${action.code}-${action.target}`}
+                                variant="secondary"
+                                onClick={() => onViewInstallSession?.(action.target!)}
+                              >
+                                {t('reliability.ops.viewInstall')}
+                              </Button>
+                            );
+                          }
+                          return null;
+                        })}
+                      </div>
+                    </>
+                  ) : null}
+                </section>
+              )}
               {timelineLoading ? (
                 <p className={styles.muted}>{t('common.loading')}</p>
               ) : timelineEvents.length === 0 ? (

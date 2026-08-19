@@ -642,7 +642,9 @@
       "needsAttention": "تحتاج انتباه",
       "needsAttentionHint": "{{pct}}% من الأسطول قديم أو غير متصل",
       "offline": "غير متصل",
-      "withoutDevice": "بدون جهاز"
+      "withoutDevice": "بدون جهاز",
+      "openTickets": "تذاكر مفتوحة",
+      "openTicketsHint": "تذاكر الدعم المرتبطة بمركبة ما زالت مفتوحة"
     },
     "unpairedDevices": "{{count}} جهاز غير مقترن",
     "countDiffers": "واجهة الموثوقية {{api}} · الأسطول {{fleet}}",
@@ -673,6 +675,24 @@
       "presence_online": "أصبح متصلًا",
       "presence_offline": "أصبح غير متصل",
       "presence_stale": "أصبحت بياناته قديمة"
+    },
+    "ops": {
+      "title": "الدعم وعمليات الميدان",
+      "openTickets": "تذاكر الدعم المفتوحة",
+      "activeInstalls": "جلسات التثبيت النشطة",
+      "createTicket": "فتح تذكرة دعم",
+      "viewTicket": "عرض التذكرة",
+      "createInstall": "بدء جلسة تثبيت",
+      "viewInstall": "عرض التثبيت",
+      "ticketCreated": "تم فتح تذكرة الدعم",
+      "ticketFailed": "تعذّر فتح التذكرة",
+      "installCreated": "تم إنشاء جلسة التثبيت",
+      "installFailed": "تعذّر إنشاء الجلسة",
+      "installNeedsDevice": "لا يوجد جهاز معيّن",
+      "installNeedsDeviceHint": "عيّن جهازًا لهذه المركبة أو اختر واحدًا من شاشة التثبيت.",
+      "warranty": "ضمان الجهاز",
+      "warrantyEnds": "ينتهي {{date}}",
+      "openRma": "حالات RMA مفتوحة"
     }
   },
   "install": {
@@ -1910,6 +1930,7 @@
       "maintenance": "صيانة",
       "dispatch": "توزيع",
       "compliance": "امتثال",
+      "hardware": "الأجهزة",
       "other": "أخرى"
     },
     "nextAction": "الإجراء التالي",
@@ -1919,6 +1940,7 @@
       "resolveMaintenance": "أغلق أو أعد جدولة أمر العمل المُعيق.",
       "reviewDvir": "راجع DVIR الفاشل قبل إعادة المركبة للخدمة.",
       "reviewIdle": "راجع سياق التوقف الطويل وتعيين السائق.",
+      "openReliability": "افتح المركبة في موثوقية الأسطول لتشخيص صحة الجهاز.",
       "review": "راجع التفاصيل واتخذ الإجراء المرتبط."
     },
     "job": "المهمة",
@@ -1927,6 +1949,7 @@
     "info": "معلومات",
     "openJob": "المهمة",
     "openVehicle": "المركبة",
+    "openReliability": "الموثوقية",
     "openAlert": "التنبيه"
   },
   "billing": {

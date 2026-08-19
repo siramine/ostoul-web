@@ -26,6 +26,7 @@ import type {
 } from '../data/domains';
 import type { ApiKey, WorkOrder } from '../data/types';
 import type { OstoulContextValue } from './OstoulProvider';
+import { linkReliabilityVehicle } from './entityLinks';
 import {
   manageAsset,
   manageBranch,
@@ -255,7 +256,12 @@ export function ticketRowActions(
 ): RowAction[] {
   const run = (action: string) => () => void manageTicket(app, t, action);
   const status = String(t.status || '').toLowerCase();
-  const actions: RowAction[] = [edit(run('edit'))];
+  const actions: RowAction[] = [];
+  const openReliability = linkReliabilityVehicle(app, t.vehicleId);
+  if (openReliability && (app.entitlements || []).includes('reliability')) {
+    actions.push(act('reliability', 'View reliability', 'activity', openReliability, 'accent'));
+  }
+  actions.push(edit(run('edit')));
   if (status !== 'resolved' && status !== 'closed') {
     actions.push(
       act('resolve', 'Resolve', 'check', run('resolve'), 'success'),

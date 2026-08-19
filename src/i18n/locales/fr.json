@@ -619,7 +619,9 @@
       "needsAttention": "À traiter",
       "needsAttentionHint": "{{pct}}% de la flotte obsolète ou hors ligne",
       "offline": "Hors ligne",
-      "withoutDevice": "Sans appareil"
+      "withoutDevice": "Sans appareil",
+      "openTickets": "Tickets ouverts",
+      "openTicketsHint": "Tickets support liés à un véhicule encore ouverts"
     },
     "emptyAll": "Aucun véhicule",
     "emptyAllHint": "Ajoutez des véhicules et assignez des appareils pour suivre la santé.",
@@ -648,6 +650,24 @@
       "presence_online": "En ligne",
       "presence_offline": "Hors ligne",
       "presence_stale": "Devenu obsolète"
+    },
+    "ops": {
+      "title": "Support et ops terrain",
+      "openTickets": "Tickets support ouverts",
+      "activeInstalls": "Sessions d'installation actives",
+      "createTicket": "Ouvrir un ticket support",
+      "viewTicket": "Voir le ticket",
+      "createInstall": "Démarrer une installation",
+      "viewInstall": "Voir l'installation",
+      "ticketCreated": "Ticket support ouvert",
+      "ticketFailed": "Impossible d'ouvrir le ticket",
+      "installCreated": "Session d'installation créée",
+      "installFailed": "Impossible de créer la session",
+      "installNeedsDevice": "Aucun appareil assigné",
+      "installNeedsDeviceHint": "Assignez un appareil à ce véhicule ou choisissez-en un dans Installation.",
+      "warranty": "Garantie appareil",
+      "warrantyEnds": "expire le {{date}}",
+      "openRma": "Dossiers RMA ouverts"
     }
   },
   "install": {
@@ -1877,6 +1897,7 @@
       "maintenance": "Maintenance",
       "dispatch": "Dispatch",
       "compliance": "Conformité",
+      "hardware": "Matériel",
       "other": "Autre"
     },
     "nextAction": "Action suivante",
@@ -1886,6 +1907,7 @@
       "resolveMaintenance": "Clôturer ou replanifier l'ordre de travail bloquant.",
       "reviewDvir": "Revoir le DVIR en échec avant remise en service.",
       "reviewIdle": "Vérifier le contexte d'inactivité et l'affectation conducteur.",
+      "openReliability": "Ouvrir le véhicule dans Fiabilité flotte pour trier la santé de l'appareil.",
       "review": "Revoir les détails et suivre l'action liée."
     },
     "job": "Mission",
@@ -1894,6 +1916,7 @@
     "info": "info",
     "openJob": "Mission",
     "openVehicle": "Véhicule",
+    "openReliability": "Fiabilité",
     "openAlert": "Alerte"
   },
   "billing": {

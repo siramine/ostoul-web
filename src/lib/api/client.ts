@@ -1548,6 +1548,7 @@ export const api = {
       withDevice: number;
       withoutDevice: number;
       staleOrOffline: number;
+      openSupportTickets?: number;
     }>('/reliability/summary');
   },
   reliabilityVehicles(params?: { presence?: string; q?: string; page?: number; pageSize?: number }) {
@@ -1570,6 +1571,25 @@ export const api = {
   },
   reliabilityVehicle(id: string) {
     return request<Record<string, unknown>>(`/reliability/vehicles/${encodeURIComponent(id)}`);
+  },
+  reliabilityVehicleOpsContext(id: string) {
+    return request<{
+      vehicle: Record<string, unknown>;
+      openTickets: Array<Record<string, unknown>>;
+      activeInstallSessions: Array<Record<string, unknown>>;
+      warranty?: Record<string, unknown> | null;
+      openRmaCases?: Array<Record<string, unknown>>;
+      actions: Array<{ code: string; target?: string }>;
+    }>(`/reliability/vehicles/${encodeURIComponent(id)}/ops-context`);
+  },
+  createReliabilitySupportTicket(id: string, body?: { recommendation?: string; note?: string }) {
+    return request<Record<string, unknown>>(
+      `/reliability/vehicles/${encodeURIComponent(id)}/support-ticket`,
+      {
+        method: 'POST',
+        body: JSON.stringify(body || {}),
+      },
+    );
   },
   createTrackingLink(
     jobId: string,

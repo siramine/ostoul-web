@@ -50,6 +50,21 @@ const emptyDevice = (
   ...partial,
 });
 
+/** Deep-link into reliability vehicle drawer (timeline + ops context). */
+export const RELIABILITY_VEHICLE_KEY = 'ostoul.reliabilityVehicleId';
+
+export function linkReliabilityVehicle(
+  app: OstoulContextValue,
+  vehicleId?: string | null,
+): (() => void) | undefined {
+  const key = String(vehicleId || '').trim();
+  if (!key) return undefined;
+  return () => {
+    sessionStorage.setItem(RELIABILITY_VEHICLE_KEY, key);
+    app.navigate('reliability');
+  };
+}
+
 /** Open vehicle detail by id or plate. */
 export function linkVehicle(
   app: OstoulContextValue,

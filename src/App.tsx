@@ -67,6 +67,7 @@ import {
   manageRentalAgreement,
   manageRentalBlock,
   manageJobSchedule,
+  manageTicket,
 } from './app/catalogActions';
 import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
@@ -99,7 +100,7 @@ import {
   type VerticalExceptionCounts,
 } from './lib/verticalExceptions';
 import type { CatalogKey } from './app/catalogLoaders';
-import { linkAsset, linkDriver, linkVehicle } from './app/entityLinks';
+import { linkAsset, linkDriver, linkVehicle, RELIABILITY_VEHICLE_KEY } from './app/entityLinks';
 import { BUILT_VIEWS, compass, statusMeta } from './lib/meta';
 import {
   AlertsView,
@@ -122,6 +123,7 @@ import {
   type OverviewActionItem,
   PlaceholderView,
   ReliabilityView,
+  type ReliabilityOpsContext,
   ColdChainLiveView,
   ColdChainOpsView,
   ConstructionView,
@@ -301,6 +303,7 @@ function exceptionActionHint(
   if (k.includes('blocking_wo')) return tr('exceptions.action.resolveMaintenance');
   if (k.includes('dvir')) return tr('exceptions.action.reviewDvir');
   if (k.includes('idle')) return tr('exceptions.action.reviewIdle');
+  if (k.startsWith('hardware_')) return tr('exceptions.action.openReliability');
   return tr('exceptions.action.review');
 }
 
@@ -454,6 +457,11 @@ function AuthenticatedApp() {
     Array<{ id: string; at?: string; kind?: string; summary?: string; message?: string }>
   >([]);
   const [reliabilityTimelineLoading, setReliabilityTimelineLoading] = useState(false);
+  const [reliabilityOpsContext, setReliabilityOpsContext] = useState<ReliabilityOpsContext | null>(
+    null,
+  );
+  const [reliabilityOpsLoading, setReliabilityOpsLoading] = useState(false);
+  const [reliabilityCreatingTicket, setReliabilityCreatingTicket] = useState(false);
   const [reliabilityTotal, setReliabilityTotal] = useState(0);
   const [onboardingLoading, setOnboardingLoading] = useState(false);
   const [onboardingSteps, setOnboardingSteps] = useState<OnboardingStepRow[]>([]);
@@ -973,7 +981,19 @@ function AuthenticatedApp() {
           pageSize: app.listPageSize,
         }),
       ]);
-      setReliabilitySummary(summary);
+      setReliabilitySummary({
+        totalVehicles: Number(summary.totalVehicles ?? 0),
+        online: Number(summary.online ?? 0),
+        stale: Number(summary.stale ?? 0),
+        offline: Number(summary.offline ?? 0),
+        withDevice: Number(summary.withDevice ?? 0),
+        withoutDevice: Number(summary.withoutDevice ?? 0),
+        staleOrOffline: Number(summary.staleOrOffline ?? 0),
+        openSupportTickets:
+          typeof summary.openSupportTickets === 'number'
+            ? summary.openSupportTickets
+            : undefined,
+      });
       const items = list.items || [];
       setReliabilityTotal(Number(list.total ?? items.length));
       setReliabilityRows(
@@ -1017,6 +1037,86 @@ function AuthenticatedApp() {
     } finally {
       setReliabilityLoading(false);
     }
+  };
+
+  const loadReliabilityVehicleDetail = (vehicleId: string) => {
+    setReliabilitySelectedId(vehicleId);
+    setReliabilityTimelineLoading(true);
+    setReliabilityOpsLoading(true);
+    void Promise.all([
+      api.reliabilityVehicleTimeline(vehicleId),
+      api.reliabilityVehicleOpsContext(vehicleId),
+    ])
+      .then(([timelineRes, opsRes]) => {
+        setReliabilityTimeline(
+          (timelineRes.events || []).map((e, i) => ({
+            id: String(e.id || `${vehicleId}-${i}`),
+            at: e.at ? String(e.at) : undefined,
+            kind: e.kind ? String(e.kind) : undefined,
+            summary: e.summary ? String(e.summary) : undefined,
+            message: e.summary
+              ? String(e.summary)
+              : e.message
+                ? String(e.message)
+                : undefined,
+          })),
+        );
+        setReliabilityOpsContext({
+          openTickets: (opsRes.openTickets || []).map((tk) => ({
+            id: String(tk.id || ''),
+            subject: String(tk.subject || ''),
+            severity: String(tk.severity || ''),
+            status: String(tk.status || ''),
+            slaDueAt: tk.slaDueAt ? String(tk.slaDueAt) : undefined,
+            createdAt: tk.createdAt ? String(tk.createdAt) : undefined,
+          })),
+          activeInstallSessions: (opsRes.activeInstallSessions || []).map((sess) => ({
+            id: String(sess.id || ''),
+            status: String(sess.status || ''),
+            deviceId: String(sess.deviceId || ''),
+            createdAt: sess.createdAt ? String(sess.createdAt) : undefined,
+          })),
+          actions: (opsRes.actions || []).map((a) => ({
+            code: String(a.code || ''),
+            target: a.target ? String(a.target) : undefined,
+          })),
+          warranty: opsRes.warranty
+            ? {
+                id: String((opsRes.warranty as Record<string, unknown>).id || ''),
+                status: String((opsRes.warranty as Record<string, unknown>).status || ''),
+                provider: (opsRes.warranty as Record<string, unknown>).provider
+                  ? String((opsRes.warranty as Record<string, unknown>).provider)
+                  : undefined,
+                endsAt: (opsRes.warranty as Record<string, unknown>).endsAt
+                  ? String((opsRes.warranty as Record<string, unknown>).endsAt)
+                  : undefined,
+              }
+            : null,
+          openRmaCases: (opsRes.openRmaCases || []).map((c) => ({
+            id: String((c as Record<string, unknown>).id || ''),
+            status: String((c as Record<string, unknown>).status || ''),
+            reason: (c as Record<string, unknown>).reason
+              ? String((c as Record<string, unknown>).reason)
+              : undefined,
+            createdAt: (c as Record<string, unknown>).createdAt
+              ? String((c as Record<string, unknown>).createdAt)
+              : undefined,
+          })),
+        });
+      })
+      .catch(() => {
+        setReliabilityTimeline([]);
+        setReliabilityOpsContext(null);
+      })
+      .finally(() => {
+        setReliabilityTimelineLoading(false);
+        setReliabilityOpsLoading(false);
+      });
+  };
+
+  const openReliabilityVehicle = (vehicleId: string) => {
+    sessionStorage.setItem(RELIABILITY_VEHICLE_KEY, vehicleId);
+    app.navigate('reliability');
   };
 
   useEffect(() => {
@@ -1144,6 +1244,15 @@ function AuthenticatedApp() {
     app.vehicles.find((v) => v.id === app.selected)?.lat == null,
     t,
   ]);
+
+  useEffect(() => {
+    if (app.view !== 'reliability' || !app.apiConnected) return;
+    const pending = sessionStorage.getItem(RELIABILITY_VEHICLE_KEY);
+    if (!pending) return;
+    sessionStorage.removeItem(RELIABILITY_VEHICLE_KEY);
+    loadReliabilityVehicleDetail(pending);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected]);
 
   useEffect(() => {
     if (app.view !== 'exceptions' || !app.apiConnected) return;
@@ -4633,6 +4742,7 @@ function AuthenticatedApp() {
               });
             });
         }}
+        onOpenReliability={openReliabilityVehicle}
       />
     );
   } else if (app.view === 'reliability') {
@@ -4661,29 +4771,88 @@ function AuthenticatedApp() {
           setReliabilitySelectedId(null);
           setReliabilityTimeline([]);
           setReliabilityTimelineLoading(false);
+          setReliabilityOpsContext(null);
+          setReliabilityOpsLoading(false);
         }}
-        onSelectVehicle={(vehicleId) => {
-          setReliabilitySelectedId(vehicleId);
-          setReliabilityTimelineLoading(true);
+        onSelectVehicle={loadReliabilityVehicleDetail}
+        opsContext={reliabilityOpsContext}
+        opsContextLoading={reliabilityOpsLoading}
+        canWrite={allowWrite}
+        hasSupport={(app.entitlements || []).includes('support')}
+        hasInstall={(app.entitlements || []).includes('install_workflow')}
+        hasWarranty={(app.entitlements || []).includes('warranty')}
+        creatingTicket={reliabilityCreatingTicket}
+        onCreateSupportTicket={() => {
+          if (!reliabilitySelectedId || !allowWrite) return;
+          setReliabilityCreatingTicket(true);
           void api
-            .reliabilityVehicleTimeline(vehicleId)
-            .then((res) => {
-              setReliabilityTimeline(
-                (res.events || []).map((e, i) => ({
-                  id: String(e.id || `${vehicleId}-${i}`),
-                  at: e.at ? String(e.at) : undefined,
-                  kind: e.kind ? String(e.kind) : undefined,
-                  summary: e.summary ? String(e.summary) : undefined,
-                  message: e.summary
-                    ? String(e.summary)
-                    : e.message
-                      ? String(e.message)
-                      : undefined,
-                })),
-              );
+            .createReliabilitySupportTicket(reliabilitySelectedId)
+            .then((ticket) => {
+              app.pushToast({
+                tone: 'success',
+                title: t('reliability.ops.ticketCreated'),
+                msg: String(ticket.subject || ticket.id || ''),
+              });
+              loadReliabilityVehicleDetail(reliabilitySelectedId);
             })
-            .catch(() => setReliabilityTimeline([]))
-            .finally(() => setReliabilityTimelineLoading(false));
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: t('reliability.ops.ticketFailed'),
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            )
+            .finally(() => setReliabilityCreatingTicket(false));
+        }}
+        onViewSupportTicket={(ticketId) => {
+          const found = app.catalog.tickets.find((tk) => tk.id === ticketId);
+          app.navigate('tickets');
+          if (found) void manageTicket(app, found, 'edit');
+        }}
+        onCreateInstallSession={() => {
+          const row = reliabilityRows.find((r) => r.vehicleId === reliabilitySelectedId);
+          const deviceId = row?.deviceId;
+          if (!deviceId) {
+            app.pushToast({
+              tone: 'warning',
+              title: t('reliability.ops.installNeedsDevice'),
+              msg: t('reliability.ops.installNeedsDeviceHint'),
+            });
+            app.navigate('install');
+            return;
+          }
+          void api
+            .createInstallation({ deviceId, vehicleId: reliabilitySelectedId || undefined })
+            .then((sess) => {
+              const mapped = mapInstallSession(sess);
+              app.pushToast({
+                tone: 'success',
+                title: t('reliability.ops.installCreated'),
+                msg: mapped.id,
+              });
+              app.goDetail('install', { id: mapped.id, crumb: mapped.id });
+              setInstallSession(mapped);
+              void refreshInstallations();
+              loadReliabilityVehicleDetail(reliabilitySelectedId!);
+            })
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: t('reliability.ops.installFailed'),
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onViewInstallSession={(sessionId) => {
+          app.navigate('install');
+          app.goDetail('install', { id: sessionId, crumb: sessionId });
+          void loadInstallSession(sessionId);
+        }}
+        onViewWarranty={() => {
+          app.navigate('warranties');
+        }}
+        onViewRma={() => {
+          app.navigate('rma');
         }}
         onOpenVehicle={(vehicleId) => {
           const v = app.vehicles.find((x) => x.id === vehicleId);

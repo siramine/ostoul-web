@@ -25,6 +25,7 @@ export interface ExceptionsViewProps {
   onOpenJob?: (jobId: string) => void;
   onOpenVehicle?: (vehicleId: string) => void;
   onOpenAlert?: (alertId: string) => void;
+  onOpenReliability?: (vehicleId: string) => void;
 }
 
 type SeverityFilter = 'all' | 'critical' | 'warning';
@@ -40,8 +41,9 @@ function severityMeta(sev: string): { color: string; bg: string; label: string; 
   return { color: 'var(--blue)', bg: 'var(--blue-subtle)', label: sev || 'info', rank: 2 };
 }
 
-function kindCategory(kind: string): 'fuel' | 'maintenance' | 'dispatch' | 'compliance' | 'other' {
+function kindCategory(kind: string): 'fuel' | 'maintenance' | 'dispatch' | 'compliance' | 'hardware' | 'other' {
   const k = kind.toLowerCase();
+  if (k.startsWith('hardware_')) return 'hardware';
   if (k.includes('fuel')) return 'fuel';
   if (k.includes('wo') || k.includes('maintenance') || k.includes('dvir')) return 'maintenance';
   if (k.includes('offline') || k.includes('job') || k.includes('idle')) return 'dispatch';
@@ -55,6 +57,7 @@ export function ExceptionsView({
   onOpenJob,
   onOpenVehicle,
   onOpenAlert,
+  onOpenReliability,
 }: ExceptionsViewProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -98,6 +101,7 @@ export function ExceptionsView({
     if (k.includes('blocking_wo')) return t('exceptions.action.resolveMaintenance');
     if (k.includes('dvir')) return t('exceptions.action.reviewDvir');
     if (k.includes('idle')) return t('exceptions.action.reviewIdle');
+    if (k.startsWith('hardware_')) return t('exceptions.action.openReliability');
     return t('exceptions.action.review');
   };
 
@@ -111,6 +115,8 @@ export function ExceptionsView({
         return t('exceptions.category.dispatch');
       case 'compliance':
         return t('exceptions.category.compliance');
+      case 'hardware':
+        return t('exceptions.category.hardware');
       default:
         return t('exceptions.category.other');
     }
@@ -249,7 +255,15 @@ export function ExceptionsView({
                           onClick: () => onOpenJob(r.jobId!),
                         });
                       }
-                      if (r.vehicleId && onOpenVehicle) {
+                      if (r.vehicleId && onOpenReliability && r.kind.toLowerCase().startsWith('hardware_')) {
+                        actions.push({
+                          id: 'reliability',
+                          label: t('exceptions.openReliability'),
+                          icon: 'activity',
+                          tone: 'accent',
+                          onClick: () => onOpenReliability(r.vehicleId!),
+                        });
+                      } else if (r.vehicleId && onOpenVehicle) {
                         actions.push({
                           id: 'vehicle',
                           label: t('exceptions.openVehicle'),

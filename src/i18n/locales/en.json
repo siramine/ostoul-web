@@ -642,7 +642,9 @@
       "needsAttention": "Needs attention",
       "needsAttentionHint": "{{pct}}% of fleet stale or offline",
       "offline": "Offline",
-      "withoutDevice": "No device"
+      "withoutDevice": "No device",
+      "openTickets": "Open tickets",
+      "openTicketsHint": "Vehicle-linked support tickets still open"
     },
     "unpairedDevices": "{{count}} unpaired device",
     "countDiffers": "reliability API {{api}} · fleet {{fleet}}",
@@ -673,6 +675,24 @@
       "presence_online": "Came online",
       "presence_offline": "Went offline",
       "presence_stale": "Became stale"
+    },
+    "ops": {
+      "title": "Support & field ops",
+      "openTickets": "Open support tickets",
+      "activeInstalls": "Active install sessions",
+      "createTicket": "Open support ticket",
+      "viewTicket": "View ticket",
+      "createInstall": "Start install session",
+      "viewInstall": "View install",
+      "ticketCreated": "Support ticket opened",
+      "ticketFailed": "Could not open ticket",
+      "installCreated": "Install session created",
+      "installFailed": "Could not create install session",
+      "installNeedsDevice": "No device assigned",
+      "installNeedsDeviceHint": "Assign a device to this vehicle or pick one in Install.",
+      "warranty": "Device warranty",
+      "warrantyEnds": "ends {{date}}",
+      "openRma": "Open RMA cases"
     }
   },
   "install": {
@@ -1960,6 +1980,7 @@
       "maintenance": "Maintenance",
       "dispatch": "Dispatch",
       "compliance": "Compliance",
+      "hardware": "Hardware",
       "other": "Other"
     },
     "nextAction": "Next action",
@@ -1969,6 +1990,7 @@
       "resolveMaintenance": "Clear or reschedule the blocking work order.",
       "reviewDvir": "Review the failed DVIR before the vehicle returns to service.",
       "reviewIdle": "Check idle timeout context and driver assignment.",
+      "openReliability": "Open the vehicle in Fleet Reliability to triage device health.",
       "review": "Review details and take the linked action."
     },
     "job": "Job",
@@ -1977,6 +1999,7 @@
     "info": "info",
     "openJob": "Job",
     "openVehicle": "Vehicle",
+    "openReliability": "Reliability",
     "openAlert": "Alert"
   },
   "billing": {
