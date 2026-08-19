@@ -2282,6 +2282,8 @@ function AuthenticatedApp() {
         return ['coPairs'];
       case 'maintenance':
         return ['maintenance'];
+      case 'maintenancePmDue':
+        return ['maintenancePmDue', 'maintenance'];
       case 'hardwareStock':
         return ['hardwareStockItems', 'sites'];
       case 'warranties':
@@ -2465,6 +2467,7 @@ function AuthenticatedApp() {
       branches: 'branches',
       roles: 'custom_roles',
       maintenanceVendors: 'maintenance_depth',
+      maintenancePmDue: 'maintenance_depth',
       maintenanceTemplates: 'maintenance_depth',
       complianceDocTypes: 'maintenance_depth',
       maintenanceReminders: 'maintenance_depth',
@@ -3188,14 +3191,26 @@ function AuthenticatedApp() {
         }
         onOpenOnboarding={() => app.navigate('onboarding')}
         dueSoon={{
-          workOrders: app.catalog.maintenance.filter(
-            (w) => w.status === 'due-soon' || w.status === 'overdue',
-          ).length,
+          workOrders: (() => {
+            const pm = app.catalog.maintenancePmDueSummary;
+            if (pm && (app.entitlements || []).includes('maintenance_depth')) {
+              return pm.overdue + pm.dueSoon;
+            }
+            return app.catalog.maintenance.filter(
+              (w) => w.status === 'due-soon' || w.status === 'overdue',
+            ).length;
+          })(),
           complianceDocs: app.catalog.complianceDocs.filter(
             (d) => d.status === 'expiring' || d.status === 'expired',
           ).length,
         }}
-        onOpenMaintenance={() => app.navigate('maintenance')}
+        onOpenMaintenance={() =>
+          app.navigate(
+            (app.entitlements || []).includes('maintenance_depth')
+              ? 'maintenancePmDue'
+              : 'maintenance',
+          )
+        }
         onOpenCompliance={() => app.navigate('compliance')}
         activeJobs={
           overviewCharts.loaded && app.apiConnected

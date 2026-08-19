@@ -108,6 +108,7 @@ export const NAV_GROUPS: NavGroup[] = [
     group: 'Maintenance',
     items: [
       { id: 'maintenance', label: 'Maintenance', icon: 'wrench' },
+      { id: 'maintenancePmDue', label: 'PM due', icon: 'clock' },
       { id: 'maintenanceVendors', label: 'Vendors', icon: 'building-2' },
       { id: 'maintenanceTemplates', label: 'Service templates', icon: 'clipboard-list' },
       { id: 'complianceDocTypes', label: 'Doc types', icon: 'file-text' },

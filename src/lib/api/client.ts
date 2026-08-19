@@ -2663,6 +2663,13 @@ export const api = {
   listMaintenance() {
     return request<{ items: Record<string, unknown>[] }>('/maintenance');
   },
+  listMaintenancePmDue() {
+    return request<{
+      daysBefore: number;
+      summary: Record<string, unknown>;
+      items: Record<string, unknown>[];
+    }>('/maintenance/pm-due');
+  },
   listWorkOrders() {
     return request<{ items: Record<string, unknown>[] }>('/work-orders');
   },

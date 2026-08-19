@@ -72,6 +72,7 @@
     "classes": "Vehicle Classes",
     "groups": "Vehicle Groups",
     "maintenance": "Maintenance",
+    "maintenancePmDue": "PM due",
     "maintenanceVendors": "Vendors",
     "maintenanceTemplates": "Service templates",
     "complianceDocTypes": "Doc types",
@@ -1042,6 +1043,8 @@
     "filter": {
       "dateRange": "Date range",
       "status": "Status",
+      "urgency": "Urgency",
+      "kind": "Kind",
       "vehicle": "Vehicle",
       "group": "Group",
       "class": "Class",
@@ -1237,6 +1240,14 @@
         "cost": "Cost",
         "status": "Status"
       }
+    },
+    "maintenancePmDue": {
+      "title": "PM due",
+      "subtitleCounts": "{{overdue}} overdue · {{dueSoon}} due soon · {{gaps}} schedule gaps",
+      "search": "Search vehicle, service, template…",
+      "kindWorkOrder": "Work order",
+      "kindScheduleGap": "Schedule gap",
+      "blocksDispatch": "Blocks dispatch"
     },
     "ota": {
       "title": "OTA Campaigns",

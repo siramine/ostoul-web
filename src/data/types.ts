@@ -28,6 +28,7 @@ export type AppView =
   | 'audit'
   | 'apikeys'
   | 'maintenance'
+  | 'maintenancePmDue'
   | 'fuelLogs'
   | 'ota'
   | 'otaDetail'
@@ -358,6 +359,35 @@ export interface WorkOrder {
   assignee: string;
   status: WorkOrderStatus;
   cost: string;
+}
+
+export type MaintenancePmDueUrgency = 'overdue' | 'due_soon';
+export type MaintenancePmDueKind = 'work_order' | 'schedule_gap';
+
+export interface MaintenancePmDueItem {
+  id: string;
+  kind: MaintenancePmDueKind;
+  urgency: MaintenancePmDueUrgency;
+  vehicleId?: string;
+  vehicle: string;
+  templateId?: string;
+  templateName?: string;
+  workOrderId?: string;
+  scheduleId?: string;
+  serviceType: string;
+  due: string;
+  detail?: string;
+  blocksDispatch?: boolean;
+  priority?: string;
+  assignee?: string;
+  workOrderStatus?: string;
+}
+
+export interface MaintenancePmDueSummary {
+  overdue: number;
+  dueSoon: number;
+  scheduleGap: number;
+  total: number;
 }
 
 export interface OtaCampaign {

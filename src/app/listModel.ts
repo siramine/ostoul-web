@@ -1,4 +1,4 @@
-import type { AppView, Vehicle } from '../data/types';
+import type { AppView, Vehicle, MaintenancePmDueItem } from '../data/types';
 import type {
   DataTableCell,
   DataTableColumn,
@@ -120,6 +120,19 @@ function tt(key: string, fallback: string, opts?: Record<string, unknown>): stri
   return String(i18n.t(key, { defaultValue: fallback, ...opts }));
 }
 
+function openPmDueItem(app: OstoulContextValue, item: MaintenancePmDueItem) {
+  if (item.kind === 'work_order' && item.workOrderId) {
+    const wo = app.catalog.maintenance.find((w) => w.id === item.workOrderId);
+    if (wo) {
+      void manageWorkOrder(app, wo, 'edit');
+      return;
+    }
+  }
+  if (item.vehicle) {
+    linkVehicle(app, item.vehicle)?.();
+  }
+}
+
 const LIST_VIEWS: AppView[] = [
   'trips',
   'vehicles',
@@ -129,6 +142,7 @@ const LIST_VIEWS: AppView[] = [
   'audit',
   'apikeys',
   'maintenance',
+  'maintenancePmDue',
   'hardwareStock',
   'warranties',
   'rma',
@@ -681,6 +695,59 @@ export function buildListModel(
         () => void manageWorkOrder(app, w, 'edit'),
         { status: w.status, priority: w.priority, vehicle: w.vehicle },
         workOrderRowActions(app, w),
+      );
+    });
+  } else if (view === 'maintenancePmDue') {
+    title = tt('list.maintenancePmDue.title', 'PM due');
+    const pmSummary = cat.maintenancePmDueSummary;
+    subtitle = pmSummary
+      ? tt('list.maintenancePmDue.subtitleCounts', '{{overdue}} overdue · {{dueSoon}} due soon · {{gaps}} schedule gaps', {
+          overdue: pmSummary.overdue,
+          dueSoon: pmSummary.dueSoon,
+          gaps: pmSummary.scheduleGap,
+        })
+      : apiSubtitle(app.apiConnected, cat.maintenancePmDue.length, 'items', 'items');
+    ph = tt('list.maintenancePmDue.search', 'Search vehicle, service, template…');
+    filterDefs = [
+      {
+        id: 'urgency',
+        label: tt('list.filter.urgency', 'Urgency'),
+        options: optsFrom(cat.maintenancePmDue.map((i) => i.urgency)),
+      },
+      {
+        id: 'kind',
+        label: tt('list.filter.kind', 'Kind'),
+        options: optsFrom(cat.maintenancePmDue.map((i) => i.kind)),
+      },
+    ];
+    columns = cols('Vehicle', 'Service', 'Due', 'Urgency', 'Kind', 'Detail');
+    cat.maintenancePmDue.forEach((item) => {
+      const openVeh = linkVehicle(app, item.vehicle);
+      const urgencyMeta =
+        item.urgency === 'overdue'
+          ? badge(['Overdue', 'var(--red)', 'var(--red-subtle)'])
+          : badge(['Due soon', 'var(--amber)', 'var(--amber-subtle)']);
+      const kindLabel =
+        item.kind === 'schedule_gap'
+          ? tt('list.maintenancePmDue.kindScheduleGap', 'Schedule gap')
+          : tt('list.maintenancePmDue.kindWorkOrder', 'Work order');
+      add(
+        item.id,
+        [item.vehicle, item.serviceType, item.templateName, item.detail].filter(Boolean).join(' '),
+        [
+          openVeh && item.vehicle
+            ? link(item.vehicle, openVeh, { mono: true })
+            : text(item.vehicle || '—', { mono: true }),
+          text(item.serviceType || item.templateName || '—', { color: 'var(--text-2)' }),
+          text(item.due || '—', { color: 'var(--text-2)' }),
+          urgencyMeta,
+          text(kindLabel, { color: 'var(--text-2)' }),
+          text(item.detail || (item.blocksDispatch ? tt('list.maintenancePmDue.blocksDispatch', 'Blocks dispatch') : '—'), {
+            color: 'var(--text-2)',
+          }),
+        ],
+        () => openPmDueItem(app, item),
+        { urgency: item.urgency, kind: item.kind },
       );
     });
   } else if (view === 'ota') {

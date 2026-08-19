@@ -12,6 +12,8 @@ import type {
   UserStatus,
   WorkOrder,
   WorkOrderStatus,
+  MaintenancePmDueItem,
+  MaintenancePmDueSummary,
 } from '../data/types';
 import type {
   Asset,
@@ -123,6 +125,8 @@ export interface CatalogSlice {
   groups: VehicleGroup[];
   coPairs: CoPair[];
   maintenance: WorkOrder[];
+  maintenancePmDue: MaintenancePmDueItem[];
+  maintenancePmDueSummary: MaintenancePmDueSummary | null;
   hardwareStockItems: InventoryItem[];
   warranties: DeviceWarranty[];
   rma: RmaCase[];
@@ -183,6 +187,8 @@ export const emptyCatalog = (): CatalogSlice => ({
   groups: [],
   coPairs: [],
   maintenance: [],
+  maintenancePmDue: [],
+  maintenancePmDueSummary: null,
   hardwareStockItems: [],
   warranties: [],
   rma: [],
@@ -261,6 +267,8 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['coPairs'];
     case 'maintenance':
       return ['maintenance'];
+    case 'maintenancePmDue':
+      return ['maintenancePmDue', 'maintenance'];
     case 'hardwareStock':
       return ['hardwareStockItems', 'sites'];
     case 'warranties':
@@ -365,7 +373,7 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
     case 'sso':
       return ['sso'];
     case 'overview':
-      return ['maintenance', 'complianceDocs'];
+      return ['maintenance', 'maintenancePmDue', 'complianceDocs'];
     default:
       return [];
   }
@@ -471,6 +479,42 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           cost: str(w.cost),
         })),
       };
+    }
+    case 'maintenancePmDue': {
+      try {
+        const res = await api.listMaintenancePmDue();
+        const summary = res.summary || {};
+        return {
+          maintenancePmDue: (res.items || []).map(
+            (row): MaintenancePmDueItem => ({
+              id: str(row.id),
+              kind: (str(row.kind, 'work_order') as MaintenancePmDueItem['kind']),
+              urgency: (str(row.urgency, 'due_soon') as MaintenancePmDueItem['urgency']),
+              vehicleId: str(row.vehicleId) || undefined,
+              vehicle: str(row.vehicle),
+              templateId: str(row.templateId) || undefined,
+              templateName: str(row.templateName) || undefined,
+              workOrderId: str(row.workOrderId) || undefined,
+              scheduleId: str(row.scheduleId) || undefined,
+              serviceType: str(row.serviceType),
+              due: str(row.due),
+              detail: str(row.detail) || undefined,
+              blocksDispatch: row.blocksDispatch === true,
+              priority: str(row.priority) || undefined,
+              assignee: str(row.assignee) || undefined,
+              workOrderStatus: str(row.workOrderStatus) || undefined,
+            }),
+          ),
+          maintenancePmDueSummary: {
+            overdue: num(summary.overdue),
+            dueSoon: num(summary.dueSoon),
+            scheduleGap: num(summary.scheduleGap),
+            total: num(summary.total),
+          } satisfies MaintenancePmDueSummary,
+        };
+      } catch {
+        return { maintenancePmDue: [], maintenancePmDueSummary: null };
+      }
     }
     case 'hardwareStockItems': {
       const res = await api.listHardwareStockItems();

@@ -32,7 +32,7 @@ docker build \
   -t ostoul-web .
 ```
 
-Roadmap (API + web iterations): see [`docs/roadmap.md`](../ostoul-api/docs/roadmap.md) in the ostoul-api repo.
+Roadmap and API contracts: **[ostoul-api/docs/README.md](../ostoul-api/docs/README.md)** (start here). Iteration ledger: [`roadmap.md`](../ostoul-api/docs/roadmap.md). Forward priority: [`competitive-implementation-plan.md`](../ostoul-api/docs/competitive-implementation-plan.md).
 
 ## Structure
 

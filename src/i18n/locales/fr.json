@@ -70,6 +70,7 @@
     "classes": "Classes de véhicules",
     "groups": "Groupes de véhicules",
     "maintenance": "Maintenance",
+    "maintenancePmDue": "Entretien dû",
     "maintenanceVendors": "Fournisseurs",
     "maintenanceTemplates": "Modèles d'entretien",
     "complianceDocTypes": "Types de documents",
@@ -1200,6 +1201,14 @@
         "cost": "Coût (MAD)",
         "status": "Statut"
       }
+    },
+    "maintenancePmDue": {
+      "title": "Entretien dû",
+      "subtitleCounts": "{{overdue}} en retard · {{dueSoon}} bientôt dus · {{gaps}} écarts de planning",
+      "search": "Rechercher véhicule, prestation, modèle…",
+      "kindWorkOrder": "Ordre de travail",
+      "kindScheduleGap": "Écart de planning",
+      "blocksDispatch": "Bloque la dispatch"
     },
     "ota": {
       "title": "Campagnes OTA",

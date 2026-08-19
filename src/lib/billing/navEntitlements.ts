@@ -19,6 +19,7 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   driverTraining: 'driver_compliance',
   driverIncidents: 'driver_compliance',
   maintenanceVendors: 'maintenance_depth',
+  maintenancePmDue: 'maintenance_depth',
   maintenanceTemplates: 'maintenance_depth',
   complianceDocTypes: 'maintenance_depth',
   maintenanceReminders: 'maintenance_depth',

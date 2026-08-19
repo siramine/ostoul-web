@@ -72,6 +72,7 @@
     "classes": "فئات المركبات",
     "groups": "مجموعات المركبات",
     "maintenance": "الصيانة",
+    "maintenancePmDue": "صيانة مستحقة",
     "maintenanceVendors": "الموردون",
     "maintenanceTemplates": "قوالب الخدمة",
     "complianceDocTypes": "أنواع المستندات",
@@ -1229,6 +1230,14 @@
         "cost": "التكلفة (درهم)",
         "status": "الحالة"
       }
+    },
+    "maintenancePmDue": {
+      "title": "صيانة مستحقة",
+      "subtitleCounts": "{{overdue}} متأخر · {{dueSoon}} قريب الاستحقاق · {{gaps}} فجوات جدولة",
+      "search": "ابحث بالمركبة أو الخدمة أو القالب…",
+      "kindWorkOrder": "أمر عمل",
+      "kindScheduleGap": "فجوة جدولة",
+      "blocksDispatch": "يمنع الإرسال"
     },
     "ota": {
       "title": "حملات OTA",
