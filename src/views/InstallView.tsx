@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
+import { PlanUpgradeEmpty } from '../components/billing/PlanUpgradeEmpty';
 import { EmptyState } from '../components/ui/EmptyState';
 import { StatusPill } from '../components/ui/Badge';
 import styles from './views.module.css';
@@ -123,12 +124,12 @@ export function InstallView({
             <p className={styles.pageSub}>{t('install.subtitle')}</p>
           </div>
         </div>
-        <EmptyState title={t('install.planRequired')} hint={t('install.planHint')} />
-        {onOpenBilling ? (
-          <button type="button" className={styles.linkBtn} onClick={onOpenBilling}>
-            {t('install.openBilling')}
-          </button>
-        ) : null}
+        <PlanUpgradeEmpty
+          title={t('install.planRequired')}
+          hint={t('install.planHint')}
+          entitlement="install_workflow"
+          onOpenBilling={onOpenBilling}
+        />
       </div>
     );
   }

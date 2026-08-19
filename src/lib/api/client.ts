@@ -88,10 +88,12 @@ export function getStoredEmail(): string | null {
 export class ApiError extends Error {
   status: number;
   code?: string;
-  constructor(status: number, message: string, code?: string) {
+  meta?: Record<string, string>;
+  constructor(status: number, message: string, code?: string, meta?: Record<string, string>) {
     super(message);
     this.status = status;
     this.code = code;
+    this.meta = meta;
   }
 }
 
@@ -221,11 +223,14 @@ async function request<T>(
     } else if (res.status === 401) {
       clearSession();
     }
-    const errObj = body as { error?: { message?: string; code?: string } } | null;
+    const errObj = body as {
+      error?: { message?: string; code?: string; meta?: Record<string, string> };
+    } | null;
     throw new ApiError(
       res.status,
       errObj?.error?.message || res.statusText || 'request failed',
       errObj?.error?.code,
+      errObj?.error?.meta,
     );
   }
   return body as T;
@@ -722,6 +727,8 @@ export const api = {
       portalAvailable?: boolean;
       trialEndsAt?: string;
       trialDaysLeft?: number;
+      limits?: { maxVehicles: number; maxDevices: number; maxSeats: number };
+      usage?: { vehicles: number; devices: number; seats: number };
     }>('/billing/subscription');
   },
   createBillingCheckoutSession(body: {
@@ -1677,6 +1684,17 @@ export const api = {
   },
   getOnboarding() {
     return request<Record<string, unknown>>('/onboarding');
+  },
+  getOnboardingSummary() {
+    return request<{
+      completed: number;
+      dismissed: number;
+      pending: number;
+      blocked: number;
+      total: number;
+      percentComplete: number;
+      updatedAt: string;
+    }>('/onboarding/summary');
   },
   completeOnboardingStep(id: string) {
     return request<Record<string, unknown>>(`/onboarding/steps/${encodeURIComponent(id)}/complete`, {

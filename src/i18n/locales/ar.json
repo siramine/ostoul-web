@@ -222,6 +222,7 @@
     "subtitle": "ملخص تشغيلي مباشر",
     "onboarding": "الإعداد الأولي",
     "stepsComplete": "اكتملت {{completed}} من {{total}} خطوة",
+    "onboardingProgress": "{{percent}}% مكتمل ({{completed}}/{{total}} خطوة)",
     "continueSetup": "متابعة الإعداد",
     "dueSoonTitle": "مستحق قريبًا",
     "dueSoonDetail": "{{workOrders}} أمر عمل · {{docs}} مستند امتثال",
@@ -882,6 +883,14 @@
       "complete": "مكتمل",
       "dismissed": "تم تجاهله",
       "blocked": "محظور"
+    },
+    "metrics": {
+      "percent": "{{percent}}% مكتمل",
+      "updated": "آخر نشاط {{when}}",
+      "completed": "{{count}} مكتملة",
+      "dismissed": "{{count}} تم تجاهلها",
+      "pending": "{{count}} قيد الانتظار",
+      "blocked": "{{count}} محظورة"
     },
     "steps": {
       "org_profile": "ملف المؤسسة",
@@ -2128,6 +2137,9 @@
     "entitlements": "الاستحقاقات",
     "planRequired": "يلزم اشتراك",
     "planHint": "تتطلب هذه الشاشة استحقاق {{entitlement}}. قم بالترقية من الفوترة.",
+    "upgradeCta": "فتح الفوترة",
+    "upgradeHint": "قم بالترقية لفتح {{entitlement}} على Professional أو Enterprise.",
+    "upgradeHintGeneric": "قم بترقية خطتك من الفوترة لفتح هذه الميزة.",
     "emptyEntitlements": "لا توجد استحقاقات مدرجة",
     "emptyEntitlementsHint": "ستظهر ميزات الخطة هنا بعد تهيئة الاشتراك.",
     "loadFailed": "فشل تحميل الاشتراك",
@@ -2153,6 +2165,49 @@
       "canceled": "ملغى",
       "suspended": "موقوف",
       "expired": "منتهي"
+    },
+    "statusBanner": {
+      "pastDue": "الدفع متأخر. حدّث الفوترة لاستعادة الوصول الكامل.",
+      "expired": "انتهت الفترة التجريبية أو الاشتراك. اختر خطة للمتابعة.",
+      "inactive": "الاشتراك {{status}}. تبقى شاشة الفوترة متاحة لاستعادة الوصول.",
+      "portalHint": "استخدم إدارة الفوترة لتحديث طريقة الدفع أو الخطة."
+    },
+    "usage": {
+      "title": "استخدام الخطة",
+      "vehicles": "المركبات",
+      "devices": "الأجهزة",
+      "seats": "مقاعد المستخدمين",
+      "count": "{{used}} / {{max}}",
+      "unlimited": "{{used}} (غير محدود)"
+    },
+    "quota": {
+      "generic": "تم بلوغ حد الخطة.",
+      "exceeded": "تم بلوغ حد {{resource}} لخطتك.",
+      "exceededDetail": "تم بلوغ حد {{resource}} ({{used}}/{{limit}}).",
+      "openBilling": "افتح الفوترة للترقية أو تحرير سعة.",
+      "resources": {
+        "vehicles": "المركبات",
+        "devices": "الأجهزة",
+        "seats": "مقاعد المستخدمين"
+      }
+    },
+    "comparison": {
+      "title": "مقارنة الخطط",
+      "subtitle": "Starter يغطي عمليات الأسطول الأساسية. Professional يضيف التحليلات والتكاملات والقطاعات. Enterprise يضيف الحوكمة والأمان.",
+      "feature": "القدرة",
+      "groups": {
+        "core": "الأساس (كل الخطط المدفوعة)",
+        "pro": "إضافات Professional",
+        "enterprise": "Enterprise فقط"
+      },
+      "rows": {
+        "coreFleet": "الأسطول، التنبيهات، الرحلات، التوزيع، الإعداد الأولي",
+        "analyticsReporting": "التحليلات، التقارير المجدولة، التصدير",
+        "integrations": "مفاتيح API، webhooks، روابط التتبع",
+        "operationsDepth": "الموثوقية، تحليلات الوقود، التثبيت، صيانة متقدمة",
+        "verticals": "سلسلة التبريد، الإنشاءات، النفايات، الخدمة الميدانية، التأجير، المدارس",
+        "enterpriseGovernance": "SSO، OTA، GDPR، الفروع، الأدوار، الإيقاف عن بُعد، سلامة السائق"
+      }
     },
     "trial": {
       "active": "أنت في فترة تجريبية.",

@@ -35,7 +35,6 @@ import {
 import type { NotificationItem } from './components/overlays';
 import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { Button } from './components/ui/Button';
-import { EmptyState } from './components/ui/EmptyState';
 import { NAV_GROUPS } from './data/nav';
 import type { ActiveTrip, AppView, AssignmentBlocker, OverviewAlert, StatusSegment, Vehicle } from './data/types';
 import type { RentalVehicleBlock } from './data/domains';
@@ -57,7 +56,9 @@ import { isAllowedExternalRedirect } from './lib/security/redirectHosts';
 import { mapAlert, latLngToMap } from './lib/api/mappers';
 import { runCreateFlow } from './lib/api/createFlows';
 import { billingPlanLabel } from './lib/billing/labels';
+import { formatQuotaError, isQuotaExceededError } from './lib/billing/quotaErrors';
 import { navItemEntitlement } from './lib/billing/navEntitlements';
+import { PlanUpgradeEmpty } from './components/billing/PlanUpgradeEmpty';
 import { editFormSpecs, getCreateFormSpec } from './lib/forms/specs';
 import {
   requestImmobilize,
@@ -164,6 +165,7 @@ import {
   type GeofenceDrawTool,
   type JobRow,
   type OnboardingStepRow,
+  type OnboardingSummaryMetrics,
   type InstallSessionRow,
   type ReliabilityPresenceFilter,
   type ReliabilitySummary,
@@ -480,6 +482,9 @@ function AuthenticatedApp() {
   const [onboardingReady, setOnboardingReady] = useState(false);
   const [onboardingCompleted, setOnboardingCompleted] = useState(0);
   const [onboardingTotal, setOnboardingTotal] = useState(0);
+  const [onboardingSummary, setOnboardingSummary] = useState<OnboardingSummaryMetrics | null>(
+    null,
+  );
   const [installLoading, setInstallLoading] = useState(false);
   const [installPlanRequired, setInstallPlanRequired] = useState(false);
   const [installSessions, setInstallSessions] = useState<InstallSessionRow[]>([]);
@@ -1617,7 +1622,10 @@ function AuthenticatedApp() {
     if (!app.apiConnected) return;
     setOnboardingLoading(true);
     try {
-      const st = await api.getOnboarding();
+      const [st, summary] = await Promise.all([
+        api.getOnboarding(),
+        api.getOnboardingSummary(),
+      ]);
       const defs = (st.definitions as Array<Record<string, unknown>>) || [];
       const stepsMap = (st.steps as Record<string, Record<string, unknown>>) || {};
       setOnboardingSteps(
@@ -1636,6 +1644,7 @@ function AuthenticatedApp() {
       setOnboardingReady(Boolean(st.ready));
       setOnboardingCompleted(Number(st.completedCount || 0));
       setOnboardingTotal(Number(st.totalCount || 0));
+      setOnboardingSummary(summary);
     } catch (e) {
       app.pushToast({
         tone: 'danger',
@@ -3190,10 +3199,15 @@ function AuthenticatedApp() {
           : importSummary || 'Created successfully.',
       });
     } catch (e) {
+      const quota = isQuotaExceededError(e);
       app.pushToast({
         tone: 'danger',
         title: 'Create failed',
-        msg: e instanceof Error ? e.message : 'Request failed',
+        msg: quota
+          ? `${formatQuotaError(e, t)} ${t('billing.quota.openBilling')}`
+          : e instanceof Error
+            ? e.message
+            : 'Request failed',
       });
     }
   };
@@ -3858,6 +3872,7 @@ function AuthenticatedApp() {
                 completed: onboardingCompleted,
                 total: onboardingTotal,
                 ready: onboardingReady,
+                percentComplete: onboardingSummary?.percentComplete,
               }
             : null
         }
@@ -5461,6 +5476,7 @@ function AuthenticatedApp() {
         ready={onboardingReady}
         completedCount={onboardingCompleted}
         totalCount={onboardingTotal}
+        summary={onboardingSummary}
         steps={onboardingSteps}
         onGoTo={(id) => {
           if (id === 'org_profile') {
@@ -6378,18 +6394,10 @@ function AuthenticatedApp() {
           <p style={{ color: 'var(--muted)', margin: '0 0 24px' }}>
             {pagedListModel.subtitle}
           </p>
-          <EmptyState
+          <PlanUpgradeEmpty
             title={t('billing.planRequired', { defaultValue: 'Plan required' })}
-            hint={t('billing.planHint', {
-              defaultValue: `This view requires the ${listEntNeed} entitlement. Upgrade in Billing.`,
-              entitlement: listEntNeed,
-            })}
-            icon="scroll-text"
-            action={
-              <Button variant="primary" onClick={() => app.navigate('billing')}>
-                {t('reliability.openBilling', { defaultValue: 'Open Billing' })}
-              </Button>
-            }
+            entitlement={listEntNeed}
+            onOpenBilling={() => app.navigate('billing')}
           />
         </div>
       );

@@ -1,5 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
+import { PlanUpgradeEmpty } from '../components/billing/PlanUpgradeEmpty';
 import { EmptyState } from '../components/ui/EmptyState';
 import { PageHeader } from '../components/ui/PageHeader';
 import { RowActions, type RowAction } from '../components/ui/RowActions';
@@ -153,17 +154,12 @@ export function IntegrationHubView({
       <div className={styles.pageFull}>
         <PageHeader title={t('integrations.hub.title')} subtitle={t('integrations.hub.subtitle')} />
         <div className={styles.jobsBody}>
-          <EmptyState
+          <PlanUpgradeEmpty
             title={t('integrations.hub.planRequired')}
             hint={t('integrations.hub.planHint')}
+            entitlement="api_keys"
             icon="settings"
-            action={
-              onOpenBilling ? (
-                <Button variant="primary" onClick={onOpenBilling}>
-                  {t('reports.openBilling')}
-                </Button>
-              ) : null
-            }
+            onOpenBilling={onOpenBilling}
           />
         </div>
       </div>

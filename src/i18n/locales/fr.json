@@ -214,6 +214,7 @@
     "subtitle": "Résumé opérationnel en direct · Africa/Casablanca · mis à jour à l'instant",
     "onboarding": "Prise en main",
     "stepsComplete": "{{completed}}/{{total}} étapes terminées",
+    "onboardingProgress": "{{percent}} % terminé ({{completed}}/{{total}} étapes)",
     "continueSetup": "Continuer la configuration",
     "dueSoonTitle": "Échéances proches",
     "dueSoonDetail": "{{workOrders}} ordre(s) de travail · {{docs}} document(s) de conformité",
@@ -857,6 +858,14 @@
       "complete": "terminé",
       "dismissed": "ignoré",
       "blocked": "bloqué"
+    },
+    "metrics": {
+      "percent": "{{percent}} % terminé",
+      "updated": "Dernière activité {{when}}",
+      "completed": "{{count}} terminées",
+      "dismissed": "{{count}} ignorées",
+      "pending": "{{count}} en attente",
+      "blocked": "{{count}} bloquées"
     },
     "steps": {
       "org_profile": "Profil organisation",
@@ -2095,6 +2104,9 @@
     "entitlements": "Droits",
     "planRequired": "Offre requise",
     "planHint": "Cette vue nécessite l'entitlement {{entitlement}}. Améliorez l'offre dans Facturation.",
+    "upgradeCta": "Ouvrir Facturation",
+    "upgradeHint": "Passez à une offre supérieure pour débloquer {{entitlement}} (Professional ou Enterprise).",
+    "upgradeHintGeneric": "Améliorez votre offre dans Facturation pour débloquer cette fonctionnalité.",
     "emptyEntitlements": "Aucun droit listé",
     "emptyEntitlementsHint": "Les fonctionnalités de l'offre apparaîtront ici une fois l'abonnement configuré.",
     "loadFailed": "Échec du chargement de l'abonnement",
@@ -2120,6 +2132,49 @@
       "canceled": "Résilié",
       "suspended": "Suspendu",
       "expired": "Expiré"
+    },
+    "statusBanner": {
+      "pastDue": "Paiement en retard. Mettez à jour la facturation pour rétablir l'accès.",
+      "expired": "Votre essai ou abonnement a expiré. Choisissez une offre pour continuer.",
+      "inactive": "Abonnement {{status}}. La facturation reste accessible pour récupérer l'accès.",
+      "portalHint": "Utilisez Gérer la facturation pour mettre à jour le moyen de paiement ou l'offre."
+    },
+    "usage": {
+      "title": "Utilisation du plan",
+      "vehicles": "Véhicules",
+      "devices": "Appareils",
+      "seats": "Sièges utilisateurs",
+      "count": "{{used}} / {{max}}",
+      "unlimited": "{{used}} (illimité)"
+    },
+    "quota": {
+      "generic": "Limite du plan atteinte.",
+      "exceeded": "Limite {{resource}} atteinte pour votre offre.",
+      "exceededDetail": "Limite {{resource}} atteinte ({{used}}/{{limit}}).",
+      "openBilling": "Ouvrez Facturation pour upgrader ou libérer de la capacité.",
+      "resources": {
+        "vehicles": "Véhicules",
+        "devices": "Appareils",
+        "seats": "Sièges utilisateurs"
+      }
+    },
+    "comparison": {
+      "title": "Comparer les offres",
+      "subtitle": "Starter couvre les opérations flotte de base. Professional ajoute analytique, intégrations et verticales. Enterprise ajoute gouvernance et sécurité.",
+      "feature": "Capacité",
+      "groups": {
+        "core": "Noyau (toutes les offres payantes)",
+        "pro": "Add-ons Professional",
+        "enterprise": "Enterprise uniquement"
+      },
+      "rows": {
+        "coreFleet": "Flotte, alertes, trajets, dispatch, onboarding",
+        "analyticsReporting": "Analytique, rapports planifiés, exports",
+        "integrations": "Clés API, webhooks, liens de suivi",
+        "operationsDepth": "Fiabilité, carburant, installation, maintenance avancée",
+        "verticals": "Chaîne du froid, construction, déchets, service terrain, location, scolaire",
+        "enterpriseGovernance": "SSO, OTA, RGPD, succursales, rôles, immobilisation, sécurité conducteur"
+      }
     },
     "trial": {
       "active": "Vous êtes en période d'essai.",

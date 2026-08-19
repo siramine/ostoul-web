@@ -109,6 +109,7 @@ export interface OverviewViewProps {
     completed: number;
     total: number;
     ready: boolean;
+    percentComplete?: number;
   } | null;
   onOpenOnboarding?: () => void;
   dueSoon?: {
@@ -318,10 +319,16 @@ export function OverviewView({
             <>
               <strong>{tr('overview.onboarding')}</strong>
               <span className={styles.muted}>
-                {tr('overview.stepsComplete', {
-                  completed: onboardingBanner.completed,
-                  total: onboardingBanner.total,
-                })}
+                {typeof onboardingBanner.percentComplete === 'number'
+                  ? tr('overview.onboardingProgress', {
+                      percent: onboardingBanner.percentComplete,
+                      completed: onboardingBanner.completed,
+                      total: onboardingBanner.total,
+                    })
+                  : tr('overview.stepsComplete', {
+                      completed: onboardingBanner.completed,
+                      total: onboardingBanner.total,
+                    })}
               </span>
               <Button
                 variant="secondary"

@@ -14,11 +14,22 @@ export interface OnboardingStepRow {
   blockedReason?: string;
 }
 
+export interface OnboardingSummaryMetrics {
+  completed: number;
+  dismissed: number;
+  pending: number;
+  blocked: number;
+  total: number;
+  percentComplete: number;
+  updatedAt?: string;
+}
+
 export interface OnboardingViewProps {
   loading?: boolean;
   ready?: boolean;
   completedCount?: number;
   totalCount?: number;
+  summary?: OnboardingSummaryMetrics | null;
   steps: OnboardingStepRow[];
   onComplete?: (id: string) => void;
   onDismiss?: (id: string) => void;
@@ -50,6 +61,7 @@ export function OnboardingView({
   ready,
   completedCount = 0,
   totalCount = 0,
+  summary,
   steps,
   onComplete,
   onDismiss,
@@ -75,6 +87,28 @@ export function OnboardingView({
         }
       />
       <div className={styles.jobsBody}>
+      {summary ? (
+        <div className={styles.onboardingMetrics} role="status">
+          <div className={styles.onboardingMetricsLead}>
+            <strong>{t('onboarding.metrics.percent', { percent: summary.percentComplete })}</strong>
+            {summary.updatedAt ? (
+              <span className={styles.muted}>
+                {t('onboarding.metrics.updated', {
+                  when: new Date(summary.updatedAt).toLocaleString(),
+                })}
+              </span>
+            ) : null}
+          </div>
+          <div className={styles.onboardingMetricsGrid}>
+            <span>{t('onboarding.metrics.completed', { count: summary.completed })}</span>
+            <span>{t('onboarding.metrics.dismissed', { count: summary.dismissed })}</span>
+            <span>{t('onboarding.metrics.pending', { count: summary.pending })}</span>
+            {summary.blocked > 0 ? (
+              <span>{t('onboarding.metrics.blocked', { count: summary.blocked })}</span>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
       <div className={styles.pageActions} style={{ marginBottom: 16, gap: 8, flexWrap: 'wrap' }}>
         {onDownloadTemplate ? (
           <>

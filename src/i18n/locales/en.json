@@ -222,6 +222,7 @@
     "subtitle": "Live operational summary",
     "onboarding": "Onboarding",
     "stepsComplete": "{{completed}}/{{total}} steps complete",
+    "onboardingProgress": "{{percent}}% complete ({{completed}}/{{total}} steps)",
     "continueSetup": "Continue setup",
     "dueSoonTitle": "Due soon",
     "dueSoonDetail": "{{workOrders}} work order(s) · {{docs}} compliance document(s)",
@@ -882,6 +883,14 @@
       "complete": "complete",
       "dismissed": "dismissed",
       "blocked": "blocked"
+    },
+    "metrics": {
+      "percent": "{{percent}}% complete",
+      "updated": "Last activity {{when}}",
+      "completed": "{{count}} completed",
+      "dismissed": "{{count}} dismissed",
+      "pending": "{{count}} pending",
+      "blocked": "{{count}} blocked"
     },
     "steps": {
       "org_profile": "Organization profile",
@@ -2178,6 +2187,9 @@
     "entitlements": "Entitlements",
     "planRequired": "Plan required",
     "planHint": "This view requires the {{entitlement}} entitlement. Upgrade in Billing.",
+    "upgradeCta": "Open Billing",
+    "upgradeHint": "Upgrade to unlock {{entitlement}} on Professional or Enterprise.",
+    "upgradeHintGeneric": "Upgrade your plan in Billing to unlock this feature.",
     "emptyEntitlements": "No entitlements listed",
     "emptyEntitlementsHint": "Plan features will appear here once the subscription is configured.",
     "loadFailed": "Failed to load subscription",
@@ -2203,6 +2215,49 @@
       "canceled": "Canceled",
       "suspended": "Suspended",
       "expired": "Expired"
+    },
+    "statusBanner": {
+      "pastDue": "Payment is past due. Update billing to restore full access.",
+      "expired": "Your trial or subscription has expired. Choose a plan to continue.",
+      "inactive": "Subscription is {{status}}. Billing routes stay open so you can recover.",
+      "portalHint": "Use Manage billing to update your payment method or plan."
+    },
+    "usage": {
+      "title": "Plan usage",
+      "vehicles": "Vehicles",
+      "devices": "Devices",
+      "seats": "User seats",
+      "count": "{{used}} / {{max}}",
+      "unlimited": "{{used}} (unlimited)"
+    },
+    "quota": {
+      "generic": "Plan limit reached.",
+      "exceeded": "{{resource}} limit reached for your plan.",
+      "exceededDetail": "{{resource}} limit reached ({{used}}/{{limit}}).",
+      "openBilling": "Open Billing to upgrade or free capacity.",
+      "resources": {
+        "vehicles": "Vehicles",
+        "devices": "Devices",
+        "seats": "User seats"
+      }
+    },
+    "comparison": {
+      "title": "Compare plans",
+      "subtitle": "Starter covers core fleet ops. Professional adds analytics, integrations, and verticals. Enterprise adds governance and security.",
+      "feature": "Capability",
+      "groups": {
+        "core": "Core (all paid plans)",
+        "pro": "Professional add-ons",
+        "enterprise": "Enterprise only"
+      },
+      "rows": {
+        "coreFleet": "Fleet, alerts, trips, dispatch, onboarding",
+        "analyticsReporting": "Analytics, scheduled reports, exports",
+        "integrations": "API keys, webhooks, tracking links",
+        "operationsDepth": "Reliability, fuel analytics, install workflow, maintenance depth",
+        "verticals": "Cold-chain, construction, waste, field service, rental, school",
+        "enterpriseGovernance": "SSO, OTA, GDPR, branches, custom roles, immobilize, driver safety"
+      }
     },
     "trial": {
       "active": "You are on a trial plan.",

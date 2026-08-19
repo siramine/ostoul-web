@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { Fragment, useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { api, ApiError } from '../lib/api/client';
 import {
@@ -6,6 +6,11 @@ import {
   billingPlanLabel,
   billingStatusLabel,
 } from '../lib/billing/labels';
+import {
+  PLAN_COMPARISON_GROUPS,
+  PLAN_COMPARISON_ROWS,
+  planIncludesRow,
+} from '../lib/billing/planComparison';
 import { isAllowedExternalRedirect } from '../lib/security/redirectHosts';
 import { Badge } from '../components/ui/Badge';
 import { Button } from '../components/ui/Button';
@@ -29,6 +34,8 @@ type SubState = {
   checkoutAvailable: boolean;
   portalAvailable: boolean;
   providerConfigured: boolean;
+  limits?: { maxVehicles: number; maxDevices: number; maxSeats: number };
+  usage?: { vehicles: number; devices: number; seats: number };
 };
 
 const TRIAL_CONTACT_MAILTO =
@@ -73,6 +80,8 @@ export function BillingView({ onToast }: BillingViewProps) {
           checkoutAvailable: Boolean(s.checkoutAvailable),
           portalAvailable: Boolean(s.portalAvailable),
           providerConfigured: Boolean(s.providerConfigured),
+          limits: s.limits,
+          usage: s.usage,
         });
         setError(null);
       } catch (err) {
@@ -160,6 +169,19 @@ export function BillingView({ onToast }: BillingViewProps) {
   const statusBadge = billingStatusBadge(statusRaw);
   const isTrialing = statusRaw.toLowerCase() === 'trialing';
   const convertPlan = planRaw === 'starter' || !planRaw ? 'professional' : planRaw;
+  const inactiveStatus = ['past_due', 'canceled', 'cancelled', 'suspended', 'expired'].includes(
+    statusRaw.toLowerCase(),
+  );
+
+  function formatCap(used: number, max: number): string {
+    if (max === 0) {
+      return t('billing.usage.unlimited', {
+        used,
+        defaultValue: `${used} (unlimited)`,
+      });
+    }
+    return t('billing.usage.count', { used, max, defaultValue: `${used} / ${max}` });
+  }
 
   return (
     <div className={styles.pageFull}>
@@ -266,6 +288,22 @@ export function BillingView({ onToast }: BillingViewProps) {
                   ) : null}
                 </div>
               ) : null}
+              {inactiveStatus ? (
+                <div className={styles.bannerWarn} role="alert">
+                  <p className={styles.pageSub} style={{ margin: 0 }}>
+                    {statusRaw.toLowerCase() === 'past_due'
+                      ? t('billing.statusBanner.pastDue')
+                      : statusRaw.toLowerCase() === 'expired'
+                        ? t('billing.statusBanner.expired')
+                        : t('billing.statusBanner.inactive', { status })}
+                  </p>
+                  {sub?.portalAvailable ? (
+                    <p className={styles.pageSub} style={{ margin: '6px 0 0' }}>
+                      {t('billing.statusBanner.portalHint')}
+                    </p>
+                  ) : null}
+                </div>
+              ) : null}
               {sub?.periodEnd ? (
                 <p className={styles.pageSub}>
                   {t('billing.periodEnds', {
@@ -276,6 +314,85 @@ export function BillingView({ onToast }: BillingViewProps) {
               {!sub?.providerConfigured ? (
                 <p className={styles.pageSub}>{t('billing.notConfigured')}</p>
               ) : null}
+              {sub?.limits && sub.usage ? (
+                <div>
+                  <h2 className={styles.billingEntTitle}>{t('billing.usage.title')}</h2>
+                  <div className={styles.billingUsageGrid}>
+                    <div className={styles.billingUsageRow}>
+                      <span>{t('billing.usage.vehicles')}</span>
+                      <span>{formatCap(sub.usage.vehicles, sub.limits.maxVehicles)}</span>
+                    </div>
+                    <div className={styles.billingUsageRow}>
+                      <span>{t('billing.usage.devices')}</span>
+                      <span>{formatCap(sub.usage.devices, sub.limits.maxDevices)}</span>
+                    </div>
+                    <div className={styles.billingUsageRow}>
+                      <span>{t('billing.usage.seats')}</span>
+                      <span>{formatCap(sub.usage.seats, sub.limits.maxSeats)}</span>
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+              <div className={styles.billingComparison}>
+                <h2 className={styles.billingEntTitle}>{t('billing.comparison.title')}</h2>
+                <p className={styles.pageSub}>{t('billing.comparison.subtitle')}</p>
+                <table className={styles.billingComparisonTable}>
+                  <thead>
+                    <tr>
+                      <th>{t('billing.comparison.feature')}</th>
+                      <th>{billingPlanLabel('starter', t)}</th>
+                      <th>{billingPlanLabel('professional', t)}</th>
+                      <th>{billingPlanLabel('enterprise', t)}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {PLAN_COMPARISON_GROUPS.map((group) => {
+                      const rows = PLAN_COMPARISON_ROWS.filter((r) => r.groupId === group.id);
+                      if (rows.length === 0) return null;
+                      return (
+                        <Fragment key={group.id}>
+                          <tr>
+                            <td colSpan={4} className={styles.billingComparisonGroup}>
+                              {t(group.labelKey)}
+                            </td>
+                          </tr>
+                          {rows.map((row) => (
+                            <tr
+                              key={row.id}
+                              className={
+                                planIncludesRow(planRaw, row) ? styles.billingComparisonCurrent : ''
+                              }
+                            >
+                              <td>{t(row.labelKey)}</td>
+                              <td>
+                                {row.starter ? (
+                                  <span className={styles.billingComparisonCheck}>✓</span>
+                                ) : (
+                                  <span className={styles.billingComparisonDash}>—</span>
+                                )}
+                              </td>
+                              <td>
+                                {row.professional ? (
+                                  <span className={styles.billingComparisonCheck}>✓</span>
+                                ) : (
+                                  <span className={styles.billingComparisonDash}>—</span>
+                                )}
+                              </td>
+                              <td>
+                                {row.enterprise ? (
+                                  <span className={styles.billingComparisonCheck}>✓</span>
+                                ) : (
+                                  <span className={styles.billingComparisonDash}>—</span>
+                                )}
+                              </td>
+                            </tr>
+                          ))}
+                        </Fragment>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
               <div>
                 <h2 className={styles.billingEntTitle}>{t('billing.entitlements')}</h2>
                 {ents.length === 0 ? (
