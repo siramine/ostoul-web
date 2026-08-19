@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { IconName } from '../lib/icons';
 import type {
@@ -38,10 +39,38 @@ export interface OverviewActiveJobRow {
   reference: string;
   customerName: string;
   status: string;
+  priority?: string;
   vehiclePlate?: string;
   driverName?: string;
+  vehicleId?: string;
+  driverId?: string;
   nextEta?: string;
   onSelect?: () => void;
+}
+
+export interface OverviewPulse {
+  openAlerts: number;
+  exceptions: number;
+  unreadInbox: number;
+  offline: number;
+  lateStops: number;
+}
+
+export interface OverviewActionItem {
+  id: string;
+  kind: 'alert' | 'exception' | 'inbox';
+  severity: 'critical' | 'warning' | 'info';
+  title: string;
+  subtitle: string;
+  actionHint: string;
+  onSelect: () => void;
+}
+
+export interface OverviewTrendMeta {
+  deltaPct?: number;
+  min?: number;
+  max?: number;
+  latest?: number;
 }
 
 export interface OverviewViewProps {
@@ -52,6 +81,9 @@ export interface OverviewViewProps {
   activeTrips: OverviewActiveTripRow[];
   activeJobs?: OverviewActiveJobRow[];
   recentAlerts: OverviewAlert[];
+  actionQueue?: OverviewActionItem[];
+  pulse?: OverviewPulse | null;
+  trendMeta?: OverviewTrendMeta;
   quickActions?: OverviewQuickAction[];
   subtitle?: string;
   mapFooter?: string;
@@ -60,12 +92,14 @@ export interface OverviewViewProps {
   trendValue?: string;
   trendDelta?: string;
   trendAxis?: [string, string, string];
-  /** Starter / plans without `analytics` entitlement — hide fake zero charts. */
   analyticsPlanRequired?: boolean;
   onOpenMap?: () => void;
   onOpenTrips?: () => void;
   onOpenJobs?: () => void;
   onOpenAlerts?: () => void;
+  onOpenExceptions?: () => void;
+  onOpenInbox?: () => void;
+  onOpenReliability?: () => void;
   onOpenAlert?: (a: OverviewAlert) => void;
   onVehicleSelect?: (v: Vehicle) => void;
   onOpenBilling?: () => void;
@@ -89,6 +123,18 @@ function statDeltaClass(tone: StatCard['tone']): string {
   return styles.statDeltaNeutral;
 }
 
+function statCardToneClass(tone: StatCard['tone']): string {
+  if (tone === 'bad') return styles.statCardBad;
+  if (tone === 'good') return styles.statCardGood;
+  return '';
+}
+
+function actionSeverityClass(severity: OverviewActionItem['severity']): string {
+  if (severity === 'critical') return styles.overviewActionCritical;
+  if (severity === 'warning') return styles.overviewActionWarning;
+  return '';
+}
+
 export { overviewDonutCenter } from '../lib/fleet';
 
 export function OverviewView({
@@ -99,12 +145,15 @@ export function OverviewView({
   activeTrips,
   activeJobs = [],
   recentAlerts,
+  actionQueue = [],
+  pulse,
+  trendMeta,
   quickActions = [],
   subtitle,
   mapFooter,
   trendTitle,
   trendCaption,
-  trendValue = '8,930',
+  trendValue = '0',
   trendDelta,
   trendAxis,
   analyticsPlanRequired = false,
@@ -112,6 +161,9 @@ export function OverviewView({
   onOpenTrips,
   onOpenJobs,
   onOpenAlerts,
+  onOpenExceptions,
+  onOpenInbox,
+  onOpenReliability,
   onOpenAlert,
   onVehicleSelect,
   onOpenBilling,
@@ -126,7 +178,6 @@ export function OverviewView({
   const resolvedMapFooter = mapFooter ?? tr('overview.mapFooter');
   const resolvedTrendTitle = trendTitle ?? tr('overview.trendTitle');
   const resolvedTrendCaption = trendCaption ?? tr('overview.trendCaption');
-  const resolvedTrendDelta = trendDelta ?? tr('overview.trendDelta');
   const resolvedTrendAxis = trendAxis ?? ([
     tr('overview.trendAxisPast'),
     tr('overview.trendAxisMid'),
@@ -137,17 +188,102 @@ export function OverviewView({
   const inView = positionedCount(vehicles);
   const countSplit = fleetCountSplit(inView, fleet);
   const donut = overviewDonutCenter(statusSegments);
+  const offlineCount =
+    statusSegments.find((s) => s.label.toLowerCase() === 'offline')?.count ?? 0;
+  const movingCount =
+    statusSegments.find((s) => s.label.toLowerCase() === 'moving')?.count ?? 0;
+
   const showOnboarding = Boolean(
     onboardingBanner && !onboardingBanner.ready && onOpenOnboarding,
   );
   const showDueSoon = Boolean(
     dueSoon && (dueSoon.workOrders > 0 || dueSoon.complianceDocs > 0),
   );
+
+  const jobStats = useMemo(() => {
+    let inProgress = 0;
+    let needsAssignment = 0;
+    let highPriority = 0;
+    for (const j of activeJobs) {
+      const st = String(j.status).toLowerCase();
+      if (st === 'in_progress') inProgress += 1;
+      if (String(j.priority).toLowerCase() === 'high') highPriority += 1;
+      const missingDriver = !j.driverName && !j.driverId;
+      const missingVehicle = !j.vehiclePlate && !j.vehicleId;
+      if (['assigned', 'in_progress', 'unassigned'].includes(st) && (missingDriver || missingVehicle)) {
+        needsAssignment += 1;
+      }
+    }
+    return { inProgress, needsAssignment, highPriority };
+  }, [activeJobs]);
+
+  const pulseTotal = pulse
+    ? pulse.openAlerts +
+      pulse.exceptions +
+      pulse.unreadInbox +
+      pulse.lateStops +
+      (pulse.offline > 0 ? 1 : 0)
+    : 0;
+
+  const trendDeltaLabel =
+    trendDelta ??
+    (trendMeta?.deltaPct != null
+      ? tr('overview.trendDeltaVsPrior', {
+          pct: Math.abs(trendMeta.deltaPct),
+          dir:
+            trendMeta.deltaPct >= 0
+              ? tr('overview.trendDeltaUp')
+              : tr('overview.trendDeltaDown'),
+        })
+      : '');
+
   const billingAction = onOpenBilling ? (
     <Button variant="primary" onClick={onOpenBilling}>
       {tr('overview.openBilling')}
     </Button>
   ) : null;
+
+  const pulseItems = pulse
+    ? [
+        {
+          key: 'alerts',
+          label: tr('overview.pulse.alerts'),
+          value: pulse.openAlerts,
+          onClick: onOpenAlerts,
+          warn: pulse.openAlerts > 0,
+        },
+        {
+          key: 'exceptions',
+          label: tr('overview.pulse.exceptions'),
+          value: pulse.exceptions,
+          onClick: onOpenExceptions,
+          warn: pulse.exceptions > 0,
+        },
+        {
+          key: 'inbox',
+          label: tr('overview.pulse.inbox'),
+          value: pulse.unreadInbox,
+          onClick: onOpenInbox,
+          warn: pulse.unreadInbox > 0,
+        },
+        {
+          key: 'offline',
+          label: tr('overview.pulse.offline'),
+          value: pulse.offline,
+          onClick: onOpenReliability ?? onOpenMap,
+          warn: pulse.offline > 0 && movingCount === 0,
+        },
+        {
+          key: 'late',
+          label: tr('overview.pulse.lateStops'),
+          value: pulse.lateStops,
+          onClick: onOpenJobs ?? onOpenExceptions,
+          warn: pulse.lateStops > 0,
+        },
+      ].filter((item) => item.value > 0 || item.key === 'alerts')
+    : [];
+
+  const queueItems = actionQueue.length > 0 ? actionQueue : [];
 
   return (
     <div className={styles.page}>
@@ -169,12 +305,10 @@ export function OverviewView({
         }
       />
 
-      {showOnboarding || showDueSoon ? (
+      {showOnboarding ? (
         <div className={`${styles.bannerWarn} ${styles.attentionBar}`}>
-          {showOnboarding && showDueSoon ? (
-            <span className={styles.attentionChip}>{tr('overview.needsAttention')}</span>
-          ) : null}
-          {showOnboarding && onboardingBanner ? (
+          <span className={styles.attentionChip}>{tr('overview.needsAttention')}</span>
+          {onboardingBanner ? (
             <>
               <strong>{tr('overview.onboarding')}</strong>
               <span className={styles.muted}>
@@ -192,36 +326,70 @@ export function OverviewView({
               </Button>
             </>
           ) : null}
-          {showDueSoon && dueSoon ? (
-            <>
-              {showOnboarding ? <span className={styles.attentionSep} aria-hidden="true" /> : null}
-              <strong>{tr('overview.dueSoonTitle')}</strong>
-              <span className={styles.muted}>
-                {tr('overview.dueSoonDetail', {
-                  workOrders: dueSoon.workOrders,
-                  docs: dueSoon.complianceDocs,
-                })}
+        </div>
+      ) : null}
+
+      {pulse && pulseItems.length > 0 ? (
+        <div className={styles.overviewPulseStrip}>
+          <div className={styles.overviewPulseLead}>
+            <span className={styles.overviewPulseTitle}>
+              {pulseTotal > 0
+                ? tr('overview.pulse.title', { count: pulseTotal })
+                : tr('overview.pulse.allClear')}
+            </span>
+            {showDueSoon && dueSoon ? (
+              <span className={`${styles.fuelBadge} ${styles.fuelBadgeWatch}`}>
+                {dueSoon.workOrders > 0
+                  ? tr('overview.pulse.dueMaintenance', { count: dueSoon.workOrders })
+                  : null}
+                {dueSoon.workOrders > 0 && dueSoon.complianceDocs > 0 ? ' · ' : null}
+                {dueSoon.complianceDocs > 0
+                  ? tr('overview.pulse.dueCompliance', { count: dueSoon.complianceDocs })
+                  : null}
               </span>
-              {dueSoon.workOrders > 0 && onOpenMaintenance ? (
-                <Button
-                  variant="secondary"
-                  onClick={onOpenMaintenance}
-                  className={styles.attentionBarAction}
-                >
-                  {tr('overview.dueSoonMaintenance')}
-                </Button>
-              ) : null}
-              {dueSoon.complianceDocs > 0 && onOpenCompliance ? (
-                <Button
-                  variant="secondary"
-                  onClick={onOpenCompliance}
-                  className={styles.attentionBarAction}
-                >
-                  {tr('overview.dueSoonCompliance')}
-                </Button>
-              ) : null}
-            </>
-          ) : null}
+            ) : null}
+          </div>
+          <div className={styles.overviewPulseChips}>
+            {pulseItems.map((item) => (
+              <button
+                key={item.key}
+                type="button"
+                className={[
+                  styles.overviewPulseChip,
+                  item.warn ? styles.overviewPulseChipWarn : '',
+                ]
+                  .filter(Boolean)
+                  .join(' ')}
+                onClick={item.onClick}
+                disabled={!item.onClick}
+              >
+                <span className={styles.overviewPulseChipLabel}>{item.label}</span>
+                <span className={styles.overviewPulseChipValue}>{item.value}</span>
+              </button>
+            ))}
+            {showDueSoon && dueSoon ? (
+              <>
+                {dueSoon.workOrders > 0 && onOpenMaintenance ? (
+                  <button
+                    type="button"
+                    className={styles.overviewPulseChip}
+                    onClick={onOpenMaintenance}
+                  >
+                    {tr('overview.dueSoonMaintenance')}
+                  </button>
+                ) : null}
+                {dueSoon.complianceDocs > 0 && onOpenCompliance ? (
+                  <button
+                    type="button"
+                    className={styles.overviewPulseChip}
+                    onClick={onOpenCompliance}
+                  >
+                    {tr('overview.dueSoonCompliance')}
+                  </button>
+                ) : null}
+              </>
+            ) : null}
+          </div>
         </div>
       ) : null}
 
@@ -243,35 +411,53 @@ export function OverviewView({
         </div>
       ) : (
         <div className={styles.statsGrid}>
-          {stats.map((s) => (
-            <div key={s.label} className={styles.statCard}>
-              <div className={styles.statCardHead}>
-                <span className={styles.statLabel}>
-                  {tr(s.label, { defaultValue: s.label })}
-                </span>
-                <Icon name={s.icon} size={15} className={styles.statCardIcon} />
-              </div>
-              <div className={styles.statValueRow}>
-                <span className={styles.statValue}>{s.value}</span>
-                {s.unit ? <span className={styles.statUnit}>{s.unit}</span> : null}
-              </div>
-              {s.delta || s.note ? (
-                <div className={styles.statDeltaRow}>
-                  {s.delta ? (
-                    <span className={[styles.statDelta, statDeltaClass(s.tone)].join(' ')}>
-                      <Icon name={s.dir === 'up' ? 'trending-up' : 'trending-down'} size={13} />
-                      {s.delta}
-                    </span>
-                  ) : null}
-                  {s.note ? (
-                    <span className={styles.statNote}>
-                      {tr(s.note, { defaultValue: s.note })}
-                    </span>
-                  ) : null}
+          {stats.map((s) => {
+            const cardClass = [
+              styles.statCard,
+              statCardToneClass(s.tone),
+              s.onClick ? styles.statCardClickable : '',
+            ]
+              .filter(Boolean)
+              .join(' ');
+            const inner = (
+              <>
+                <div className={styles.statCardHead}>
+                  <span className={styles.statLabel}>
+                    {tr(s.label, { defaultValue: s.label })}
+                  </span>
+                  <Icon name={s.icon} size={15} className={styles.statCardIcon} />
                 </div>
-              ) : null}
-            </div>
-          ))}
+                <div className={styles.statValueRow}>
+                  <span className={styles.statValue}>{s.value}</span>
+                  {s.unit ? <span className={styles.statUnit}>{s.unit}</span> : null}
+                </div>
+                {s.delta || s.note ? (
+                  <div className={styles.statDeltaRow}>
+                    {s.delta ? (
+                      <span className={[styles.statDelta, statDeltaClass(s.tone)].join(' ')}>
+                        <Icon name={s.dir === 'up' ? 'trending-up' : 'trending-down'} size={13} />
+                        {s.delta}
+                      </span>
+                    ) : null}
+                    {s.note ? (
+                      <span className={styles.statNote}>
+                        {tr(s.note, { defaultValue: s.note })}
+                      </span>
+                    ) : null}
+                  </div>
+                ) : null}
+              </>
+            );
+            return s.onClick ? (
+              <button key={s.label} type="button" className={cardClass} onClick={s.onClick}>
+                {inner}
+              </button>
+            ) : (
+              <div key={s.label} className={cardClass}>
+                {inner}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -283,19 +469,35 @@ export function OverviewView({
               <div className={styles.ovPanelHead}>
                 <div className={styles.ovPanelHeadStart}>
                   <span className={styles.sectionTitle}>{tr('overview.livePositions')}</span>
-                  <span className={styles.ovPanelHeadMeta}>
-                    {countSplit.split
-                      ? tr('overview.inViewOfFleet', {
-                          inView: countSplit.inView,
-                          fleet: countSplit.fleet,
-                        })
-                      : tr('overview.trackedCount', { count: fleet })}
-                  </span>
+                  <div className={styles.panelHeadMetaRow}>
+                    {countSplit.split ? (
+                      <>
+                        <span>{tr('overview.inViewLabel', { count: countSplit.inView })}</span>
+                        <span>{tr('overview.inFleetLabel', { count: countSplit.fleet })}</span>
+                      </>
+                    ) : (
+                      <span>{tr('overview.trackedCount', { count: fleet })}</span>
+                    )}
+                    {offlineCount > 0 ? (
+                      <span>{tr('overview.offlineCount', { count: offlineCount })}</span>
+                    ) : null}
+                  </div>
                 </div>
                 <SectionLink onClick={onOpenMap}>{tr('overview.openLiveMap')}</SectionLink>
               </div>
             }
           >
+            {offlineCount === fleet && fleet > 0 && movingCount === 0 ? (
+              <div className={styles.overviewMapCallout}>
+                <strong>{tr('overview.mapNoLiveTitle')}</strong>
+                <span className={styles.muted}>{tr('overview.mapNoLiveHint')}</span>
+                {onOpenReliability ? (
+                  <Button variant="secondary" onClick={onOpenReliability}>
+                    {tr('overview.openReliability')}
+                  </Button>
+                ) : null}
+              </div>
+            ) : null}
             <FleetMapCanvas
               height={288}
               vehicles={vehicles}
@@ -304,43 +506,31 @@ export function OverviewView({
             />
           </Panel>
 
-          {analyticsPlanRequired ? (
-            <Panel title={tr('overview.analyticsLockedTitle')}>
-              <EmptyState
-                title={tr('overview.planRequired')}
-                hint={tr('overview.planHint')}
-                icon="lock"
-                action={billingAction}
-              />
-            </Panel>
-          ) : (
-            <Panel
-              header={
-                <div className={styles.ovPanelHeadTrend}>
-                  <div>
-                    <div className={styles.sectionTitle}>{resolvedTrendTitle}</div>
-                    <div className={styles.trendCaption}>{resolvedTrendCaption}</div>
-                  </div>
-                  <div className={styles.trendValueBlock}>
-                    <div className={`${styles.serifNum} ${styles.trendValue}`}>{trendValue}</div>
-                    <div className={styles.trendDelta}>{resolvedTrendDelta}</div>
-                  </div>
-                </div>
-              }
-            >
-              <TrendChart data={trend} />
-              <div className={styles.trendAxis}>
-                <span>{resolvedTrendAxis[0]}</span>
-                <span>{resolvedTrendAxis[1]}</span>
-                <span>{resolvedTrendAxis[2]}</span>
-              </div>
-            </Panel>
-          )}
-
           <Panel
             noBodyPadding
-            title={tr('overview.activeJobs')}
-            action={<SectionLink onClick={onOpenJobs}>{tr('overview.allJobs')}</SectionLink>}
+            header={
+              <div className={styles.ovPanelHead}>
+                <div className={styles.ovPanelHeadStart}>
+                  <span className={styles.sectionTitle}>{tr('overview.activeJobs')}</span>
+                  {activeJobs.length > 0 ? (
+                    <div className={styles.panelHeadMetaRow}>
+                      <span>
+                        {tr('overview.jobsInProgress', { count: jobStats.inProgress })}
+                      </span>
+                      <span>
+                        {tr('overview.jobsNeedsAssignment', {
+                          count: jobStats.needsAssignment,
+                        })}
+                      </span>
+                      <span>
+                        {tr('overview.jobsHighPriority', { count: jobStats.highPriority })}
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+                <SectionLink onClick={onOpenJobs}>{tr('overview.allJobs')}</SectionLink>
+              </div>
+            }
           >
             <div className={styles.ovTableWrap}>
               <table className={styles.ovTable}>
@@ -370,21 +560,50 @@ export function OverviewView({
                   ) : (
                     activeJobs.map((j) => {
                       const [, jobColor, jobBg] = jobMeta(j.status);
+                      const isHigh = String(j.priority).toLowerCase() === 'high';
+                      const missingDriver = !j.driverName && !j.driverId;
+                      const missingVehicle = !j.vehiclePlate && !j.vehicleId;
+                      const needsAttention =
+                        isHigh ||
+                        (['assigned', 'in_progress', 'unassigned'].includes(
+                          String(j.status).toLowerCase(),
+                        ) &&
+                          (missingDriver || missingVehicle));
                       return (
                         <tr
                           key={j.id}
                           onClick={j.onSelect}
-                          className={j.onSelect ? styles.ovTrClickable : undefined}
+                          className={[
+                            j.onSelect ? styles.ovTrClickable : '',
+                            needsAttention ? styles.overviewJobAttentionRow : '',
+                          ]
+                            .filter(Boolean)
+                            .join(' ')}
                         >
-                          <td className={`${styles.ovTd} ${styles.ovTdStrong}`}>{j.reference}</td>
+                          <td className={`${styles.ovTd} ${styles.ovTdStrong}`}>
+                            {j.reference}
+                            {isHigh ? (
+                              <span className={`${styles.fuelBadge} ${styles.fuelBadgeBad}`}>
+                                {tr('overview.priorityHigh')}
+                              </span>
+                            ) : null}
+                          </td>
                           <td className={`${styles.ovTd} ${styles.ovTdMuted}`}>
                             {j.customerName || '—'}
                           </td>
-                          <td className={`${styles.ovTd} ${styles.ovTdMono}`}>
-                            {j.vehiclePlate || '—'}
+                          <td
+                            className={`${styles.ovTd} ${styles.ovTdMono}`}
+                            style={missingVehicle ? { color: 'var(--warning, #b54708)' } : undefined}
+                          >
+                            {missingVehicle
+                              ? tr('overview.missingVehicle')
+                              : j.vehiclePlate || '—'}
                           </td>
-                          <td className={`${styles.ovTd} ${styles.ovTdMuted}`}>
-                            {j.driverName || '—'}
+                          <td
+                            className={`${styles.ovTd} ${styles.ovTdMuted}`}
+                            style={missingDriver ? { color: 'var(--warning, #b54708)' } : undefined}
+                          >
+                            {missingDriver ? tr('overview.missingDriver') : j.driverName || '—'}
                           </td>
                           <td className={`${styles.ovTd} ${styles.ovTdMuted} ${styles.ovTdSm}`}>
                             {j.nextEta || '—'}
@@ -405,7 +624,55 @@ export function OverviewView({
             </div>
           </Panel>
 
-          {!analyticsPlanRequired ? (
+          {analyticsPlanRequired ? (
+            <Panel title={tr('overview.analyticsLockedTitle')}>
+              <EmptyState
+                title={tr('overview.planRequired')}
+                hint={tr('overview.planHint')}
+                icon="lock"
+                action={billingAction}
+              />
+            </Panel>
+          ) : (
+            <Panel
+              header={
+                <div className={styles.ovPanelHeadTrend}>
+                  <div className={styles.panelHeadStack}>
+                    <div className={styles.sectionTitle}>{resolvedTrendTitle}</div>
+                    <div className={styles.trendCaption}>{resolvedTrendCaption}</div>
+                  </div>
+                  <div className={styles.trendValueBlock}>
+                    <div className={`${styles.serifNum} ${styles.trendValue}`}>{trendValue}</div>
+                    {trendDeltaLabel ? (
+                      <div className={styles.trendDelta}>{trendDeltaLabel}</div>
+                    ) : null}
+                  </div>
+                </div>
+              }
+            >
+              <TrendChart data={trend} />
+              <div className={styles.trendAxis}>
+                <span>{resolvedTrendAxis[0]}</span>
+                <span>{resolvedTrendAxis[1]}</span>
+                <span>{resolvedTrendAxis[2]}</span>
+              </div>
+              {trendMeta ? (
+                <div className={styles.overviewTrendMeta}>
+                  {trendMeta.min != null ? (
+                    <span>{tr('overview.trendMin', { value: trendMeta.min })}</span>
+                  ) : null}
+                  {trendMeta.max != null ? (
+                    <span>{tr('overview.trendMax', { value: trendMeta.max })}</span>
+                  ) : null}
+                  {trendMeta.latest != null ? (
+                    <span>{tr('overview.trendLatest', { value: trendMeta.latest })}</span>
+                  ) : null}
+                </div>
+              ) : null}
+            </Panel>
+          )}
+
+          {!analyticsPlanRequired && activeTrips.length > 0 ? (
             <Panel
               noBodyPadding
               title={tr('overview.activeTrips')}
@@ -471,6 +738,69 @@ export function OverviewView({
         </div>
 
         <div className={styles.colStack}>
+          <Panel
+            noBodyPadding
+            title={tr('overview.actionQueue')}
+            action={
+              onOpenAlerts ? (
+                <SectionLink onClick={onOpenAlerts}>{tr('overview.viewAll')}</SectionLink>
+              ) : undefined
+            }
+          >
+            {queueItems.length === 0 ? (
+              <div className={styles.ovTdEmpty} style={{ padding: '1rem' }}>
+                {tr('overview.actionQueueEmpty')}
+              </div>
+            ) : (
+              queueItems.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={[styles.alertRowBtn, actionSeverityClass(item.severity)]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={item.onSelect}
+                >
+                  <span
+                    className={styles.alertRowIcon}
+                    style={{
+                      color:
+                        item.severity === 'critical'
+                          ? 'var(--red)'
+                          : item.severity === 'warning'
+                            ? 'var(--amber)'
+                            : 'var(--blue)',
+                      background:
+                        item.severity === 'critical'
+                          ? 'var(--red-subtle)'
+                          : item.severity === 'warning'
+                            ? 'var(--amber-subtle)'
+                            : 'var(--blue-subtle)',
+                    }}
+                  >
+                    <Icon
+                      name={
+                        item.kind === 'exception'
+                          ? 'octagon-alert'
+                          : item.kind === 'inbox'
+                            ? 'bell'
+                            : 'triangle-alert'
+                      }
+                      size={14}
+                    />
+                  </span>
+                  <div className={styles.alertRowBody}>
+                    <div className={styles.alertRowTitle}>{item.title}</div>
+                    <div className={styles.alertRowSub}>{item.subtitle}</div>
+                    <span className={`${styles.fuelBadge} ${styles.fuelBadgeWatch}`}>
+                      {item.actionHint}
+                    </span>
+                  </div>
+                </button>
+              ))
+            )}
+          </Panel>
+
           {analyticsPlanRequired ? (
             <Panel title={tr('overview.vehicleStatus')}>
               <EmptyState
@@ -492,7 +822,13 @@ export function OverviewView({
                 </div>
                 <div className={styles.statusLegendList}>
                   {statusSegments.map((d) => (
-                    <div key={d.label} className={styles.statusLegendRow}>
+                    <button
+                      key={d.label}
+                      type="button"
+                      className={styles.statusLegendRowBtn}
+                      onClick={onOpenMap}
+                      disabled={!onOpenMap || d.count === 0}
+                    >
                       <span className={styles.statusSwatch} style={{ background: d.color }} />
                       <span className={styles.statusLegendLabel}>
                         {tr(`overview.status.${d.label.toLowerCase()}`, {
@@ -503,24 +839,20 @@ export function OverviewView({
                       <span className={styles.statusLegendPct}>
                         {distTotal ? Math.round((d.count / distTotal) * 100) : 0}%
                       </span>
-                    </div>
+                    </button>
                   ))}
                 </div>
               </div>
             </Panel>
           )}
 
-          <Panel
-            noBodyPadding
-            title={tr('overview.recentAlerts')}
-            action={<SectionLink onClick={onOpenAlerts}>{tr('overview.viewAll')}</SectionLink>}
-          >
-            {recentAlerts.length === 0 ? (
-              <div className={styles.ovTdEmpty} style={{ padding: '1rem' }}>
-                {tr('overview.noRecentAlerts')}
-              </div>
-            ) : (
-              recentAlerts.map((a, i) => {
+          {recentAlerts.length > 0 ? (
+            <Panel
+              noBodyPadding
+              title={tr('overview.recentAlerts')}
+              action={<SectionLink onClick={onOpenAlerts}>{tr('overview.viewAll')}</SectionLink>}
+            >
+              {recentAlerts.map((a, i) => {
                 const sm = sevMeta(a.sev);
                 return (
                   <button
@@ -544,9 +876,9 @@ export function OverviewView({
                     <span className={styles.alertRowTime}>{a.ago}</span>
                   </button>
                 );
-              })
-            )}
-          </Panel>
+              })}
+            </Panel>
+          ) : null}
         </div>
       </div>
     </div>

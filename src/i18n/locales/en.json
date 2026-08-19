@@ -287,9 +287,43 @@
       "addVehicle": "Add vehicle",
       "createGeofence": "Create geofence",
       "newJob": "New job",
+      "viewExceptions": "View exceptions",
+      "openMap": "Open map",
       "scheduleMaintenance": "New work order",
       "exportReport": "Export report"
     },
+    "pulse": {
+      "title": "{{count}} items need attention",
+      "allClear": "Operations look clear",
+      "alerts": "Open alerts",
+      "exceptions": "Exceptions",
+      "inbox": "Unread inbox",
+      "offline": "Offline fleet",
+      "lateStops": "Late stops",
+      "dueMaintenance": "{{count}} WO due",
+      "dueCompliance": "{{count}} doc due"
+    },
+    "actionQueue": "Action queue",
+    "actionQueueEmpty": "Nothing urgent right now — alerts, exceptions, and driver messages will appear here.",
+    "activeJobsMeta": "{{inProgress}} in progress · {{needsAssignment}} need assignment · {{highPriority}} high priority",
+    "jobsInProgress": "{{count}} in progress",
+    "jobsNeedsAssignment": "{{count}} need assignment",
+    "jobsHighPriority": "{{count}} high priority",
+    "inViewLabel": "{{count}} in view",
+    "inFleetLabel": "{{count}} in fleet",
+    "priorityHigh": "High",
+    "missingDriver": "No driver",
+    "missingVehicle": "No vehicle",
+    "offlineCount": "{{count}} offline",
+    "mapNoLiveTitle": "No live positions",
+    "mapNoLiveHint": "The fleet may be parked or devices need attention.",
+    "openReliability": "Check reliability",
+    "trendDeltaVsPrior": "{{dir}} {{pct}}% vs prior period",
+    "trendDeltaUp": "▲",
+    "trendDeltaDown": "▼",
+    "trendMin": "Low {{value}} km",
+    "trendMax": "Peak {{value}} km",
+    "trendLatest": "Latest {{value}} km",
     "kpi": {
       "activeVehicles": "Active vehicles",
       "activeVehiclesNote": "In motion",
@@ -310,6 +344,14 @@
     }
   },
   "map": {
+    "vehicleList": "Vehicles",
+    "inViewLabel": "{{count}} in view",
+    "inFleetLabel": "{{count}} in fleet",
+    "movingLabel": "{{count}} moving",
+    "offlineLabel": "{{count}} offline",
+    "mapNoLiveTitle": "No live positions on map",
+    "mapNoLiveHint": "Vehicles may be parked or devices need attention.",
+    "openReliability": "Check reliability",
     "vehicles": "Vehicles · {{count}}",
     "live": "Live · {{count}} shown",
     "inViewOfFleet": "{{inView}} in view · {{fleet}} in fleet",
@@ -375,6 +417,19 @@
     "planRequired": "Dispatch requires a plan entitlement",
     "planHint": "Jobs and DVIR are included on all paid plans. Open Billing if your organization is missing dispatch.",
     "openBilling": "Open Billing",
+    "priorityHigh": "High",
+    "missingDriver": "No driver",
+    "missingVehicle": "No vehicle",
+    "stats": {
+      "active": "Active jobs",
+      "activeHint": "Assigned or waiting dispatch",
+      "inProgress": "In progress",
+      "inProgressHint": "Currently running",
+      "highPriority": "High priority",
+      "highPriorityHint": "Needs fast handling",
+      "needsAssignment": "Needs assignment",
+      "needsAssignmentHint": "Missing driver or vehicle"
+    },
     "edit": "Edit",
     "assign": "Assign",
     "start": "Start",
@@ -488,7 +543,14 @@
     "editAria": "Edit {{name}}",
     "deleteAria": "Delete {{name}}",
     "filterSeverity": "Severity",
-    "filterType": "Type"
+    "filterType": "Type",
+    "summary": {
+      "total": "Visible alerts",
+      "critical": "Critical",
+      "unassigned": "Unassigned",
+      "assignHint": "Assign owners to critical alerts"
+    },
+    "unassigned": "Unassigned"
   },
   "trips": {
     "title": "Trips",
@@ -527,7 +589,24 @@
   },
   "maintenance": {
     "title": "Maintenance",
-    "new": "New work order"
+    "new": "New work order",
+    "stats": {
+      "open": "Open work orders",
+      "openHint": "Not completed",
+      "overdue": "Overdue",
+      "overdueHint": "Past due date",
+      "dueSoon": "Due soon",
+      "dueSoonHint": "Schedule this week",
+      "highPriority": "High priority",
+      "highPriorityHint": "Expedite service"
+    },
+    "filter": {
+      "all": "All",
+      "overdue": "Overdue",
+      "due-soon": "Due soon",
+      "in-progress": "In progress",
+      "high": "High priority"
+    }
   },
   "drivers": {
     "title": "Driver Roster",
@@ -556,6 +635,15 @@
     "offline": "Offline",
     "total": "Total",
     "summaryLine": "{{withDevice}} with device · {{withoutDevice}} without · {{attention}} need attention",
+    "stats": {
+      "totalHint": "Fleet vehicles monitored",
+      "onlineHint": "Reporting recently",
+      "staleHint": "Signal delayed",
+      "needsAttention": "Needs attention",
+      "needsAttentionHint": "{{pct}}% of fleet stale or offline",
+      "offline": "Offline",
+      "withoutDevice": "No device"
+    },
     "unpairedDevices": "{{count}} unpaired device",
     "countDiffers": "reliability API {{api}} · fleet {{fleet}}",
     "emptyAll": "No vehicles yet",
@@ -1816,7 +1904,33 @@
     "outbound": "Outbound",
     "unread": "Unread",
     "read": "Read",
-    "openJob": "Open job"
+    "openJob": "Open job",
+    "jobLinked": "Job linked",
+    "search": "Search driver or message",
+    "filterEmpty": "No messages in this filter",
+    "filterEmptyHint": "Try another filter or clear your search.",
+    "stats": {
+      "total": "Messages",
+      "totalHint": "All driver threads",
+      "unread": "Unread",
+      "unreadHint": "Needs dispatcher review",
+      "inbound": "From drivers",
+      "inboundHint": "Inbound requests",
+      "withJob": "Job linked",
+      "withJobHint": "Open job for context"
+    },
+    "filter": {
+      "all": "All",
+      "unread": "Unread",
+      "inbound": "From drivers",
+      "outbound": "To drivers"
+    },
+    "action": {
+      "openJob": "Open linked job",
+      "reviewInbound": "Review driver message",
+      "viewJobContext": "View job context",
+      "review": "Review message"
+    }
   },
   "exceptions": {
     "title": "Exceptions",
@@ -1824,6 +1938,39 @@
     "loadingAria": "Loading exceptions",
     "empty": "No exceptions right now",
     "emptyHint": "Late stops, offline units, and compliance blocks will show up here.",
+    "filterEmpty": "No exceptions in this filter",
+    "filterEmptyHint": "Try another severity filter or wait for new operational exceptions.",
+    "stats": {
+      "total": "Open exceptions",
+      "totalHint": "Needs review today",
+      "critical": "Critical",
+      "criticalHint": "Resolve immediately",
+      "warning": "Warnings",
+      "warningHint": "Review soon",
+      "needsAction": "Needs action",
+      "needsActionHint": "Critical + warnings"
+    },
+    "filter": {
+      "all": "All",
+      "critical": "Critical",
+      "warning": "Warnings"
+    },
+    "category": {
+      "fuel": "Fuel",
+      "maintenance": "Maintenance",
+      "dispatch": "Dispatch",
+      "compliance": "Compliance",
+      "other": "Other"
+    },
+    "nextAction": "Next action",
+    "action": {
+      "reconcileFuel": "Match the fuel-card transaction or dismiss after review.",
+      "checkVehicle": "Confirm vehicle connectivity and job assignment status.",
+      "resolveMaintenance": "Clear or reschedule the blocking work order.",
+      "reviewDvir": "Review the failed DVIR before the vehicle returns to service.",
+      "reviewIdle": "Check idle timeout context and driver assignment.",
+      "review": "Review details and take the linked action."
+    },
     "job": "Job",
     "vehicle": "Vehicle",
     "alert": "Alert",

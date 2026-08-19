@@ -67,6 +67,7 @@ export interface DataTableRow {
   id: string;
   cells: Record<string, DataTableCell | undefined>;
   onClick?: () => void;
+  rowClassName?: string;
 }
 
 export interface DataTableProps {
@@ -205,7 +206,9 @@ export function DataTable({
             : rows.map((row) => (
                 <tr
                   key={row.id}
-                  className={row.onClick ? styles.trClickable : undefined}
+                  className={[row.onClick ? styles.trClickable : undefined, row.rowClassName]
+                    .filter(Boolean)
+                    .join(' ')}
                   onClick={row.onClick}
                   tabIndex={row.onClick ? 0 : undefined}
                   role={row.onClick ? 'button' : undefined}

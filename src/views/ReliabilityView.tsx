@@ -1,4 +1,4 @@
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
@@ -186,6 +186,18 @@ export function ReliabilityView({
     staleOrOffline: 0,
   };
   const totalVehicles = fleetSizeProp ?? s.totalVehicles;
+  const attentionPct =
+    totalVehicles > 0 ? Math.round((s.staleOrOffline / totalVehicles) * 100) : 0;
+
+  const groupedRecCounts = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const r of rows) {
+      const primary = (r.recommendations || [])[0];
+      if (!primary) continue;
+      counts.set(primary, (counts.get(primary) || 0) + 1);
+    }
+    return [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3);
+  }, [rows]);
 
   return (
     <div className={styles.pageFull}>
@@ -213,26 +225,50 @@ export function ReliabilityView({
           <div className={styles.statValueRow}>
             <span className={styles.statValue}>{totalVehicles}</span>
           </div>
+          <div className={styles.fuelStatMeta}>{t('reliability.stats.totalHint')}</div>
         </div>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>{t('reliability.online')}</div>
           <div className={styles.statValueRow}>
             <span className={styles.statValue}>{s.online}</span>
           </div>
+          <div className={styles.fuelStatMeta}>{t('reliability.stats.onlineHint')}</div>
         </div>
         <div className={styles.statCard}>
           <div className={styles.statLabel}>{t('reliability.stale')}</div>
           <div className={styles.statValueRow}>
             <span className={styles.statValue}>{s.stale}</span>
           </div>
+          <div className={styles.fuelStatMeta}>{t('reliability.stats.staleHint')}</div>
         </div>
         <div className={styles.statCard}>
-          <div className={styles.statLabel}>{t('reliability.offline')}</div>
+          <div className={styles.statLabel}>{t('reliability.stats.needsAttention')}</div>
           <div className={styles.statValueRow}>
-            <span className={styles.statValue}>{s.offline}</span>
+            <span className={styles.statValue}>{s.staleOrOffline}</span>
+          </div>
+          <div className={styles.fuelStatMeta}>
+            {t('reliability.stats.needsAttentionHint', { pct: attentionPct })}
           </div>
         </div>
       </div>
+
+      {s.staleOrOffline > 0 ? (
+        <div className={styles.triageSummaryStrip} style={{ marginBottom: 12, borderRadius: 12 }}>
+          <div className={styles.triageSummaryCard}>
+            <div className={styles.triageSummaryLabel}>{t('reliability.stats.offline')}</div>
+            <div className={styles.triageSummaryValue}>{s.offline}</div>
+          </div>
+          <div className={styles.triageSummaryCard}>
+            <div className={styles.triageSummaryLabel}>{t('reliability.stats.withoutDevice')}</div>
+            <div className={styles.triageSummaryValue}>{s.withoutDevice}</div>
+          </div>
+          {groupedRecCounts.map(([rec, count]) => (
+            <span key={rec} className={`${styles.fuelBadge} ${styles.fuelBadgeWatch}`}>
+              {t(`reliability.rec.${rec}`, { defaultValue: rec })} ({count})
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       <p className={styles.muted} style={{ marginBottom: 12 }}>
         {t('reliability.summaryLine', {
@@ -289,9 +325,12 @@ export function ReliabilityView({
                 const pm = presenceMeta(r.presence, t);
                 const sm = statusMeta(r.status);
                 const dm = r.deviceState ? deviceMeta(r.deviceState) : null;
+                const needsAttention = r.presence === 'stale' || r.presence === 'offline';
+                const primaryRec = (r.recommendations || [])[0];
                 return (
                   <tr
                     key={r.vehicleId}
+                    className={needsAttention ? styles.reliabilityAttentionRow : undefined}
                     style={{ cursor: 'pointer' }}
                     onClick={() => {
                       setLocalSelected(r.vehicleId);
@@ -327,12 +366,21 @@ export function ReliabilityView({
                         {r.firmware ? ` · ${r.firmware}` : ''}
                       </div>
                     </td>
-                    <td className={styles.muted}>
-                      {(r.recommendations || []).length === 0
-                        ? '—'
-                        : (r.recommendations || [])
-                            .map((c) => t(`reliability.rec.${c}`, { defaultValue: c }))
-                            .join(' · ')}
+                    <td>
+                      {(r.recommendations || []).length === 0 ? (
+                        <span className={styles.muted}>—</span>
+                      ) : (
+                        <div className={styles.reliabilityRecCell}>
+                          <span className={`${styles.fuelBadge} ${styles.fuelBadgeWatch}`}>
+                            {t(`reliability.rec.${primaryRec}`, { defaultValue: primaryRec })}
+                          </span>
+                          {(r.recommendations || []).length > 1 ? (
+                            <span className={styles.muted}>
+                              +{(r.recommendations || []).length - 1}
+                            </span>
+                          ) : null}
+                        </div>
+                      )}
                     </td>
                     <td className={styles.muted}>{fmtTime(r.lastPositionAt)}</td>
                     <td className={styles.muted}>

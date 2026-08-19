@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type {
   DataTableColumn,
@@ -45,6 +46,7 @@ export interface ListViewProps {
   total?: number;
   onPageChange?: (page: number) => void;
   onPageSizeChange?: (pageSize: number) => void;
+  triageSlot?: ReactNode;
 }
 
 export function ListView({
@@ -74,6 +76,7 @@ export function ListView({
   total,
   onPageChange,
   onPageSizeChange,
+  triageSlot,
 }: ListViewProps) {
   const { t } = useTranslation();
   const visibleColumns = useMemo(
@@ -170,6 +173,7 @@ export function ListView({
             ) : null}
           </div>
         </div>
+        {triageSlot}
         <div className={styles.listToolbar}>
           <SearchInput
             value={listQuery}

@@ -287,9 +287,43 @@
       "addVehicle": "إضافة مركبة",
       "createGeofence": "إنشاء سياج جغرافي",
       "newJob": "مهمة جديدة",
+      "viewExceptions": "عرض الاستثناءات",
+      "openMap": "فتح الخريطة",
       "scheduleMaintenance": "أمر عمل جديد",
       "exportReport": "تصدير التقرير"
     },
+    "pulse": {
+      "title": "{{count}} عناصر تحتاج انتباهًا",
+      "allClear": "العمليات تبدو مستقرة",
+      "alerts": "تنبيهات مفتوحة",
+      "exceptions": "استثناءات",
+      "inbox": "صندوق غير مقروء",
+      "offline": "أسطول غير متصل",
+      "lateStops": "توقفات متأخرة",
+      "dueMaintenance": "{{count}} أمر صيانة مستحق",
+      "dueCompliance": "{{count}} مستند مستحق"
+    },
+    "actionQueue": "قائمة الإجراءات",
+    "actionQueueEmpty": "لا يوجد ما هو عاجل الآن — ستظهر هنا التنبيهات والاستثناءات ورسائل السائقين.",
+    "activeJobsMeta": "{{inProgress}} قيد التنفيذ · {{needsAssignment}} تحتاج تعيينًا · {{highPriority}} أولوية عالية",
+    "jobsInProgress": "{{count}} قيد التنفيذ",
+    "jobsNeedsAssignment": "{{count}} تحتاج تعيينًا",
+    "jobsHighPriority": "{{count}} أولوية عالية",
+    "inViewLabel": "{{count}} في العرض",
+    "inFleetLabel": "{{count}} في الأسطول",
+    "priorityHigh": "عالية",
+    "missingDriver": "بدون سائق",
+    "missingVehicle": "بدون مركبة",
+    "offlineCount": "{{count}} غير متصل",
+    "mapNoLiveTitle": "لا توجد مواقع مباشرة",
+    "mapNoLiveHint": "قد يكون الأسطول متوقفًا أو تحتاج الأجهزة إلى مراجعة.",
+    "openReliability": "فحص الموثوقية",
+    "trendDeltaVsPrior": "{{dir}} {{pct}}٪ مقارنة بالفترة السابقة",
+    "trendDeltaUp": "▲",
+    "trendDeltaDown": "▼",
+    "trendMin": "الأدنى {{value}} كم",
+    "trendMax": "الذروة {{value}} كم",
+    "trendLatest": "الأحدث {{value}} كم",
     "kpi": {
       "activeVehicles": "مركبات نشطة",
       "activeVehiclesNote": "في الحركة",
@@ -310,6 +344,14 @@
     }
   },
   "map": {
+    "vehicleList": "المركبات",
+    "inViewLabel": "{{count}} في العرض",
+    "inFleetLabel": "{{count}} في الأسطول",
+    "movingLabel": "{{count}} في الحركة",
+    "offlineLabel": "{{count}} غير متصل",
+    "mapNoLiveTitle": "لا توجد مواقع مباشرة على الخريطة",
+    "mapNoLiveHint": "قد يكون الأسطول متوقفًا أو تحتاج الأجهزة إلى مراجعة.",
+    "openReliability": "فحص الموثوقية",
     "vehicles": "المركبات · {{count}}",
     "live": "مباشر · المعروض {{count}}",
     "inViewOfFleet": "{{inView}} في العرض · {{fleet}} في الأسطول",
@@ -375,6 +417,19 @@
     "planRequired": "التوزيع يتطلب استحقاق الخطة",
     "planHint": "المهام وDVIR مشمولة في كل الخطط المدفوعة. افتح الفوترة إذا كانت مؤسستك تفتقد استحقاق dispatch.",
     "openBilling": "فتح الفوترة",
+    "priorityHigh": "عالية",
+    "missingDriver": "لا يوجد سائق",
+    "missingVehicle": "لا توجد مركبة",
+    "stats": {
+      "active": "مهام نشطة",
+      "activeHint": "معيّنة أو بانتظار التوزيع",
+      "inProgress": "قيد التنفيذ",
+      "inProgressHint": "جارية الآن",
+      "highPriority": "أولوية عالية",
+      "highPriorityHint": "تحتاج معالجة سريعة",
+      "needsAssignment": "تحتاج تعيين",
+      "needsAssignmentHint": "سائق أو مركبة مفقود"
+    },
     "edit": "تعديل",
     "assign": "تعيين",
     "start": "بدء",
@@ -488,7 +543,14 @@
     "editAria": "تعديل {{name}}",
     "deleteAria": "حذف {{name}}",
     "filterSeverity": "الخطورة",
-    "filterType": "النوع"
+    "filterType": "النوع",
+    "summary": {
+      "total": "التنبيهات الظاهرة",
+      "critical": "حرجة",
+      "unassigned": "غير مُعيّنة",
+      "assignHint": "عيّن مالكًا للتنبيهات الحرجة"
+    },
+    "unassigned": "غير مُعيّن"
   },
   "trips": {
     "title": "الرحلات",
@@ -527,7 +589,24 @@
   },
   "maintenance": {
     "title": "الصيانة",
-    "new": "أمر عمل جديد"
+    "new": "أمر عمل جديد",
+    "stats": {
+      "open": "أوامر مفتوحة",
+      "openHint": "غير مكتملة",
+      "overdue": "متأخرة",
+      "overdueHint": "تجاوزت تاريخ الاستحقاق",
+      "dueSoon": "مستحقة قريبًا",
+      "dueSoonHint": "جدولة هذا الأسبوع",
+      "highPriority": "أولوية عالية",
+      "highPriorityHint": "تعجيل الخدمة"
+    },
+    "filter": {
+      "all": "الكل",
+      "overdue": "متأخرة",
+      "due-soon": "مستحقة قريبًا",
+      "in-progress": "قيد التنفيذ",
+      "high": "أولوية عالية"
+    }
   },
   "drivers": {
     "title": "قائمة السائقين",
@@ -556,6 +635,15 @@
     "offline": "غير متصل",
     "total": "الإجمالي",
     "summaryLine": "{{withDevice}} بجهاز · {{withoutDevice}} من دون جهاز · {{attention}} تحتاج إلى انتباه",
+    "stats": {
+      "totalHint": "مركبات الأسطول المراقبة",
+      "onlineHint": "تبلغ مؤخراً",
+      "staleHint": "إشارة متأخرة",
+      "needsAttention": "تحتاج انتباه",
+      "needsAttentionHint": "{{pct}}% من الأسطول قديم أو غير متصل",
+      "offline": "غير متصل",
+      "withoutDevice": "بدون جهاز"
+    },
     "unpairedDevices": "{{count}} جهاز غير مقترن",
     "countDiffers": "واجهة الموثوقية {{api}} · الأسطول {{fleet}}",
     "emptyAll": "لا توجد مركبات بعد",
@@ -1766,7 +1854,33 @@
     "outbound": "صادر",
     "unread": "غير مقروء",
     "read": "مقروء",
-    "openJob": "فتح المهمة"
+    "openJob": "فتح المهمة",
+    "jobLinked": "مرتبط بمهمة",
+    "search": "بحث عن سائق أو رسالة",
+    "filterEmpty": "لا توجد رسائل في هذا الفلتر",
+    "filterEmptyHint": "جرّب فلترًا آخر أو امسح البحث.",
+    "stats": {
+      "total": "الرسائل",
+      "totalHint": "كل محادثات السائقين",
+      "unread": "غير مقروء",
+      "unreadHint": "يحتاج مراجعة من الموزّع",
+      "inbound": "من السائقين",
+      "inboundHint": "طلبات واردة",
+      "withJob": "مرتبط بمهمة",
+      "withJobHint": "افتح المهمة للسياق"
+    },
+    "filter": {
+      "all": "الكل",
+      "unread": "غير مقروء",
+      "inbound": "واردة",
+      "outbound": "صادرة"
+    },
+    "action": {
+      "openJob": "فتح المهمة المرتبطة",
+      "reviewInbound": "مراجعة رسالة السائق",
+      "viewJobContext": "عرض سياق المهمة",
+      "review": "مراجعة الرسالة"
+    }
   },
   "exceptions": {
     "title": "الاستثناءات",
@@ -1774,6 +1888,39 @@
     "loadingAria": "جارٍ تحميل الاستثناءات",
     "empty": "لا توجد استثناءات حاليًا",
     "emptyHint": "ستظهر هنا التوقفات المتأخرة والوحدات غير المتصلة وعوائق الامتثال.",
+    "filterEmpty": "لا توجد استثناءات في هذا الفلتر",
+    "filterEmptyHint": "جرّب فلتر خطورة آخر أو انتظر استثناءات تشغيلية جديدة.",
+    "stats": {
+      "total": "استثناءات مفتوحة",
+      "totalHint": "تحتاج مراجعة اليوم",
+      "critical": "حرجة",
+      "criticalHint": "حل فوري",
+      "warning": "تحذيرات",
+      "warningHint": "مراجعة قريبة",
+      "needsAction": "تحتاج إجراء",
+      "needsActionHint": "حرجة + تحذيرات"
+    },
+    "filter": {
+      "all": "الكل",
+      "critical": "حرجة",
+      "warning": "تحذيرات"
+    },
+    "category": {
+      "fuel": "وقود",
+      "maintenance": "صيانة",
+      "dispatch": "توزيع",
+      "compliance": "امتثال",
+      "other": "أخرى"
+    },
+    "nextAction": "الإجراء التالي",
+    "action": {
+      "reconcileFuel": "طابق معاملة بطاقة الوقود أو تجاهلها بعد المراجعة.",
+      "checkVehicle": "تحقق من اتصال المركبة وحالة تعيين المهمة.",
+      "resolveMaintenance": "أغلق أو أعد جدولة أمر العمل المُعيق.",
+      "reviewDvir": "راجع DVIR الفاشل قبل إعادة المركبة للخدمة.",
+      "reviewIdle": "راجع سياق التوقف الطويل وتعيين السائق.",
+      "review": "راجع التفاصيل واتخذ الإجراء المرتبط."
+    },
     "job": "المهمة",
     "vehicle": "المركبة",
     "alert": "التنبيه",

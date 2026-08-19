@@ -140,6 +140,27 @@ export function JobsView({
 
   const pager = useClientPager(rows, `${query}|${statusFilter}`);
 
+  const stats = useMemo(() => {
+    let active = 0;
+    let highPriority = 0;
+    let needsAssignment = 0;
+    let inProgress = 0;
+    for (const j of rows) {
+      const st = String(j.status).toLowerCase();
+      if (['assigned', 'in_progress', 'unassigned'].includes(st)) active += 1;
+      if (st === 'in_progress') inProgress += 1;
+      if (String(j.priority).toLowerCase() === 'high') highPriority += 1;
+      const missingDriver = !j.driverName && !j.driverId;
+      const missingVehicle = !j.vehiclePlate && !j.vehicleId;
+      if (['assigned', 'in_progress', 'unassigned'].includes(st) && (missingDriver || missingVehicle)) {
+        needsAssignment += 1;
+      }
+    }
+    return { total: rows.length, active, highPriority, needsAssignment, inProgress };
+  }, [rows]);
+
+  const quickFilters = ['active', 'assigned', 'in_progress', 'unassigned'] as const;
+
   const columns: DataTableColumn[] = useMemo(
     () => [
       { id: 'reference', label: t('overview.col.reference') },
@@ -159,6 +180,13 @@ export function JobsView({
     () =>
       pager.paged.map((j) => {
         const [label, color, bg] = jobMeta(j.status);
+        const isHigh = String(j.priority).toLowerCase() === 'high';
+        const missingDriver = !j.driverName && !j.driverId;
+        const missingVehicle = !j.vehiclePlate && !j.vehicleId;
+        const needsAttention =
+          isHigh ||
+          (['assigned', 'in_progress', 'unassigned'].includes(String(j.status).toLowerCase()) &&
+            (missingDriver || missingVehicle));
         return {
           id: j.id,
           onClick: () => onOpenJob(j.id),
@@ -166,15 +194,36 @@ export function JobsView({
             reference: { kind: 'text', value: j.reference, weight: 600 },
             customer: { kind: 'text', value: j.customerName || '—' },
             status: { kind: 'badge', label, color, background: bg, dot: true },
-            priority: { kind: 'text', value: j.priority || '—' },
-            vehicle: { kind: 'text', value: j.vehiclePlate || j.vehicleId || '—' },
-            driver: { kind: 'text', value: j.driverName || j.driverId || '—' },
+            priority: isHigh
+              ? {
+                  kind: 'badge',
+                  label: t('jobs.priorityHigh'),
+                  color: 'var(--red)',
+                  background: 'var(--red-subtle)',
+                  dot: true,
+                }
+              : { kind: 'text', value: j.priority || '—' },
+            vehicle: {
+              kind: 'text',
+              value: missingVehicle ? t('jobs.missingVehicle') : j.vehiclePlate || j.vehicleId || '—',
+              color: missingVehicle ? 'var(--warning, #b54708)' : undefined,
+            },
+            driver: {
+              kind: 'text',
+              value: missingDriver ? t('jobs.missingDriver') : j.driverName || j.driverId || '—',
+              color: missingDriver ? 'var(--warning, #b54708)' : undefined,
+            },
             stops: {
               kind: 'text',
               value: j.stopCount != null ? String(j.stopCount) : '—',
               mono: true,
             },
-            eta: { kind: 'text', value: j.nextEta || '—', mono: true },
+            eta: {
+              kind: 'text',
+              value: j.nextEta || '—',
+              mono: true,
+              weight: needsAttention ? 600 : undefined,
+            },
             actions: {
               kind: 'actions',
               actions: [
@@ -219,6 +268,57 @@ export function JobsView({
         }
       />
       <div className={styles.jobsBody}>
+        {!loading && !isDriver && rows.length > 0 ? (
+          <>
+            <div className={styles.statsGrid}>
+              <div className={styles.statCard}>
+                <div className={styles.statLabel}>{t('jobs.stats.active')}</div>
+                <div className={styles.statValueRow}>
+                  <span className={styles.statValue}>{stats.active}</span>
+                </div>
+                <div className={styles.fuelStatMeta}>{t('jobs.stats.activeHint')}</div>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statLabel}>{t('jobs.stats.inProgress')}</div>
+                <div className={styles.statValueRow}>
+                  <span className={styles.statValue}>{stats.inProgress}</span>
+                </div>
+                <div className={styles.fuelStatMeta}>{t('jobs.stats.inProgressHint')}</div>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statLabel}>{t('jobs.stats.highPriority')}</div>
+                <div className={styles.statValueRow}>
+                  <span className={styles.statValue}>{stats.highPriority}</span>
+                </div>
+                <div className={styles.fuelStatMeta}>{t('jobs.stats.highPriorityHint')}</div>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statLabel}>{t('jobs.stats.needsAssignment')}</div>
+                <div className={styles.statValueRow}>
+                  <span className={styles.statValue}>{stats.needsAssignment}</span>
+                </div>
+                <div className={styles.fuelStatMeta}>{t('jobs.stats.needsAssignmentHint')}</div>
+              </div>
+            </div>
+            <div className={styles.triageFilterRow}>
+              {quickFilters.map((id) => (
+                <button
+                  key={id}
+                  type="button"
+                  className={[
+                    styles.triageFilterBtn,
+                    statusFilter === id ? styles.triageFilterBtnActive : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  onClick={() => onStatusFilter(id)}
+                >
+                  {id === 'active' ? t('jobs.statusActive') : id.replace(/_/g, ' ')}
+                </button>
+              ))}
+            </div>
+          </>
+        ) : null}
         <div className={styles.listToolbar}>
           <SearchInput
             value={query}

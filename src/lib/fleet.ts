@@ -83,7 +83,9 @@ export function overviewDonutCenter(segments: StatusSegment[]): {
     return { value: activeTotal, labelKey: 'overview.donutActive' };
   }
   if (distTotal > 0) {
-    return { value: 0, labelKey: 'overview.donutOffline' };
+    const offlineCount =
+      segments.find((s) => isOfflineSegment(s))?.count ?? distTotal;
+    return { value: offlineCount, labelKey: 'overview.donutOffline' };
   }
   return { value: 0, labelKey: 'overview.donutInFleet' };
 }

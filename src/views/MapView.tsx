@@ -71,6 +71,7 @@ export interface MapViewProps {
   depotEtaLabel?: string | null;
   /** Driver map: assigned units only — no “in fleet” copy or group filters. */
   driverPersona?: boolean;
+  onOpenReliability?: () => void;
 }
 
 const MAP_LIST_ROW_H = 54;
@@ -225,6 +226,7 @@ function MapViewInner({
   jobOverlay = null,
   depotEtaLabel = null,
   driverPersona = false,
+  onOpenReliability,
 }: MapViewProps) {
   const { t } = useTranslation();
   const mapRef = useRef<FleetMapHandle>(null);
@@ -234,11 +236,12 @@ function MapViewInner({
   const countSplit = driverPersona
     ? { inView, fleet: mapCount, split: false }
     : fleetCountSplit(inView, mapCount);
-  const listCountLabel = driverPersona
+  const movingCount = vehicles.filter((v) => v.status === 'moving').length;
+  const offlineCount = vehicles.filter((v) => v.status === 'offline').length;
+  const allOffline = mapCount > 0 && movingCount === 0 && offlineCount === mapCount;
+  const listToggleLabel = driverPersona
     ? t('map.assigned', { count: mapCount })
-    : countSplit.split
-      ? t('map.inViewOfFleet', { inView: countSplit.inView, fleet: countSplit.fleet })
-      : t('map.vehicles', { count: mapCount });
+    : t('map.vehicles', { count: mapCount });
   const liveLabel = driverPersona
     ? t('map.live', { count: mapCount })
     : countSplit.split
@@ -314,11 +317,47 @@ function MapViewInner({
         <LivePulse label={liveLabel} />
       </div>
 
+      {!driverPersona && mapCount > 0 ? (
+        <div className={styles.mapHealthStrip}>
+          <div className={styles.panelHeadMetaRow}>
+            {countSplit.split ? (
+              <>
+                <span>{t('map.inViewLabel', { count: countSplit.inView })}</span>
+                <span>{t('map.inFleetLabel', { count: countSplit.fleet })}</span>
+              </>
+            ) : (
+              <span>{t('map.inFleetLabel', { count: mapCount })}</span>
+            )}
+            <span>{t('map.movingLabel', { count: movingCount })}</span>
+            {offlineCount > 0 ? (
+              <span>{t('map.offlineLabel', { count: offlineCount })}</span>
+            ) : null}
+          </div>
+          {allOffline && onOpenReliability ? (
+            <Button variant="secondary" onClick={onOpenReliability}>
+              {t('map.openReliability')}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
       <div className={styles.mapSplit}>
         {listOpen ? (
           <div className={styles.mapList}>
             <div className={styles.mapListHead}>
-              <span className={styles.sectionTitle}>{listCountLabel}</span>
+              <div className={styles.panelHeadStack}>
+                <span className={styles.sectionTitle}>{t('map.vehicleList')}</span>
+                <div className={styles.panelHeadMetaRow}>
+                  {countSplit.split ? (
+                    <>
+                      <span>{t('map.inViewLabel', { count: countSplit.inView })}</span>
+                      <span>{t('map.inFleetLabel', { count: countSplit.fleet })}</span>
+                    </>
+                  ) : (
+                    <span>{t('map.inFleetLabel', { count: mapCount })}</span>
+                  )}
+                </div>
+              </div>
               <IconButton label={t('map.collapseList')} onClick={onToggleList}>
                 <Icon name="panel-left" size={16} />
               </IconButton>
@@ -386,8 +425,15 @@ function MapViewInner({
                 }}
               >
                 <Icon name="panel-left" size={15} />
-                {listCountLabel}
+                {listToggleLabel}
               </button>
+            ) : null}
+
+            {allOffline && !driverPersona ? (
+              <div className={styles.mapOfflineCallout}>
+                <strong>{t('map.mapNoLiveTitle')}</strong>
+                <span className={styles.muted}>{t('map.mapNoLiveHint')}</span>
+              </div>
             ) : null}
 
             <div

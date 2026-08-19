@@ -271,6 +271,7 @@ export interface StatCard {
   dir: 'up' | 'down';
   tone: 'neutral' | 'good' | 'bad';
   note: string;
+  onClick?: () => void;
 }
 
 export interface StatusSegment {

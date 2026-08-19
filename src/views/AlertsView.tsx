@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { AlertRule, AlertSeverity, AlertStatus } from '../data/types';
 import type { AlertTab, AlertViewMode } from '../app/state';
@@ -157,6 +158,16 @@ export function AlertsView({
   onOpenBilling,
 }: AlertsViewProps) {
   const { t } = useTranslation();
+  const summary = useMemo(() => {
+    let critical = 0;
+    let unassigned = 0;
+    for (const r of rows) {
+      if (r.sev === 'critical') critical += 1;
+      if (!r.assigned || r.assigned === '—') unassigned += 1;
+    }
+    return { total: rows.length, critical, unassigned };
+  }, [rows]);
+
   if (planRequired) {
     return (
       <div className={styles.pageFull}>
@@ -245,6 +256,28 @@ export function AlertsView({
           ))}
         </div>
       </div>
+
+      {!isRules && !bulkVisible ? (
+        <div className={styles.triageSummaryStrip}>
+          <div className={styles.triageSummaryCard}>
+            <div className={styles.triageSummaryLabel}>{t('alerts.summary.total')}</div>
+            <div className={styles.triageSummaryValue}>{summary.total}</div>
+          </div>
+          <div className={styles.triageSummaryCard}>
+            <div className={styles.triageSummaryLabel}>{t('alerts.summary.critical')}</div>
+            <div className={styles.triageSummaryValue}>{summary.critical}</div>
+          </div>
+          <div className={styles.triageSummaryCard}>
+            <div className={styles.triageSummaryLabel}>{t('alerts.summary.unassigned')}</div>
+            <div className={styles.triageSummaryValue}>{summary.unassigned}</div>
+          </div>
+          {summary.unassigned > 0 ? (
+            <span className={`${styles.fuelBadge} ${styles.fuelBadgeWatch}`}>
+              {t('alerts.summary.assignHint')}
+            </span>
+          ) : null}
+        </div>
+      ) : null}
 
       {!isRules ? (
         <div className={styles.alertsToolbar}>
@@ -403,10 +436,13 @@ export function AlertsView({
               {rows.map((r) => {
                 const sm = sevMeta(r.sev);
                 const st = alertStatusMeta(r.status);
+                const needsAttention =
+                  r.sev === 'critical' && (!r.assigned || r.assigned === '—');
                 return (
                   <tr
                     key={r.id}
                     onClick={r.onOpen}
+                    className={needsAttention ? styles.alertAttentionRow : undefined}
                     style={{
                       cursor: 'pointer',
                       background: r.selected ? 'var(--accent-subtle)' : undefined,
@@ -504,11 +540,16 @@ export function AlertsView({
                       style={{
                         padding: 'var(--pad-y) 14px',
                         borderBottom: '1px solid var(--border)',
-                        color: 'var(--text-2)',
                         whiteSpace: 'nowrap',
                       }}
                     >
-                      {r.assigned || '—'}
+                      {needsAttention ? (
+                        <span className={`${styles.fuelBadge} ${styles.fuelBadgeWatch}`}>
+                          {t('alerts.unassigned')}
+                        </span>
+                      ) : (
+                        <span style={{ color: 'var(--text-2)' }}>{r.assigned || '—'}</span>
+                      )}
                     </td>
                     <td
                       style={{

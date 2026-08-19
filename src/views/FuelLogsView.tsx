@@ -270,7 +270,7 @@ export function FuelLogsView({
             <div className={styles.fuelLeadGrid}>
               <div className={styles.panel}>
                 <div className={styles.fuelPanelHeader}>
-                  <div>
+                  <div className={styles.panelHeadStack}>
                     <h2 className={styles.panelTitle}>{t('fuel.trend')}</h2>
                     <p className={styles.fuelPanelMeta}>{t('fuel.rangeLabel')}</p>
                   </div>
@@ -335,7 +335,7 @@ export function FuelLogsView({
           {!planRequired && probeVehicles.length > 0 ? (
             <div className={styles.panel}>
               <div className={styles.fuelPanelHeader}>
-                <div>
+                <div className={styles.panelHeadStack}>
                   <h2 className={styles.panelTitle}>{t('fuel.tankLevel')}</h2>
                   <p className={styles.fuelPanelMeta}>{t('fuel.liveSignal')}</p>
                 </div>
@@ -386,7 +386,7 @@ export function FuelLogsView({
           {canImport ? (
             <div className={styles.panel}>
               <div className={styles.fuelPanelHeader}>
-                <div>
+                <div className={styles.panelHeadStack}>
                   <h2 className={styles.panelTitle}>{t('fuel.importTitle')}</h2>
                   <p className={styles.fuelPanelMeta}>{t('fuel.importHelp')}</p>
                 </div>
@@ -500,7 +500,7 @@ export function FuelLogsView({
         {rankedVehicles.length > 0 ? (
           <div className={styles.panel} style={{ marginTop: 18 }}>
             <div className={styles.fuelPanelHeader}>
-              <div>
+              <div className={styles.panelHeadStack}>
                 <h2 className={styles.panelTitle}>{t('fuel.byVehicle')}</h2>
                 <p className={styles.fuelPanelMeta}>{t('fuel.byVehicleHint')}</p>
               </div>
@@ -556,7 +556,7 @@ export function FuelLogsView({
 
         <div className={styles.panel} style={{ marginTop: 18 }}>
           <div className={styles.fuelPanelHeader}>
-            <div>
+            <div className={styles.panelHeadStack}>
               <h2 className={styles.panelTitle}>{t('fuel.logsTitle')}</h2>
               <p className={styles.fuelPanelMeta}>{t('fuel.logsHint')}</p>
             </div>

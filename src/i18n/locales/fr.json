@@ -269,9 +269,43 @@
       "addVehicle": "Ajouter un véhicule",
       "createGeofence": "Créer une géofence",
       "newJob": "Nouvelle mission",
+      "viewExceptions": "Voir les exceptions",
+      "openMap": "Ouvrir la carte",
       "scheduleMaintenance": "Nouvel ordre de travail",
       "exportReport": "Exporter le rapport"
     },
+    "pulse": {
+      "title": "{{count}} éléments à traiter",
+      "allClear": "Les opérations semblent stables",
+      "alerts": "Alertes ouvertes",
+      "exceptions": "Exceptions",
+      "inbox": "Boîte non lue",
+      "offline": "Flotte hors ligne",
+      "lateStops": "Arrêts en retard",
+      "dueMaintenance": "{{count}} OT à faire",
+      "dueCompliance": "{{count}} doc à faire"
+    },
+    "actionQueue": "File d'actions",
+    "actionQueueEmpty": "Rien d'urgent pour le moment — alertes, exceptions et messages conducteurs apparaîtront ici.",
+    "activeJobsMeta": "{{inProgress}} en cours · {{needsAssignment}} à affecter · {{highPriority}} haute priorité",
+    "jobsInProgress": "{{count}} en cours",
+    "jobsNeedsAssignment": "{{count}} à affecter",
+    "jobsHighPriority": "{{count}} haute priorité",
+    "inViewLabel": "{{count}} en vue",
+    "inFleetLabel": "{{count}} en flotte",
+    "priorityHigh": "Élevée",
+    "missingDriver": "Pas de conducteur",
+    "missingVehicle": "Pas de véhicule",
+    "offlineCount": "{{count}} hors ligne",
+    "mapNoLiveTitle": "Aucune position live",
+    "mapNoLiveHint": "La flotte est peut-être à l'arrêt ou les appareils nécessitent une vérification.",
+    "openReliability": "Voir la fiabilité",
+    "trendDeltaVsPrior": "{{dir}} {{pct}} % vs période précédente",
+    "trendDeltaUp": "▲",
+    "trendDeltaDown": "▼",
+    "trendMin": "Min {{value}} km",
+    "trendMax": "Pic {{value}} km",
+    "trendLatest": "Dernier {{value}} km",
     "kpi": {
       "activeVehicles": "Véhicules actifs",
       "activeVehiclesNote": "En mouvement",
@@ -292,6 +326,14 @@
     }
   },
   "map": {
+    "vehicleList": "Véhicules",
+    "inViewLabel": "{{count}} en vue",
+    "inFleetLabel": "{{count}} en flotte",
+    "movingLabel": "{{count}} en mouvement",
+    "offlineLabel": "{{count}} hors ligne",
+    "mapNoLiveTitle": "Aucune position live sur la carte",
+    "mapNoLiveHint": "La flotte est peut-être à l'arrêt ou les appareils nécessitent une vérification.",
+    "openReliability": "Voir la fiabilité",
     "vehicles": "Véhicules · {{count}}",
     "live": "En direct · {{count}} affichés",
     "emptyFilter": "Aucun véhicule ne correspond à ce filtre.",
@@ -352,6 +394,19 @@
     "planRequired": "Le dispatch nécessite une offre",
     "planHint": "Les missions et DVIR sont inclus dans toutes les offres payantes. Ouvrez la facturation si l'organisation n'a pas l'entitlement dispatch.",
     "openBilling": "Ouvrir la facturation",
+    "priorityHigh": "Élevée",
+    "missingDriver": "Pas de conducteur",
+    "missingVehicle": "Pas de véhicule",
+    "stats": {
+      "active": "Missions actives",
+      "activeHint": "Assignées ou en attente",
+      "inProgress": "En cours",
+      "inProgressHint": "En exécution",
+      "highPriority": "Haute priorité",
+      "highPriorityHint": "Traitement rapide",
+      "needsAssignment": "Affectation manquante",
+      "needsAssignmentHint": "Conducteur ou véhicule absent"
+    },
     "edit": "Modifier",
     "assign": "Assigner",
     "start": "Démarrer",
@@ -465,7 +520,14 @@
     "editAria": "Modifier {{name}}",
     "deleteAria": "Supprimer {{name}}",
     "filterSeverity": "Gravité",
-    "filterType": "Type"
+    "filterType": "Type",
+    "summary": {
+      "total": "Alertes visibles",
+      "critical": "Critiques",
+      "unassigned": "Non assignées",
+      "assignHint": "Assigner les alertes critiques"
+    },
+    "unassigned": "Non assignée"
   },
   "trips": {
     "title": "Trajets",
@@ -504,7 +566,24 @@
   },
   "maintenance": {
     "title": "Maintenance",
-    "new": "Nouvel ordre de travail"
+    "new": "Nouvel ordre de travail",
+    "stats": {
+      "open": "Ordres ouverts",
+      "openHint": "Non terminés",
+      "overdue": "En retard",
+      "overdueHint": "Date dépassée",
+      "dueSoon": "Bientôt dus",
+      "dueSoonHint": "Prévoir cette semaine",
+      "highPriority": "Haute priorité",
+      "highPriorityHint": "Traiter en priorité"
+    },
+    "filter": {
+      "all": "Tous",
+      "overdue": "En retard",
+      "due-soon": "Bientôt dus",
+      "in-progress": "En cours",
+      "high": "Haute priorité"
+    }
   },
   "drivers": {
     "title": "Conducteurs",
@@ -533,6 +612,15 @@
     "offline": "Hors ligne",
     "total": "Total",
     "summaryLine": "{{withDevice}} avec appareil · {{withoutDevice}} sans · {{attention}} à traiter",
+    "stats": {
+      "totalHint": "Véhicules de la flotte suivis",
+      "onlineHint": "Signal récent",
+      "staleHint": "Signal retardé",
+      "needsAttention": "À traiter",
+      "needsAttentionHint": "{{pct}}% de la flotte obsolète ou hors ligne",
+      "offline": "Hors ligne",
+      "withoutDevice": "Sans appareil"
+    },
     "emptyAll": "Aucun véhicule",
     "emptyAllHint": "Ajoutez des véhicules et assignez des appareils pour suivre la santé.",
     "emptyFilter": "Rien dans ce filtre",
@@ -1733,7 +1821,33 @@
     "outbound": "Sortant",
     "unread": "Non lu",
     "read": "Lu",
-    "openJob": "Ouvrir la mission"
+    "openJob": "Ouvrir la mission",
+    "jobLinked": "Mission liée",
+    "search": "Rechercher conducteur ou message",
+    "filterEmpty": "Aucun message pour ce filtre",
+    "filterEmptyHint": "Essayez un autre filtre ou effacez la recherche.",
+    "stats": {
+      "total": "Messages",
+      "totalHint": "Tous les fils conducteurs",
+      "unread": "Non lus",
+      "unreadHint": "À relire par le dispatcher",
+      "inbound": "Du conducteur",
+      "inboundHint": "Demandes entrantes",
+      "withJob": "Mission liée",
+      "withJobHint": "Ouvrir la mission pour le contexte"
+    },
+    "filter": {
+      "all": "Tous",
+      "unread": "Non lus",
+      "inbound": "Entrants",
+      "outbound": "Sortants"
+    },
+    "action": {
+      "openJob": "Ouvrir la mission liée",
+      "reviewInbound": "Relire le message conducteur",
+      "viewJobContext": "Voir le contexte mission",
+      "review": "Relire le message"
+    }
   },
   "exceptions": {
     "title": "Exceptions",
@@ -1741,6 +1855,39 @@
     "loadingAria": "Chargement des exceptions",
     "empty": "Aucune exception pour le moment",
     "emptyHint": "Les arrêts en retard, unités hors ligne et blocages de conformité apparaîtront ici.",
+    "filterEmpty": "Aucune exception dans ce filtre",
+    "filterEmptyHint": "Essayez une autre gravité ou attendez de nouvelles exceptions.",
+    "stats": {
+      "total": "Exceptions ouvertes",
+      "totalHint": "À revoir aujourd'hui",
+      "critical": "Critiques",
+      "criticalHint": "À résoudre immédiatement",
+      "warning": "Alertes",
+      "warningHint": "À revoir bientôt",
+      "needsAction": "Action requise",
+      "needsActionHint": "Critiques + alertes"
+    },
+    "filter": {
+      "all": "Toutes",
+      "critical": "Critiques",
+      "warning": "Alertes"
+    },
+    "category": {
+      "fuel": "Carburant",
+      "maintenance": "Maintenance",
+      "dispatch": "Dispatch",
+      "compliance": "Conformité",
+      "other": "Autre"
+    },
+    "nextAction": "Action suivante",
+    "action": {
+      "reconcileFuel": "Rapprocher la transaction carte carburant ou rejeter après revue.",
+      "checkVehicle": "Vérifier la connectivité du véhicule et l'affectation mission.",
+      "resolveMaintenance": "Clôturer ou replanifier l'ordre de travail bloquant.",
+      "reviewDvir": "Revoir le DVIR en échec avant remise en service.",
+      "reviewIdle": "Vérifier le contexte d'inactivité et l'affectation conducteur.",
+      "review": "Revoir les détails et suivre l'action liée."
+    },
     "job": "Mission",
     "vehicle": "Véhicule",
     "alert": "Alerte",

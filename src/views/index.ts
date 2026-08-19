@@ -3,6 +3,7 @@ export type {
   OverviewViewProps,
   OverviewQuickAction,
   OverviewActiveTripRow,
+  OverviewActionItem,
   QuickAction,
 } from './OverviewView';
 
@@ -74,6 +75,9 @@ export type {
 
 export { FuelLogsView } from './FuelLogsView';
 export type { FuelLogsViewProps, FuelLogRow } from './FuelLogsView';
+
+export { MaintenanceView } from './MaintenanceView';
+export type { MaintenanceViewProps } from './MaintenanceView';
 
 export { JobsView } from './JobsView';
 export type { JobsViewProps, JobRow } from './JobsView';

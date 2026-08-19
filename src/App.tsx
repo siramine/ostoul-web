@@ -114,10 +114,12 @@ import {
   JobsView,
   CalendarView,
   ListView,
+  MaintenanceView,
   LoginView,
   MapView,
   OtaDetailView,
   OverviewView,
+  type OverviewActionItem,
   PlaceholderView,
   ReliabilityView,
   ColdChainLiveView,
@@ -250,6 +252,56 @@ function mapReportRecipients(raw: unknown): ReportRecipient[] {
     }
   }
   return out;
+}
+
+function mapOverviewActiveJob(j: Record<string, unknown>) {
+  const stops = Array.isArray(j.stops) ? j.stops : [];
+  const next = stops.find(
+    (s) =>
+      s &&
+      typeof s === 'object' &&
+      ['pending', 'en_route', 'arrived'].includes(String((s as { status?: string }).status)),
+  ) as { etaAt?: string } | undefined;
+  return {
+    id: String(j.id || ''),
+    reference: String(j.reference || j.id || ''),
+    customerName: String(j.customerName || ''),
+    status: String(j.status || ''),
+    priority: j.priority ? String(j.priority) : undefined,
+    vehiclePlate: j.vehiclePlate ? String(j.vehiclePlate) : undefined,
+    driverName: j.driverName ? String(j.driverName) : undefined,
+    vehicleId: j.vehicleId ? String(j.vehicleId) : undefined,
+    driverId: j.driverId ? String(j.driverId) : undefined,
+    nextEta: next?.etaAt ? new Date(String(next.etaAt)).toLocaleString() : undefined,
+  };
+}
+
+function exceptionSeverityRank(sev: string): number {
+  const s = sev.toLowerCase();
+  if (s === 'critical' || s === 'high') return 0;
+  if (s === 'warn' || s === 'warning' || s === 'medium') return 1;
+  return 2;
+}
+
+function actionSeverityFromRank(rank: number): OverviewActionItem['severity'] {
+  if (rank === 0) return 'critical';
+  if (rank === 1) return 'warning';
+  return 'info';
+}
+
+function exceptionActionHint(
+  kind: string,
+  tr: (key: string) => string,
+): string {
+  const k = kind.toLowerCase();
+  if (k.includes('fuel_tx_unmatched') || k.includes('fuel_tx_volume')) {
+    return tr('exceptions.action.reconcileFuel');
+  }
+  if (k.includes('offline_on_job')) return tr('exceptions.action.checkVehicle');
+  if (k.includes('blocking_wo')) return tr('exceptions.action.resolveMaintenance');
+  if (k.includes('dvir')) return tr('exceptions.action.reviewDvir');
+  if (k.includes('idle')) return tr('exceptions.action.reviewIdle');
+  return tr('exceptions.action.review');
 }
 
 function AppContent() {
@@ -483,8 +535,11 @@ function AuthenticatedApp() {
       reference: string;
       customerName: string;
       status: string;
+      priority?: string;
       vehiclePlate?: string;
       driverName?: string;
+      vehicleId?: string;
+      driverId?: string;
       nextEta?: string;
     }>;
     recentAlerts: OverviewAlert[];
@@ -1514,28 +1569,7 @@ function AuthenticatedApp() {
         const jobsRes = await listJobsForFilter(DEFAULT_JOB_STATUS_FILTER).catch(() => ({
           items: [] as Record<string, unknown>[],
         }));
-        const activeJobs = (jobsRes.items || []).slice(0, 8).map((j) => {
-          const stops = Array.isArray(j.stops) ? j.stops : [];
-          const next = stops.find(
-            (s) =>
-              s &&
-              typeof s === 'object' &&
-              ['pending', 'en_route', 'arrived'].includes(
-                String((s as { status?: string }).status),
-              ),
-          ) as { etaAt?: string } | undefined;
-          return {
-            id: String(j.id || ''),
-            reference: String(j.reference || j.id || ''),
-            customerName: String(j.customerName || ''),
-            status: String(j.status || ''),
-            vehiclePlate: j.vehiclePlate ? String(j.vehiclePlate) : undefined,
-            driverName: j.driverName ? String(j.driverName) : undefined,
-            nextEta: next?.etaAt
-              ? new Date(String(next.etaAt)).toLocaleString()
-              : undefined,
-          };
-        });
+        const activeJobs = (jobsRes.items || []).slice(0, 8).map(mapOverviewActiveJob);
         if (!soft) {
           setOverviewCharts((s) => ({
             ...s,
@@ -1568,28 +1602,7 @@ function AuthenticatedApp() {
       const points = trendRes.points || [];
       const n = Math.max(1, points.length);
       const mid = Math.floor((n - 1) / 2);
-      const activeJobs = (jobsRes.items || []).slice(0, 8).map((j) => {
-        const stops = Array.isArray(j.stops) ? j.stops : [];
-        const next = stops.find(
-          (s) =>
-            s &&
-            typeof s === 'object' &&
-            ['pending', 'en_route', 'arrived'].includes(
-              String((s as { status?: string }).status),
-            ),
-        ) as { etaAt?: string } | undefined;
-        return {
-          id: String(j.id || ''),
-          reference: String(j.reference || j.id || ''),
-          customerName: String(j.customerName || ''),
-          status: String(j.status || ''),
-          vehiclePlate: j.vehiclePlate ? String(j.vehiclePlate) : undefined,
-          driverName: j.driverName ? String(j.driverName) : undefined,
-          nextEta: next?.etaAt
-            ? new Date(String(next.etaAt)).toLocaleString()
-            : undefined,
-        };
-      });
+      const activeJobs = (jobsRes.items || []).slice(0, 8).map(mapOverviewActiveJob);
       setOverviewCharts({
         loaded: true,
         statusSegments: [],
@@ -1651,6 +1664,13 @@ function AuthenticatedApp() {
     // Do NOT depend on app.tick / plateByVehicle — both change on every SSE position.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected, app.entitlements]);
+
+  useEffect(() => {
+    if (app.view !== 'overview' || !app.apiConnected) return;
+    void refreshExceptions();
+    void refreshInbox();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected]);
 
   useEffect(() => {
     if (!geofenceItems.length) {
@@ -3183,6 +3203,116 @@ function AuthenticatedApp() {
     const trendSum = trend.reduce((a, b) => a + b, 0);
     const vehiclesInFleet = fleetSize(app.vehicles);
     const unpaired = unpairedDeviceCount(app.devices);
+    const offlineFleet =
+      statusSegments.find((s) => s.label.toLowerCase() === 'offline')?.count ?? 0;
+    const unreadInbox = inboxRows.filter((m) => !m.readAt).length;
+    const statNav = [
+      () => app.navigate('map'),
+      () => app.navigate('trips'),
+      () => app.navigate('alerts'),
+      () => app.navigate('trips'),
+    ];
+    const statsWithNav = stats.map((s, i) => ({
+      ...s,
+      onClick: statNav[i],
+    }));
+    const half = Math.max(1, Math.floor(trend.length / 2));
+    const firstHalf = trend.slice(0, half).reduce((a, b) => a + b, 0);
+    const secondHalf = trend.slice(half).reduce((a, b) => a + b, 0);
+    const deltaPct =
+      firstHalf > 0 ? Math.round(((secondHalf - firstHalf) / firstHalf) * 100) : undefined;
+    const trendMeta =
+      trend.length > 1
+        ? {
+            deltaPct,
+            min: Math.min(...trend),
+            max: Math.max(...trend),
+            latest: trend[trend.length - 1],
+          }
+        : undefined;
+    const pulse = {
+      openAlerts: notifCount,
+      exceptions: exceptionRows.length,
+      unreadInbox,
+      offline: offlineFleet,
+      lateStops: lateStopCount,
+    };
+    const actionQueue: OverviewActionItem[] = [];
+    const seenAction = new Set<string>();
+    for (const a of app.alertsFull.filter((x) => x.status === 'active' && !x.assigned)) {
+      if (seenAction.has(`alert-${a.id}`)) continue;
+      seenAction.add(`alert-${a.id}`);
+      const rank = a.sev === 'critical' ? 0 : a.sev === 'warning' ? 1 : 2;
+      actionQueue.push({
+        id: `alert-${a.id}`,
+        kind: 'alert',
+        severity: actionSeverityFromRank(rank),
+        title: a.type,
+        subtitle: `${a.plate} · ${a.driver}`,
+        actionHint: t('alerts.stats.assignHint'),
+        onSelect: () => app.openAlert(a),
+      });
+      if (actionQueue.filter((x) => x.kind === 'alert').length >= 3) break;
+    }
+    for (const e of [...exceptionRows].sort(
+      (a, b) => exceptionSeverityRank(a.severity) - exceptionSeverityRank(b.severity),
+    )) {
+      if (seenAction.has(`ex-${e.id}`)) continue;
+      seenAction.add(`ex-${e.id}`);
+      actionQueue.push({
+        id: `ex-${e.id}`,
+        kind: 'exception',
+        severity: actionSeverityFromRank(exceptionSeverityRank(e.severity)),
+        title: e.title,
+        subtitle: e.detail,
+        actionHint: exceptionActionHint(e.kind, t),
+        onSelect: () => {
+          if (e.jobId) {
+            setSelectedJobId(e.jobId);
+            app.openJob(e.jobId);
+            return;
+          }
+          if (e.alertId) {
+            const alert = app.alertsFull.find((x) => x.id === e.alertId);
+            if (alert) {
+              app.openAlert(alert);
+              return;
+            }
+          }
+          app.navigate('exceptions');
+        },
+      });
+      if (actionQueue.filter((x) => x.kind === 'exception').length >= 3) break;
+    }
+    for (const m of inboxRows.filter((row) => !row.readAt && row.direction === 'from_driver')) {
+      if (seenAction.has(`inbox-${m.id}`)) continue;
+      seenAction.add(`inbox-${m.id}`);
+      actionQueue.push({
+        id: `inbox-${m.id}`,
+        kind: 'inbox',
+        severity: 'warning',
+        title: m.driverName
+          ? `${t('inbox.fromDriver')} · ${m.driverName}`
+          : t('inbox.fromDriver'),
+        subtitle: m.body.length > 96 ? `${m.body.slice(0, 96)}…` : m.body,
+        actionHint: m.jobId ? t('inbox.action.openJob') : t('inbox.action.reviewInbound'),
+        onSelect: () => {
+          if (m.jobId) {
+            setSelectedJobId(m.jobId);
+            app.openJob(m.jobId);
+            return;
+          }
+          app.navigate('inbox');
+        },
+      });
+      if (actionQueue.filter((x) => x.kind === 'inbox').length >= 2) break;
+    }
+    const actionQueueSorted = actionQueue
+      .sort((a, b) => {
+        const rank = { critical: 0, warning: 1, info: 2 };
+        return rank[a.severity] - rank[b.severity];
+      })
+      .slice(0, 6);
     const stamp = latestRecordedAt(app.vehicles) ?? coreLoadedAt ?? undefined;
     const upd = overviewUpdated(stamp);
     const updatedLabel =
@@ -3197,11 +3327,14 @@ function AuthenticatedApp() {
               : t('overview.updatedUnknown');
     content = (
       <OverviewView
-        stats={stats}
+        stats={statsWithNav}
         trend={trend}
         statusSegments={statusSegments}
         vehicles={app.vehicles}
         activeTrips={activeFromApi}
+        actionQueue={actionQueueSorted}
+        pulse={pulse}
+        trendMeta={trendMeta}
         analyticsPlanRequired={!hasAnalytics}
         onOpenBilling={() => app.navigate('billing')}
         onboardingBanner={
@@ -3272,26 +3405,10 @@ function AuthenticatedApp() {
         trendTitle={t('overview.trendTitleDistance')}
         trendCaption={t('overview.trendCaptionDistance')}
         trendValue={trendSum > 0 ? trendSum.toFixed(0) : dist24.toFixed(0)}
-        trendDelta="km"
         trendAxis={overviewCharts.trendAxis}
         quickActions={
           allowWrite
             ? [
-                {
-                  label: t('overview.qa.addVehicle'),
-                  icon: 'plus',
-                  onSelect: () =>
-                    void runMutation(
-                      'Vehicle created',
-                      () => runCreateFlow('vehicles', app.apiConnected, app.openForm),
-                      () => app.refreshVehicles(),
-                    ),
-                },
-                {
-                  label: t('overview.qa.createGeofence'),
-                  icon: 'hexagon',
-                  onSelect: () => app.navigate('geofences'),
-                },
                 {
                   label: t('overview.qa.newJob'),
                   icon: 'file-text',
@@ -3321,33 +3438,14 @@ function AuthenticatedApp() {
                     })(),
                 },
                 {
-                  label: t('overview.qa.scheduleMaintenance'),
-                  icon: 'wrench',
-                  onSelect: () =>
-                    void (async () => {
-                      if (!requireApi()) return;
-                      try {
-                        const created = await runCreateFlow(
-                          'maintenance',
-                          app.apiConnected,
-                          app.openForm,
-                        );
-                        if (created === null) return;
-                        await app.refreshCatalog(['maintenance']);
-                        app.pushToast({
-                          tone: 'success',
-                          title: 'Work order created',
-                          msg: 'Work order created.',
-                        });
-                        app.navigate('maintenance');
-                      } catch (e) {
-                        app.pushToast({
-                          tone: 'danger',
-                          title: 'Schedule failed',
-                          msg: e instanceof Error ? e.message : 'Request failed',
-                        });
-                      }
-                    })(),
+                  label: t('overview.qa.viewExceptions'),
+                  icon: 'octagon-alert',
+                  onSelect: () => app.navigate('exceptions'),
+                },
+                {
+                  label: t('overview.qa.openMap'),
+                  icon: 'map',
+                  onSelect: () => app.navigate('map'),
                 },
                 {
                   label: t('overview.qa.exportReport'),
@@ -3356,6 +3454,11 @@ function AuthenticatedApp() {
                 },
               ]
             : [
+                {
+                  label: t('overview.qa.openMap'),
+                  icon: 'map',
+                  onSelect: () => app.navigate('map'),
+                },
                 {
                   label: t('overview.qa.exportReport'),
                   icon: 'download',
@@ -3367,6 +3470,9 @@ function AuthenticatedApp() {
         onOpenTrips={() => app.navigate('trips')}
         onOpenJobs={() => app.navigate('jobs')}
         onOpenAlerts={() => app.navigate('alerts')}
+        onOpenExceptions={() => app.navigate('exceptions')}
+        onOpenInbox={() => app.navigate('inbox')}
+        onOpenReliability={() => app.navigate('reliability')}
         onOpenAlert={(a) => {
           const byId = a.id
             ? app.alertsFull.find((x) => x.id === a.id)
@@ -3477,6 +3583,7 @@ function AuthenticatedApp() {
         jobOverlay={mapJobOverlay}
         depotEtaLabel={depotEtaLabel}
         driverPersona={isDriverRole(userRoles)}
+        onOpenReliability={() => app.navigate('reliability')}
       />
     );
   } else if (app.view === 'alerts') {
@@ -5531,8 +5638,18 @@ function AuthenticatedApp() {
         </div>
       );
     } else {
+      const ListComponent = app.view === 'maintenance' ? MaintenanceView : ListView;
       content = (
-      <ListView
+      <ListComponent
+        {...(app.view === 'maintenance'
+          ? {
+              workOrders: app.catalog.maintenance.map((w) => ({
+                id: w.id,
+                status: w.status,
+                priority: w.priority,
+              })),
+            }
+          : {})}
         title={t(`nav.${app.view}`, { defaultValue: pagedListModel.title })}
         subtitle={pagedListModel.subtitle}
         primaryLabel={

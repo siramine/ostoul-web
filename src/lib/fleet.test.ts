@@ -90,12 +90,12 @@ describe('fleetCountSplit', () => {
 });
 
 describe('overviewDonutCenter', () => {
-  it('shows 0 when every vehicle is offline (does not use distTotal as Active)', () => {
+  it('shows offline count when every vehicle is offline', () => {
     const segs = fleetStatusSegments(
       Array.from({ length: 8 }, (_, i) => vehicle({ id: `v${i}`, status: 'offline' })),
     );
     expect(overviewDonutCenter(segs)).toEqual({
-      value: 0,
+      value: 8,
       labelKey: 'overview.donutOffline',
     });
     expect(segs.reduce((a, s) => a + s.count, 0)).toBe(8);
