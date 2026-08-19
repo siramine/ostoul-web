@@ -160,6 +160,20 @@ export type {
   ReportsHubTab,
 } from './ReportsView';
 
+export { IntegrationHubView } from './IntegrationHubView';
+export type {
+  IntegrationHubViewProps,
+  IntegrationsHubTab,
+  ApiKeyTemplateRow,
+  IntegrationHubSummaryData,
+  FailedDeliveryRow,
+  WebhookDeliveryRow,
+  ApiKeyRow,
+  WebhookRow,
+  ImportJobRow,
+  PartnerGuideSectionRow,
+} from './IntegrationHubView';
+
 export { InboxView } from './InboxView';
 export type { InboxViewProps, InboxMessageRow } from './InboxView';
 

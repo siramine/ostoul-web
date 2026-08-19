@@ -144,6 +144,7 @@ import {
   InstallView,
   onboardingStepTargetView,
   ReportsView,
+  IntegrationHubView,
   PublicTrackingPage,
   isPublicTrackingPath,
   AuthActionPage,
@@ -173,7 +174,14 @@ import {
   type HubTemplateRow,
   type HubSummaryData,
   type ReportsHubTab,
+  type IntegrationsHubTab,
+  type IntegrationHubSummaryData,
+  type ApiKeyTemplateRow,
+  type ImportJobRow,
+  type PartnerGuideSectionRow,
+  type WebhookDeliveryRow,
 } from './views';
+import { apiKeyRowActions, webhookRowActions } from './app/catalogRowActions';
 import type { LocationMapDraft } from './views/LocationMap';
 import type { SchoolStop } from './data/domains';
 
@@ -491,6 +499,16 @@ function AuthenticatedApp() {
   const [hubPeriodTo, setHubPeriodTo] = useState(defaultHubMonth.toDate);
   const [hubLoading, setHubLoading] = useState(false);
   const [hubPlanRequired, setHubPlanRequired] = useState(false);
+  const [integrationsHubTab, setIntegrationsHubTab] = useState<IntegrationsHubTab>('overview');
+  const [integrationHubSummary, setIntegrationHubSummary] = useState<IntegrationHubSummaryData | null>(null);
+  const [integrationTemplates, setIntegrationTemplates] = useState<ApiKeyTemplateRow[]>([]);
+  const [integrationGuide, setIntegrationGuide] = useState<PartnerGuideSectionRow[]>([]);
+  const [integrationImportJobs, setIntegrationImportJobs] = useState<ImportJobRow[]>([]);
+  const [integrationHubLoading, setIntegrationHubLoading] = useState(false);
+  const [integrationPlanRequired, setIntegrationPlanRequired] = useState(false);
+  const [integrationWebhookId, setIntegrationWebhookId] = useState<string | null>(null);
+  const [integrationDeliveries, setIntegrationDeliveries] = useState<WebhookDeliveryRow[]>([]);
+  const [integrationDeliveriesLoading, setIntegrationDeliveriesLoading] = useState(false);
   const [maintenanceMonthRollup, setMaintenanceMonthRollup] = useState<{
     month: string;
     totalMad: number;
@@ -1327,6 +1345,38 @@ function AuthenticatedApp() {
   }, [app.view, app.apiConnected, app.entitlements]);
 
   useEffect(() => {
+    if (app.view !== 'integrations' || !app.apiConnected) return;
+    void refreshIntegrationsHub();
+    void app.refreshCatalog(['apiKeys', 'webhooks']);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, app.entitlements]);
+
+  useEffect(() => {
+    if (!integrationWebhookId || !app.apiConnected) {
+      setIntegrationDeliveries([]);
+      return;
+    }
+    setIntegrationDeliveriesLoading(true);
+    void api
+      .listWebhookDeliveries(integrationWebhookId)
+      .then((res) => {
+        setIntegrationDeliveries(
+          (res.items || []).map((d) => ({
+            id: String(d.id || ''),
+            event: String(d.event || ''),
+            status: String(d.status || ''),
+            httpStatus: typeof d.httpStatus === 'number' ? d.httpStatus : null,
+            attempts: typeof d.attempts === 'number' ? d.attempts : undefined,
+            lastError: d.lastError ? String(d.lastError) : undefined,
+            attemptedAt: String(d.attemptedAt || ''),
+          })),
+        );
+      })
+      .catch(() => setIntegrationDeliveries([]))
+      .finally(() => setIntegrationDeliveriesLoading(false));
+  }, [integrationWebhookId, app.apiConnected]);
+
+  useEffect(() => {
     if (!app.apiConnected) return;
     if (!(app.entitlements || []).includes('analytics')) return;
     if (!['overview', 'fuelLogs', 'maintenance'].includes(app.view)) return;
@@ -1752,6 +1802,100 @@ function AuthenticatedApp() {
       }
     } finally {
       setHubLoading(false);
+    }
+  };
+
+  const refreshIntegrationsHub = async () => {
+    if (!app.apiConnected) return;
+    if (!(app.entitlements || []).includes('api_keys')) {
+      setIntegrationPlanRequired(true);
+      setIntegrationHubSummary(null);
+      setIntegrationTemplates([]);
+      setIntegrationGuide([]);
+      setIntegrationImportJobs([]);
+      return;
+    }
+    setIntegrationPlanRequired(false);
+    setIntegrationHubLoading(true);
+    try {
+      const [summary, templates, guide, imports] = await Promise.all([
+        api.integrationHubSummary(),
+        api.integrationApiKeyTemplates(),
+        api.integrationPartnerGuide(),
+        api.integrationImportJobs(),
+      ]);
+      setIntegrationHubSummary({
+        apiKeyCount: Number(summary.apiKeyCount || 0),
+        webhookCount: Number(summary.webhookCount || 0),
+        failedDeliveryCount: Number(summary.failedDeliveryCount || 0),
+        recentFailed: Array.isArray(summary.recentFailed)
+          ? summary.recentFailed.map((d) => {
+              const row = d as Record<string, unknown>;
+              return {
+                id: String(row.id || ''),
+                webhookId: String(row.webhookId || ''),
+                webhookName: row.webhookName ? String(row.webhookName) : undefined,
+                event: String(row.event || ''),
+                httpStatus: typeof row.httpStatus === 'number' ? row.httpStatus : null,
+                attempts: typeof row.attempts === 'number' ? row.attempts : undefined,
+                lastError: row.lastError ? String(row.lastError) : undefined,
+                attemptedAt: String(row.attemptedAt || ''),
+              };
+            })
+          : [],
+        hasFuelImportHistory: Boolean(summary.hasFuelImportHistory),
+        hasOnboardingImports: Boolean(summary.hasOnboardingImports),
+        hasDispatchImports: Boolean(summary.hasDispatchImports),
+      });
+      setIntegrationTemplates(
+        (templates.templates || []).map((tpl) => ({
+          id: String(tpl.id || ''),
+          titleKey: String(tpl.titleKey || tpl.id || ''),
+          descriptionKey: tpl.descriptionKey ? String(tpl.descriptionKey) : undefined,
+          scopes: String(tpl.scopes || ''),
+          recommended: Boolean(tpl.recommended),
+        })),
+      );
+      setIntegrationGuide(
+        (guide.sections || []).map((sec) => {
+          const s = sec as Record<string, unknown>;
+          return {
+            id: String(s.id || ''),
+            titleKey: String(s.titleKey || ''),
+            bodyKey: String(s.bodyKey || ''),
+            items: Array.isArray(s.items) ? s.items.map(String) : undefined,
+          };
+        }),
+      );
+      setIntegrationImportJobs(
+        (imports.items || []).map((job) => {
+          const j = job as Record<string, unknown>;
+          return {
+            id: String(j.id || ''),
+            kind: String(j.kind || ''),
+            entity: j.entity ? String(j.entity) : undefined,
+            status: String(j.status || ''),
+            label: j.label ? String(j.label) : undefined,
+            actor: j.actor ? String(j.actor) : undefined,
+            rowCount: typeof j.rowCount === 'number' ? j.rowCount : undefined,
+            errorCount: typeof j.errorCount === 'number' ? j.errorCount : undefined,
+            createdAt: String(j.createdAt || ''),
+          };
+        }),
+      );
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403) {
+        setIntegrationPlanRequired(true);
+        setIntegrationHubSummary(null);
+      } else {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Integration hub load failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    } finally {
+      setIntegrationHubLoading(false);
     }
   };
 
@@ -5683,6 +5827,142 @@ function AuthenticatedApp() {
                 msg: e instanceof Error ? e.message : 'Request failed',
               }),
             );
+        }}
+      />
+    );
+  } else if (app.view === 'integrations') {
+    content = (
+      <IntegrationHubView
+        tab={integrationsHubTab}
+        onTabChange={setIntegrationsHubTab}
+        loading={integrationHubLoading}
+        planRequired={integrationPlanRequired}
+        summary={integrationHubSummary}
+        templates={integrationTemplates}
+        apiKeys={app.catalog.apiKeys.map((k) => ({
+          id: k.id,
+          name: k.name,
+          prefix: k.prefix,
+          scopes: k.scopes,
+          created: k.created,
+          lastUsed: k.lastUsed,
+          status: k.status,
+        }))}
+        webhooks={app.catalog.webhooks.map((w) => ({
+          id: w.id,
+          name: w.name,
+          endpoint: w.endpoint,
+          events: w.events,
+          active: w.active,
+          successRate: w.successRate,
+          lastDelivery: w.lastDelivery,
+        }))}
+        importJobs={integrationImportJobs}
+        guideSections={integrationGuide}
+        selectedWebhookId={integrationWebhookId}
+        deliveries={integrationDeliveries}
+        deliveriesLoading={integrationDeliveriesLoading}
+        onSelectWebhook={setIntegrationWebhookId}
+        onOpenBilling={() => app.navigate('billing')}
+        apiKeyActions={(k) =>
+          apiKeyRowActions(app, {
+            id: k.id,
+            name: k.name,
+            prefix: k.prefix,
+            scopes: k.scopes,
+            created: k.created,
+            lastUsed: k.lastUsed || '',
+            status: k.status as 'active' | 'revoked',
+          })
+        }
+        webhookActions={(w) => {
+          const full = app.catalog.webhooks.find((x) => x.id === w.id);
+          return full ? webhookRowActions(app, full) : [];
+        }}
+        onCreateApiKey={(templateScopes) => {
+          void (async () => {
+            const base = getCreateFormSpec('apikeys');
+            if (!base) return;
+            const values = await app.openForm({
+              ...base,
+              fields: base.fields.map((f) =>
+                f.key === 'scopes' && templateScopes
+                  ? { ...f, defaultValue: templateScopes }
+                  : f,
+              ),
+            });
+            if (!values) return;
+            try {
+              const res = await api.createApiKey({
+                name: formString(values, 'name'),
+                scopes: formString(values, 'scopes') || templateScopes || 'read,write',
+              });
+              await app.refreshCatalog(['apiKeys']);
+              void refreshIntegrationsHub();
+              const secret = String(res.secret || '');
+              app.pushToast({
+                tone: 'success',
+                title: 'API key created',
+                msg: secret
+                  ? `Copy now: ${secret}`
+                  : 'Secret issued — copy from response if shown once.',
+              });
+            } catch (e) {
+              app.pushToast({
+                tone: 'danger',
+                title: 'Create failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              });
+            }
+          })();
+        }}
+        onCreateWebhook={() => {
+          void runCreateFlow('webhooks', app.apiConnected, app.openForm).then(() => {
+            void app.refreshCatalog(['webhooks']);
+            void refreshIntegrationsHub();
+          });
+        }}
+        onRetryDelivery={(webhookId, deliveryId) => {
+          void api
+            .retryWebhookDelivery(webhookId, deliveryId)
+            .then(() => {
+              app.pushToast({
+                tone: 'success',
+                title: 'Delivery queued',
+                msg: deliveryId,
+              });
+              if (integrationWebhookId === webhookId) {
+                setIntegrationDeliveriesLoading(true);
+                void api
+                  .listWebhookDeliveries(webhookId)
+                  .then((res) => {
+                    setIntegrationDeliveries(
+                      (res.items || []).map((d) => ({
+                        id: String(d.id || ''),
+                        event: String(d.event || ''),
+                        status: String(d.status || ''),
+                        httpStatus: typeof d.httpStatus === 'number' ? d.httpStatus : null,
+                        attempts: typeof d.attempts === 'number' ? d.attempts : undefined,
+                        lastError: d.lastError ? String(d.lastError) : undefined,
+                        attemptedAt: String(d.attemptedAt || ''),
+                      })),
+                    );
+                  })
+                  .finally(() => setIntegrationDeliveriesLoading(false));
+              }
+              void refreshIntegrationsHub();
+            })
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: 'Retry failed',
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onOpenWebhook={(webhookId) => {
+          setIntegrationWebhookId(webhookId);
+          setIntegrationsHubTab('deliveries');
         }}
       />
     );

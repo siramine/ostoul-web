@@ -1769,6 +1769,27 @@ export const api = {
     const qs = sp.toString();
     return request<AnalyticsHubSummary>(`/analytics/hub/summary${qs ? `?${qs}` : ''}`);
   },
+  integrationHubSummary() {
+    return request<Record<string, unknown>>('/integrations/hub/summary');
+  },
+  integrationApiKeyTemplates() {
+    return request<{ templates: Record<string, unknown>[] }>('/integrations/api-key-templates');
+  },
+  integrationPartnerGuide() {
+    return request<{ version: string; sections: Record<string, unknown>[] }>(
+      '/integrations/hub/partner-guide',
+    );
+  },
+  integrationImportJobs(limit?: number) {
+    const qs = limit ? `?limit=${encodeURIComponent(String(limit))}` : '';
+    return request<{ items: Record<string, unknown>[] }>(`/integrations/hub/import-jobs${qs}`);
+  },
+  retryWebhookDelivery(webhookId: string, deliveryId: string) {
+    return request<Record<string, unknown>>(
+      `/webhooks/${encodeURIComponent(webhookId)}/deliveries/${encodeURIComponent(deliveryId)}/retry`,
+      { method: 'POST', body: '{}' },
+    );
+  },
   maintenanceCostRollup(from?: string, to?: string) {
     const sp = new URLSearchParams();
     if (from) sp.set('from', from);

@@ -18,6 +18,7 @@ export type AppView =
   | 'onboarding'
   | 'install'
   | 'reports'
+  | 'integrations'
   | 'vehicle'
   | 'device'
   | 'driver'

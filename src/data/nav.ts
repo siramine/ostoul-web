@@ -225,6 +225,7 @@ export const NAV_GROUPS: NavGroup[] = [
     items: [
       { id: 'billing', label: 'Billing', icon: 'credit-card' },
       { id: 'reports', label: 'Reports', icon: 'scroll-text' },
+      { id: 'integrations', label: 'Integrations', icon: 'webhook' },
       { id: 'sso', label: 'SSO & SCIM', icon: 'key-round' },
       { id: 'apikeys', label: 'API Keys', icon: 'settings' },
       { id: 'audit', label: 'Audit Log', icon: 'clipboard-list' },
