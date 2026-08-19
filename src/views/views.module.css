@@ -2783,6 +2783,194 @@ textarea.input {
   color: var(--text-2);
 }
 
+.fuelHero {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.fuelHeroText {
+  margin: 6px 0 0;
+  max-width: 760px;
+  font-size: 13px;
+  color: var(--text-2);
+  line-height: 1.5;
+}
+
+.fuelBadgeRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.fuelBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.fuelBadgeGood {
+  color: var(--green, #027a48);
+  background: color-mix(in srgb, var(--green, #027a48) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--green, #027a48) 28%, var(--border));
+}
+
+.fuelBadgeWatch {
+  color: var(--warning, #b54708);
+  background: color-mix(in srgb, var(--warning, #b54708) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--warning, #b54708) 28%, var(--border));
+}
+
+.fuelBadgeBad {
+  color: var(--danger, #b42318);
+  background: color-mix(in srgb, var(--danger, #b42318) 12%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger, #b42318) 28%, var(--border));
+}
+
+.fuelBadgeNeutral {
+  color: var(--text-2);
+  background: var(--surface-2);
+  border-color: var(--border);
+}
+
+.fuelStatMeta {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.fuelLeadGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(280px, 0.9fr);
+  gap: 14px;
+  align-items: stretch;
+  margin-bottom: 16px;
+}
+
+.fuelCalloutGrid {
+  display: grid;
+  gap: 10px;
+}
+
+.fuelCalloutCard {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--elevated);
+  padding: 14px 16px;
+}
+
+.fuelCalloutLabel {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.fuelCalloutValue {
+  margin-top: 8px;
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 24px;
+  font-weight: 600;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.fuelCalloutMeta {
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.fuelSectionGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.fuelPanelHeader {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.fuelPanelMeta {
+  margin: 4px 0 0;
+  font-size: 12px;
+  color: var(--text-2);
+  line-height: 1.45;
+}
+
+.fuelTrendValue {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.fuelTrendValue strong {
+  font-family: 'Source Serif 4', Georgia, serif;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.fuelTrendValue span {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.fuelControlRow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fuelActionStack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fuelPreviewBlock {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.fuelPreviewStats {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text);
+}
+
+.fuelVarianceRow td {
+  background: color-mix(in srgb, var(--warning, #b54708) 4%, transparent);
+}
+
+.fuelVarianceCell {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 .btnIconLeft {
   margin-right: 7px;
 }
@@ -3286,6 +3474,13 @@ textarea.input {
 
   .ccFormWide {
     grid-column: auto;
+  }
+}
+
+@media (max-width: 1100px) {
+  .fuelLeadGrid,
+  .fuelSectionGrid {
+    grid-template-columns: 1fr;
   }
 }
 
