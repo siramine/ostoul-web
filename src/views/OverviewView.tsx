@@ -17,6 +17,8 @@ import { PageHeader } from '../components/ui/PageHeader';
 import { Panel } from '../components/ui/Panel';
 import { StatusPill } from '../components/ui/Badge';
 import { fleetCountSplit, fleetSize, overviewDonutCenter, positionedCount } from '../lib/fleet';
+import type { HubSpendSummary } from '../lib/reportingHubReconciliation';
+import { formatHubPeriod } from '../lib/reportingHubReconciliation';
 import { FleetMapCanvas, SectionLink } from './shared';
 import styles from './views.module.css';
 
@@ -115,6 +117,8 @@ export interface OverviewViewProps {
   } | null;
   onOpenMaintenance?: () => void;
   onOpenCompliance?: () => void;
+  onOpenReportingHub?: () => void;
+  hubSpendSummary?: HubSpendSummary | null;
 }
 
 function statDeltaClass(tone: StatCard['tone']): string {
@@ -172,8 +176,10 @@ export function OverviewView({
   dueSoon,
   onOpenMaintenance,
   onOpenCompliance,
+  onOpenReportingHub,
+  hubSpendSummary,
 }: OverviewViewProps) {
-  const { t: tr } = useTranslation();
+  const { t: tr, i18n } = useTranslation();
   const resolvedSubtitle = subtitle ?? tr('overview.subtitleDefault');
   const resolvedMapFooter = mapFooter ?? tr('overview.mapFooter');
   const resolvedTrendTitle = trendTitle ?? tr('overview.trendTitle');
@@ -409,7 +415,52 @@ export function OverviewView({
             </Button>
           ) : null}
         </div>
-      ) : (
+      ) : onOpenReportingHub ? (
+        <div
+          className={styles.triageSummaryStrip}
+          style={{ marginBottom: 14, borderRadius: 12, alignItems: 'center' }}
+        >
+          <div style={{ minWidth: 0, flex: 1 }}>
+            {hubSpendSummary ? (
+              <>
+                <div className={styles.triageSummaryLabel}>{tr('reports.hub.totalCost')}</div>
+                <div className={styles.triageSummaryValue}>
+                  {hubSpendSummary.totalCostMad.toLocaleString(undefined, {
+                    maximumFractionDigits: 0,
+                  })}{' '}
+                  {hubSpendSummary.currency}
+                </div>
+                <p className={styles.muted} style={{ margin: '6px 0 0', fontSize: 12 }}>
+                  {tr('reports.hub.overviewReconciliationHint', {
+                    fuel: hubSpendSummary.fuelCostMad.toLocaleString(undefined, {
+                      maximumFractionDigits: 0,
+                    }),
+                    maintenance:
+                      hubSpendSummary.maintenanceCostMad != null
+                        ? hubSpendSummary.maintenanceCostMad.toLocaleString(undefined, {
+                            maximumFractionDigits: 0,
+                          })
+                        : '—',
+                    currency: hubSpendSummary.currency,
+                    period: formatHubPeriod(
+                      hubSpendSummary.periodStart,
+                      hubSpendSummary.periodEnd,
+                      i18n.language,
+                    ),
+                  })}
+                </p>
+              </>
+            ) : (
+              <p className={styles.muted} style={{ margin: 0, fontSize: 13 }}>
+                {tr('reports.hub.overviewHubHint')}
+              </p>
+            )}
+          </div>
+          <SectionLink onClick={onOpenReportingHub}>{tr('reports.hub.viewInHub')}</SectionLink>
+        </div>
+      ) : null}
+
+      {!analyticsPlanRequired ? (
         <div className={styles.statsGrid}>
           {stats.map((s) => {
             const cardClass = [
@@ -459,7 +510,7 @@ export function OverviewView({
             );
           })}
         </div>
-      )}
+      ) : null}
 
       <div className={styles.twoCol}>
         <div className={styles.colStack}>

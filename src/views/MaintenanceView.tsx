@@ -1,7 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { WorkOrderStatus } from '../data/types';
+import type { HubMaintenanceReconciliation } from '../lib/reportingHubReconciliation';
+import { formatHubPeriod } from '../lib/reportingHubReconciliation';
 import { ListView, type ListViewProps } from './ListView';
+import { SectionLink } from './shared';
 import styles from './views.module.css';
 
 export interface MaintenanceWorkOrderSummary {
@@ -12,6 +15,8 @@ export interface MaintenanceWorkOrderSummary {
 
 export interface MaintenanceViewProps extends ListViewProps {
   workOrders?: MaintenanceWorkOrderSummary[];
+  onOpenReportingHub?: () => void;
+  hubReconciliation?: HubMaintenanceReconciliation | null;
 }
 
 type MaintQuickFilter = 'all' | 'overdue' | 'due-soon' | 'in-progress' | 'high';
@@ -26,9 +31,11 @@ export function MaintenanceView({
   filterValues = {},
   onFilterChange,
   rows,
+  onOpenReportingHub,
+  hubReconciliation,
   ...listProps
 }: MaintenanceViewProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [quickFilter, setQuickFilter] = useState<MaintQuickFilter>('all');
 
   const stats = useMemo(() => {
@@ -81,8 +88,59 @@ export function MaintenanceView({
   );
 
   const triageSlot =
-    workOrders.length > 0 ? (
+    workOrders.length > 0 || onOpenReportingHub || hubReconciliation ? (
       <>
+        {onOpenReportingHub || hubReconciliation ? (
+          <div
+            className={styles.triageSummaryStrip}
+            style={{ marginBottom: 12, borderRadius: 12, alignItems: 'center' }}
+          >
+            <div style={{ minWidth: 0, flex: 1 }}>
+              {hubReconciliation ? (
+                <>
+                  <div className={styles.triageSummaryLabel}>{t('reports.hub.maintenanceCost')}</div>
+                  <div className={styles.triageSummaryValue}>
+                    {hubReconciliation.hubTotalMad.toLocaleString(undefined, {
+                      maximumFractionDigits: 0,
+                    })}{' '}
+                    {hubReconciliation.currency}
+                  </div>
+                  <p className={styles.muted} style={{ margin: '6px 0 0', fontSize: 12 }}>
+                    {t('reports.hub.maintenanceReconciliationHint', {
+                      count: hubReconciliation.workOrderCount,
+                      period: formatHubPeriod(
+                        hubReconciliation.periodStart,
+                        hubReconciliation.periodEnd,
+                        i18n.language,
+                      ),
+                    })}
+                    {hubReconciliation.monthTotalMad != null && hubReconciliation.monthLabel ? (
+                      <>
+                        {' '}
+                        {t('reports.hub.maintenanceMonthHint', {
+                          month: hubReconciliation.monthLabel,
+                          total: hubReconciliation.monthTotalMad.toLocaleString(undefined, {
+                            maximumFractionDigits: 0,
+                          }),
+                          currency: hubReconciliation.currency,
+                        })}
+                      </>
+                    ) : null}
+                  </p>
+                </>
+              ) : (
+                <p className={styles.muted} style={{ margin: 0, fontSize: 13 }}>
+                  {t('reports.hub.maintenanceHubHint')}
+                </p>
+              )}
+            </div>
+            {onOpenReportingHub ? (
+              <SectionLink onClick={onOpenReportingHub}>{t('reports.hub.viewInHub')}</SectionLink>
+            ) : null}
+          </div>
+        ) : null}
+        {workOrders.length > 0 ? (
+          <>
         <div className={styles.statsGrid} style={{ marginBottom: 12 }}>
           <div className={styles.statCard}>
             <div className={styles.statLabel}>{t('maintenance.stats.open')}</div>
@@ -135,6 +193,8 @@ export function MaintenanceView({
             ),
           )}
         </div>
+          </>
+        ) : null}
       </>
     ) : null;
 

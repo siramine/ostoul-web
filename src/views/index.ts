@@ -150,7 +150,15 @@ export type {
   InstallVehicleOption,
 } from './InstallView';
 export { ReportsView } from './ReportsView';
-export type { ReportsViewProps, ReportScheduleRow, ReportRunRow, ReportRecipient } from './ReportsView';
+export type {
+  ReportsViewProps,
+  ReportScheduleRow,
+  ReportRunRow,
+  ReportRecipient,
+  HubTemplateRow,
+  HubSummaryData,
+  ReportsHubTab,
+} from './ReportsView';
 
 export { InboxView } from './InboxView';
 export type { InboxViewProps, InboxMessageRow } from './InboxView';

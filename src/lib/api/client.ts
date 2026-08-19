@@ -323,6 +323,55 @@ export interface Page<T> {
   pageSize: number;
 }
 
+export interface AnalyticsHubTemplate {
+  id: string;
+  kind: 'scheduled' | 'on_demand' | 'vertical';
+  titleKey: string;
+  descriptionKey?: string;
+  entitlement?: string;
+  entitled: boolean;
+  cadences?: string[];
+  formats?: string[];
+  path: string;
+}
+
+export interface AnalyticsHubSummary {
+  periodStart?: string;
+  periodEnd?: string;
+  currency: string;
+  source: string;
+  operations: {
+    distanceKm: number;
+    completedJobs: number;
+    lateJobs: number;
+    openAlerts: number;
+    maintenanceDue: number;
+    activeVehicles: number;
+    staleOrOffline: number;
+  };
+  fuel: {
+    liters: number;
+    costMad: number;
+    idleLiters: number;
+    idleCostMad: number;
+    idleHours: number;
+    anomalies?: number;
+    idleDataQuality?: string;
+  };
+  maintenance?: {
+    partsMad: number;
+    labourMad: number;
+    totalMad: number;
+    workOrderCount: number;
+  };
+  reliability?: {
+    totalVehicles: number;
+    staleOrOffline: number;
+    openSupportTickets?: number;
+  };
+  totalCostMad: number;
+}
+
 export interface ApiVehicle {
   id: string;
   tenantId: string;
@@ -1679,10 +1728,23 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
-  previewReportSchedule(locale?: string, cadence?: string) {
+  previewReportSchedule(opts?: {
+    locale?: string;
+    cadence?: string;
+    template?: string;
+    from?: string;
+    to?: string;
+  }) {
+    const o = opts || {};
     return request<{ subject: string; html: string }>('/report-schedules/preview', {
       method: 'POST',
-      body: JSON.stringify({ locale: locale || 'en', cadence: cadence || 'weekly' }),
+      body: JSON.stringify({
+        locale: o.locale || 'en',
+        cadence: o.cadence || 'weekly',
+        ...(o.template ? { template: o.template } : {}),
+        ...(o.from ? { from: o.from } : {}),
+        ...(o.to ? { to: o.to } : {}),
+      }),
     });
   },
   deleteReportSchedule(id: string) {
@@ -1696,6 +1758,32 @@ export const api = {
   },
   listReportRuns() {
     return request<{ items: Record<string, unknown>[] }>('/report-runs');
+  },
+  analyticsHubCatalog() {
+    return request<{ templates: AnalyticsHubTemplate[] }>('/analytics/hub/catalog');
+  },
+  analyticsHubSummary(from?: string, to?: string) {
+    const sp = new URLSearchParams();
+    if (from) sp.set('from', from);
+    if (to) sp.set('to', to);
+    const qs = sp.toString();
+    return request<AnalyticsHubSummary>(`/analytics/hub/summary${qs ? `?${qs}` : ''}`);
+  },
+  maintenanceCostRollup(from?: string, to?: string) {
+    const sp = new URLSearchParams();
+    if (from) sp.set('from', from);
+    if (to) sp.set('to', to);
+    const qs = sp.toString();
+    return request<{
+      currency: string;
+      items: Array<{
+        month: string;
+        partsMad: number;
+        labourMad: number;
+        totalMad: number;
+        workOrderCount: number;
+      }>;
+    }>(`/analytics/maintenance-costs${qs ? `?${qs}` : ''}`);
   },
   getReportRunHTML(id: string) {
     return request<{ subject: string; html: string }>(

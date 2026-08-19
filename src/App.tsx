@@ -49,6 +49,7 @@ import {
   listJobsForFilter,
 } from './lib/jobs';
 import { ORG_TIMEZONE, latestRecordedAt, overviewUpdated } from './lib/overviewClock';
+import { fuelCostsAligned, currentCalendarMonthDateRange, dateRangeToHubQuery } from './lib/reportingHubReconciliation';
 import { subscribeWebPush, unsubscribeWebPush, webPushSupported } from './lib/webpush';
 import { flushDriverMutationQueue } from './lib/offline/flush';
 import { setJobStatusQueued, submitDVIRQueued } from './lib/offline/driverMutations';
@@ -169,6 +170,9 @@ import {
   type ReportRunRow,
   type ReportScheduleRow,
   type ReportRecipient,
+  type HubTemplateRow,
+  type HubSummaryData,
+  type ReportsHubTab,
 } from './views';
 import type { LocationMapDraft } from './views/LocationMap';
 import type { SchoolStop } from './data/domains';
@@ -478,6 +482,21 @@ function AuthenticatedApp() {
   const [reportRuns, setReportRuns] = useState<ReportRunRow[]>([]);
   const [reportPreviewHtml, setReportPreviewHtml] = useState<string | null>(null);
   const [reportPreviewSubject, setReportPreviewSubject] = useState<string | null>(null);
+  const [reportsHubTab, setReportsHubTab] = useState<ReportsHubTab>('overview');
+  const [hubCatalog, setHubCatalog] = useState<HubTemplateRow[]>([]);
+  const [hubSummary, setHubSummary] = useState<HubSummaryData | null>(null);
+  const [overviewHubSummary, setOverviewHubSummary] = useState<HubSummaryData | null>(null);
+  const defaultHubMonth = currentCalendarMonthDateRange();
+  const [hubPeriodFrom, setHubPeriodFrom] = useState(defaultHubMonth.fromDate);
+  const [hubPeriodTo, setHubPeriodTo] = useState(defaultHubMonth.toDate);
+  const [hubLoading, setHubLoading] = useState(false);
+  const [hubPlanRequired, setHubPlanRequired] = useState(false);
+  const [maintenanceMonthRollup, setMaintenanceMonthRollup] = useState<{
+    month: string;
+    totalMad: number;
+    workOrderCount: number;
+    currency: string;
+  } | null>(null);
   const [fuelAnalytics, setFuelAnalytics] = useState<Record<string, unknown> | null>(null);
   const [fuelByVehicle, setFuelByVehicle] = useState<
     Array<{
@@ -1303,6 +1322,47 @@ function AuthenticatedApp() {
   useEffect(() => {
     if (app.view !== 'reports' || !app.apiConnected) return;
     void refreshReports();
+    void refreshReportsHub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, app.entitlements]);
+
+  useEffect(() => {
+    if (!app.apiConnected) return;
+    if (!(app.entitlements || []).includes('analytics')) return;
+    if (!['overview', 'fuelLogs', 'maintenance'].includes(app.view)) return;
+    void refreshOverviewHub();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, app.entitlements]);
+
+  useEffect(() => {
+    if (app.view !== 'maintenance' || !app.apiConnected) return;
+    const ents = app.entitlements || [];
+    if (!ents.includes('analytics') && !ents.includes('maintenance_depth')) {
+      setMaintenanceMonthRollup(null);
+      return;
+    }
+    const now = new Date();
+    const monthStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1));
+    const monthEnd = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    void api
+      .maintenanceCostRollup(monthStart.toISOString(), monthEnd.toISOString())
+      .then((res) => {
+        const monthKey = monthStart.toISOString().slice(0, 7);
+        const row =
+          (res.items || []).find((it) => String(it.month).startsWith(monthKey)) ||
+          (res.items || [])[0];
+        if (!row) {
+          setMaintenanceMonthRollup(null);
+          return;
+        }
+        setMaintenanceMonthRollup({
+          month: String(row.month || monthKey),
+          totalMad: Number(row.totalMad || 0),
+          workOrderCount: Number(row.workOrderCount || 0),
+          currency: String(res.currency || 'MAD'),
+        });
+      })
+      .catch(() => setMaintenanceMonthRollup(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected, app.entitlements]);
 
@@ -1318,8 +1378,16 @@ function AuthenticatedApp() {
       return;
     }
     void Promise.all([
-      api.fuelAnalyticsSummary(),
-      api.fuelAnalyticsByVehicle(),
+      (() => {
+        const month = currentCalendarMonthDateRange();
+        const { from, to } = dateRangeToHubQuery(month.fromDate, month.toDate);
+        return api.fuelAnalyticsSummary(from, to);
+      })(),
+      (() => {
+        const month = currentCalendarMonthDateRange();
+        const { from, to } = dateRangeToHubQuery(month.fromDate, month.toDate);
+        return api.fuelAnalyticsByVehicle(from, to);
+      })(),
       api.listFuelSupplierMappings().catch(() => ({ items: [] as Record<string, unknown>[] })),
     ])
       .then(([s, by, maps]) => {
@@ -1575,6 +1643,200 @@ function AuthenticatedApp() {
       }
     } finally {
       setReportsLoading(false);
+    }
+  };
+
+  const mapHubSummary = (sum: Awaited<ReturnType<typeof api.analyticsHubSummary>>): HubSummaryData => ({
+    periodStart: sum.periodStart ? String(sum.periodStart) : undefined,
+    periodEnd: sum.periodEnd ? String(sum.periodEnd) : undefined,
+    currency: String(sum.currency || 'MAD'),
+    source: String(sum.source || ''),
+    operations: {
+      distanceKm: Number(sum.operations?.distanceKm || 0),
+      completedJobs: Number(sum.operations?.completedJobs || 0),
+      lateJobs: Number(sum.operations?.lateJobs || 0),
+      openAlerts: Number(sum.operations?.openAlerts || 0),
+      maintenanceDue: Number(sum.operations?.maintenanceDue || 0),
+      activeVehicles: Number(sum.operations?.activeVehicles || 0),
+      staleOrOffline: Number(sum.operations?.staleOrOffline || 0),
+    },
+    fuel: {
+      liters: Number(sum.fuel?.liters || 0),
+      costMad: Number(sum.fuel?.costMad || 0),
+      idleLiters: Number(sum.fuel?.idleLiters || 0),
+      idleCostMad: Number(sum.fuel?.idleCostMad || 0),
+      idleHours: Number(sum.fuel?.idleHours || 0),
+      anomalies: sum.fuel?.anomalies != null ? Number(sum.fuel.anomalies) : undefined,
+      idleDataQuality: sum.fuel?.idleDataQuality ? String(sum.fuel.idleDataQuality) : undefined,
+    },
+    maintenance: sum.maintenance
+      ? {
+          partsMad: Number(sum.maintenance.partsMad || 0),
+          labourMad: Number(sum.maintenance.labourMad || 0),
+          totalMad: Number(sum.maintenance.totalMad || 0),
+          workOrderCount: Number(sum.maintenance.workOrderCount || 0),
+        }
+      : undefined,
+    reliability: sum.reliability
+      ? {
+          totalVehicles: Number(sum.reliability.totalVehicles || 0),
+          staleOrOffline: Number(sum.reliability.staleOrOffline || 0),
+          openSupportTickets:
+            sum.reliability.openSupportTickets != null
+              ? Number(sum.reliability.openSupportTickets)
+              : undefined,
+        }
+      : undefined,
+    totalCostMad: Number(sum.totalCostMad || 0),
+  });
+
+  const refreshOverviewHub = async () => {
+    if (!app.apiConnected) return;
+    if (!(app.entitlements || []).includes('analytics')) {
+      setOverviewHubSummary(null);
+      return;
+    }
+    try {
+      const month = currentCalendarMonthDateRange();
+      const { from, to } = dateRangeToHubQuery(month.fromDate, month.toDate);
+      const sum = await api.analyticsHubSummary(from, to);
+      setOverviewHubSummary(mapHubSummary(sum));
+    } catch {
+      setOverviewHubSummary(null);
+    }
+  };
+
+  const refreshReportsHub = async (fromDate?: string, toDate?: string) => {
+    if (!app.apiConnected) return;
+    if (!(app.entitlements || []).includes('analytics')) {
+      setHubPlanRequired(true);
+      setHubCatalog([]);
+      setHubSummary(null);
+      return;
+    }
+    setHubPlanRequired(false);
+    setHubLoading(true);
+    const rangeFrom = fromDate ?? hubPeriodFrom;
+    const rangeTo = toDate ?? hubPeriodTo;
+    const { from, to } = dateRangeToHubQuery(rangeFrom, rangeTo);
+    try {
+      const [cat, sum] = await Promise.all([
+        api.analyticsHubCatalog(),
+        api.analyticsHubSummary(from, to),
+      ]);
+      setHubCatalog(
+        (cat.templates || []).map((tpl) => ({
+          id: String(tpl.id || ''),
+          kind: String(tpl.kind || ''),
+          titleKey: String(tpl.titleKey || tpl.id || ''),
+          descriptionKey: tpl.descriptionKey ? String(tpl.descriptionKey) : undefined,
+          entitlement: tpl.entitlement ? String(tpl.entitlement) : undefined,
+          entitled: Boolean(tpl.entitled),
+          cadences: tpl.cadences?.map(String),
+          formats: tpl.formats?.map(String),
+          path: String(tpl.path || ''),
+        })),
+      );
+      setHubSummary(mapHubSummary(sum));
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403) {
+        setHubPlanRequired(true);
+        setHubCatalog([]);
+        setHubSummary(null);
+      } else {
+        app.pushToast({
+          tone: 'danger',
+          title: 'Reporting hub load failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    } finally {
+      setHubLoading(false);
+    }
+  };
+
+  const previewHubExport = (
+    template: 'executive' | 'maintenance_monthly',
+    cadence: 'weekly' | 'monthly' = template === 'maintenance_monthly' ? 'monthly' : 'weekly',
+  ) => {
+    const { from, to } = dateRangeToHubQuery(hubPeriodFrom, hubPeriodTo);
+    void api
+      .previewReportSchedule({
+        locale: getStoredLocale(),
+        cadence,
+        template,
+        from,
+        to,
+      })
+      .then((res) => {
+        setReportPreviewSubject(res.subject);
+        setReportPreviewHtml(res.html);
+      })
+      .catch((e) =>
+        app.pushToast({
+          tone: 'danger',
+          title: 'Preview failed',
+          msg: e instanceof Error ? e.message : 'Request failed',
+        }),
+      );
+  };
+
+  const openHubTemplate = (tpl: HubTemplateRow) => {
+    if (!tpl.entitled) {
+      app.pushToast({
+        tone: 'warning',
+        title: 'Plan upgrade required',
+        msg: tpl.entitlement ? `Requires ${tpl.entitlement}` : 'Not on current plan',
+      });
+      app.navigate('billing');
+      return;
+    }
+    switch (tpl.id) {
+      case 'executive':
+      case 'maintenance_monthly':
+        setReportsHubTab('overview');
+        previewHubExport(
+          tpl.id === 'maintenance_monthly' ? 'maintenance_monthly' : 'executive',
+          tpl.id === 'maintenance_monthly' ? 'monthly' : 'weekly',
+        );
+        return;
+      case 'fuel_efficiency':
+      case 'fuel_reconciliation':
+        app.navigate('fuelLogs');
+        return;
+      case 'maintenance_costs':
+        app.navigate('maintenance');
+        return;
+      case 'overview_stats':
+        app.navigate('overview');
+        return;
+      case 'rental_utilization':
+        app.navigate('rentalUtilization');
+        return;
+      case 'school_attendance':
+        app.navigate('schoolAttendanceReport');
+        return;
+      case 'school_on_time':
+        app.navigate('schoolOnTimeReport');
+        return;
+      case 'cold_chain_compliance':
+        app.navigate('coldChainCompliance');
+        return;
+      case 'construction_utilization':
+        app.navigate('constructionUtilization');
+        return;
+      case 'waste_completion':
+        app.navigate('wasteCompletionReports');
+        return;
+      case 'field_service_sla':
+        app.navigate('fieldServiceSlaReport');
+        return;
+      default:
+        app.pushToast({
+          tone: 'info',
+          title: t('reports.hub.openReport', { defaultValue: 'Open' }),
+          msg: tpl.path,
+        });
     }
   };
 
@@ -3582,6 +3844,20 @@ function AuthenticatedApp() {
         onOpenExceptions={() => app.navigate('exceptions')}
         onOpenInbox={() => app.navigate('inbox')}
         onOpenReliability={() => app.navigate('reliability')}
+        onOpenReportingHub={hasAnalytics ? () => app.navigate('reports') : undefined}
+        hubSpendSummary={
+          hasAnalytics && overviewHubSummary
+            ? {
+                totalCostMad: overviewHubSummary.totalCostMad,
+                fuelCostMad: overviewHubSummary.fuel.costMad,
+                maintenanceCostMad: overviewHubSummary.maintenance?.totalMad,
+                currency: overviewHubSummary.currency,
+                source: overviewHubSummary.source,
+                periodStart: overviewHubSummary.periodStart,
+                periodEnd: overviewHubSummary.periodEnd,
+              }
+            : null
+        }
         onOpenAlert={(a) => {
           const byId = a.id
             ? app.alertsFull.find((x) => x.id === a.id)
@@ -4557,6 +4833,29 @@ function AuthenticatedApp() {
           ''
         }
         onProbeVehicleChange={setFuelProbeVehicleId}
+        onOpenReportingHub={
+          (app.entitlements || []).includes('analytics')
+            ? () => app.navigate('reports')
+            : undefined
+        }
+        hubReconciliation={
+          fuelAnalytics &&
+          overviewHubSummary &&
+          (app.entitlements || []).includes('analytics')
+            ? {
+                dashboardCostMad: Number(fuelAnalytics.costMad || 0),
+                hubCostMad: overviewHubSummary.fuel.costMad,
+                currency: overviewHubSummary.currency,
+                source: overviewHubSummary.source,
+                periodStart: overviewHubSummary.periodStart,
+                periodEnd: overviewHubSummary.periodEnd,
+                aligned: fuelCostsAligned(
+                  Number(fuelAnalytics.costMad || 0),
+                  overviewHubSummary.fuel.costMad,
+                ),
+              }
+            : null
+        }
         mappings={fuelMappings}
         mappingId={fuelMappingId}
         onMappingChange={setFuelMappingId}
@@ -5241,28 +5540,36 @@ function AuthenticatedApp() {
         runs={reportRuns}
         loading={reportsLoading}
         planRequired={reportsPlanRequired}
+        hubTab={reportsHubTab}
+        onHubTabChange={setReportsHubTab}
+        hubCatalog={hubCatalog}
+        hubSummary={hubSummary}
+        hubLoading={hubLoading}
+        hubPlanRequired={hubPlanRequired}
+        hubPeriodFrom={hubPeriodFrom}
+        hubPeriodTo={hubPeriodTo}
+        onHubPeriodFromChange={setHubPeriodFrom}
+        onHubPeriodToChange={setHubPeriodTo}
+        onApplyHubPeriod={() => void refreshReportsHub()}
+        onResetHubPeriod={() => {
+          const month = currentCalendarMonthDateRange();
+          setHubPeriodFrom(month.fromDate);
+          setHubPeriodTo(month.toDate);
+          void refreshReportsHub(month.fromDate, month.toDate);
+        }}
+        canPreviewScheduled={(app.entitlements || []).includes('scheduled_reports')}
+        onPreviewExecutive={() => previewHubExport('executive')}
+        onPreviewMaintenance={() => previewHubExport('maintenance_monthly', 'monthly')}
         previewHtml={reportPreviewHtml}
         previewSubject={reportPreviewSubject}
+        onOpenTemplate={openHubTemplate}
         onClosePreview={() => {
           setReportPreviewHtml(null);
           setReportPreviewSubject(null);
         }}
         onOpenBilling={() => app.navigate('billing')}
         onPreview={() => {
-          const locale = getStoredLocale();
-          void api
-            .previewReportSchedule(locale)
-            .then((res) => {
-              setReportPreviewSubject(res.subject);
-              setReportPreviewHtml(res.html);
-            })
-            .catch((e) =>
-              app.pushToast({
-                tone: 'danger',
-                title: 'Preview failed',
-                msg: e instanceof Error ? e.message : 'Request failed',
-              }),
-            );
+          previewHubExport('executive');
         }}
         onCreate={() => {
           void (async () => {
@@ -5817,6 +6124,23 @@ function AuthenticatedApp() {
                 status: w.status,
                 priority: w.priority,
               })),
+              onOpenReportingHub: (app.entitlements || []).includes('analytics')
+                ? () => app.navigate('reports')
+                : undefined,
+              hubReconciliation:
+                overviewHubSummary?.maintenance &&
+                (app.entitlements || []).includes('analytics')
+                  ? {
+                      hubTotalMad: overviewHubSummary.maintenance.totalMad,
+                      workOrderCount: overviewHubSummary.maintenance.workOrderCount,
+                      currency: overviewHubSummary.currency,
+                      source: overviewHubSummary.source,
+                      periodStart: overviewHubSummary.periodStart,
+                      periodEnd: overviewHubSummary.periodEnd,
+                      monthTotalMad: maintenanceMonthRollup?.totalMad,
+                      monthLabel: maintenanceMonthRollup?.month,
+                    }
+                  : null,
             }
           : {})}
         title={t(`nav.${app.view}`, { defaultValue: pagedListModel.title })}

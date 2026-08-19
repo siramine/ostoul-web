@@ -9,6 +9,9 @@ import { useClientPager } from '../components/ui/useClientPager';
 import { TrendChart } from '../lib/charts';
 import { formatDateTime, formatMoney, formatNumber } from '../i18n/format';
 import { getStoredCurrency } from '../lib/currency';
+import type { HubFuelReconciliation } from '../lib/reportingHubReconciliation';
+import { formatHubPeriod } from '../lib/reportingHubReconciliation';
+import { SectionLink } from './shared';
 import styles from './views.module.css';
 
 export interface FuelLogRow {
@@ -112,6 +115,8 @@ export interface FuelLogsViewProps {
   probeVehicles?: FuelProbeVehicleOption[];
   probeVehicleId?: string;
   onProbeVehicleChange?: (vehicleId: string) => void;
+  onOpenReportingHub?: () => void;
+  hubReconciliation?: HubFuelReconciliation | null;
 }
 
 export function FuelLogsView({
@@ -140,6 +145,8 @@ export function FuelLogsView({
   probeVehicles = [],
   probeVehicleId = '',
   onProbeVehicleChange,
+  onOpenReportingHub,
+  hubReconciliation,
 }: FuelLogsViewProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
@@ -213,8 +220,58 @@ export function FuelLogsView({
               <div>
                 <div className={styles.sectionTitle}>{t('fuel.analyticsTitle')}</div>
                 <p className={styles.fuelHeroText}>{t('fuel.summaryHint')}</p>
+                {hubReconciliation ? (
+                  <p className={styles.muted} style={{ margin: '8px 0 0', fontSize: 12 }}>
+                    {hubReconciliation.aligned
+                      ? t('reports.hub.fuelReconciliationMatches', {
+                          cost: formatMoney(
+                            hubReconciliation.hubCostMad,
+                            lang,
+                            hubReconciliation.currency,
+                          ),
+                          period: formatHubPeriod(
+                            hubReconciliation.periodStart,
+                            hubReconciliation.periodEnd,
+                            i18n.language,
+                          ),
+                        })
+                      : t('reports.hub.fuelReconciliationDiff', {
+                          dashboard: formatMoney(
+                            hubReconciliation.dashboardCostMad,
+                            lang,
+                            hubReconciliation.currency,
+                          ),
+                          hub: formatMoney(
+                            hubReconciliation.hubCostMad,
+                            lang,
+                            hubReconciliation.currency,
+                          ),
+                          period: formatHubPeriod(
+                            hubReconciliation.periodStart,
+                            hubReconciliation.periodEnd,
+                            i18n.language,
+                          ),
+                        })}
+                  </p>
+                ) : null}
               </div>
               <div className={styles.fuelBadgeRow}>
+                {hubReconciliation ? (
+                  <span
+                    className={`${styles.fuelBadge} ${
+                      hubReconciliation.aligned ? styles.fuelBadgeGood : styles.fuelBadgeWatch
+                    }`}
+                  >
+                    {hubReconciliation.aligned
+                      ? t('reports.hub.exportAligned')
+                      : t('reports.hub.exportReview')}
+                  </span>
+                ) : null}
+                {onOpenReportingHub ? (
+                  <SectionLink onClick={onOpenReportingHub}>
+                    {t('reports.hub.viewInHub')}
+                  </SectionLink>
+                ) : null}
                 <span className={`${styles.fuelBadge} ${qualityTone}`}>
                   {t('fuel.quality')}: {analytics.dataQuality || t('fuel.importReady')}
                 </span>
