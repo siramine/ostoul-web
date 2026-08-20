@@ -585,6 +585,25 @@
       "due-soon": "Bientôt dus",
       "in-progress": "En cours",
       "high": "Haute priorité"
+    },
+    "faults": {
+      "title": "Triage des défauts diagnostics",
+      "count": "{{count}} codes actifs",
+      "hint": "{{unlinked}} sans ordre de travail ouvert",
+      "empty": "Aucun code défaut actif sur la flotte",
+      "createWo": "Créer un ordre de travail",
+      "viewWo": "Voir l'ordre de travail",
+      "loadFailed": "Échec du chargement du triage défauts",
+      "woCreated": "Ordre de travail créé depuis le défaut",
+      "woExists": "Ordre de travail déjà lié",
+      "woFailed": "Impossible de créer l'ordre de travail",
+      "risk": {
+        "all": "Tous les risques",
+        "critical": "Critique",
+        "high": "Élevé",
+        "medium": "Moyen",
+        "low": "Faible"
+      }
     }
   },
   "drivers": {
@@ -730,18 +749,25 @@
     "event": {
       "presence_online": "En ligne",
       "presence_offline": "Hors ligne",
-      "presence_stale": "Devenu obsolète"
+      "presence_stale": "Devenu obsolète",
+      "fault_code": "Code défaut actif",
+      "fault_cleared": "Code défaut effacé"
     },
     "ops": {
       "title": "Support et ops terrain",
       "openTickets": "Tickets support ouverts",
       "activeInstalls": "Sessions d'installation actives",
+      "activeFaults": "Codes défaut actifs",
       "createTicket": "Ouvrir un ticket support",
+      "createWorkOrder": "Créer un ordre de travail",
       "viewTicket": "Voir le ticket",
       "createInstall": "Démarrer une installation",
       "viewInstall": "Voir l'installation",
       "ticketCreated": "Ticket support ouvert",
       "ticketFailed": "Impossible d'ouvrir le ticket",
+      "workOrderCreated": "Ordre de travail créé depuis le défaut",
+      "workOrderExists": "Ordre de travail déjà lié",
+      "workOrderFailed": "Impossible de créer l'ordre de travail",
       "installCreated": "Session d'installation créée",
       "installFailed": "Impossible de créer la session",
       "installNeedsDevice": "Aucun appareil assigné",

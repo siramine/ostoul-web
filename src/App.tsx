@@ -36,7 +36,7 @@ import type { NotificationItem } from './components/overlays';
 import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { Button } from './components/ui/Button';
 import { NAV_GROUPS } from './data/nav';
-import type { ActiveTrip, AppView, AssignmentBlocker, OverviewAlert, StatusSegment, Vehicle } from './data/types';
+import type { ActiveTrip, AppView, AssignmentBlocker, FaultTriageItem, FaultTriageResult, OverviewAlert, StatusSegment, Vehicle } from './data/types';
 import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
 import { fleetSize, fleetStatusSegments, isCountedVehicle, unpairedDeviceCount } from './lib/fleet';
@@ -70,6 +70,7 @@ import {
   manageRentalBlock,
   manageJobSchedule,
   manageTicket,
+  manageWorkOrder,
 } from './app/catalogActions';
 import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
@@ -480,7 +481,11 @@ function AuthenticatedApp() {
   );
   const [reliabilityOpsLoading, setReliabilityOpsLoading] = useState(false);
   const [reliabilityCreatingTicket, setReliabilityCreatingTicket] = useState(false);
+  const [reliabilityCreatingFaultWo, setReliabilityCreatingFaultWo] = useState(false);
   const [reliabilityTotal, setReliabilityTotal] = useState(0);
+  const [faultTriage, setFaultTriage] = useState<FaultTriageResult | null>(null);
+  const [faultTriageLoading, setFaultTriageLoading] = useState(false);
+  const [creatingFaultWoCode, setCreatingFaultWoCode] = useState<string | null>(null);
   const [driverSafetyTab, setDriverSafetyTab] = useState<DriverSafetyTab>('overview');
   const [driverSafetyLoading, setDriverSafetyLoading] = useState(false);
   const [driverSafetyPlanRequired, setDriverSafetyPlanRequired] = useState(false);
@@ -1073,6 +1078,9 @@ function AuthenticatedApp() {
           satellites: typeof r.satellites === 'number' ? r.satellites : null,
           gpsAccuracyM: typeof r.gpsAccuracyM === 'number' ? r.gpsAccuracyM : null,
           diagUpdatedAt: r.diagUpdatedAt ? String(r.diagUpdatedAt) : undefined,
+          activeFaultCodes: Array.isArray(r.activeFaultCodes)
+            ? r.activeFaultCodes.map((c) => String(c))
+            : [],
           recommendations: Array.isArray(r.recommendations)
             ? r.recommendations.map((c) => String(c))
             : [],
@@ -1458,6 +1466,67 @@ function AuthenticatedApp() {
     app.listPage,
     app.listPageSize,
   ]);
+
+  const refreshFaultTriage = async () => {
+    if (!(app.entitlements || []).includes('maintenance_depth')) {
+      setFaultTriage(null);
+      return;
+    }
+    setFaultTriageLoading(true);
+    try {
+      const res = await api.listFaultTriage();
+      const items: FaultTriageItem[] = (res.items || []).map((raw) => {
+        const action = (raw.recommendedAction || {}) as Record<string, unknown>;
+        return {
+          vehicleId: String(raw.vehicleId || ''),
+          vehicle: String(raw.vehicle || ''),
+          deviceId: raw.deviceId ? String(raw.deviceId) : undefined,
+          code: String(raw.code || ''),
+          risk: String(raw.risk || 'medium'),
+          category: String(raw.category || 'other'),
+          recommendedAction: {
+            summary: String(action.summary || ''),
+            woType: String(action.woType || ''),
+            woPriority: String(action.woPriority || 'Medium'),
+            blocksDispatch: Boolean(action.blocksDispatch),
+          },
+          firstSeenAt: raw.firstSeenAt ? String(raw.firstSeenAt) : undefined,
+          lastSeenAt: raw.lastSeenAt ? String(raw.lastSeenAt) : undefined,
+          eventId: raw.eventId ? String(raw.eventId) : undefined,
+          openWorkOrderId: raw.openWorkOrderId ? String(raw.openWorkOrderId) : undefined,
+          openWorkOrderStatus: raw.openWorkOrderStatus
+            ? String(raw.openWorkOrderStatus)
+            : undefined,
+        };
+      });
+      setFaultTriage({
+        summary: {
+          total: Number(res.summary?.total ?? items.length),
+          unlinked: Number(res.summary?.unlinked ?? 0),
+          byRisk: (res.summary?.byRisk || {}) as Record<string, number>,
+        },
+        items,
+      });
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 403) {
+        setFaultTriage(null);
+      } else {
+        app.pushToast({
+          tone: 'danger',
+          title: t('maintenance.faults.loadFailed'),
+          msg: e instanceof Error ? e.message : 'Request failed',
+        });
+      }
+    } finally {
+      setFaultTriageLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    if (app.view !== 'maintenance' || !app.apiConnected) return;
+    void refreshFaultTriage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, app.entitlements]);
 
   useEffect(() => {
     if (app.view !== 'driverSafety' || !app.apiConnected) return;
@@ -5409,7 +5478,9 @@ function AuthenticatedApp() {
         hasSupport={(app.entitlements || []).includes('support')}
         hasInstall={(app.entitlements || []).includes('install_workflow')}
         hasWarranty={(app.entitlements || []).includes('warranty')}
+        hasMaintenanceDepth={(app.entitlements || []).includes('maintenance_depth')}
         creatingTicket={reliabilityCreatingTicket}
+        creatingFaultWo={reliabilityCreatingFaultWo}
         onCreateSupportTicket={() => {
           if (!reliabilitySelectedId || !allowWrite) return;
           setReliabilityCreatingTicket(true);
@@ -5431,6 +5502,31 @@ function AuthenticatedApp() {
               }),
             )
             .finally(() => setReliabilityCreatingTicket(false));
+        }}
+        onCreateFaultWorkOrder={(code) => {
+          if (!reliabilitySelectedId || !allowWrite) return;
+          setReliabilityCreatingFaultWo(true);
+          void api
+            .createFaultWorkOrder({ vehicleId: reliabilitySelectedId, code })
+            .then((res) => {
+              app.pushToast({
+                tone: 'success',
+                title: res.created
+                  ? t('reliability.ops.workOrderCreated')
+                  : t('reliability.ops.workOrderExists'),
+                msg: String(res.workOrderId || ''),
+              });
+              void app.refreshCatalog(['maintenance']);
+              void refreshFaultTriage();
+            })
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: t('reliability.ops.workOrderFailed'),
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            )
+            .finally(() => setReliabilityCreatingFaultWo(false));
         }}
         onViewSupportTicket={(ticketId) => {
           const found = app.catalog.tickets.find((tk) => tk.id === ticketId);
@@ -6647,6 +6743,48 @@ function AuthenticatedApp() {
                       monthLabel: maintenanceMonthRollup?.month,
                     }
                   : null,
+              faultTriage: (app.entitlements || []).includes('maintenance_depth')
+                ? faultTriage
+                : null,
+              faultTriageLoading:
+                (app.entitlements || []).includes('maintenance_depth') && faultTriageLoading,
+              canWriteFaultWo: allowWrite,
+              creatingFaultWoCode,
+              onCreateFaultWorkOrder: (item: FaultTriageItem) => {
+                if (!allowWrite) return;
+                const key = `${item.vehicleId}:${item.code}`;
+                setCreatingFaultWoCode(key);
+                void api
+                  .createFaultWorkOrder({
+                    vehicleId: item.vehicleId,
+                    code: item.code,
+                    eventId: item.eventId,
+                  })
+                  .then((res) => {
+                    app.pushToast({
+                      tone: 'success',
+                      title: res.created
+                        ? t('maintenance.faults.woCreated')
+                        : t('maintenance.faults.woExists'),
+                      msg: String(res.workOrderId || ''),
+                    });
+                    void app.refreshCatalog(['maintenance']);
+                    void refreshFaultTriage();
+                  })
+                  .catch((e) =>
+                    app.pushToast({
+                      tone: 'danger',
+                      title: t('maintenance.faults.woFailed'),
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    }),
+                  )
+                  .finally(() => setCreatingFaultWoCode(null));
+              },
+              onViewFaultWorkOrder: (workOrderId: string) => {
+                const found = app.catalog.maintenance.find((w) => w.id === workOrderId);
+                if (found) void manageWorkOrder(app, found, 'edit');
+                else app.navigate('maintenance');
+              },
             }
           : {})}
         title={t(`nav.${app.view}`, { defaultValue: pagedListModel.title })}

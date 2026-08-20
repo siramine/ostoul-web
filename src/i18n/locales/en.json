@@ -608,6 +608,25 @@
       "due-soon": "Due soon",
       "in-progress": "In progress",
       "high": "High priority"
+    },
+    "faults": {
+      "title": "Diagnostic fault triage",
+      "count": "{{count}} active codes",
+      "hint": "{{unlinked}} without an open work order",
+      "empty": "No active fault codes on the fleet",
+      "createWo": "Create work order",
+      "viewWo": "View work order",
+      "loadFailed": "Fault triage load failed",
+      "woCreated": "Work order created from fault",
+      "woExists": "Open work order already linked",
+      "woFailed": "Could not create work order",
+      "risk": {
+        "all": "All risks",
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      }
     }
   },
   "drivers": {
@@ -755,18 +774,25 @@
     "event": {
       "presence_online": "Came online",
       "presence_offline": "Went offline",
-      "presence_stale": "Became stale"
+      "presence_stale": "Became stale",
+      "fault_code": "Fault code active",
+      "fault_cleared": "Fault code cleared"
     },
     "ops": {
       "title": "Support & field ops",
       "openTickets": "Open support tickets",
       "activeInstalls": "Active install sessions",
+      "activeFaults": "Active fault codes",
       "createTicket": "Open support ticket",
+      "createWorkOrder": "Create work order",
       "viewTicket": "View ticket",
       "createInstall": "Start install session",
       "viewInstall": "View install",
       "ticketCreated": "Support ticket opened",
       "ticketFailed": "Could not open ticket",
+      "workOrderCreated": "Work order created from fault",
+      "workOrderExists": "Open work order already linked",
+      "workOrderFailed": "Could not create work order",
       "installCreated": "Install session created",
       "installFailed": "Could not create install session",
       "installNeedsDevice": "No device assigned",

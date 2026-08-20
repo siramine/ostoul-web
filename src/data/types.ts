@@ -393,6 +393,39 @@ export interface MaintenancePmDueSummary {
   total: number;
 }
 
+export interface FaultRecommendedAction {
+  summary: string;
+  woType: string;
+  woPriority: string;
+  blocksDispatch?: boolean;
+}
+
+export interface FaultTriageItem {
+  vehicleId: string;
+  vehicle: string;
+  deviceId?: string;
+  code: string;
+  risk: string;
+  category: string;
+  recommendedAction: FaultRecommendedAction;
+  firstSeenAt?: string;
+  lastSeenAt?: string;
+  eventId?: string;
+  openWorkOrderId?: string;
+  openWorkOrderStatus?: string;
+}
+
+export interface FaultTriageSummary {
+  total: number;
+  unlinked: number;
+  byRisk: Record<string, number>;
+}
+
+export interface FaultTriageResult {
+  summary: FaultTriageSummary;
+  items: FaultTriageItem[];
+}
+
 export interface VehicleServiceHistoryItem {
   workOrderId: string;
   vehicleId: string;

@@ -2900,6 +2900,36 @@ export const api = {
       items: Record<string, unknown>[];
     }>('/maintenance/pm-due');
   },
+  listFaultTriage(params?: { risk?: string; linked?: string; vehicleId?: string; q?: string }) {
+    const qs = new URLSearchParams();
+    if (params?.risk) qs.set('risk', params.risk);
+    if (params?.linked) qs.set('linked', params.linked);
+    if (params?.vehicleId) qs.set('vehicleId', params.vehicleId);
+    if (params?.q) qs.set('q', params.q);
+    const q = qs.toString();
+    return request<{
+      summary: { total: number; unlinked: number; byRisk: Record<string, number> };
+      items: Array<Record<string, unknown>>;
+    }>(`/maintenance/fault-triage${q ? `?${q}` : ''}`);
+  },
+  createFaultWorkOrder(body: {
+    vehicleId: string;
+    code: string;
+    eventId?: string;
+    due?: string;
+    assignee?: string;
+    note?: string;
+  }) {
+    return request<{
+      workOrderId: string;
+      created: boolean;
+      workOrder: Record<string, unknown>;
+      recommendedAction: Record<string, unknown>;
+    }>('/maintenance/fault-triage/work-orders', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
   listWorkOrders() {
     return request<{ items: Record<string, unknown>[] }>('/work-orders');
   },

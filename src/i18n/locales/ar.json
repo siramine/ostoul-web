@@ -608,6 +608,25 @@
       "due-soon": "مستحقة قريبًا",
       "in-progress": "قيد التنفيذ",
       "high": "أولوية عالية"
+    },
+    "faults": {
+      "title": "فرز أعطال التشخيص",
+      "count": "{{count}} رموز نشطة",
+      "hint": "{{unlinked}} بدون أمر عمل مفتوح",
+      "empty": "لا توجد رموز أعطال نشطة على الأسطول",
+      "createWo": "إنشاء أمر عمل",
+      "viewWo": "عرض أمر العمل",
+      "loadFailed": "فشل تحميل فرز الأعطال",
+      "woCreated": "تم إنشاء أمر العمل من العطل",
+      "woExists": "أمر عمل مفتوح مرتبط مسبقًا",
+      "woFailed": "تعذّر إنشاء أمر العمل",
+      "risk": {
+        "all": "كل المخاطر",
+        "critical": "حرج",
+        "high": "عالٍ",
+        "medium": "متوسط",
+        "low": "منخفض"
+      }
     }
   },
   "drivers": {
@@ -755,18 +774,25 @@
     "event": {
       "presence_online": "أصبح متصلًا",
       "presence_offline": "أصبح غير متصل",
-      "presence_stale": "أصبحت بياناته قديمة"
+      "presence_stale": "أصبحت بياناته قديمة",
+      "fault_code": "رمز عطل نشط",
+      "fault_cleared": "تم مسح رمز العطل"
     },
     "ops": {
       "title": "الدعم وعمليات الميدان",
       "openTickets": "تذاكر الدعم المفتوحة",
       "activeInstalls": "جلسات التثبيت النشطة",
+      "activeFaults": "رموز الأعطال النشطة",
       "createTicket": "فتح تذكرة دعم",
+      "createWorkOrder": "إنشاء أمر عمل",
       "viewTicket": "عرض التذكرة",
       "createInstall": "بدء جلسة تثبيت",
       "viewInstall": "عرض التثبيت",
       "ticketCreated": "تم فتح تذكرة الدعم",
       "ticketFailed": "تعذّر فتح التذكرة",
+      "workOrderCreated": "تم إنشاء أمر العمل من العطل",
+      "workOrderExists": "أمر عمل مفتوح مرتبط مسبقًا",
+      "workOrderFailed": "تعذّر إنشاء أمر العمل",
       "installCreated": "تم إنشاء جلسة التثبيت",
       "installFailed": "تعذّر إنشاء الجلسة",
       "installNeedsDevice": "لا يوجد جهاز معيّن",

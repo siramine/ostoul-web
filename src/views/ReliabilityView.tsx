@@ -43,6 +43,7 @@ export interface ReliabilityVehicleRow {
   satellites?: number | null;
   gpsAccuracyM?: number | null;
   diagUpdatedAt?: string | null;
+  activeFaultCodes?: string[];
   recommendations?: string[];
 }
 
@@ -112,8 +113,11 @@ export interface ReliabilityViewProps {
   hasSupport?: boolean;
   hasInstall?: boolean;
   hasWarranty?: boolean;
+  hasMaintenanceDepth?: boolean;
   creatingTicket?: boolean;
+  creatingFaultWo?: boolean;
   onCreateSupportTicket?: () => void;
+  onCreateFaultWorkOrder?: (code: string) => void;
   onViewSupportTicket?: (ticketId: string) => void;
   onCreateInstallSession?: () => void;
   onViewInstallSession?: (sessionId: string) => void;
@@ -180,8 +184,11 @@ export function ReliabilityView({
   hasSupport,
   hasInstall,
   hasWarranty,
+  hasMaintenanceDepth,
   creatingTicket,
+  creatingFaultWo,
   onCreateSupportTicket,
+  onCreateFaultWorkOrder,
   onViewSupportTicket,
   onCreateInstallSession,
   onViewInstallSession,
@@ -524,6 +531,41 @@ export function ReliabilityView({
                     <p className={styles.muted}>{t('common.loading')}</p>
                   ) : opsContext ? (
                     <>
+                      {hasMaintenanceDepth && (selectedRow?.activeFaultCodes || []).length > 0 ? (
+                        <div style={{ marginBottom: 12 }}>
+                          <div className={styles.muted} style={{ marginBottom: 6 }}>
+                            {t('reliability.ops.activeFaults')}
+                          </div>
+                          <ul className={styles.skeletonList} style={{ listStyle: 'none', padding: 0 }}>
+                            {(selectedRow?.activeFaultCodes || []).map((code) => (
+                              <li
+                                key={code}
+                                style={{
+                                  marginBottom: 8,
+                                  display: 'flex',
+                                  gap: 8,
+                                  flexWrap: 'wrap',
+                                  alignItems: 'center',
+                                }}
+                              >
+                                <strong>{code}</strong>
+                                {canWrite ? (
+                                  <button
+                                    type="button"
+                                    className={styles.linkBtn}
+                                    disabled={creatingFaultWo}
+                                    onClick={() => onCreateFaultWorkOrder?.(code)}
+                                  >
+                                    {creatingFaultWo
+                                      ? t('common.loading')
+                                      : t('reliability.ops.createWorkOrder')}
+                                  </button>
+                                ) : null}
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ) : null}
                       {hasSupport && opsContext.openTickets.length > 0 ? (
                         <div style={{ marginBottom: 12 }}>
                           <div className={styles.muted} style={{ marginBottom: 6 }}>
