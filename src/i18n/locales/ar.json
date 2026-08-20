@@ -622,7 +622,86 @@
     "componentIdle": "أحداث التوقف",
     "historyLabel": "السجل (30 يوماً)",
     "coachingItem": "تدريب",
-    "coachingEmpty": "لا توجد عناصر تدريب"
+    "coachingEmpty": "لا توجد عناصر تدريب",
+    "scoreExplanation": "شرح الدرجة",
+    "scoreExplanationEmpty": "لا توجد أحداث مُقيَّمة اليوم"
+  },
+  "driverSafety": {
+    "title": "سلامة السائقين",
+    "subtitle": "درجات الأسطول وطابور التدريب ومتابعة اتفاقية مستوى الخدمة",
+    "planRequired": "يلزم اشتراك Enterprise",
+    "planHint": "تسجيل درجات السلامة والتدريب مضمّنان في Enterprise.",
+    "tabOverview": "لوحة المعلومات",
+    "tabCoaching": "التدريب",
+    "loading": "جارٍ تحميل بيانات السلامة…",
+    "emptyTitle": "لا توجد بيانات سلامة بعد",
+    "emptyHint": "تظهر الدرجات عند إسناد تنبيهات السرعة أو الفرملة القاسية أو التوقف إلى السائقين.",
+    "loadFailed": "فشل تحميل السلامة",
+    "coachingLoadFailed": "فشل تحميل التدريب",
+    "patched": "تم تحديث التدريب",
+    "patchFailed": "فشل التحديث",
+    "kpi": {
+      "avgScore": "متوسط الدرجة",
+      "scored": "سائقون مُقيَّمون",
+      "belowThreshold": "أقل من 70",
+      "openCoaching": "تدريب مفتوح",
+      "slaBreached": "تجاوز SLA"
+    },
+    "band": {
+      "excellent": "90–100",
+      "good": "70–89",
+      "fair": "50–69",
+      "poor": "0–49"
+    },
+    "slaDueSoon": "{{count}} قريبة الاستحقاق",
+    "lowestScores": "أدنى الدرجات اليوم",
+    "noScoresToday": "لا توجد درجات لليوم بعد",
+    "scoreExplanation": "كيف تُحسب الدرجات",
+    "formulaFallback": "تبدأ الدرجة اليومية من 100 مع خصومات موزونة للتنبيهات المُقيَّمة.",
+    "slaPolicy": "الإقرار خلال {{ack}} ساعة · الإكمال خلال {{complete}} ساعة",
+    "openCoachingQueue": "فتح طابور التدريب",
+    "coachingEmpty": "لا توجد عناصر تدريب",
+    "coachingEmptyHint": "تُفتح العناصر عندما تنخفض الدرجة اليومية عن 70، أو عند إنشاء تدريب من تنبيه.",
+    "filter": {
+      "active": "نشط",
+      "open": "مفتوح",
+      "acknowledged": "مُقَر",
+      "done": "منتهٍ",
+      "slaAll": "كل SLA",
+      "slaBreached": "متجاوز",
+      "slaDueSoon": "قريب الاستحقاق"
+    },
+    "col": {
+      "driver": "السائق",
+      "status": "الحالة",
+      "sla": "SLA",
+      "due": "الاستحقاق",
+      "notes": "ملاحظات",
+      "actions": "إجراءات"
+    },
+    "status": {
+      "open": "مفتوح",
+      "acknowledged": "مُقَر",
+      "done": "منتهٍ",
+      "dismissed": "مرفوض"
+    },
+    "sla": {
+      "ok": "في الموعد",
+      "due_soon": "قريب الاستحقاق",
+      "breached": "متجاوز",
+      "none": "—"
+    },
+    "action": {
+      "openDriver": "فتح السائق",
+      "openAlert": "فتح التنبيه",
+      "acknowledge": "إقرار",
+      "done": "تعليم كمكتمل"
+    },
+    "component": {
+      "overspeed": "سرعة زائدة",
+      "harsh_braking": "فرملة قاسية",
+      "idle_timeout": "توقف"
+    }
   },
   "reliability": {
     "title": "موثوقية الأسطول",
@@ -989,6 +1068,8 @@
         "maintenanceCostsDesc": "إجمالي قطع الغيار والعمالة شهريًا.",
         "overview": "نظرة على الأسطول",
         "overviewDesc": "مؤشرات مباشرة من لوحة النظرة العامة.",
+        "driverSafety": "سلامة السائقين",
+        "driverSafetyDesc": "درجات الأسطول وSLA التدريب وشرح معادلة الدرجة.",
         "rentalUtilization": "استخدام التأجير",
         "rentalUtilizationDesc": "تداخل العقود والفروع.",
         "schoolAttendance": "حضور المدرسة",
@@ -3090,6 +3171,10 @@
     "acknowledge": "إقرار",
     "resolve": "حل",
     "assignMe": "تعييني",
+    "createCoaching": "إنشاء تدريب",
+    "creatingCoaching": "جارٍ الإنشاء…",
+    "coachingCreated": "تم إنشاء التدريب",
+    "coachingFailed": "تعذر إنشاء التدريب",
     "event": {
       "alertTriggered": "تم تشغيل التنبيه",
       "ruleMatched": "تطابقت القاعدة",

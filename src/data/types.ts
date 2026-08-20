@@ -15,6 +15,7 @@ export type AppView =
   | 'inbox'
   | 'exceptions'
   | 'reliability'
+  | 'driverSafety'
   | 'onboarding'
   | 'install'
   | 'reports'

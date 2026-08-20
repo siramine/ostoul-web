@@ -599,7 +599,86 @@
     "componentIdle": "Temps d'arrêt",
     "historyLabel": "Historique (30j)",
     "coachingItem": "Coaching",
-    "coachingEmpty": "Aucun élément de coaching"
+    "coachingEmpty": "Aucun élément de coaching",
+    "scoreExplanation": "Explication du score",
+    "scoreExplanationEmpty": "Aucun événement scoré aujourd'hui"
+  },
+  "driverSafety": {
+    "title": "Sécurité conducteurs",
+    "subtitle": "Scores flotte, file de coaching et suivi SLA",
+    "planRequired": "Offre Entreprise requise",
+    "planHint": "Le scoring et le coaching conducteur sont inclus dans Entreprise.",
+    "tabOverview": "Tableau de bord",
+    "tabCoaching": "Coaching",
+    "loading": "Chargement des données sécurité…",
+    "emptyTitle": "Pas encore de données sécurité",
+    "emptyHint": "Les scores apparaissent quand des alertes vitesse, freinage brusque ou idle sont attribuées aux conducteurs.",
+    "loadFailed": "Échec du chargement sécurité",
+    "coachingLoadFailed": "Échec du chargement coaching",
+    "patched": "Coaching mis à jour",
+    "patchFailed": "Mise à jour échouée",
+    "kpi": {
+      "avgScore": "Score moyen",
+      "scored": "Conducteurs scorés",
+      "belowThreshold": "Sous 70",
+      "openCoaching": "Coaching ouvert",
+      "slaBreached": "SLA dépassé"
+    },
+    "band": {
+      "excellent": "90–100",
+      "good": "70–89",
+      "fair": "50–69",
+      "poor": "0–49"
+    },
+    "slaDueSoon": "{{count}} bientôt dus",
+    "lowestScores": "Scores les plus bas aujourd'hui",
+    "noScoresToday": "Pas encore de scores aujourd'hui",
+    "scoreExplanation": "Comment fonctionnent les scores",
+    "formulaFallback": "Le score journalier part de 100 avec des déductions pondérées pour les alertes scorées.",
+    "slaPolicy": "Accuser réception sous {{ack}} h · terminer sous {{complete}} h",
+    "openCoachingQueue": "Ouvrir la file de coaching",
+    "coachingEmpty": "Aucun élément de coaching",
+    "coachingEmptyHint": "Les éléments s'ouvrent quand un score journalier passe sous 70, ou depuis une alerte.",
+    "filter": {
+      "active": "Actifs",
+      "open": "Ouverts",
+      "acknowledged": "Accusés",
+      "done": "Terminés",
+      "slaAll": "Tous SLA",
+      "slaBreached": "Dépassés",
+      "slaDueSoon": "Bientôt dus"
+    },
+    "col": {
+      "driver": "Conducteur",
+      "status": "Statut",
+      "sla": "SLA",
+      "due": "Échéance",
+      "notes": "Notes",
+      "actions": "Actions"
+    },
+    "status": {
+      "open": "Ouvert",
+      "acknowledged": "Accusé",
+      "done": "Terminé",
+      "dismissed": "Rejeté"
+    },
+    "sla": {
+      "ok": "À l'heure",
+      "due_soon": "Bientôt dû",
+      "breached": "Dépassé",
+      "none": "—"
+    },
+    "action": {
+      "openDriver": "Ouvrir conducteur",
+      "openAlert": "Ouvrir alerte",
+      "acknowledge": "Accuser réception",
+      "done": "Marquer terminé"
+    },
+    "component": {
+      "overspeed": "Excès de vitesse",
+      "harsh_braking": "Freinage brusque",
+      "idle_timeout": "Temps d'arrêt"
+    }
   },
   "reliability": {
     "title": "Fiabilité flotte",
@@ -964,6 +1043,8 @@
         "maintenanceCostsDesc": "Totaux pièces et main-d'œuvre par mois.",
         "overview": "Vue flotte",
         "overviewDesc": "KPI en direct du tableau de bord.",
+        "driverSafety": "Sécurité conducteurs",
+        "driverSafetyDesc": "Scores flotte, SLA coaching et explication de la formule.",
         "rentalUtilization": "Utilisation location",
         "rentalUtilizationDesc": "Chevauchement contrats et branches.",
         "schoolAttendance": "Présence scolaire",
@@ -3057,6 +3138,10 @@
     "acknowledge": "Acquitter",
     "resolve": "Résoudre",
     "assignMe": "M'assigner",
+    "createCoaching": "Créer un coaching",
+    "creatingCoaching": "Création…",
+    "coachingCreated": "Coaching créé",
+    "coachingFailed": "Impossible de créer le coaching",
     "event": {
       "alertTriggered": "Alerte déclenchée",
       "ruleMatched": "Règle déclenchée",

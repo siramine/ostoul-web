@@ -98,6 +98,7 @@ export const NAV_GROUPS: NavGroup[] = [
     group: 'People',
     items: [
       { id: 'drivers', label: 'Driver Roster', icon: 'users' },
+      { id: 'driverSafety', label: 'Driver Safety', icon: 'shield-alert' },
       { id: 'driverReminders', label: 'Expiry reminders', icon: 'bell' },
       { id: 'driverTraining', label: 'Training', icon: 'clipboard-list' },
       { id: 'driverIncidents', label: 'Incidents', icon: 'triangle-alert' },

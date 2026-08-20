@@ -19,6 +19,9 @@ export interface AlertDrawerProps {
   onResolve?: () => void;
   onAssign?: () => void;
   onOpenVehicle?: () => void;
+  onCreateCoaching?: () => void;
+  creatingCoaching?: boolean;
+  canCreateCoaching?: boolean;
   note?: string;
   onNoteChange?: (value: string) => void;
 }
@@ -31,6 +34,9 @@ export function AlertDrawer({
   onResolve,
   onAssign,
   onOpenVehicle,
+  onCreateCoaching,
+  creatingCoaching,
+  canCreateCoaching,
   note = '',
   onNoteChange,
 }: AlertDrawerProps) {
@@ -201,6 +207,20 @@ export function AlertDrawer({
           >
             {t('alertDrawer.assignMe', { defaultValue: 'Assign me' })}
           </button>
+          {canCreateCoaching && onCreateCoaching ? (
+            <button
+              type="button"
+              className={[styles.drawerFooterBtn, styles.drawerSecondary].join(' ')}
+              style={{ flex: 'none', padding: '0 14px' }}
+              onClick={onCreateCoaching}
+              disabled={creatingCoaching}
+            >
+              <Icon name="shield-alert" size={15} />
+              {creatingCoaching
+                ? t('alertDrawer.creatingCoaching', { defaultValue: 'Creating…' })
+                : t('alertDrawer.createCoaching', { defaultValue: 'Create coaching' })}
+            </button>
+          ) : null}
         </div>
       </aside>
     </div>

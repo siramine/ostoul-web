@@ -6,6 +6,7 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   alerts: 'alerts',
   exceptions: 'dispatch',
   reliability: 'reliability',
+  driverSafety: 'driver_safety',
   jobs: 'dispatch',
   trips: 'trips',
   jobTemplates: 'dispatch_ops',

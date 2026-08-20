@@ -126,6 +126,10 @@ import {
   PlaceholderView,
   ReliabilityView,
   type ReliabilityOpsContext,
+  DriverSafetyView,
+  type DriverSafetyTab,
+  type FleetSafetySummaryData,
+  type CoachingQueueRow,
   ColdChainLiveView,
   ColdChainOpsView,
   ConstructionView,
@@ -477,6 +481,17 @@ function AuthenticatedApp() {
   const [reliabilityOpsLoading, setReliabilityOpsLoading] = useState(false);
   const [reliabilityCreatingTicket, setReliabilityCreatingTicket] = useState(false);
   const [reliabilityTotal, setReliabilityTotal] = useState(0);
+  const [driverSafetyTab, setDriverSafetyTab] = useState<DriverSafetyTab>('overview');
+  const [driverSafetyLoading, setDriverSafetyLoading] = useState(false);
+  const [driverSafetyPlanRequired, setDriverSafetyPlanRequired] = useState(false);
+  const [driverSafetySummary, setDriverSafetySummary] = useState<FleetSafetySummaryData | null>(
+    null,
+  );
+  const [driverSafetyCoaching, setDriverSafetyCoaching] = useState<CoachingQueueRow[]>([]);
+  const [driverSafetyCoachingLoading, setDriverSafetyCoachingLoading] = useState(false);
+  const [driverSafetyCoachingStatus, setDriverSafetyCoachingStatus] = useState('');
+  const [driverSafetyCoachingSla, setDriverSafetyCoachingSla] = useState('');
+  const [creatingCoachingFromAlert, setCreatingCoachingFromAlert] = useState(false);
   const [onboardingLoading, setOnboardingLoading] = useState(false);
   const [onboardingSteps, setOnboardingSteps] = useState<OnboardingStepRow[]>([]);
   const [onboardingReady, setOnboardingReady] = useState(false);
@@ -1081,6 +1096,135 @@ function AuthenticatedApp() {
     }
   };
 
+  const refreshDriverSafety = async () => {
+    if (!app.apiConnected) return;
+    const hasEntitlement = (app.entitlements || []).includes('driver_safety');
+    if (!hasEntitlement) {
+      setDriverSafetyPlanRequired(true);
+      setDriverSafetySummary(null);
+      setDriverSafetyCoaching([]);
+      return;
+    }
+    setDriverSafetyPlanRequired(false);
+    setDriverSafetyLoading(true);
+    try {
+      const summary = await api.getSafetyFleetSummary();
+      setDriverSafetySummary({
+        date: String(summary.date || ''),
+        driversScored: Number(summary.driversScored || 0),
+        driversActive: Number(summary.driversActive || 0),
+        averageScore: summary.averageScore == null ? null : Number(summary.averageScore),
+        medianScore: summary.medianScore == null ? null : Number(summary.medianScore),
+        belowThreshold: Number(summary.belowThreshold || 0),
+        bands: {
+          excellent: Number(summary.bands?.excellent || 0),
+          good: Number(summary.bands?.good || 0),
+          fair: Number(summary.bands?.fair || 0),
+          poor: Number(summary.bands?.poor || 0),
+        },
+        components: {
+          overspeed: Number(summary.components?.overspeed || 0),
+          harshBraking: Number(summary.components?.harshBraking || 0),
+          idleTimeout: Number(summary.components?.idleTimeout || 0),
+          deduction: Number(summary.components?.deduction || 0),
+        },
+        coaching: {
+          open: Number(summary.coaching?.open || 0),
+          acknowledged: Number(summary.coaching?.acknowledged || 0),
+          done: Number(summary.coaching?.done || 0),
+          dismissed: Number(summary.coaching?.dismissed || 0),
+          slaBreached: Number(summary.coaching?.slaBreached || 0),
+          slaDueSoon: Number(summary.coaching?.slaDueSoon || 0),
+          acknowledgeSlaHours: Number(summary.coaching?.acknowledgeSlaHours || 24),
+          completeSlaHours: Number(summary.coaching?.completeSlaHours || 168),
+        },
+        lowestScores: (summary.lowestScores || []).map((r) => ({
+          driverId: String(r.driverId || ''),
+          name: r.name ? String(r.name) : undefined,
+          score: Number(r.score || 0),
+          date: String(r.date || ''),
+        })),
+        explanation: {
+          formula: String(summary.explanation?.formula || ''),
+          coachingThreshold: Number(summary.explanation?.coachingThreshold || 70),
+          narrative: String(summary.explanation?.narrative || ''),
+          totalDeduction: Number(summary.explanation?.totalDeduction || 0),
+          score: summary.explanation?.score ?? null,
+          lines: (summary.explanation?.lines || []).map((l) => ({
+            type: String(l.type || ''),
+            count: Number(l.count || 0),
+            cap: Number(l.cap || 0),
+            weight: Number(l.weight || 0),
+            points: Number(l.points || 0),
+          })),
+        },
+        updatedAt: summary.updatedAt ? String(summary.updatedAt) : undefined,
+      });
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : '';
+      if (/403|plan_required|forbidden/i.test(msg)) {
+        setDriverSafetyPlanRequired(true);
+        setDriverSafetySummary(null);
+      } else {
+        app.pushToast({
+          tone: 'danger',
+          title: t('driverSafety.loadFailed', { defaultValue: 'Safety load failed' }),
+          msg: msg || 'Request failed',
+        });
+      }
+    } finally {
+      setDriverSafetyLoading(false);
+    }
+  };
+
+  const refreshDriverSafetyCoaching = async () => {
+    if (!app.apiConnected) return;
+    if (!(app.entitlements || []).includes('driver_safety')) return;
+    setDriverSafetyCoachingLoading(true);
+    try {
+      const list = await api.listCoaching({
+        status: driverSafetyCoachingStatus || undefined,
+        sla: driverSafetyCoachingSla || undefined,
+        pageSize: 100,
+      });
+      const drivers = app.catalog.drivers || [];
+      let items = (list.items || []).map((c) => {
+        const drv = drivers.find((d) => d.id === c.driverId);
+        return {
+          id: String(c.id || ''),
+          driverId: String(c.driverId || ''),
+          driverName: drv?.name,
+          alertId: c.alertId ? String(c.alertId) : undefined,
+          status: String(c.status || 'open'),
+          scoreDate: c.scoreDate ? String(c.scoreDate) : undefined,
+          notes: String(c.notes || ''),
+          createdAt: String(c.createdAt || ''),
+          updatedAt: String(c.updatedAt || ''),
+          sla: {
+            acknowledgeDueAt: c.sla?.acknowledgeDueAt
+              ? String(c.sla.acknowledgeDueAt)
+              : undefined,
+            completeDueAt: c.sla?.completeDueAt ? String(c.sla.completeDueAt) : undefined,
+            state: String(c.sla?.state || 'none'),
+            phase: String(c.sla?.phase || 'closed'),
+          },
+        };
+      });
+      if (!driverSafetyCoachingStatus) {
+        items = items.filter((c) => c.status === 'open' || c.status === 'acknowledged');
+      }
+      setDriverSafetyCoaching(items);
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: t('driverSafety.coachingLoadFailed', { defaultValue: 'Coaching load failed' }),
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
+    } finally {
+      setDriverSafetyCoachingLoading(false);
+    }
+  };
+
   const loadReliabilityVehicleDetail = (vehicleId: string) => {
     setReliabilitySelectedId(vehicleId);
     setReliabilityTimelineLoading(true);
@@ -1313,6 +1457,26 @@ function AuthenticatedApp() {
     app.entitlements,
     app.listPage,
     app.listPageSize,
+  ]);
+
+  useEffect(() => {
+    if (app.view !== 'driverSafety' || !app.apiConnected) return;
+    void refreshDriverSafety();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [app.view, app.apiConnected, app.entitlements]);
+
+  useEffect(() => {
+    if (app.view !== 'driverSafety' || !app.apiConnected) return;
+    void refreshDriverSafetyCoaching();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    app.view,
+    app.apiConnected,
+    app.entitlements,
+    driverSafetyTab,
+    driverSafetyCoachingStatus,
+    driverSafetyCoachingSla,
+    app.catalog.drivers,
   ]);
 
   useEffect(() => {
@@ -1962,6 +2126,10 @@ function AuthenticatedApp() {
         return;
       case 'overview_stats':
         app.navigate('overview');
+        return;
+      case 'driver_safety':
+        app.navigate('driverSafety');
+        setDriverSafetyTab('overview');
         return;
       case 'rental_utilization':
         app.navigate('rentalUtilization');
@@ -2989,6 +3157,8 @@ function AuthenticatedApp() {
       trips: 'trips',
       jobs: 'dispatch',
       exceptions: 'dispatch',
+      reliability: 'reliability',
+      driverSafety: 'driver_safety',
       fuelLogs: 'dispatch',
       hardwareStock: 'hardware_stock',
       warranties: 'warranty',
@@ -5316,6 +5486,54 @@ function AuthenticatedApp() {
           const v = app.vehicles.find((x) => x.id === vehicleId);
           if (v) app.openVehicle(v);
           else app.navigate('vehicles');
+        }}
+        onOpenBilling={() => app.navigate('billing')}
+      />
+    );
+  } else if (app.view === 'driverSafety') {
+    content = (
+      <DriverSafetyView
+        tab={driverSafetyTab}
+        onTabChange={setDriverSafetyTab}
+        loading={driverSafetyLoading}
+        planRequired={driverSafetyPlanRequired}
+        summary={driverSafetySummary}
+        coaching={driverSafetyCoaching}
+        coachingLoading={driverSafetyCoachingLoading}
+        coachingStatusFilter={driverSafetyCoachingStatus}
+        coachingSlaFilter={driverSafetyCoachingSla}
+        onCoachingStatusFilter={setDriverSafetyCoachingStatus}
+        onCoachingSlaFilter={setDriverSafetyCoachingSla}
+        canWrite={allowWrite}
+        onPatchCoaching={(id, status) => {
+          void api
+            .patchCoaching(id, { status })
+            .then(() => {
+              app.pushToast({
+                tone: 'success',
+                title: t('driverSafety.patched', { defaultValue: 'Coaching updated' }),
+                msg: status,
+              });
+              void refreshDriverSafetyCoaching();
+              void refreshDriverSafety();
+            })
+            .catch((e) =>
+              app.pushToast({
+                tone: 'danger',
+                title: t('driverSafety.patchFailed', { defaultValue: 'Update failed' }),
+                msg: e instanceof Error ? e.message : 'Request failed',
+              }),
+            );
+        }}
+        onOpenDriver={(driverId) => {
+          const open = linkDriver(app, driverId);
+          if (open) open();
+          else app.navigate('drivers');
+        }}
+        onOpenAlert={(alertId) => {
+          const a = app.alertsFull.find((x) => x.id === alertId);
+          if (a) app.openAlert(a);
+          else app.navigate('alerts');
         }}
         onOpenBilling={() => app.navigate('billing')}
       />
@@ -8266,6 +8484,40 @@ function AuthenticatedApp() {
               app,
               app.alertDrawer?.vehicleId || app.alertDrawer?.plate,
             )}
+            canCreateCoaching={
+              allowWrite &&
+              (app.entitlements || []).includes('driver_safety') &&
+              Boolean(app.alertDrawer?.id)
+            }
+            creatingCoaching={creatingCoachingFromAlert}
+            onCreateCoaching={() => {
+              const alert = app.alertDrawer;
+              if (!alert?.id || !allowWrite) return;
+              setCreatingCoachingFromAlert(true);
+              void api
+                .createCoaching({ alertId: alert.id })
+                .then((item) => {
+                  app.pushToast({
+                    tone: 'success',
+                    title: t('alertDrawer.coachingCreated', {
+                      defaultValue: 'Coaching created',
+                    }),
+                    msg: String(item.id || ''),
+                  });
+                  app.navigate('driverSafety');
+                  setDriverSafetyTab('coaching');
+                })
+                .catch((e) =>
+                  app.pushToast({
+                    tone: 'danger',
+                    title: t('alertDrawer.coachingFailed', {
+                      defaultValue: 'Could not create coaching',
+                    }),
+                    msg: e instanceof Error ? e.message : 'Request failed',
+                  }),
+                )
+                .finally(() => setCreatingCoachingFromAlert(false));
+            }}
           />
           <RentalBlockDrawer
             block={rentalBlockDrawer}

@@ -1352,6 +1352,11 @@ export function buildEntityModel(app: OstoulContextValue) {
         };
         openCoachingCount?: number;
         date?: string;
+        explanation?: {
+          narrative?: string;
+          totalDeduction?: number;
+          formula?: string;
+        } | null;
       } | null;
       const history = Array.isArray(d.safetyHistory)
         ? (d.safetyHistory as Array<{ date?: string; score?: number }>)
@@ -1363,6 +1368,7 @@ export function buildEntityModel(app: OstoulContextValue) {
             notes?: string;
             scoreDate?: string;
             updatedAt?: string;
+            sla?: { state?: string; phase?: string };
           }>)
         : [];
       const scoreLabel =
@@ -1386,6 +1392,29 @@ export function buildEntityModel(app: OstoulContextValue) {
                 mono: true,
                 color: summary?.score == null ? 'var(--muted)' : undefined,
               }),
+            ],
+          },
+          {
+            id: 'explanation',
+            cells: [
+              text(
+                String(
+                  i18n.t('drivers.scoreExplanation', {
+                    defaultValue: 'Score explanation',
+                  }),
+                ),
+              ),
+              text(
+                summary?.explanation?.narrative ||
+                  String(
+                    i18n.t('drivers.scoreExplanationEmpty', {
+                      defaultValue: 'No scored events yet today',
+                    }),
+                  ),
+                {
+                  color: summary?.explanation?.narrative ? undefined : 'var(--muted)',
+                },
+              ),
             ],
           },
           {
@@ -1452,7 +1481,7 @@ export function buildEntityModel(app: OstoulContextValue) {
             id: `coach-${c.id || i}`,
             cells: [
               text(
-                `${String(i18n.t('drivers.coachingItem', { defaultValue: 'Coaching' }))}: ${c.status || 'open'}${c.scoreDate ? ` (${c.scoreDate})` : ''}`,
+                `${String(i18n.t('drivers.coachingItem', { defaultValue: 'Coaching' }))}: ${c.status || 'open'}${c.scoreDate ? ` (${c.scoreDate})` : ''}${c.sla?.state && c.sla.state !== 'none' ? ` · SLA ${c.sla.state}` : ''}`,
               ),
               text(c.notes || '—', { color: c.notes ? undefined : 'var(--muted)' }),
             ],

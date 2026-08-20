@@ -622,7 +622,86 @@
     "componentIdle": "Idle timeout events",
     "historyLabel": "History (30d)",
     "coachingItem": "Coaching",
-    "coachingEmpty": "No coaching items"
+    "coachingEmpty": "No coaching items",
+    "scoreExplanation": "Score explanation",
+    "scoreExplanationEmpty": "No scored events yet today"
+  },
+  "driverSafety": {
+    "title": "Driver Safety",
+    "subtitle": "Fleet scores, coaching queue, and SLA follow-ups",
+    "planRequired": "Enterprise plan required",
+    "planHint": "Driver safety scoring and coaching are included on Enterprise.",
+    "tabOverview": "Dashboard",
+    "tabCoaching": "Coaching",
+    "loading": "Loading safety data…",
+    "emptyTitle": "No safety data yet",
+    "emptyHint": "Scores appear when overspeed, harsh braking, or idle alerts are attributed to drivers.",
+    "loadFailed": "Safety load failed",
+    "coachingLoadFailed": "Coaching load failed",
+    "patched": "Coaching updated",
+    "patchFailed": "Update failed",
+    "kpi": {
+      "avgScore": "Avg score",
+      "scored": "Drivers scored",
+      "belowThreshold": "Below 70",
+      "openCoaching": "Open coaching",
+      "slaBreached": "SLA breached"
+    },
+    "band": {
+      "excellent": "90–100",
+      "good": "70–89",
+      "fair": "50–69",
+      "poor": "0–49"
+    },
+    "slaDueSoon": "{{count}} due soon",
+    "lowestScores": "Lowest scores today",
+    "noScoresToday": "No scores for today yet",
+    "scoreExplanation": "How scores work",
+    "formulaFallback": "Daily score starts at 100 with weighted deductions for scored alerts.",
+    "slaPolicy": "Acknowledge within {{ack}}h · complete within {{complete}}h",
+    "openCoachingQueue": "Open coaching queue",
+    "coachingEmpty": "No coaching items",
+    "coachingEmptyHint": "Items open when a daily score drops below 70, or when you create coaching from an alert.",
+    "filter": {
+      "active": "Active",
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "done": "Done",
+      "slaAll": "All SLA",
+      "slaBreached": "Breached",
+      "slaDueSoon": "Due soon"
+    },
+    "col": {
+      "driver": "Driver",
+      "status": "Status",
+      "sla": "SLA",
+      "due": "Due",
+      "notes": "Notes",
+      "actions": "Actions"
+    },
+    "status": {
+      "open": "Open",
+      "acknowledged": "Acknowledged",
+      "done": "Done",
+      "dismissed": "Dismissed"
+    },
+    "sla": {
+      "ok": "On track",
+      "due_soon": "Due soon",
+      "breached": "Breached",
+      "none": "—"
+    },
+    "action": {
+      "openDriver": "Open driver",
+      "openAlert": "Open alert",
+      "acknowledge": "Acknowledge",
+      "done": "Mark done"
+    },
+    "component": {
+      "overspeed": "Overspeed",
+      "harsh_braking": "Harsh braking",
+      "idle_timeout": "Idle timeout"
+    }
   },
   "reliability": {
     "title": "Fleet Reliability",
@@ -989,6 +1068,8 @@
         "maintenanceCostsDesc": "Parts and labour totals by month.",
         "overview": "Fleet overview",
         "overviewDesc": "Live KPI strip from the overview dashboard.",
+        "driverSafety": "Driver safety",
+        "driverSafetyDesc": "Fleet scores, coaching SLA, and score formula explanation.",
         "rentalUtilization": "Rental utilization",
         "rentalUtilizationDesc": "Agreement overlap and branch utilization.",
         "schoolAttendance": "School attendance",
@@ -3140,6 +3221,10 @@
     "acknowledge": "Acknowledge",
     "resolve": "Resolve",
     "assignMe": "Assign me",
+    "createCoaching": "Create coaching",
+    "creatingCoaching": "Creating…",
+    "coachingCreated": "Coaching created",
+    "coachingFailed": "Could not create coaching",
     "event": {
       "alertTriggered": "Alert triggered",
       "ruleMatched": "Rule matched",

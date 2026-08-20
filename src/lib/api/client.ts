@@ -1195,7 +1195,69 @@ export const api = {
       };
       updatedAt?: string;
       openCoachingCount?: number;
+      explanation?: {
+        formula: string;
+        coachingThreshold: number;
+        narrative: string;
+        totalDeduction: number;
+        score: number | null;
+        lines: Array<{
+          type: string;
+          count: number;
+          cap: number;
+          weight: number;
+          points: number;
+        }>;
+      };
     }>(`/drivers/${id}/safety`);
+  },
+  getSafetyFleetSummary() {
+    return request<{
+      date: string;
+      driversScored: number;
+      driversActive: number;
+      averageScore: number | null;
+      medianScore: number | null;
+      belowThreshold: number;
+      bands: { excellent: number; good: number; fair: number; poor: number };
+      components: {
+        overspeed: number;
+        harshBraking: number;
+        idleTimeout: number;
+        deduction: number;
+      };
+      coaching: {
+        open: number;
+        acknowledged: number;
+        done: number;
+        dismissed: number;
+        slaBreached: number;
+        slaDueSoon: number;
+        acknowledgeSlaHours: number;
+        completeSlaHours: number;
+      };
+      lowestScores: Array<{
+        driverId: string;
+        name?: string;
+        score: number;
+        date: string;
+      }>;
+      explanation: {
+        formula: string;
+        coachingThreshold: number;
+        narrative: string;
+        totalDeduction: number;
+        score: number | null;
+        lines?: Array<{
+          type: string;
+          count: number;
+          cap: number;
+          weight: number;
+          points: number;
+        }>;
+      };
+      updatedAt?: string;
+    }>('/safety/summary');
   },
   listDriverSafetyHistory(id: string, params?: { days?: number; from?: string; to?: string }) {
     const q = new URLSearchParams();
@@ -1207,10 +1269,17 @@ export const api = {
       `/drivers/${id}/safety/history${qs ? `?${qs}` : ''}`,
     );
   },
-  listCoaching(params?: { driverId?: string; status?: string; page?: number; pageSize?: number }) {
+  listCoaching(params?: {
+    driverId?: string;
+    status?: string;
+    sla?: string;
+    page?: number;
+    pageSize?: number;
+  }) {
     const q = new URLSearchParams();
     if (params?.driverId) q.set('driverId', params.driverId);
     if (params?.status) q.set('status', params.status);
+    if (params?.sla) q.set('sla', params.sla);
     if (params?.page) q.set('page', String(params.page));
     if (params?.pageSize) q.set('pageSize', String(params.pageSize));
     const qs = q.toString();
@@ -1224,6 +1293,12 @@ export const api = {
         notes: string;
         createdAt: string;
         updatedAt: string;
+        sla: {
+          acknowledgeDueAt?: string;
+          completeDueAt?: string;
+          state: string;
+          phase: string;
+        };
       }>;
       total: number;
       page: number;

@@ -101,6 +101,15 @@ export type {
   ReliabilityOpsContext,
 } from './ReliabilityView';
 
+export { DriverSafetyView } from './DriverSafetyView';
+export type {
+  DriverSafetyViewProps,
+  DriverSafetyTab,
+  FleetSafetySummaryData,
+  CoachingQueueRow,
+  SafetyScoreExplanation,
+} from './DriverSafetyView';
+
 export { ColdChainLiveView } from './ColdChainLiveView';
 export type { ColdChainLiveViewProps, ColdChainVehicleOption } from './ColdChainLiveView';
 export { ColdChainOpsView } from './ColdChainOpsView';
