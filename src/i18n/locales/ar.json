@@ -1490,7 +1490,7 @@
     "copied": "تم النسخ",
     "refresh": "تحديث",
     "edit": "تعديل",
-    "actions": "إجراءات",
+    "actions": "الإجراءات",
     "prev": "السابق",
     "next": "التالي",
     "pageOf": "الصفحة {{page}} من {{pageCount}}",
@@ -1526,7 +1526,6 @@
     "start": "بدء",
     "complete": "إكمال",
     "view": "عرض",
-    "actions": "الإجراءات",
     "create": "إنشاء",
     "acknowledge": "إقرار",
     "resolve": "حل",
@@ -1844,6 +1843,8 @@
       "title": "الأصول",
       "primary": "إضافة أصل",
       "search": "ابحث بالأصل أو النوع أو الموقع…",
+      "open": "فتح",
+      "addDocument": "إضافة مستند",
       "col": {
         "asset": "الأصل",
         "type": "النوع",
@@ -2828,10 +2829,7 @@
       "monthly": "شهري",
       "quarterly": "ربع سنوي"
     },
-    "status": {
-      "active": "نشط",
-      "inactive": "غير نشط"
-    },
+    "status": "الحالة",
     "stopName": "اسم التوقف",
     "geofenceOptional": "سياج جغرافي (اختياري)",
     "radiusM": "نصف قطر الخدمة (م)",
@@ -2862,7 +2860,6 @@
     "runList": "{{count}} جولات",
     "generateRuns": "توليد الجولات",
     "date": "التاريخ",
-    "status": "الحالة",
     "statusAll": "كل الحالات",
     "startRun": "بدء",
     "completeRun": "إكمال",
@@ -2941,7 +2938,7 @@
   },
   "compliance": {
     "title": "الامتثال",
-    "subtitle": "حزم مسافات الاختصاص · انتهاء المستندات · امتثال الأسطول",
+    "subtitle": "مساحة تدقيق · حزم الولايات · انتهاء المستندات",
     "sectionAria": "قسم الامتثال",
     "tab": {
       "ifta": "المعابر",
@@ -2996,16 +2993,66 @@
     "emptyFilings": "لا توجد ملفات بعد — أنشئ حزمة ربع سنوية للبدء",
     "emptyDocs": "لا توجد سجلات امتثال تطابق عامل التصفية هذا",
     "tabs": {
-      "ifta": "المعابر",
-      "filings": "الملفات",
-      "docs": "انتهاء صلاحية المستند",
+      "ifta": "العبور",
+      "filings": "الإيداعات",
+      "docs": "انتهاء المستندات",
       "driver": "امتثال السائق",
-      "vehicle": "امتثال المركبة"
+      "vehicle": "امتثال المركبة",
+      "workspace": "مساحة العمل",
+      "expiring": "انتهاء الصلاحية",
+      "readiness": "الجاهزية"
     },
     "entityType": {
       "driver": "السائق",
       "asset": "الأصل",
       "vehicle": "المركبة"
+    },
+    "searchWorkspace": "بحث…",
+    "workspace": {
+      "planRequired": "يتطلب مساحة التدقيق صلاحية امتثال السائق",
+      "loading": "جارٍ تحميل مساحة العمل…",
+      "loadFailed": "تعذر تحميل مساحة الامتثال",
+      "summaryHint": "عدادات جاهزة للتدقيق من المستندات والتراخيص وDVIR والإيداعات — دون تقديم إلكتروني أو ELD.",
+      "docsExpired": "مستندات منتهية",
+      "docsExpiring": "مستندات ستنتهي قريباً",
+      "oosDvir": "DVIR خارج الخدمة (24س)",
+      "notReady": "غير جاهز للفحص",
+      "missingQual": "تأهيل ناقص",
+      "filingsDraft": "إيداعات مسودة",
+      "topIssues": "أبرز المشكلات",
+      "noIssues": "لا مشكلات امتثال مفتوحة",
+      "openVehicle": "فتح المركبة",
+      "dqfTitle": "ملف تأهيل السائق",
+      "dqfPlaceholder": "معرّف السائق…",
+      "openDqf": "فتح الملف",
+      "score": "الاكتمال",
+      "licence": "الرخصة",
+      "docs": "المستندات",
+      "training": "التدريب",
+      "incidents": "الحوادث",
+      "expiringHint": "منتهية وخلال {{days}} يوماً، حسب الفرع",
+      "emptyExpiring": "لا شيء منتهٍ أو قريب الانتهاء في هذه النافذة",
+      "readinessHint": "جاهز {{ready}} · غير جاهز {{notReady}} · غير معروف {{unknown}}",
+      "emptyReadiness": "لا مركبات للتقييم",
+      "allPass": "جميع الفحوصات ناجحة",
+      "col": {
+        "branch": "الفرع",
+        "entity": "الكيان",
+        "label": "المستند",
+        "source": "المصدر",
+        "checks": "فحوصات فاشلة"
+      },
+      "status": {
+        "expired": "منتهٍ",
+        "expiring_soon": "ينتهي قريباً"
+      },
+      "readyStatus": {
+        "ready": "جاهز",
+        "not_ready": "غير جاهز",
+        "unknown": "غير معروف"
+      },
+      "openDriver": "فتح السائق",
+      "addDocument": "إضافة مستند"
     }
   },
   "sso": {

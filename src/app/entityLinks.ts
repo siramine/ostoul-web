@@ -1,5 +1,5 @@
 import type { OstoulContextValue } from './OstoulProvider';
-import { manageAsset } from './catalogActions';
+import type { Asset, AssetStatus } from '../data/domains';
 import type { Device, Driver, Vehicle } from '../data/types';
 
 const emptyVehicle = (partial: Partial<Vehicle> & { id: string; plate: string }): Vehicle => ({
@@ -49,6 +49,32 @@ const emptyDevice = (
   mapped: false,
   ...partial,
 });
+
+const emptyAsset = (
+  partial: Partial<Asset> & { id: string; name: string },
+): Asset => ({
+  type: '—',
+  site: '—',
+  status: 'active',
+  ...partial,
+});
+
+/** Map API asset payload into catalog Asset shape. */
+export function mapAssetFromApi(raw: Record<string, unknown>): Asset {
+  return {
+    id: String(raw.id ?? ''),
+    name: String(raw.name ?? ''),
+    type: String(raw.type ?? ''),
+    plate: raw.plate ? String(raw.plate) : undefined,
+    assignedVehicle:
+      String(raw.assignedVehicle || raw.assignedVehicleId || '') || undefined,
+    site: String(raw.site || raw.siteName || raw.siteId || ''),
+    serial: raw.serial ? String(raw.serial) : undefined,
+    notes: raw.notes ? String(raw.notes) : undefined,
+    photoUrl: raw.photoUrl ? String(raw.photoUrl) : undefined,
+    status: (String(raw.status || 'active') as AssetStatus) || 'active',
+  };
+}
 
 /** Deep-link into reliability vehicle drawer (timeline + ops context). */
 export const RELIABILITY_VEHICLE_KEY = 'ostoul.reliabilityVehicleId';
@@ -120,7 +146,7 @@ export function linkDevice(
   };
 }
 
-/** Open asset manage form by id (assets have no dedicated detail view). */
+/** Open asset detail by id. */
 export function linkAsset(
   app: OstoulContextValue,
   assetId?: string | null,
@@ -130,14 +156,9 @@ export function linkAsset(
   return () => {
     const found = app.catalog.assets.find((a) => a.id === key);
     if (found) {
-      void manageAsset(app, found);
+      app.openAssetDetail(found);
       return;
     }
-    app.pushToast({
-      tone: 'warning',
-      title: 'Asset not loaded',
-      msg: `Open Assets to load catalog, then retry (${key}).`,
-    });
-    app.navigate('assets');
+    app.openAssetDetail(emptyAsset({ id: key, name: key }));
   };
 }

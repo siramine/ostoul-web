@@ -5559,6 +5559,125 @@ export const editFormSpecs = {
       },
     ],
   }),
+  uploadComplianceDocument: (defaults: {
+    entityType: 'vehicle' | 'driver' | 'asset';
+    entity: string;
+    entityId?: string;
+    locked?: boolean;
+  }): FormSpec => ({
+    id: 'upload-compliance-document',
+    title: 'Upload document',
+    description: defaults.locked
+      ? `Document for this ${defaults.entityType}`
+      : undefined,
+    submitLabel: 'Add document',
+    fields: [
+      defaults.locked
+        ? {
+            key: 'entityType',
+            label: 'Entity type',
+            type: 'text' as const,
+            defaultValue: defaults.entityType,
+            required: true,
+          }
+        : {
+            key: 'entityType',
+            label: 'Entity type',
+            type: 'select' as const,
+            options: entityTypeOpts,
+            defaultValue: defaults.entityType,
+            required: true,
+          },
+      defaults.locked
+        ? {
+            key: 'entity',
+            label: 'Entity',
+            type: 'text' as const,
+            defaultValue: defaults.entity,
+            required: true,
+          }
+        : {
+            key: 'entity',
+            label: 'Entity',
+            type: 'entity' as const,
+            entity: 'complianceEntity' as const,
+            required: true,
+            defaultValue: defaults.entity,
+          },
+      {
+        key: 'entityId',
+        label: 'Entity ID',
+        type: 'text',
+        defaultValue: defaults.entityId || '',
+        hint: defaults.locked
+          ? 'Linked automatically to this record'
+          : 'Optional stable id',
+      },
+      { key: 'doc', label: 'Document name', required: true },
+      {
+        key: 'expiry',
+        label: 'Expiry',
+        type: 'date',
+        defaultValue: dateOffset(365),
+        required: true,
+      },
+      {
+        key: 'file',
+        label: 'File',
+        type: 'file',
+        required: true,
+        accept: '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx',
+        wide: true,
+      },
+    ],
+  }),
+  uploadDriverProfileDocument: (defaults: {
+    driverName?: string;
+  } = {}): FormSpec => ({
+    id: 'upload-driver-profile-document',
+    title: 'Add driver profile document',
+    description: defaults.driverName
+      ? `Qualification file document for ${defaults.driverName}`
+      : 'Stored on the driver qualification file (driver_compliance)',
+    submitLabel: 'Add document',
+    fields: [
+      {
+        key: 'kind',
+        label: 'Kind',
+        type: 'select',
+        options: [
+          { value: 'licence', label: 'Licence' },
+          { value: 'medical', label: 'Medical' },
+          { value: 'training', label: 'Training cert' },
+          { value: 'id', label: 'ID / badge' },
+          { value: 'other', label: 'Other' },
+        ],
+        defaultValue: 'licence',
+        required: true,
+      },
+      { key: 'label', label: 'Label', required: true },
+      {
+        key: 'expiry',
+        label: 'Expiry',
+        type: 'date',
+        defaultValue: dateOffset(365),
+      },
+      {
+        key: 'notes',
+        label: 'Notes',
+        type: 'textarea',
+        wide: true,
+      },
+      {
+        key: 'file',
+        label: 'File',
+        type: 'file',
+        required: true,
+        accept: '.pdf,.png,.jpg,.jpeg,.webp,.doc,.docx',
+        wide: true,
+      },
+    ],
+  }),
   appSettings: (defaults: {
     theme?: string;
     density?: string;

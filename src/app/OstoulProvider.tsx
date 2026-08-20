@@ -21,7 +21,8 @@ import type {
   Trip,
   Vehicle,
 } from '../data/types';
-import type { Geofence } from '../data/domains';
+import type { Asset, Geofence } from '../data/domains';
+import { mapAssetFromApi } from './entityLinks';
 import { api, ApiError, clearSession, emptyNotificationPrefs, emptyNotifyProviders, getStoredEmail, getTenantId, getToken, getRefreshToken, loginWithCredentials, completeMfaChallenge, completeMfaEnrollment, loginWithSsoCallback, onUnauthorized, restoreSession, setSession, signupWithCredentials } from '../lib/api/client';
 import type { ApiPosition, ApiTripRoute, AuthUser, NotificationPrefs, NotifyProviders } from '../lib/api/client';
 import { takeReturnRoute } from '../lib/auth/returnUrl';
@@ -185,6 +186,7 @@ export interface OstoulActions {
   openVehicleDetail: (v: Vehicle) => void;
   openDriver: (d: Driver) => void;
   openDevice: (d: Device) => void;
+  openAssetDetail: (a: Asset) => void;
   openOta: (c: OtaCampaign) => void;
   openVehicle: (v: Vehicle) => void;
   openAlert: (a: Alert) => void;
@@ -541,6 +543,20 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           }
         }
 
+        if (route.view === 'asset' && route.detailId) {
+          const assets = s.catalog.assets || [];
+          const a = assets.find((x) => x.id === route.detailId);
+          if (a) {
+            next = {
+              ...next,
+              view: 'asset',
+              detail: { ...a, crumb: a.name },
+              drawer: null,
+            };
+            pendingRouteRef.current = null;
+          }
+        }
+
         if (route.view === 'trip' && route.detailId) {
           const t = (trips ?? s.trips).find((x) => x.id === route.detailId);
           if (t) {
@@ -651,6 +667,31 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                 ...s,
                 view: 'vehicle',
                 detail: { ...mapped, crumb: mapped.plate },
+                drawer: null,
+                loading: false,
+              }));
+              pendingRouteRef.current = null;
+              queueMicrotask(() => {
+                skipUrlSyncRef.current = false;
+              });
+            })
+            .catch(() => {});
+        }
+      }
+
+      if (route.view === 'asset' && route.detailId) {
+        const assets = stateRouteRef.current.catalog?.assets || [];
+        const found = assets.find((x) => x.id === route.detailId);
+        if (!found && apiConnectedRef.current) {
+          void api
+            .getAsset(route.detailId)
+            .then((raw) => {
+              const mapped = mapAssetFromApi(raw);
+              skipUrlSyncRef.current = true;
+              setState((s) => ({
+                ...s,
+                view: 'asset',
+                detail: { ...mapped, crumb: mapped.name },
                 drawer: null,
                 loading: false,
               }));
@@ -1213,6 +1254,15 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
             catalog: { ...s.catalog, ...slice },
             hydrated: { ...s.hydrated, [key]: true },
           }));
+          const pending = pendingRouteRef.current;
+          if (
+            key === 'assets' &&
+            pending?.view === 'asset' &&
+            pending.detailId &&
+            slice.assets
+          ) {
+            queueMicrotask(() => resolvePendingRoute(pending));
+          }
         } catch (err) {
           if (!cancelled) fail(`Failed to load ${key}`, err);
         }
@@ -2207,6 +2257,9 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
         goDetail('driver', { ...d, crumb: d.name });
         if (!apiConnectedRef.current) return;
         const hasSafety = (entitlementsRef.current || []).includes('driver_safety');
+        const hasCompliance = (entitlementsRef.current || []).includes(
+          'driver_compliance',
+        );
         void Promise.all([
           api.getDriver(d.id),
           api
@@ -2224,8 +2277,13 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           hasSafety
             ? api.listCoaching({ driverId: d.id, pageSize: 50 }).catch(() => ({ items: [] }))
             : Promise.resolve({ items: [] as Array<Record<string, unknown>> }),
+          hasCompliance
+            ? api
+                .listDriverDocuments(d.id)
+                .catch(() => ({ items: [] as Record<string, unknown>[] }))
+            : Promise.resolve({ items: [] as Record<string, unknown>[] }),
         ])
-          .then(([raw, jobs, msgs, safety, history, coaching]) => {
+          .then(([raw, jobs, msgs, safety, history, coaching, profileDocs]) => {
             const safetyVal =
               raw.safety == null && raw.safetyScore == null
                 ? safety?.score ?? null
@@ -2258,6 +2316,7 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   safetySummary: safety,
                   safetyHistory: history.items || [],
                   coachingItems: coaching.items || [],
+                  profileDocuments: profileDocs.items || [],
                   crumb: String(raw.name ?? d.name),
                 },
               };
@@ -2284,6 +2343,27 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
                   ...mapped,
                   crumb: mapped.serial,
                   assignments: asg.items || [],
+                },
+              };
+            });
+          })
+          .catch(() => {});
+      },
+      openAssetDetail: (a) => {
+        goDetail('asset', { ...a, crumb: a.name });
+        if (!apiConnectedRef.current) return;
+        void api
+          .getAsset(a.id)
+          .then((raw) => {
+            const mapped = mapAssetFromApi(raw);
+            setState((s) => {
+              if (s.view !== 'asset') return s;
+              return {
+                ...s,
+                detail: {
+                  ...s.detail,
+                  ...mapped,
+                  crumb: mapped.name,
                 },
               };
             });

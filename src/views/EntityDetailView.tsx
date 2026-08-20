@@ -55,7 +55,7 @@ export interface EntityMapMarker {
 }
 
 export interface EntityDetailViewProps {
-  entityKind: 'vehicle' | 'driver' | 'device';
+  entityKind: 'vehicle' | 'driver' | 'device' | 'asset';
   title: string;
   subtitle: string;
   statusLabel: string;
@@ -88,6 +88,7 @@ const KIND_ICON: Record<EntityDetailViewProps['entityKind'], IconName> = {
   vehicle: 'truck',
   driver: 'users',
   device: 'cpu',
+  asset: 'box',
 };
 
 export function EntityDetailView({

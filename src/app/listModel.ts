@@ -71,7 +71,6 @@ import {
   manageRma,
   manageTicket,
   manageWorkOrder,
-  manageAsset,
   manageClass,
   manageGroup,
   manageWebhook,
@@ -818,7 +817,7 @@ export function buildListModel(
           text(a.plate ?? '—', { mono: true, color: 'var(--muted)' }),
           badge(assetMeta(a.status)),
         ],
-        () => void manageAsset(app, a, 'edit'),
+        () => app.openAssetDetail(a),
         { type: a.type, status: a.status, site: a.site },
         assetRowActions(app, a),
       );

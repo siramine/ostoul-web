@@ -23,6 +23,14 @@ describe('parseLocation', () => {
     });
   });
 
+  it('parses assets list and asset detail', () => {
+    expect(parseLocation('/assets', '')).toEqual({ view: 'assets' });
+    expect(parseLocation('/assets/ast_7', '')).toEqual({
+      view: 'asset',
+      detailId: 'ast_7',
+    });
+  });
+
   it('parses trips list and trip detail', () => {
     expect(parseLocation('/trips', '')).toEqual({ view: 'trips' });
     expect(parseLocation('/trips/trip_9', '')).toEqual({
@@ -80,6 +88,9 @@ describe('buildPath', () => {
     expect(buildPath({ view: 'vehicle', detailId: 'veh_42' })).toBe(
       '/vehicles/veh_42',
     );
+    expect(buildPath({ view: 'asset', detailId: 'ast_7' })).toBe(
+      '/assets/ast_7',
+    );
     expect(buildPath({ view: 'trip', detailId: 'trip_9' })).toBe(
       '/trips/trip_9',
     );
@@ -105,9 +116,12 @@ describe('buildPath', () => {
     expect(buildPath({ view: 'alerts' })).toBe('/alerts');
   });
 
-  it('round-trips vehicle and map routes', () => {
+  it('round-trips vehicle, asset and map routes', () => {
     const vehicle = { view: 'vehicle' as const, detailId: 'abc' };
     expect(parseLocation(buildPath(vehicle), '')).toEqual(vehicle);
+
+    const asset = { view: 'asset' as const, detailId: 'ast_1' };
+    expect(parseLocation(buildPath(asset), '')).toEqual(asset);
 
     const mapPath = buildPath({ view: 'map', vehicleId: 'v1' });
     const [path, search = ''] = mapPath.split('?');

@@ -37,6 +37,7 @@ export const BUILT_VIEWS: AppView[] = [
   'vehicle',
   'device',
   'driver',
+  'asset',
   'vehicles',
   'drivers',
   'devices',
@@ -130,6 +131,7 @@ export const PARENT_VIEW: Partial<Record<AppView, AppView>> = {
   vehicle: 'vehicles',
   device: 'devices',
   driver: 'drivers',
+  asset: 'assets',
   otaDetail: 'ota',
   rentalCustomerHistory: 'rentalCustomers',
 };

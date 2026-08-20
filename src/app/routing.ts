@@ -22,6 +22,7 @@ const DETAIL_VIEWS = new Set<AppView>([
   'vehicle',
   'device',
   'driver',
+  'asset',
   'otaDetail',
   'job',
   'jobEditor',
@@ -47,6 +48,14 @@ export function parseLocation(pathname: string, search: string): RouteState {
     return {
       view: 'vehicle',
       detailId: decodeURIComponent(vehicleDeep[1]),
+    };
+  }
+
+  const assetDeep = path.match(/^\/assets\/([^/]+)$/);
+  if (assetDeep?.[1]) {
+    return {
+      view: 'asset',
+      detailId: decodeURIComponent(assetDeep[1]),
     };
   }
 
@@ -120,6 +129,7 @@ export function parseLocation(pathname: string, search: string): RouteState {
   }
 
   if (path === '/vehicles') return { view: 'vehicles' };
+  if (path === '/assets') return { view: 'assets' };
   if (path === '/trips') return { view: 'trips' };
   if (path === '/jobs') return { view: 'jobs' };
 
@@ -136,6 +146,9 @@ export function buildPath(state: RouteState): string {
 
   if (view === 'vehicle' && detailId) {
     return `/vehicles/${encodeURIComponent(detailId)}`;
+  }
+  if (view === 'asset' && detailId) {
+    return `/assets/${encodeURIComponent(detailId)}`;
   }
   if (view === 'trip' && detailId) {
     return `/trips/${encodeURIComponent(detailId)}`;
@@ -171,6 +184,7 @@ export function buildPath(state: RouteState): string {
     return qs ? `/alerts?${qs}` : '/alerts';
   }
   if (view === 'vehicles') return '/vehicles';
+  if (view === 'assets') return '/assets';
   if (view === 'trips') return '/trips';
   if (view === 'jobs') return '/jobs';
 
@@ -215,6 +229,7 @@ export function routeFromState(input: {
     view: input.view,
     detailId:
       input.view === 'vehicle' ||
+      input.view === 'asset' ||
       input.view === 'trip' ||
       input.view === 'job' ||
       input.view === 'jobEditor' ||

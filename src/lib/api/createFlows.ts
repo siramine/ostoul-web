@@ -578,6 +578,7 @@ export async function submitCreateFlow(
       return api.uploadComplianceDocument({
         entityType: s('entityType') || 'vehicle',
         entity: s('entity'),
+        entityId: s('entityId') || undefined,
         doc: s('doc'),
         expiry: s('expiry'),
         file,

@@ -1850,6 +1850,8 @@
       "title": "Assets",
       "primary": "Add asset",
       "search": "Search asset, type, site…",
+      "open": "Open",
+      "addDocument": "Add document",
       "col": {
         "asset": "Asset",
         "type": "Type",
@@ -2991,7 +2993,7 @@
   },
   "compliance": {
     "title": "Compliance",
-    "subtitle": "Jurisdiction mileage packages · document expiry · fleet compliance",
+    "subtitle": "Audit workspace · jurisdiction packages · document expiry",
     "sectionAria": "Compliance section",
     "tab": {
       "ifta": "Crossings",
@@ -3003,6 +3005,7 @@
     "searchIfta": "Search plate, jurisdiction, date…",
     "searchFilings": "Search period, status, reference…",
     "searchDocs": "Search entity, document, status…",
+    "searchWorkspace": "Search workspace…",
     "createQuarterPackage": "Create quarter package",
     "exportPackage": "Create quarter package",
     "packageFiling": "Create package",
@@ -3046,6 +3049,9 @@
     "emptyFilings": "No filings yet — create a quarter package to start",
     "emptyDocs": "No compliance records match this filter",
     "tabs": {
+      "workspace": "Workspace",
+      "expiring": "Expiring",
+      "readiness": "Readiness",
       "ifta": "Crossings",
       "filings": "Filings",
       "docs": "Document expiry",
@@ -3056,6 +3062,52 @@
       "driver": "Driver",
       "asset": "Asset",
       "vehicle": "Vehicle"
+    },
+    "workspace": {
+      "planRequired": "Driver compliance entitlement required for the audit workspace",
+      "loading": "Loading workspace…",
+      "loadFailed": "Could not load compliance workspace",
+      "summaryHint": "Audit-ready counts from documents, licences, DVIR, and filings — not electronic filing or ELD.",
+      "docsExpired": "Docs expired",
+      "docsExpiring": "Docs expiring soon",
+      "oosDvir": "OOS DVIR (24h)",
+      "notReady": "Not inspection-ready",
+      "missingQual": "Missing qualification",
+      "filingsDraft": "Draft filings",
+      "topIssues": "Top issues",
+      "noIssues": "No open compliance issues",
+      "openVehicle": "Open vehicle",
+      "openDriver": "Open driver",
+      "addDocument": "Add document",
+      "dqfTitle": "Driver qualification file",
+      "dqfPlaceholder": "Driver ID…",
+      "openDqf": "Open DQF",
+      "score": "Completeness",
+      "licence": "Licence",
+      "docs": "Documents",
+      "training": "Training",
+      "incidents": "Incidents",
+      "expiringHint": "Expired and due within {{days}} days, grouped by branch",
+      "emptyExpiring": "Nothing expired or expiring in this window",
+      "readinessHint": "Ready {{ready}} · Not ready {{notReady}} · Unknown {{unknown}}",
+      "emptyReadiness": "No vehicles to assess",
+      "allPass": "All checks pass",
+      "col": {
+        "branch": "Branch",
+        "entity": "Entity",
+        "label": "Document",
+        "source": "Source",
+        "checks": "Failed checks"
+      },
+      "status": {
+        "expired": "Expired",
+        "expiring_soon": "Expiring soon"
+      },
+      "readyStatus": {
+        "ready": "Ready",
+        "not_ready": "Not ready",
+        "unknown": "Unknown"
+      }
     }
   },
   "sso": {

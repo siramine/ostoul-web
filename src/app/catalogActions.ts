@@ -2318,6 +2318,94 @@ export async function manageMaintenanceTemplate(
   }
 }
 
+export async function uploadComplianceForEntity(
+  app: OstoulContextValue,
+  opts: {
+    entityType: 'vehicle' | 'driver' | 'asset';
+    entity: string;
+    entityId?: string;
+  },
+) {
+  if (!(await requireConnected(app))) return;
+  const body = await app.openForm(
+    editFormSpecs.uploadComplianceDocument({
+      entityType: opts.entityType,
+      entity: opts.entity,
+      entityId: opts.entityId,
+      locked: true,
+    }),
+  );
+  if (!body) return;
+  try {
+    const file = formFile(body, 'file');
+    if (!file) throw new Error('Document file is required.');
+    await api.uploadComplianceDocument({
+      entityType: formString(body, 'entityType') || opts.entityType,
+      entity: formString(body, 'entity') || opts.entity,
+      entityId: formString(body, 'entityId') || opts.entityId || undefined,
+      doc: formString(body, 'doc'),
+      expiry: formString(body, 'expiry') || undefined,
+      file,
+    });
+    await app.refreshCatalog(['complianceDocs']);
+    app.pushToast({
+      tone: 'success',
+      title: 'Document uploaded',
+      msg: formString(body, 'doc') || opts.entity,
+    });
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Upload failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+  }
+}
+
+export async function uploadDriverProfileDocument(
+  app: OstoulContextValue,
+  driverId: string,
+  driverName?: string,
+): Promise<boolean> {
+  if (!(await requireConnected(app))) return false;
+  if (!(app.entitlements || []).includes('driver_compliance')) {
+    app.pushToast({
+      tone: 'warning',
+      title: 'Plan required',
+      msg: 'Driver profile documents need the driver_compliance entitlement.',
+    });
+    return false;
+  }
+  const body = await app.openForm(
+    editFormSpecs.uploadDriverProfileDocument({ driverName }),
+  );
+  if (!body) return false;
+  try {
+    const file = formFile(body, 'file');
+    if (!file) throw new Error('Document file is required.');
+    await api.uploadDriverDocument(driverId, {
+      kind: formString(body, 'kind') || 'other',
+      label: formString(body, 'label'),
+      expiry: formString(body, 'expiry') || undefined,
+      notes: formString(body, 'notes') || undefined,
+      file,
+    });
+    app.pushToast({
+      tone: 'success',
+      title: 'Profile document uploaded',
+      msg: formString(body, 'label') || driverName || driverId,
+    });
+    return true;
+  } catch (e) {
+    app.pushToast({
+      tone: 'danger',
+      title: 'Upload failed',
+      msg: e instanceof Error ? e.message : 'Request failed',
+    });
+    return false;
+  }
+}
+
 export async function manageComplianceDocType(
   app: OstoulContextValue,
   d: ComplianceDocType,

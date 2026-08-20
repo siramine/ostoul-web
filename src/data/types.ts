@@ -26,6 +26,7 @@ export type AppView =
   | 'vehicle'
   | 'device'
   | 'driver'
+  | 'asset'
   | 'vehicles'
   | 'drivers'
   | 'devices'

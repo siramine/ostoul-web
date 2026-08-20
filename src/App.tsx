@@ -73,6 +73,7 @@ import {
   manageJobSchedule,
   manageTicket,
   manageWorkOrder,
+  uploadComplianceForEntity,
 } from './app/catalogActions';
 import { loadAlertsFromApi } from './app/bootstrapApi';
 import { formFile, formString } from './lib/forms/types';
@@ -393,7 +394,7 @@ function AppContent() {
 function AuthenticatedApp() {
   const { t, i18n } = useTranslation();
   const app = useOstoul();
-  const [complianceTab, setComplianceTab] = useState<ComplianceTab>('ifta');
+  const [complianceTab, setComplianceTab] = useState<ComplianceTab>('workspace');
   const [pushPromptOpen, setPushPromptOpen] = useState(false);
   const pushPromptShownRef = useRef(false);
   const [geoSel, setGeoSel] = useState<string | null>(null);
@@ -7643,13 +7644,62 @@ function AuthenticatedApp() {
         query={app.listQuery}
         onQueryChange={app.setListQuery}
         allowWrite={allowWrite}
+        workspaceEnabled={(app.entitlements || []).includes('driver_compliance')}
+        onOpenDriver={(id) => {
+          app.goDetail('driver', { id, crumb: id });
+        }}
+        onOpenVehicle={(id) => {
+          app.goDetail('vehicle', { id, crumb: id });
+        }}
+        onAddVehicleDocument={(vehicleId, plate) => {
+          void uploadComplianceForEntity(app, {
+            entityType: 'vehicle',
+            entity: plate || vehicleId,
+            entityId: vehicleId,
+          });
+        }}
+        onAddDriverDocument={(driverId, name) => {
+          void uploadComplianceForEntity(app, {
+            entityType: 'driver',
+            entity: name || driverId,
+            entityId: driverId,
+          });
+        }}
         onToast={(msg) => {
           if (msg === 'Upload document') {
-            void runMutation(
-              'Document uploaded',
-              () => runCreateFlow('compliance', app.apiConnected, app.openForm),
-              () => app.refreshCatalog(['complianceDocs']),
-            );
+            const entityType =
+              complianceTab === 'driver'
+                ? 'driver'
+                : complianceTab === 'vehicle'
+                  ? 'vehicle'
+                  : 'vehicle';
+            void (async () => {
+              if (!requireApi()) return;
+              const values = await app.openForm(
+                editFormSpecs.uploadComplianceDocument({
+                  entityType,
+                  entity: '',
+                  locked: false,
+                }),
+              );
+              if (!values) return;
+              await runMutation(
+                'Document uploaded',
+                async () => {
+                  const file = formFile(values, 'file');
+                  if (!file) throw new Error('Document file is required.');
+                  return api.uploadComplianceDocument({
+                    entityType: formString(values, 'entityType') || entityType,
+                    entity: formString(values, 'entity'),
+                    entityId: formString(values, 'entityId') || undefined,
+                    doc: formString(values, 'doc'),
+                    expiry: formString(values, 'expiry') || undefined,
+                    file,
+                  });
+                },
+                () => app.refreshCatalog(['complianceDocs']),
+              );
+            })();
             return;
           }
           if (
@@ -7678,12 +7728,41 @@ function AuthenticatedApp() {
         }}
         onPrimary={
           allowWrite
-            ? () =>
-                void runMutation(
-                  'Document uploaded',
-                  () => runCreateFlow('compliance', app.apiConnected, app.openForm),
-                  () => app.refreshCatalog(['complianceDocs']),
-                )
+            ? () => {
+                const entityType =
+                  complianceTab === 'driver'
+                    ? 'driver'
+                    : complianceTab === 'vehicle'
+                      ? 'vehicle'
+                      : 'vehicle';
+                void (async () => {
+                  if (!requireApi()) return;
+                  const values = await app.openForm(
+                    editFormSpecs.uploadComplianceDocument({
+                      entityType,
+                      entity: '',
+                      locked: false,
+                    }),
+                  );
+                  if (!values) return;
+                  await runMutation(
+                    'Document uploaded',
+                    async () => {
+                      const file = formFile(values, 'file');
+                      if (!file) throw new Error('Document file is required.');
+                      return api.uploadComplianceDocument({
+                        entityType: formString(values, 'entityType') || entityType,
+                        entity: formString(values, 'entity'),
+                        entityId: formString(values, 'entityId') || undefined,
+                        doc: formString(values, 'doc'),
+                        expiry: formString(values, 'expiry') || undefined,
+                        file,
+                      });
+                    },
+                    () => app.refreshCatalog(['complianceDocs']),
+                  );
+                })();
+              }
             : undefined
         }
         onExport={() => void handleExport('compliance')}
@@ -9273,6 +9352,7 @@ const PARENT_VIEW_LOOKUP: Partial<Record<AppView, AppView>> = {
   vehicle: 'vehicles',
   device: 'devices',
   driver: 'drivers',
+  asset: 'assets',
   otaDetail: 'ota',
   job: 'jobs',
   jobEditor: 'jobs',

@@ -14,9 +14,18 @@ import { SearchInput } from '../components/ui/SearchInput';
 import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { TablePagination } from '../components/ui/TablePagination';
 import { useClientPager } from '../components/ui/useClientPager';
+import { ComplianceWorkspacePanel } from './ComplianceWorkspacePanel';
 import styles from './views.module.css';
 
-export type ComplianceTab = 'ifta' | 'filings' | 'docs' | 'driver' | 'vehicle';
+export type ComplianceTab =
+  | 'workspace'
+  | 'expiring'
+  | 'readiness'
+  | 'ifta'
+  | 'filings'
+  | 'docs'
+  | 'driver'
+  | 'vehicle';
 
 export interface ComplianceViewProps {
   tab?: ComplianceTab;
@@ -37,6 +46,11 @@ export interface ComplianceViewProps {
   onSelectDoc?: (doc: ComplianceDoc) => void;
   onSelectCrossing?: (row: IftaCrossing) => void;
   allowWrite?: boolean;
+  workspaceEnabled?: boolean;
+  onOpenDriver?: (driverId: string) => void;
+  onOpenVehicle?: (vehicleId: string) => void;
+  onAddVehicleDocument?: (vehicleId: string, plate: string) => void;
+  onAddDriverDocument?: (driverId: string, name: string) => void;
 }
 
 export function ComplianceView({
@@ -57,9 +71,14 @@ export function ComplianceView({
   onSelectDoc,
   onSelectCrossing,
   allowWrite = true,
+  workspaceEnabled = false,
+  onOpenDriver,
+  onOpenVehicle,
+  onAddVehicleDocument,
+  onAddDriverDocument,
 }: ComplianceViewProps) {
   const { t } = useTranslation();
-  const [tabLocal, setTabLocal] = useState<ComplianceTab>('ifta');
+  const [tabLocal, setTabLocal] = useState<ComplianceTab>('workspace');
   const [queryLocal, setQueryLocal] = useState('');
   const tab = tabProp ?? tabLocal;
   const setTab = onTabChange ?? setTabLocal;
@@ -68,6 +87,9 @@ export function ComplianceView({
 
   const tabs = useMemo(
     () => [
+      { value: 'workspace' as const, label: t('compliance.tabs.workspace') },
+      { value: 'expiring' as const, label: t('compliance.tabs.expiring') },
+      { value: 'readiness' as const, label: t('compliance.tabs.readiness') },
       { value: 'ifta' as const, label: t('compliance.tabs.ifta') },
       { value: 'filings' as const, label: t('compliance.tabs.filings') },
       { value: 'docs' as const, label: t('compliance.tabs.docs') },
@@ -278,7 +300,9 @@ export function ComplianceView({
       ? t('compliance.searchIfta')
       : tab === 'filings'
         ? t('compliance.searchFilings')
-        : t('compliance.searchDocs');
+        : tab === 'workspace' || tab === 'expiring' || tab === 'readiness'
+          ? t('compliance.searchWorkspace')
+          : t('compliance.searchDocs');
 
   const handleExport = () => {
     if (onExport) {
@@ -318,12 +342,14 @@ export function ComplianceView({
           />
         </div>
         <div className={styles.alertsToolbar}>
-          <SearchInput
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder={searchPh}
-            wrapperClassName={styles.alertSearch}
-          />
+          {tab === 'workspace' || tab === 'expiring' || tab === 'readiness' ? null : (
+            <SearchInput
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={searchPh}
+              wrapperClassName={styles.alertSearch}
+            />
+          )}
           <div style={{ flex: 1 }} />
           {tab === 'ifta' || tab === 'filings' ? (
             allowWrite ? (
@@ -340,7 +366,7 @@ export function ComplianceView({
                 {t('compliance.createQuarterPackage')}
               </Button>
             ) : null
-          ) : onPrimary ? (
+          ) : tab === 'workspace' || tab === 'expiring' || tab === 'readiness' ? null : onPrimary ? (
             <Button variant="secondary" onClick={handlePrimary}>
               <Icon name="plus" size={14} style={{ marginRight: 6 }} />
               {t('compliance.addDocument')}
@@ -349,6 +375,17 @@ export function ComplianceView({
         </div>
 
         <div className={styles.complianceTableArea}>
+          {tab === 'workspace' || tab === 'expiring' || tab === 'readiness' ? (
+            <ComplianceWorkspacePanel
+              mode={tab}
+              enabled={workspaceEnabled}
+              allowWrite={allowWrite}
+              onOpenDriver={onOpenDriver}
+              onOpenVehicle={onOpenVehicle}
+              onAddVehicleDocument={onAddVehicleDocument}
+              onAddDriverDocument={onAddDriverDocument}
+            />
+          ) : null}
           {tab === 'ifta' ? (
             <>
               <DataTable

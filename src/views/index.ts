@@ -213,6 +213,8 @@ export type { PlaceholderViewProps } from './PlaceholderView';
 
 export { ComplianceView } from './ComplianceView';
 export type { ComplianceViewProps, ComplianceTab } from './ComplianceView';
+export { ComplianceWorkspacePanel } from './ComplianceWorkspacePanel';
+export type { ComplianceWorkspacePanelProps, WorkspacePanelTab } from './ComplianceWorkspacePanel';
 
 export { SitesView } from './SitesView';
 export type { SitesViewProps } from './SitesView';

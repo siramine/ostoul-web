@@ -265,6 +265,8 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['drivers'];
     case 'assets':
       return ['assets'];
+    case 'asset':
+      return ['assets', 'complianceDocs'];
     case 'classes':
       return ['classes'];
     case 'groups':
@@ -422,8 +424,9 @@ export async function fetchCatalogKey(key: CatalogKey): Promise<Partial<CatalogS
           name: str(a.name),
           type: str(a.type),
           plate: str(a.plate) || undefined,
-          assignedVehicle: str(a.assignedVehicle) || undefined,
-          site: str(a.site),
+          assignedVehicle:
+            str(a.assignedVehicle) || str(a.assignedVehicleId) || undefined,
+          site: str(a.site) || str(a.siteName) || str(a.siteId),
           serial: str(a.serial) || undefined,
           notes: str(a.notes) || undefined,
           photoUrl: str(a.photoUrl) || undefined,

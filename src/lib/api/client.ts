@@ -1337,10 +1337,54 @@ export const api = {
       body: JSON.stringify(body),
     });
   },
+  uploadDriverDocument(
+    driverId: string,
+    fields: {
+      kind?: string;
+      label: string;
+      expiry?: string;
+      notes?: string;
+      file: File;
+    },
+  ) {
+    const fd = new FormData();
+    if (fields.kind) fd.append('kind', fields.kind);
+    fd.append('label', fields.label);
+    if (fields.expiry) fd.append('expiry', fields.expiry);
+    if (fields.notes) fd.append('notes', fields.notes);
+    fd.append('file', fields.file);
+    return request<Record<string, unknown>>(
+      `/drivers/${encodeURIComponent(driverId)}/documents`,
+      { method: 'POST', body: fd },
+    );
+  },
   deleteDriverDocument(driverId: string, docId: string) {
     return request<void>(`/drivers/${driverId}/documents/${docId}`, {
       method: 'DELETE',
     });
+  },
+  async downloadDriverDocument(
+    driverId: string,
+    docId: string,
+    filename?: string,
+  ) {
+    const headers = new Headers();
+    const token = getToken();
+    if (token) headers.set('Authorization', `Bearer ${token}`);
+    const tenant = getTenantId();
+    if (tenant) headers.set('X-Org-Id', tenant);
+    const res = await fetch(
+      `${apiBase()}/drivers/${encodeURIComponent(driverId)}/documents/${encodeURIComponent(docId)}/download`,
+      { headers },
+    );
+    if (!res.ok) throw new ApiError(res.status, 'Download failed');
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'document';
+    a.click();
+    URL.revokeObjectURL(url);
   },
   listDriverTraining(driverId: string) {
     return request<{ items: Record<string, unknown>[] }>(
@@ -4278,6 +4322,65 @@ export const api = {
 
   listComplianceFilings() {
     return request<{ items: Record<string, unknown>[] }>('/compliance/filings');
+  },
+  getComplianceWorkspaceSummary() {
+    return request<{
+      asOf?: string;
+      windowDays?: number;
+      documents?: { expired?: number; expiringSoon?: number; unverified?: number };
+      licences?: { expired?: number; expiringSoon?: number };
+      training?: { expired?: number; expiringSoon?: number };
+      dvir?: { openOos?: number };
+      filings?: { draft?: number; packaged?: number; submitted?: number; archived?: number };
+      drivers?: { missingQualification?: number };
+      readiness?: { ready?: number; notReady?: number; unknown?: number };
+      topIssues?: Array<{
+        kind?: string;
+        severity?: string;
+        entityType?: string;
+        entityId?: string;
+        label?: string;
+        detail?: string;
+      }>;
+    }>('/compliance/workspace/summary');
+  },
+  getComplianceWorkspaceExpiring(params?: { days?: number; branchId?: string }) {
+    const sp = new URLSearchParams();
+    if (params?.days) sp.set('days', String(params.days));
+    if (params?.branchId) sp.set('branchId', params.branchId);
+    const q = sp.toString();
+    return request<{
+      days?: number;
+      asOf?: string;
+      branches?: Array<{
+        branchId?: string;
+        branchName?: string;
+        expired?: number;
+        expiringSoon?: number;
+        items?: Array<Record<string, unknown>>;
+      }>;
+    }>(`/compliance/workspace/expiring${q ? `?${q}` : ''}`);
+  },
+  getDriverQualificationFile(driverId: string) {
+    return request<Record<string, unknown>>(
+      `/compliance/workspace/drivers/${encodeURIComponent(driverId)}/qualification-file`,
+    );
+  },
+  getComplianceInspectionReadiness(params?: { vehicleId?: string }) {
+    const sp = new URLSearchParams();
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    const q = sp.toString();
+    return request<{
+      asOf?: string;
+      summary?: { ready?: number; notReady?: number; unknown?: number };
+      vehicles?: Array<{
+        vehicleId?: string;
+        plate?: string;
+        branchId?: string;
+        status?: string;
+        items?: Array<{ id?: string; pass?: boolean; unknown?: boolean; detail?: string }>;
+      }>;
+    }>(`/compliance/workspace/inspection-readiness${q ? `?${q}` : ''}`);
   },
   createComplianceFiling(body: {
     periodStart: string;

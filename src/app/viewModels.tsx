@@ -36,10 +36,15 @@ import {
   statusMeta,
   tripMeta,
 } from '../lib/meta';
-import { docMeta } from '../data/domains';
+import { docMeta, assetMeta } from '../data/domains';
 import type { OstoulContextValue } from './OstoulProvider';
 import i18n from '../i18n';
 import { linkAsset, linkDevice, linkDriver, linkVehicle } from './entityLinks';
+import {
+  manageAsset,
+  uploadComplianceForEntity,
+  uploadDriverProfileDocument,
+} from './catalogActions';
 
 type DetailKV = { key: string; value: string; onClick?: () => void };
 
@@ -670,7 +675,9 @@ export function buildOtaModel(
 
 export function buildEntityModel(app: OstoulContextValue) {
   const V = app.view;
-  if (V !== 'vehicle' && V !== 'device' && V !== 'driver') return null;
+  if (V !== 'vehicle' && V !== 'device' && V !== 'driver' && V !== 'asset') {
+    return null;
+  }
   const d = (app.detail || {}) as Record<string, unknown>;
   const tab = app.detailTab || 'overview';
 
@@ -690,7 +697,7 @@ export function buildEntityModel(app: OstoulContextValue) {
   let columns: DataTableColumn[] = [];
   let rows: DataTableRow[] = [];
   let addr = '';
-  let kind: 'vehicle' | 'driver' | 'device' = 'vehicle';
+  let kind: 'vehicle' | 'driver' | 'device' | 'asset' = 'vehicle';
   let photoUrl: string | undefined;
 
   const str = (k: string) => String(d[k] ?? '');
@@ -710,6 +717,7 @@ export function buildEntityModel(app: OstoulContextValue) {
     actions = [
       'Edit',
       'Assign driver',
+      'Add document',
       'Create work order',
       'Hitch trailer',
       'Unhitch trailer',
@@ -1018,7 +1026,9 @@ export function buildEntityModel(app: OstoulContextValue) {
           .filter(
             (doc) =>
               doc.entityType === 'vehicle' &&
-              (doc.entity === plate || doc.entity.includes(plate)),
+              (doc.entityId === str('id') ||
+                doc.entity === plate ||
+                doc.entity.includes(plate)),
           )
           .map((doc) => {
             const st = docMeta(doc.status);
@@ -1107,10 +1117,15 @@ export function buildEntityModel(app: OstoulContextValue) {
       'Messages',
       ...( (app.entitlements || []).includes('driver_safety') ? (['Safety'] as const) : []),
       'Compliance',
-      'Documents',
+      ...( (app.entitlements || []).includes('driver_compliance')
+        ? (['Documents'] as const)
+        : []),
       'Activity',
     ];
-    actions = ['Edit', 'Assign vehicle', 'Message'];
+    actions = ['Edit', 'Assign vehicle', 'Add document', 'Message'];
+    if ((app.entitlements || []).includes('driver_compliance')) {
+      actions = ['Edit', 'Assign vehicle', 'Add document', 'Add profile document', 'Message'];
+    }
     details = [
       { key: 'Driver ID', value: str('id') },
       { key: 'Phone', value: str('phone') },
@@ -1506,15 +1521,17 @@ export function buildEntityModel(app: OstoulContextValue) {
         ],
         columns,
       );
-    } else if (tab === 'compliance' || tab === 'documents') {
-      recordTitle = tab === 'compliance' ? 'Compliance documents' : 'Documents';
+    } else if (tab === 'compliance') {
+      recordTitle = 'Compliance documents';
       columns = [col('Document'), col('Expiry'), col('Status')];
       rows = toRows(
         app.catalog.complianceDocs
           .filter(
             (doc) =>
               doc.entityType === 'driver' &&
-              (doc.entity === name || doc.entity === str('id')),
+              (doc.entityId === str('id') ||
+                doc.entity === name ||
+                doc.entity === str('id')),
           )
           .map((doc) => {
             const st = docMeta(doc.status);
@@ -1529,6 +1546,153 @@ export function buildEntityModel(app: OstoulContextValue) {
                           tone: 'danger',
                           title: 'Download failed',
                           msg: e instanceof Error ? e.message : 'Request failed',
+                        }),
+                      );
+                  }
+                : undefined,
+              cells: [
+                text(
+                  doc.downloadUrl ? `${doc.doc} ↓` : doc.doc,
+                  { weight: 600 },
+                ),
+                text(doc.expiry, { mono: true, color: 'var(--text-2)' }),
+                badge(st),
+              ],
+            };
+          }),
+        columns,
+      );
+    } else if (tab === 'documents') {
+      recordTitle = 'Profile documents';
+      columns = [col('Document'), col('Kind'), col('Expiry')];
+      const profileDocs = Array.isArray(d.profileDocuments)
+        ? (d.profileDocuments as Array<Record<string, unknown>>)
+        : [];
+      rows = toRows(
+        profileDocs.length
+          ? profileDocs.map((doc, i) => {
+              const id = String(doc.id || `doc-${i}`);
+              const label = String(doc.label || doc.originalName || 'Document');
+              const kindLabel = String(doc.kind || '—');
+              const expiry = String(doc.expiry || '—');
+              const hasFile = Boolean(doc.downloadUrl || doc.storageKey || doc.id);
+              return {
+                id,
+                onClick: hasFile
+                  ? () => {
+                      void api
+                        .downloadDriverDocument(
+                          str('id'),
+                          id,
+                          String(doc.originalName || label),
+                        )
+                        .catch((e) =>
+                          app.pushToast({
+                            tone: 'danger',
+                            title: 'Download failed',
+                            msg:
+                              e instanceof Error ? e.message : 'Request failed',
+                          }),
+                        );
+                    }
+                  : undefined,
+                cells: [
+                  text(hasFile ? `${label} ↓` : label, { weight: 600 }),
+                  text(kindLabel, { color: 'var(--text-2)' }),
+                  text(expiry, { mono: true, color: 'var(--text-2)' }),
+                ],
+              };
+            })
+          : [
+              {
+                id: 'empty',
+                cells: [
+                  text('No profile documents yet.', { color: 'var(--muted)' }),
+                  text(''),
+                  text(''),
+                ],
+              },
+            ],
+        columns,
+      );
+    }
+  } else if (V === 'asset') {
+    kind = 'asset';
+    const status = str('status') || 'active';
+    const m = assetMeta(status);
+    const name = str('name');
+    const plate = str('plate');
+    const linkedVehicleId = str('assignedVehicle');
+    parent = 'assets';
+    sm = m;
+    title = name || str('id');
+    sub = [str('type'), str('site')].filter(Boolean).join(' · ') || str('id');
+    tabs = ['Overview', 'Documents'];
+    actions = ['Edit', 'Add document'];
+    details = [
+      { key: 'Asset ID', value: str('id') },
+      { key: 'Type', value: str('type') || '—' },
+      { key: 'Site', value: str('site') || '—' },
+      { key: 'Plate', value: plate || '—' },
+      { key: 'Serial', value: str('serial') || '—' },
+      {
+        key: 'Linked vehicle',
+        value: linkedVehicleId || '—',
+        onClick: linkVehicle(app, linkedVehicleId),
+      },
+      { key: 'Notes', value: str('notes') || '—' },
+    ];
+    photoUrl = str('photoUrl') || undefined;
+    metrics = [
+      ['Status', m[0], '', 'box'],
+      ['Type', str('type') || '—', '', 'box'],
+      ['Site', str('site') || '—', '', 'map'],
+      ['Plate', plate || '—', '', 'truck'],
+    ];
+    related = [
+      {
+        title: 'Assignment',
+        rows: [
+          {
+            key: 'Linked vehicle',
+            value: linkedVehicleId || '—',
+            onClick: linkVehicle(app, linkedVehicleId),
+          },
+          { key: 'Serial', value: str('serial') || '—' },
+        ],
+      },
+    ];
+
+    if (tab === 'documents') {
+      recordTitle = 'Documents';
+      columns = [col('Document'), col('Expiry'), col('Status')];
+      rows = toRows(
+        app.catalog.complianceDocs
+          .filter(
+            (doc) =>
+              doc.entityType === 'asset' &&
+              (doc.entityId === str('id') ||
+                doc.entity === name ||
+                doc.entity === str('id') ||
+                (plate && doc.entity.includes(plate))),
+          )
+          .map((doc) => {
+            const st = docMeta(doc.status);
+            return {
+              id: doc.id,
+              onClick: doc.downloadUrl
+                ? () => {
+                    void api
+                      .downloadComplianceDocument(
+                        doc.id,
+                        doc.originalName || doc.doc,
+                      )
+                      .catch((e) =>
+                        app.pushToast({
+                          tone: 'danger',
+                          title: 'Download failed',
+                          msg:
+                            e instanceof Error ? e.message : 'Request failed',
                         }),
                       );
                   }
@@ -1816,6 +1980,14 @@ export function buildEntityModel(app: OstoulContextValue) {
             });
             return;
           }
+          if (a === 'Add document') {
+            await uploadComplianceForEntity(app, {
+              entityType: 'vehicle',
+              entity: str('plate') || id,
+              entityId: id,
+            });
+            return;
+          }
           if (a === 'Create work order') {
             const body = await app.openForm(
               editFormSpecs.scheduleService({ plate: str('plate') }),
@@ -2037,6 +2209,34 @@ export function buildEntityModel(app: OstoulContextValue) {
             });
             return;
           }
+          if (a === 'Add document') {
+            await uploadComplianceForEntity(app, {
+              entityType: 'driver',
+              entity: str('name') || id,
+              entityId: id,
+            });
+            return;
+          }
+          if (a === 'Add profile document') {
+            const ok = await uploadDriverProfileDocument(app, id, str('name'));
+            if (ok) {
+              app.openDriver({
+                id,
+                name: str('name'),
+                phone: str('phone'),
+                license: (str('license') || 'valid') as Driver['license'],
+                status: (str('status') || 'off-duty') as Driver['status'],
+                vehicle: str('vehicle'),
+                safety:
+                  d.safety == null || Number.isNaN(Number(d.safety))
+                    ? null
+                    : Number(d.safety),
+                lastTrip: str('lastTrip') || '—',
+              });
+              app.setDetailTab('documents');
+            }
+            return;
+          }
           if (a === 'Message') {
             const body = await app.openForm(
               editFormSpecs.messageDriver({
@@ -2087,6 +2287,37 @@ export function buildEntityModel(app: OstoulContextValue) {
                 msg: str('name'),
               });
             }
+            return;
+          }
+        } else if (kind === 'asset') {
+          if (a === 'Edit') {
+            const current = {
+              id,
+              name: str('name'),
+              type: str('type') || '—',
+              site: str('site') || '—',
+              status: (str('status') ||
+                'active') as import('../data/domains').AssetStatus,
+              plate: str('plate') || undefined,
+              assignedVehicle: str('assignedVehicle') || undefined,
+              serial: str('serial') || undefined,
+              notes: str('notes') || undefined,
+              photoUrl: str('photoUrl') || undefined,
+            };
+            const found =
+              app.catalog.assets.find((x) => x.id === id) || current;
+            await manageAsset(app, found, 'edit');
+            app.openAssetDetail(
+              app.catalog.assets.find((x) => x.id === id) || found,
+            );
+            return;
+          }
+          if (a === 'Add document') {
+            await uploadComplianceForEntity(app, {
+              entityType: 'asset',
+              entity: str('name') || id,
+              entityId: id,
+            });
             return;
           }
         } else if (kind === 'device') {
@@ -2168,17 +2399,19 @@ export function buildEntityModel(app: OstoulContextValue) {
       const icon =
         a === 'Edit'
           ? ('pencil' as const)
-          : a.includes('Assign')
-            ? ('user-plus' as const)
-            : a.includes('work order') || a.includes('DVIR')
-              ? ('clipboard-list' as const)
-              : a.includes('Hitch') || a.includes('Unhitch')
-                ? ('link' as const)
-                : a.includes('Install') || a.includes('Replace')
-                  ? ('cpu' as const)
-                  : a.includes('Map')
-                    ? ('map' as const)
-                    : ('settings' as const);
+          : a.includes('document') || a.includes('Document')
+            ? ('upload' as const)
+            : a.includes('Assign')
+              ? ('user-plus' as const)
+              : a.includes('work order') || a.includes('DVIR')
+                ? ('clipboard-list' as const)
+                : a.includes('Hitch') || a.includes('Unhitch')
+                  ? ('link' as const)
+                  : a.includes('Install') || a.includes('Replace')
+                    ? ('cpu' as const)
+                    : a.includes('Map')
+                      ? ('map' as const)
+                      : ('settings' as const);
       return {
         id: a,
         label: a,

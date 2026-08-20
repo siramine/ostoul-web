@@ -54,6 +54,7 @@ import {
   manageWebhook,
   manageWorkOrder,
   manageApiKey,
+  uploadComplianceForEntity,
 } from './catalogActions';
 import i18n from '../i18n';
 
@@ -313,10 +314,22 @@ export function apiKeyRowActions(app: OstoulContextValue, k: ApiKey): RowAction[
 }
 
 export function assetRowActions(app: OstoulContextValue, a: Asset): RowAction[] {
-  return rowActionsEditDelete(
-    () => void manageAsset(app, a, 'edit'),
-    () => void manageAsset(app, a, 'delete'),
-  );
+  return [
+    act('open', tt('list.assets.open', 'Open'), 'box', () => app.openAssetDetail(a), 'accent'),
+    edit(() => void manageAsset(app, a, 'edit')),
+    act(
+      'addDoc',
+      tt('list.assets.addDocument', 'Add document'),
+      'upload',
+      () =>
+        void uploadComplianceForEntity(app, {
+          entityType: 'asset',
+          entity: a.name || a.id,
+          entityId: a.id,
+        }),
+    ),
+    del(() => void manageAsset(app, a, 'delete')),
+  ];
 }
 
 export function classRowActions(

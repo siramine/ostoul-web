@@ -1497,7 +1497,6 @@
     "start": "Démarrer",
     "complete": "Terminer",
     "view": "Voir",
-    "actions": "Actions",
     "create": "Créer",
     "acknowledge": "Acquitter",
     "resolve": "Résoudre",
@@ -1811,6 +1810,8 @@
       "title": "Actifs",
       "primary": "Ajouter un actif",
       "search": "Rechercher actif, type, site…",
+      "open": "Ouvrir",
+      "addDocument": "Ajouter un document",
       "col": {
         "asset": "Actif",
         "type": "Type",
@@ -2795,10 +2796,7 @@
       "monthly": "Mensuel",
       "quarterly": "Trimestriel"
     },
-    "status": {
-      "active": "Actif",
-      "inactive": "Inactif"
-    },
+    "status": "Statut",
     "stopName": "Nom de l'arrêt",
     "geofenceOptional": "Géofence (optionnel)",
     "radiusM": "Rayon de service (m)",
@@ -2829,7 +2827,6 @@
     "runList": "{{count}} tournées",
     "generateRuns": "Générer les tournées",
     "date": "Date",
-    "status": "Statut",
     "statusAll": "Tous les statuts",
     "startRun": "Démarrer",
     "completeRun": "Terminer",
@@ -2908,7 +2905,7 @@
   },
   "compliance": {
     "title": "Conformité",
-    "subtitle": "Paquets kilométrage juridiction · expiration des documents · conformité flotte",
+    "subtitle": "Espace d'audit · packages juridiction · expiration documents",
     "sectionAria": "Section conformité",
     "tab": {
       "ifta": "Franchissements",
@@ -2963,16 +2960,66 @@
     "emptyFilings": "Aucun dossier — créez un paquet trimestriel pour commencer",
     "emptyDocs": "Aucun enregistrement de conformité ne correspond à ce filtre",
     "tabs": {
-      "ifta": "Franchissements",
-      "filings": "Dossiers",
-      "docs": "Expiration des documents",
-      "driver": "Conformité conducteurs",
-      "vehicle": "Conformité véhicules"
+      "ifta": "Passages",
+      "filings": "Déclarations",
+      "docs": "Expiration docs",
+      "driver": "Conducteurs",
+      "vehicle": "Véhicules",
+      "workspace": "Espace",
+      "expiring": "Échéances",
+      "readiness": "Préparation"
     },
     "entityType": {
       "driver": "Conducteur",
       "asset": "Actif",
       "vehicle": "Véhicule"
+    },
+    "searchWorkspace": "Rechercher…",
+    "workspace": {
+      "planRequired": "L'entitlement conformité conducteur est requis pour l'espace d'audit",
+      "loading": "Chargement de l'espace…",
+      "loadFailed": "Impossible de charger l'espace conformité",
+      "summaryHint": "Compteurs prêts pour audit (documents, permis, DVIR, déclarations) — pas de dépôt électronique ni ELD.",
+      "docsExpired": "Docs expirés",
+      "docsExpiring": "Docs bientôt expirés",
+      "oosDvir": "DVIR hors service (24 h)",
+      "notReady": "Non prêts inspection",
+      "missingQual": "Qualification manquante",
+      "filingsDraft": "Déclarations brouillon",
+      "topIssues": "Principaux problèmes",
+      "noIssues": "Aucun problème de conformité ouvert",
+      "openVehicle": "Ouvrir le véhicule",
+      "dqfTitle": "Dossier de qualification conducteur",
+      "dqfPlaceholder": "ID conducteur…",
+      "openDqf": "Ouvrir DQF",
+      "score": "Complétude",
+      "licence": "Permis",
+      "docs": "Documents",
+      "training": "Formation",
+      "incidents": "Incidents",
+      "expiringHint": "Expirés et à échéance sous {{days}} jours, par dépôt",
+      "emptyExpiring": "Rien d'expiré ou à échéance dans cette fenêtre",
+      "readinessHint": "Prêts {{ready}} · Non prêts {{notReady}} · Inconnus {{unknown}}",
+      "emptyReadiness": "Aucun véhicule à évaluer",
+      "allPass": "Tous les contrôles OK",
+      "col": {
+        "branch": "Dépôt",
+        "entity": "Entité",
+        "label": "Document",
+        "source": "Source",
+        "checks": "Contrôles échoués"
+      },
+      "status": {
+        "expired": "Expiré",
+        "expiring_soon": "Expire bientôt"
+      },
+      "readyStatus": {
+        "ready": "Prêt",
+        "not_ready": "Non prêt",
+        "unknown": "Inconnu"
+      },
+      "openDriver": "Ouvrir le conducteur",
+      "addDocument": "Ajouter un document"
     }
   },
   "sso": {
