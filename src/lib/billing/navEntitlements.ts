@@ -72,6 +72,7 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   geofences: 'fleet',
   branches: 'branches',
   roles: 'custom_roles',
+  governance: 'custom_roles',
   devices: 'fleet',
   ota: 'ota',
   sso: 'sso',

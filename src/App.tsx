@@ -108,6 +108,7 @@ import {
   AlertsView,
   ComplianceView,
   DlqView,
+  GovernanceView,
   EntityDetailView,
   ExceptionsView,
   FuelLogsView,
@@ -7631,6 +7632,14 @@ function AuthenticatedApp() {
             }
           })()
         }
+      />
+    );
+  } else if (app.view === 'governance') {
+    content = (
+      <GovernanceView
+        enabled={(app.entitlements || []).includes('custom_roles')}
+        allowAdmin={allowAdmin}
+        onOpenAudit={() => app.navigate('audit')}
       />
     );
   } else if (app.view === 'compliance') {

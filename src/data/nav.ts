@@ -231,6 +231,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'sso', label: 'SSO & SCIM', icon: 'key-round' },
       { id: 'apikeys', label: 'API Keys', icon: 'settings' },
       { id: 'audit', label: 'Audit Log', icon: 'clipboard-list' },
+      { id: 'governance', label: 'Governance', icon: 'shield-check' },
       { id: 'flags', label: 'Feature Flags', icon: 'toggle-left' },
       { id: 'gdpr', label: 'GDPR', icon: 'lock' },
       { id: 'retention', label: 'Data retention', icon: 'clock' },

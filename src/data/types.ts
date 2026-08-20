@@ -98,6 +98,7 @@ export type AppView =
   | 'retention'
   | 'dlq'
   | 'roles'
+  | 'governance'
   | 'maintenanceVendors'
   | 'maintenanceTemplates'
   | 'complianceDocTypes'

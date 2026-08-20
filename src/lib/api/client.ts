@@ -4100,6 +4100,54 @@ export const api = {
     return request<void>(`/roles/${id}`, { method: 'DELETE' });
   },
 
+  listBreakGlass(params?: { status?: string; limit?: number }) {
+    const q = new URLSearchParams();
+    if (params?.status) q.set('status', params.status);
+    if (params?.limit) q.set('limit', String(params.limit));
+    const qs = q.toString();
+    return request<{
+      items: Array<{
+        id: string;
+        tenantId: string;
+        targetUserId: string;
+        targetEmail?: string;
+        grantedByUserId: string;
+        reason: string;
+        status: string;
+        startsAt: string;
+        expiresAt: string;
+        revokedAt?: string;
+        revokedByUserId?: string;
+        createdAt: string;
+        updatedAt: string;
+      }>;
+    }>(`/governance/break-glass${qs ? `?${qs}` : ''}`);
+  },
+  createBreakGlass(body: { targetUserId: string; reason: string; ttlMinutes?: number }) {
+    return request<Record<string, unknown>>('/governance/break-glass', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  getBreakGlass(id: string) {
+    return request<Record<string, unknown>>(`/governance/break-glass/${id}`);
+  },
+  revokeBreakGlass(id: string) {
+    return request<Record<string, unknown>>(`/governance/break-glass/${id}/revoke`, {
+      method: 'POST',
+    });
+  },
+  getGovernanceTrustSummary() {
+    return request<{
+      asOf: string;
+      honesty: string;
+      breakGlass: { active: number; createdLast24h: number };
+      exports: { createdLast24h: number };
+      immobilize: { requestedLast24h: number; approvedLast24h: number };
+      audit: { mutationsLast24h: number };
+    }>('/governance/trust-summary');
+  },
+
   listMaintenanceVendors() {
     return request<{ items: Record<string, unknown>[] }>('/maintenance/vendors');
   },
