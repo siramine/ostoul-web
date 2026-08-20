@@ -5,7 +5,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { RowActions, type RowAction } from '../components/ui/RowActions';
 import { api } from '../lib/api/client';
 import { formatDateTime } from '../i18n/format';
-import type { AssignmentBlocker } from '../data/types';
+import type { AssignmentBlocker, JobRouteIntel } from '../data/types';
 import { LocationMap, type LocationMapPoint } from './LocationMap';
 import styles from './views.module.css';
 
@@ -59,6 +59,8 @@ export interface JobDetailViewProps {
   assigneeLocation?: JobAssigneeLocation | null;
   /** OSRM road polyline [lng, lat] when available. */
   routeGeometry?: [number, number][] | null;
+  /** COMP-10 dispatch intel from the same route read model. */
+  routeIntel?: JobRouteIntel | null;
   allowWrite?: boolean;
   isDriver?: boolean;
   onBack: () => void;
@@ -233,6 +235,7 @@ export function JobDetailView({
   messages,
   assigneeLocation,
   routeGeometry,
+  routeIntel,
   allowWrite,
   isDriver,
   onBack,
@@ -668,6 +671,93 @@ export function JobDetailView({
           </p>
         ) : null}
       </section>
+
+      {routeIntel ? (
+        <section className={styles.panel} aria-label={t('jobs.intel.title')}>
+          <div className={styles.jobMapHead}>
+            <h2 className={styles.panelTitle}>{t('jobs.intel.title')}</h2>
+          </div>
+          <p className={styles.muted}>
+            {routeIntel.freeFlow !== false
+              ? t('jobs.intel.freeFlowHonesty')
+              : t('jobs.intel.freeFlowHonesty')}
+            {routeIntel.etaSource
+              ? ` · ${t('jobs.intel.etaSource', { source: routeIntel.etaSource })}`
+              : ''}
+            {routeIntel.distanceM != null && routeIntel.distanceM > 0
+              ? ` · ${t('jobs.intel.distance', {
+                  km: (routeIntel.distanceM / 1000).toFixed(1),
+                  minutes: Math.max(1, Math.round((routeIntel.durationS || 0) / 60)),
+                })}`
+              : ''}
+          </p>
+          {routeIntel.options && !routeIntel.options.trafficAwareAvailable ? (
+            <p className={styles.muted}>{t('jobs.intel.trafficUnavailable')}</p>
+          ) : null}
+          {(routeIntel.restrictions || []).filter(
+            (r) => r.status === 'warn' || r.status === 'block',
+          ).length > 0 ? (
+            <ul className={styles.muted} style={{ marginTop: 8 }}>
+              {(routeIntel.restrictions || [])
+                .filter((r) => r.status === 'warn' || r.status === 'block')
+                .map((r) => (
+                  <li key={r.code}>
+                    {t(`jobs.intel.restriction.${r.code}.${r.status}`, {
+                      defaultValue: t('jobs.intel.restrictionFallback', {
+                        code: r.code,
+                        status: r.status,
+                        message: r.message,
+                      }),
+                    })}
+                  </li>
+                ))}
+            </ul>
+          ) : null}
+          {(routeIntel.restrictions || []).some(
+            (r) =>
+              (r.code === 'bridge' || r.code === 'hazmat') && r.status === 'unavailable',
+          ) ? (
+            <p className={styles.muted}>{t('jobs.intel.bridgeHazmatUnavailable')}</p>
+          ) : null}
+          {(routeIntel.depots || []).length > 0 ? (
+            <div style={{ marginTop: 10 }}>
+              <strong>{t('jobs.intel.depots')}</strong>
+              <ul className={styles.muted}>
+                {(routeIntel.depots || []).slice(0, 5).map((d) => (
+                  <li key={d.branchId}>
+                    {d.role === 'home' ? t('jobs.intel.depotHome', { name: d.name }) : d.name}
+                    {' · '}
+                    {t('jobs.intel.depotEta', {
+                      minutes: Math.max(1, Math.round(d.durationS / 60)),
+                      km: (d.distanceM / 1000).toFixed(1),
+                      source: d.etaSource,
+                    })}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {routeIntel.profitability &&
+          (routeIntel.profitability.status === 'cost_only' ||
+            routeIntel.profitability.status === 'margin') ? (
+            <p className={styles.muted} style={{ marginTop: 10 }}>
+              {routeIntel.profitability.status === 'margin'
+                ? t('jobs.intel.profitMargin', {
+                    cost: routeIntel.profitability.estimatedCost?.toFixed(0) ?? '—',
+                    revenue: routeIntel.profitability.quotedRevenue?.toFixed(0) ?? '—',
+                    margin: routeIntel.profitability.margin?.toFixed(0) ?? '—',
+                    currency: routeIntel.profitability.currency || 'MAD',
+                    km: routeIntel.profitability.distanceKm?.toFixed(1) ?? '—',
+                  })
+                : t('jobs.intel.profitCost', {
+                    cost: routeIntel.profitability.estimatedCost?.toFixed(0) ?? '—',
+                    currency: routeIntel.profitability.currency || 'MAD',
+                    km: routeIntel.profitability.distanceKm?.toFixed(1) ?? '—',
+                  })}
+            </p>
+          ) : null}
+        </section>
+      ) : null}
 
       {coldChainEnabled ? (
         <section className={styles.panel} aria-label={t('coldChain.jobStripTitle')}>

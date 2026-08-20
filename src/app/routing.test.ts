@@ -33,9 +33,24 @@ describe('parseLocation', () => {
 
   it('parses jobs list and job detail', () => {
     expect(parseLocation('/jobs', '')).toEqual({ view: 'jobs' });
+    expect(parseLocation('/jobs/new', '')).toEqual({ view: 'jobEditor' });
+    expect(parseLocation('/jobs/job_9/edit', '')).toEqual({
+      view: 'jobEditor',
+      detailId: 'job_9',
+    });
     expect(parseLocation('/jobs/job_9', '')).toEqual({
       view: 'job',
       detailId: 'job_9',
+    });
+  });
+
+  it('parses job template editor routes', () => {
+    expect(parseLocation('/jobTemplates/new', '')).toEqual({
+      view: 'jobTemplateEditor',
+    });
+    expect(parseLocation('/jobTemplates/tpl_1/edit', '')).toEqual({
+      view: 'jobTemplateEditor',
+      detailId: 'tpl_1',
     });
   });
 
@@ -69,6 +84,14 @@ describe('buildPath', () => {
       '/trips/trip_9',
     );
     expect(buildPath({ view: 'job', detailId: 'job_9' })).toBe('/jobs/job_9');
+    expect(buildPath({ view: 'jobEditor' })).toBe('/jobs/new');
+    expect(buildPath({ view: 'jobEditor', detailId: 'job_9' })).toBe(
+      '/jobs/job_9/edit',
+    );
+    expect(buildPath({ view: 'jobTemplateEditor' })).toBe('/jobTemplates/new');
+    expect(buildPath({ view: 'jobTemplateEditor', detailId: 'tpl_1' })).toBe(
+      '/jobTemplates/tpl_1/edit',
+    );
   });
 
   it('builds alert query strings', () => {

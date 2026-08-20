@@ -574,6 +574,30 @@ export function OstoulProvider({ children }: { children: ReactNode }) {
           pendingRouteRef.current = null;
         }
 
+        if (route.view === 'jobEditor') {
+          next = {
+            ...next,
+            view: 'jobEditor',
+            detail: route.detailId
+              ? { id: route.detailId, crumb: route.detailId }
+              : null,
+            drawer: null,
+          };
+          pendingRouteRef.current = null;
+        }
+
+        if (route.view === 'jobTemplateEditor') {
+          next = {
+            ...next,
+            view: 'jobTemplateEditor',
+            detail: route.detailId
+              ? { id: route.detailId, crumb: route.detailId }
+              : null,
+            drawer: null,
+          };
+          pendingRouteRef.current = null;
+        }
+
         if (route.view === 'install' && route.detailId) {
           next = {
             ...next,

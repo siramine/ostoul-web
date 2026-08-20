@@ -3,7 +3,6 @@ import { api, apiBase } from '../lib/api/client';
 import { editFormSpecs } from '../lib/forms/specs';
 import { dateInputToRFC3339, datetimeLocalToRFC3339 } from '../lib/forms/dates';
 import { formFile, formString } from '../lib/forms/types';
-import { parseMapStopsValue } from '../components/overlays/MapStopsField';
 import { getStoredCurrency, majorToCents } from '../lib/currency';
 import { formatCents } from '../i18n/format';
 import type {
@@ -2809,30 +2808,6 @@ export async function manageDriverIncident(
   }
 }
 
-function templateStopsFromForm(values: {
-  stop1Address: string;
-  stop2Address: string;
-  stopsMap: string;
-}) {
-  const map = parseMapStopsValue(values.stopsMap);
-  return [
-    {
-      seq: 1,
-      kind: 'pickup',
-      address: values.stop1Address,
-      lat: map.pickup?.lat ?? 0,
-      lng: map.pickup?.lng ?? 0,
-    },
-    {
-      seq: 2,
-      kind: 'delivery',
-      address: values.stop2Address,
-      lat: map.delivery?.lat ?? 0,
-      lng: map.delivery?.lng ?? 0,
-    },
-  ];
-}
-
 export async function manageJobTemplate(
   app: OstoulContextValue,
   t: JobTemplate,
@@ -2860,29 +2835,39 @@ export async function manageJobTemplate(
     }
     return;
   }
-  const pickup = t.stops.find((s) => s.kind === 'pickup') || t.stops[0];
-  const delivery =
-    t.stops.find((s) => s.kind === 'delivery') || t.stops[1] || t.stops[0];
-  const values = await app.openForm(
-    editFormSpecs.editJobTemplate({
-      name: t.name,
-      customerName: t.customerName,
-      priority: t.priority,
-      notes: t.notes,
-      branchId: t.branchId,
-      requiredPayloadKg:
-        t.requiredPayloadKg != null ? String(t.requiredPayloadKg) : '',
-      requiredLicenseClass: t.requiredLicenseClass,
-      pickupAddress: pickup?.address,
-      deliveryAddress: delivery?.address,
-      pickup: pickup ? { lat: pickup.lat, lng: pickup.lng } : undefined,
-      delivery: delivery ? { lat: delivery.lat, lng: delivery.lng } : undefined,
-      active: t.active,
-    }),
-  );
-  if (!values) return;
-  try {
-    if (preferredAction === 'materialize') {
+  if (preferredAction === 'materialize') {
+    const values = await app.openForm({
+      id: 'materialize-job-template',
+      title: 'Create job from template',
+      description: t.name,
+      submitLabel: 'Create job',
+      fields: [
+        {
+          key: 'reference',
+          label: 'Reference',
+          required: false,
+          defaultValue: '',
+        },
+        {
+          key: 'vehicleId',
+          label: 'Vehicle',
+          type: 'entity',
+          entity: 'vehicleId',
+          required: false,
+          defaultValue: '',
+        },
+        {
+          key: 'driverId',
+          label: 'Driver',
+          type: 'entity',
+          entity: 'driverId',
+          required: false,
+          defaultValue: '',
+        },
+      ],
+    });
+    if (!values) return;
+    try {
       const body: Record<string, unknown> = {};
       if (formString(values, 'reference').trim()) {
         body.reference = formString(values, 'reference').trim();
@@ -2900,35 +2885,18 @@ export async function manageJobTemplate(
         title: 'Job created',
         msg: String(job.reference || job.id || t.name),
       });
-      return;
+    } catch (e) {
+      app.pushToast({
+        tone: 'danger',
+        title: 'Materialize failed',
+        msg: e instanceof Error ? e.message : 'Request failed',
+      });
     }
-    await api.patchJobTemplate(t.id, {
-      name: formString(values, 'name'),
-      customerName: formString(values, 'customerName') || undefined,
-      priority: formString(values, 'priority') || undefined,
-      notes: formString(values, 'notes') || undefined,
-      branchId: formString(values, 'branchId') || undefined,
-      requiredPayloadKg: formString(values, 'requiredPayloadKg')
-        ? Number(formString(values, 'requiredPayloadKg'))
-        : undefined,
-      requiredLicenseClass:
-        formString(values, 'requiredLicenseClass') || undefined,
-      stops: templateStopsFromForm({
-        stop1Address: formString(values, 'stop1Address'),
-        stop2Address: formString(values, 'stop2Address'),
-        stopsMap: formString(values, 'stopsMap'),
-      }),
-      active: formString(values, 'active') !== 'false',
-    });
-    await app.refreshCatalog(['jobTemplates']);
-    app.pushToast({ tone: 'success', title: 'Template updated', msg: t.name });
-  } catch (e) {
-    app.pushToast({
-      tone: 'danger',
-      title: 'Template update failed',
-      msg: e instanceof Error ? e.message : 'Request failed',
-    });
+    return;
   }
+
+  // Default: full-page multi-stop editor (COMP-10c)
+  app.goDetail('jobTemplateEditor', { id: t.id, crumb: t.name || t.id });
 }
 
 export async function manageJobSchedule(

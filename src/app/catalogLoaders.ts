@@ -255,6 +255,10 @@ export function catalogKeysForView(view: AppView): CatalogKey[] {
       return ['assets', 'drivers'];
     case 'jobs':
       return ['assets', 'drivers'];
+    case 'jobEditor':
+      return ['drivers'];
+    case 'jobTemplateEditor':
+      return ['jobTemplates', 'branches'];
     case 'alerts':
       return ['drivers'];
     case 'driverSafety':

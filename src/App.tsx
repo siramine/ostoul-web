@@ -36,7 +36,9 @@ import type { NotificationItem } from './components/overlays';
 import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { Button } from './components/ui/Button';
 import { NAV_GROUPS } from './data/nav';
-import type { ActiveTrip, AppView, AssignmentBlocker, FaultTriageItem, FaultTriageResult, FuelFraudException, FuelFraudExceptionsResult, OverviewAlert, StatusSegment, Vehicle } from './data/types';
+import type { ActiveTrip, AppView, AssignmentBlocker, FaultTriageItem, FaultTriageResult, FuelFraudException, FuelFraudExceptionsResult, JobRouteIntel, OverviewAlert, StatusSegment, Vehicle } from './data/types';
+import type { JobEditorInitial, JobEditorStop } from './views/JobEditorView';
+import type { JobTemplateEditorInitial } from './views/JobTemplateEditorView';
 import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
 import { fleetSize, fleetStatusSegments, isCountedVehicle, unpairedDeviceCount } from './lib/fleet';
@@ -91,10 +93,6 @@ import {
   type MapStyleId,
 } from './lib/map/config';
 import { rememberTrackingUrl, trackingUrlPath } from './lib/trackingUrls';
-import {
-  mapStopsComplete,
-  parseMapStopsValue,
-} from './components/overlays/MapStopsField';
 import { canAdmin, canDriverWrite, canWrite, isDriverRole } from './lib/rbac';
 import {
   EMPTY_VERTICAL_EXCEPTIONS,
@@ -115,6 +113,9 @@ import {
   GeofencesView,
   InboxView,
   JobDetailView,
+  JobEditorView,
+  JobTemplateEditorView,
+  DispatchSettingsView,
   JobsView,
   CalendarView,
   ListView,
@@ -441,6 +442,25 @@ function AuthenticatedApp() {
   const [jobDetail, setJobDetail] = useState<Record<string, unknown> | null>(null);
   const [jobDetailLoading, setJobDetailLoading] = useState(false);
   const [jobRouteGeometry, setJobRouteGeometry] = useState<[number, number][] | null>(null);
+  const [jobRouteIntel, setJobRouteIntel] = useState<JobRouteIntel | null>(null);
+  const [jobEditorBusy, setJobEditorBusy] = useState(false);
+  const [jobEditorError, setJobEditorError] = useState<string | null>(null);
+  const [jobEditorLoading, setJobEditorLoading] = useState(false);
+  const [jobEditorInitial, setJobEditorInitial] = useState<JobEditorInitial | null>(null);
+  const [templateEditorBusy, setTemplateEditorBusy] = useState(false);
+  const [templateEditorError, setTemplateEditorError] = useState<string | null>(null);
+  const [templateEditorLoading, setTemplateEditorLoading] = useState(false);
+  const [templateEditorInitial, setTemplateEditorInitial] =
+    useState<JobTemplateEditorInitial | null>(null);
+  const [dispatchSettings, setDispatchSettings] = useState<{
+    detourAlertEnabled: boolean;
+    detourCorridorRadiusM: number;
+    detourMinMinutes: number;
+    routeCostPerKm: number;
+  } | null>(null);
+  const [dispatchSettingsLoading, setDispatchSettingsLoading] = useState(false);
+  const [dispatchSettingsBusy, setDispatchSettingsBusy] = useState(false);
+  const [dispatchSettingsError, setDispatchSettingsError] = useState<string | null>(null);
   const [depotEtaLabel, setDepotEtaLabel] = useState<string | null>(null);
   const [navOpen, setNavOpen] = useState(false);
   const [coreLoadedAt, setCoreLoadedAt] = useState<string | null>(null);
@@ -1345,6 +1365,7 @@ function AuthenticatedApp() {
   useEffect(() => {
     if (!app.apiConnected || !selectedJobId) {
       setJobRouteGeometry(null);
+      setJobRouteIntel(null);
       return;
     }
     if (app.view !== 'map' && app.view !== 'job') return;
@@ -1363,14 +1384,208 @@ function AuthenticatedApp() {
             )
           : [];
         setJobRouteGeometry(geom.length >= 2 ? geom : null);
+        setJobRouteIntel({
+          distanceM: res.distanceM,
+          durationS: res.durationS,
+          etaSource: res.etaSource,
+          freeFlow: res.freeFlow,
+          options: res.options,
+          restrictions: res.restrictions,
+          depots: res.depots,
+          profitability: res.profitability,
+        });
       })
       .catch(() => {
-        if (!cancelled) setJobRouteGeometry(null);
+        if (!cancelled) {
+          setJobRouteGeometry(null);
+          setJobRouteIntel(null);
+        }
       });
     return () => {
       cancelled = true;
     };
   }, [app.view, selectedJobId, app.apiConnected, jobDetail?.updatedAt]);
+
+  useEffect(() => {
+    if (app.view !== 'jobEditor') {
+      setJobEditorInitial(null);
+      setJobEditorError(null);
+      setJobEditorLoading(false);
+      return;
+    }
+    const editId = app.detail?.id ? String(app.detail.id) : '';
+    if (!editId) {
+      setJobEditorInitial(null);
+      setJobEditorLoading(false);
+      setJobEditorError(null);
+      return;
+    }
+    if (!app.apiConnected) return;
+    let cancelled = false;
+    setJobEditorLoading(true);
+    setJobEditorError(null);
+    void api
+      .getJob(editId)
+      .then((job) => {
+        if (cancelled) return;
+        const rawStops = Array.isArray(job.stops)
+          ? (job.stops as Array<Record<string, unknown>>)
+          : [];
+        const stops: JobEditorStop[] = rawStops
+          .slice()
+          .sort((a, b) => Number(a.seq || 0) - Number(b.seq || 0))
+          .map((s) => {
+            const lat = Number(s.lat);
+            const lng = Number(s.lng);
+            const kindRaw = String(s.kind || 'waypoint');
+            const kind: JobEditorStop['kind'] =
+              kindRaw === 'pickup' || kindRaw === 'delivery' || kindRaw === 'waypoint'
+                ? kindRaw
+                : 'waypoint';
+            return {
+              key: String(s.id || `stop-${s.seq}`),
+              id: s.id ? String(s.id) : undefined,
+              kind,
+              address: String(s.address || ''),
+              lat: Number.isFinite(lat) ? lat : undefined,
+              lng: Number.isFinite(lng) ? lng : undefined,
+              status: String(s.status || 'pending'),
+            };
+          });
+        setJobEditorInitial({
+          reference: String(job.reference || ''),
+          customerName: String(job.customerName || ''),
+          priority: String(job.priority || 'Medium'),
+          notes: String(job.notes || ''),
+          vehicleId: job.vehicleId ? String(job.vehicleId) : '',
+          driverId: job.driverId ? String(job.driverId) : '',
+          stops,
+        });
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setJobEditorError(e instanceof Error ? e.message : 'Failed to load job');
+        setJobEditorInitial(null);
+      })
+      .finally(() => {
+        if (!cancelled) setJobEditorLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [app.view, app.detail?.id, app.apiConnected]);
+
+  useEffect(() => {
+    if (app.view !== 'jobTemplateEditor') {
+      setTemplateEditorInitial(null);
+      setTemplateEditorError(null);
+      setTemplateEditorLoading(false);
+      return;
+    }
+    const editId = app.detail?.id ? String(app.detail.id) : '';
+    if (!editId) {
+      setTemplateEditorInitial(null);
+      setTemplateEditorLoading(false);
+      setTemplateEditorError(null);
+      return;
+    }
+    if (!app.apiConnected) return;
+    let cancelled = false;
+    setTemplateEditorLoading(true);
+    setTemplateEditorError(null);
+    void api
+      .listJobTemplates()
+      .then((res) => {
+        if (cancelled) return;
+        const raw = (res.items || []).find((t) => String(t.id) === editId);
+        if (!raw) {
+          setTemplateEditorError(t('jobTemplates.editor.notFound'));
+          setTemplateEditorInitial(null);
+          return;
+        }
+        const stopsRaw = Array.isArray(raw.stops) ? raw.stops : [];
+        const stops = stopsRaw.map((s, idx) => {
+          const row = (s || {}) as Record<string, unknown>;
+          const lat = Number(row.lat);
+          const lng = Number(row.lng);
+          const kindRaw = String(row.kind || 'waypoint');
+          const kind: 'pickup' | 'delivery' | 'waypoint' =
+            kindRaw === 'pickup' || kindRaw === 'delivery' || kindRaw === 'waypoint'
+              ? kindRaw
+              : 'waypoint';
+          return {
+            key: `tpl-stop-${idx}`,
+            kind,
+            address: String(row.address || ''),
+            lat: Number.isFinite(lat) ? lat : undefined,
+            lng: Number.isFinite(lng) ? lng : undefined,
+            status: 'pending' as const,
+          };
+        });
+        setTemplateEditorInitial({
+          name: String(raw.name || ''),
+          customerName: raw.customerName ? String(raw.customerName) : '',
+          priority: String(raw.priority || 'Medium'),
+          notes: raw.notes ? String(raw.notes) : '',
+          branchId: raw.branchId ? String(raw.branchId) : '',
+          requiredPayloadKg:
+            typeof raw.requiredPayloadKg === 'number' ? raw.requiredPayloadKg : undefined,
+          requiredLicenseClass: raw.requiredLicenseClass
+            ? String(raw.requiredLicenseClass)
+            : '',
+          active: raw.active !== false,
+          stops,
+        });
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setTemplateEditorError(
+          e instanceof Error ? e.message : t('jobTemplates.editor.loadFailed'),
+        );
+        setTemplateEditorInitial(null);
+      })
+      .finally(() => {
+        if (!cancelled) setTemplateEditorLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [app.view, app.detail?.id, app.apiConnected, t]);
+
+  useEffect(() => {
+    if (app.view !== 'dispatchSettings') {
+      setDispatchSettingsError(null);
+      return;
+    }
+    if (!app.apiConnected) return;
+    let cancelled = false;
+    setDispatchSettingsLoading(true);
+    setDispatchSettingsError(null);
+    void api
+      .getDispatchSettings()
+      .then((res) => {
+        if (cancelled) return;
+        setDispatchSettings({
+          detourAlertEnabled: Boolean(res.detourAlertEnabled),
+          detourCorridorRadiusM: Number(res.detourCorridorRadiusM) || 300,
+          detourMinMinutes: Number(res.detourMinMinutes) || 5,
+          routeCostPerKm: Number(res.routeCostPerKm) || 0,
+        });
+      })
+      .catch((e) => {
+        if (cancelled) return;
+        setDispatchSettingsError(
+          e instanceof Error ? e.message : t('dispatchSettings.loadFailed'),
+        );
+        setDispatchSettings(null);
+      })
+      .finally(() => {
+        if (!cancelled) setDispatchSettingsLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [app.view, app.apiConnected, t]);
 
   useEffect(() => {
     if (app.view !== 'map' || !app.apiConnected) return;
@@ -3333,6 +3548,7 @@ function AuthenticatedApp() {
       jobSchedules: 'dispatch_ops',
       jobFailureReasons: 'dispatch_ops',
       jobImport: 'dispatch_ops',
+      dispatchSettings: 'dispatch',
     };
     const need = entitlementForView[app.view];
     if (need && !(app.entitlements || []).includes(need)) {
@@ -3451,6 +3667,11 @@ function AuthenticatedApp() {
           msg: e instanceof Error ? e.message : 'Request failed',
         });
       }
+      return;
+    }
+    if (app.view === 'jobTemplates') {
+      setTemplateEditorError(null);
+      app.navigate('jobTemplateEditor');
       return;
     }
     try {
@@ -4594,25 +4815,325 @@ function AuthenticatedApp() {
         allowWrite={allowWrite && !isDriverRole(userRoles)}
         onCreate={
           allowWrite && !isDriverRole(userRoles)
-            ? () =>
-                void (async () => {
-                  try {
-                    await runCreateFlow('jobs', app.apiConnected, app.openForm);
-                    app.pushToast({ tone: 'success', title: 'Job created', msg: '' });
-                    await refreshJobs();
-                  } catch (e) {
-                    app.pushToast({
-                      tone: 'danger',
-                      title: 'Create failed',
-                      msg: e instanceof Error ? e.message : 'Request failed',
-                    });
-                  }
-                })()
+            ? () => {
+                setJobEditorError(null);
+                app.navigate('jobEditor');
+              }
             : undefined
         }
         onOpenJob={(id) => {
           setSelectedJobId(id);
           app.openJob(id);
+        }}
+      />
+    );
+  } else if (app.view === 'jobEditor') {
+    const editId = app.detail?.id ? String(app.detail.id) : undefined;
+    const vehicleOptions = app.vehicles.map((v) => ({
+      id: v.id,
+      label: v.plate ? `${v.plate}${v.model ? ` · ${v.model}` : ''}` : v.id,
+    }));
+    const driverOptions = (app.catalog.drivers || []).map((d) => ({
+      id: d.id,
+      label: d.name || d.id,
+    }));
+    const vehicleDriverById: Record<string, string> = {};
+    for (const v of app.vehicles) {
+      if (v.driverId) vehicleDriverById[v.id] = v.driverId;
+    }
+    content = (
+      <JobEditorView
+        mode={editId ? 'edit' : 'create'}
+        jobId={editId}
+        initial={editId ? jobEditorInitial : null}
+        loading={Boolean(editId && jobEditorLoading)}
+        busy={jobEditorBusy}
+        error={jobEditorError}
+        vehicles={vehicleOptions}
+        drivers={driverOptions}
+        vehicleDriverById={vehicleDriverById}
+        onCancel={() => {
+          if (editId) {
+            setSelectedJobId(editId);
+            app.openJob(editId);
+          } else {
+            app.navigate('jobs');
+          }
+        }}
+        onSave={async (payload) => {
+          setJobEditorBusy(true);
+          setJobEditorError(null);
+          try {
+            const stopBodies = payload.stops
+              .filter(
+                (s) =>
+                  s.lat != null &&
+                  s.lng != null &&
+                  Number.isFinite(s.lat) &&
+                  Number.isFinite(s.lng),
+              )
+              .map((s) => ({
+                kind: s.kind,
+                address: s.address || undefined,
+                lat: s.lat!,
+                lng: s.lng!,
+              }));
+            if (!editId) {
+              if (payload.vehicleId && payload.driverId) {
+                const preview = await api.canAssign(
+                  payload.vehicleId,
+                  payload.driverId,
+                );
+                if (!preview.ok) {
+                  setJobBlockers(mapAssignmentBlockers(preview.blockers));
+                  throw new Error(
+                    String(
+                      preview.blockers?.[0]?.message ||
+                        preview.blockers?.[0]?.code ||
+                        t('jobs.editor.assignBlocked'),
+                    ),
+                  );
+                }
+              }
+              const created = await api.createJob({
+                reference: payload.reference || undefined,
+                customerName: payload.customerName,
+                priority: payload.priority || 'Medium',
+                notes: payload.notes || undefined,
+                vehicleId: payload.vehicleId || undefined,
+                driverId: payload.driverId || undefined,
+                stops: stopBodies,
+              });
+              const newId = String(created.id || '');
+              app.pushToast({ tone: 'success', title: t('jobs.editor.created'), msg: '' });
+              await refreshJobs();
+              if (newId) {
+                setSelectedJobId(newId);
+                app.openJob(newId);
+              } else {
+                app.navigate('jobs');
+              }
+              return;
+            }
+
+            await api.updateJob(editId, {
+              reference: payload.reference || undefined,
+              customerName: payload.customerName,
+              priority: payload.priority || 'Medium',
+              notes: payload.notes || '',
+            });
+
+            const prevVehicle = jobEditorInitial?.vehicleId || '';
+            const prevDriver = jobEditorInitial?.driverId || '';
+            if (
+              payload.vehicleId &&
+              payload.driverId &&
+              (payload.vehicleId !== prevVehicle || payload.driverId !== prevDriver)
+            ) {
+              try {
+                const preview = await api.canAssign(
+                  payload.vehicleId,
+                  payload.driverId,
+                  editId,
+                );
+                if (!preview.ok) {
+                  setJobBlockers(mapAssignmentBlockers(preview.blockers));
+                  throw new Error(
+                    String(
+                      preview.blockers?.[0]?.message ||
+                        preview.blockers?.[0]?.code ||
+                        t('jobs.editor.assignBlocked'),
+                    ),
+                  );
+                }
+                const res = await api.assignJob(editId, {
+                  vehicleId: payload.vehicleId,
+                  driverId: payload.driverId,
+                });
+                setJobBlockers(mapAssignmentBlockers(res.blockers));
+              } catch (e) {
+                throw e instanceof Error
+                  ? e
+                  : new Error(t('jobs.editor.assignBlocked'));
+              }
+            }
+
+            const existing = (jobEditorInitial?.stops || []).filter((s) => s.id);
+            const existingIds = new Set(existing.map((s) => s.id!));
+            const nextIds: string[] = [];
+
+            for (const s of payload.stops) {
+              if (s.lat == null || s.lng == null || !Number.isFinite(s.lat) || !Number.isFinite(s.lng)) {
+                continue;
+              }
+              const editable =
+                !s.status || s.status === 'pending' || s.status === '';
+              if (s.id && existingIds.has(s.id)) {
+                if (editable) {
+                  await api.updateJobStop(editId, s.id, {
+                    kind: s.kind,
+                    address: s.address || undefined,
+                    lat: s.lat,
+                    lng: s.lng,
+                  });
+                }
+                nextIds.push(s.id);
+              } else if (editable) {
+                const createdStop = await api.addJobStop(editId, {
+                  kind: s.kind,
+                  address: s.address || undefined,
+                  lat: s.lat,
+                  lng: s.lng,
+                });
+                const sid = String(createdStop.id || '');
+                if (sid) nextIds.push(sid);
+              }
+            }
+
+            for (const old of existing) {
+              const st = (old.status || 'pending').toLowerCase();
+              const removable = st === 'pending' || st === '';
+              if (removable && old.id && !nextIds.includes(old.id)) {
+                await api.deleteJobStop(editId, old.id);
+              }
+            }
+
+            if (nextIds.length > 0) {
+              try {
+                await api.reorderJobStops(editId, nextIds);
+              } catch {
+                // Order best-effort; header/stop mutations already applied.
+              }
+            }
+
+            app.pushToast({ tone: 'success', title: t('jobs.editor.updated'), msg: '' });
+            await refreshJobs();
+            setSelectedJobId(editId);
+            await loadJobDetail(editId);
+            app.openJob(editId);
+          } catch (e) {
+            setJobEditorError(e instanceof Error ? e.message : t('jobs.editor.saveFailed'));
+          } finally {
+            setJobEditorBusy(false);
+          }
+        }}
+      />
+    );
+  } else if (app.view === 'jobTemplateEditor') {
+    const editId = app.detail?.id ? String(app.detail.id) : undefined;
+    const branchOptions = (app.catalog.branches || []).map((b) => ({
+      id: b.id,
+      label: b.code ? `${b.name} · ${b.code}` : b.name || b.id,
+    }));
+    content = (
+      <JobTemplateEditorView
+        mode={editId ? 'edit' : 'create'}
+        templateId={editId}
+        initial={editId ? templateEditorInitial : null}
+        loading={Boolean(editId && templateEditorLoading)}
+        busy={templateEditorBusy}
+        error={templateEditorError}
+        branches={branchOptions}
+        onCancel={() => app.navigate('jobTemplates')}
+        onSave={async (payload) => {
+          setTemplateEditorBusy(true);
+          setTemplateEditorError(null);
+          try {
+            const stopBodies = payload.stops
+              .filter(
+                (s) =>
+                  s.lat != null &&
+                  s.lng != null &&
+                  Number.isFinite(s.lat) &&
+                  Number.isFinite(s.lng),
+              )
+              .map((s, idx) => ({
+                seq: idx + 1,
+                kind: s.kind,
+                address: s.address || undefined,
+                lat: s.lat!,
+                lng: s.lng!,
+              }));
+            if (!editId) {
+              await api.createJobTemplate({
+                name: payload.name,
+                customerName: payload.customerName || undefined,
+                priority: payload.priority || 'Medium',
+                notes: payload.notes || undefined,
+                branchId: payload.branchId || undefined,
+                requiredPayloadKg: payload.requiredPayloadKg,
+                requiredLicenseClass: payload.requiredLicenseClass || undefined,
+                stops: stopBodies,
+                active: payload.active,
+              });
+              app.pushToast({
+                tone: 'success',
+                title: t('jobTemplates.editor.created'),
+                msg: payload.name,
+              });
+            } else {
+              await api.patchJobTemplate(editId, {
+                name: payload.name,
+                customerName: payload.customerName || undefined,
+                priority: payload.priority || 'Medium',
+                notes: payload.notes || undefined,
+                branchId: payload.branchId || undefined,
+                requiredPayloadKg: payload.requiredPayloadKg,
+                requiredLicenseClass: payload.requiredLicenseClass || undefined,
+                stops: stopBodies,
+                active: payload.active,
+              });
+              app.pushToast({
+                tone: 'success',
+                title: t('jobTemplates.editor.updated'),
+                msg: payload.name,
+              });
+            }
+            await app.refreshCatalog(['jobTemplates']);
+            app.navigate('jobTemplates');
+          } catch (e) {
+            setTemplateEditorError(
+              e instanceof Error ? e.message : t('jobTemplates.editor.saveFailed'),
+            );
+          } finally {
+            setTemplateEditorBusy(false);
+          }
+        }}
+      />
+    );
+  } else if (app.view === 'dispatchSettings') {
+    content = (
+      <DispatchSettingsView
+        initial={dispatchSettings}
+        loading={dispatchSettingsLoading}
+        busy={dispatchSettingsBusy}
+        error={dispatchSettingsError}
+        allowWrite={allowWrite}
+        onSave={async (payload) => {
+          setDispatchSettingsBusy(true);
+          setDispatchSettingsError(null);
+          try {
+            const res = await api.patchDispatchSettings(payload);
+            setDispatchSettings({
+              detourAlertEnabled: Boolean(res.detourAlertEnabled ?? payload.detourAlertEnabled),
+              detourCorridorRadiusM:
+                Number(res.detourCorridorRadiusM ?? payload.detourCorridorRadiusM) || 300,
+              detourMinMinutes:
+                Number(res.detourMinMinutes ?? payload.detourMinMinutes) || 5,
+              routeCostPerKm: Number(res.routeCostPerKm ?? payload.routeCostPerKm) || 0,
+            });
+            app.pushToast({
+              tone: 'success',
+              title: t('dispatchSettings.saved'),
+              msg: '',
+            });
+          } catch (e) {
+            setDispatchSettingsError(
+              e instanceof Error ? e.message : t('dispatchSettings.saveFailed'),
+            );
+          } finally {
+            setDispatchSettingsBusy(false);
+          }
         }}
       />
     );
@@ -4697,6 +5218,7 @@ function AuthenticatedApp() {
         }}
         assigneeLocation={assigneeLocation}
         routeGeometry={jobRouteGeometry}
+        routeIntel={jobRouteIntel}
         allowWrite={allowDriverWrite}
         isDriver={isDriverRole(userRoles)}
         coldChainEnabled={(app.entitlements || []).includes('cold_chain')}
@@ -4820,97 +5342,11 @@ function AuthenticatedApp() {
         onBack={() => app.navigate('jobs')}
         onEdit={
           allowWrite && !isDriverRole(userRoles)
-            ? () =>
-                void (async () => {
-                  const pickup =
-                    stops.find((s) => s.kind.toLowerCase() === 'pickup') ||
-                    stops[0];
-                  const delivery =
-                    stops.find((s) => s.kind.toLowerCase() === 'delivery') ||
-                    stops.find((s) => s.id !== pickup?.id) ||
-                    stops[1];
-                  const values = await app.openForm(
-                    editFormSpecs.editJob({
-                      reference: String(jobDetail.reference || ''),
-                      customerName: String(jobDetail.customerName || ''),
-                      priority: String(jobDetail.priority || 'Medium'),
-                      notes: String(jobDetail.notes || ''),
-                      pickupAddress: pickup?.address || '',
-                      deliveryAddress: delivery?.address || '',
-                      pickup:
-                        pickup &&
-                        pickup.lat != null &&
-                        pickup.lng != null &&
-                        Number.isFinite(pickup.lat) &&
-                        Number.isFinite(pickup.lng)
-                          ? { lat: pickup.lat, lng: pickup.lng }
-                          : undefined,
-                      delivery:
-                        delivery &&
-                        delivery.lat != null &&
-                        delivery.lng != null &&
-                        Number.isFinite(delivery.lat) &&
-                        Number.isFinite(delivery.lng)
-                          ? { lat: delivery.lat, lng: delivery.lng }
-                          : undefined,
-                    }),
-                  );
-                  if (!values) return;
-                  try {
-                    const map = parseMapStopsValue(formString(values, 'stopsMap'));
-                    if (!mapStopsComplete(map)) {
-                      throw new Error('Place both pickup and delivery on the map.');
-                    }
-                    const jobId = String(jobDetail.id);
-                    await api.updateJob(jobId, {
-                      reference: formString(values, 'reference') || undefined,
-                      customerName: formString(values, 'customerName'),
-                      priority: formString(values, 'priority') || 'Medium',
-                      notes: formString(values, 'notes') || '',
-                    });
-                    const pickupAddr = formString(values, 'stop1Address');
-                    const deliveryAddr = formString(values, 'stop2Address');
-                    if (pickup?.id) {
-                      await api.updateJobStop(jobId, pickup.id, {
-                        kind: 'pickup',
-                        address: pickupAddr,
-                        lat: map.pickup!.lat,
-                        lng: map.pickup!.lng,
-                      });
-                    } else {
-                      await api.addJobStop(jobId, {
-                        kind: 'pickup',
-                        address: pickupAddr,
-                        lat: map.pickup!.lat,
-                        lng: map.pickup!.lng,
-                      });
-                    }
-                    if (delivery?.id && delivery.id !== pickup?.id) {
-                      await api.updateJobStop(jobId, delivery.id, {
-                        kind: 'delivery',
-                        address: deliveryAddr,
-                        lat: map.delivery!.lat,
-                        lng: map.delivery!.lng,
-                      });
-                    } else if (!delivery || delivery.id === pickup?.id) {
-                      await api.addJobStop(jobId, {
-                        kind: 'delivery',
-                        address: deliveryAddr,
-                        lat: map.delivery!.lat,
-                        lng: map.delivery!.lng,
-                      });
-                    }
-                    app.pushToast({ tone: 'success', title: 'Job updated', msg: '' });
-                    await loadJobDetail(jobId);
-                    await refreshJobs();
-                  } catch (e) {
-                    app.pushToast({
-                      tone: 'danger',
-                      title: 'Update failed',
-                      msg: e instanceof Error ? e.message : 'Request failed',
-                    });
-                  }
-                })()
+            ? () => {
+                const id = String(jobDetail.id);
+                setJobEditorError(null);
+                app.goDetail('jobEditor', { id, crumb: id });
+              }
             : undefined
         }
         onAssign={
@@ -8839,6 +9275,8 @@ const PARENT_VIEW_LOOKUP: Partial<Record<AppView, AppView>> = {
   driver: 'drivers',
   otaDetail: 'ota',
   job: 'jobs',
+  jobEditor: 'jobs',
+  jobTemplateEditor: 'jobTemplates',
   rentalCustomerHistory: 'rentalCustomers',
 };
 

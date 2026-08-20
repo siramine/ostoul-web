@@ -77,17 +77,18 @@ export const NAV_GROUPS: NavGroup[] = [
     group: 'Dispatch',
     items: [
       { id: 'jobs', label: 'Jobs', icon: 'file-text' },
-      { id: 'trips', label: 'Trips', icon: 'route' },
       { id: 'jobTemplates', label: 'Templates', icon: 'clipboard-list' },
       { id: 'jobSchedules', label: 'Recurring', icon: 'calendar' },
       { id: 'jobFailureReasons', label: 'Failure reasons', icon: 'octagon-alert' },
       { id: 'jobImport', label: 'Import jobs', icon: 'upload' },
+      { id: 'dispatchSettings', label: 'Dispatch settings', icon: 'settings' },
     ],
   },
   {
     group: 'Fleet',
     items: [
       { id: 'vehicles', label: 'Vehicles', icon: 'truck' },
+      { id: 'trips', label: 'Trips', icon: 'route' },
       { id: 'assets', label: 'Assets', icon: 'container' },
       { id: 'classes', label: 'Vehicle Classes', icon: 'layers' },
       { id: 'groups', label: 'Vehicle Groups', icon: 'folders' },

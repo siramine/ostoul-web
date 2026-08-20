@@ -89,6 +89,28 @@ export type {
   JobStopRow,
 } from './JobDetailView';
 
+export { JobEditorView } from './JobEditorView';
+export type {
+  JobEditorViewProps,
+  JobEditorStop,
+  JobEditorInitial,
+} from './JobEditorView';
+
+export { JobTemplateEditorView } from './JobTemplateEditorView';
+export type {
+  JobTemplateEditorViewProps,
+  JobTemplateEditorInitial,
+} from './JobTemplateEditorView';
+
+export { JobStopsEditor } from './JobStopsEditor';
+export type { JobStopDraft, JobStopsEditorProps } from './JobStopsEditor';
+
+export { DispatchSettingsView } from './DispatchSettingsView';
+export type {
+  DispatchSettingsViewProps,
+  DispatchSettingsData,
+} from './DispatchSettingsView';
+
 export { ExceptionsView } from './ExceptionsView';
 export type { ExceptionsViewProps, ExceptionRow } from './ExceptionsView';
 

@@ -1436,14 +1436,49 @@ export const api = {
   getJob(id: string) {
     return request<Record<string, unknown>>(`/jobs/${id}`);
   },
-  getJobRoute(id: string) {
+  getJobRoute(id: string, opts?: { etaMode?: 'free_flow' | 'traffic' }) {
+    const qs = opts?.etaMode ? `?etaMode=${encodeURIComponent(opts.etaMode)}` : '';
     return request<{
       distanceM?: number;
       durationS?: number;
       geometry?: [number, number][];
       legs?: Array<{ distanceM: number; durationS: number }>;
       source?: string;
-    }>(`/jobs/${encodeURIComponent(id)}/route`);
+      etaSource?: string;
+      freeFlow?: boolean;
+      options?: {
+        etaMode: string;
+        trafficAwareAvailable: boolean;
+        trafficAwareReason?: string;
+        routingProvider: string;
+        freeFlowDefault: boolean;
+      };
+      restrictions?: Array<{
+        code: string;
+        severity: string;
+        status: string;
+        message: string;
+      }>;
+      depots?: Array<{
+        branchId: string;
+        name: string;
+        role?: string;
+        distanceM: number;
+        durationS: number;
+        etaSource: string;
+        freeFlow: boolean;
+      }>;
+      profitability?: {
+        status: string;
+        distanceKm?: number;
+        estimatedCost?: number;
+        quotedRevenue?: number;
+        margin?: number;
+        currency?: string;
+        basis?: string;
+        unavailableReason?: string;
+      };
+    }>(`/jobs/${encodeURIComponent(id)}/route${qs}`);
   },
   optimizeJob(id: string, body?: { apply?: boolean }, idempotencyKey?: string) {
     const headers = new Headers();
@@ -1533,6 +1568,27 @@ export const api = {
   listJobFailureReasons() {
     return request<{ items: Record<string, unknown>[] }>('/dispatch/failure-reasons');
   },
+  getDispatchSettings() {
+    return request<{
+      tenantId?: string;
+      detourAlertEnabled?: boolean;
+      detourCorridorRadiusM?: number;
+      detourMinMinutes?: number;
+      routeCostPerKm?: number;
+      updatedAt?: string;
+    }>('/dispatch/settings');
+  },
+  patchDispatchSettings(body: {
+    detourAlertEnabled?: boolean;
+    detourCorridorRadiusM?: number;
+    detourMinMinutes?: number;
+    routeCostPerKm?: number;
+  }) {
+    return request<Record<string, unknown>>('/dispatch/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
   createJobFailureReason(body: Json) {
     return request<Record<string, unknown>>('/dispatch/failure-reasons', {
       method: 'POST',
@@ -1594,6 +1650,17 @@ export const api = {
     return request<Record<string, unknown>>(`/jobs/${jobId}/stops/${stopId}`, {
       method: 'PATCH',
       body: JSON.stringify(body),
+    });
+  },
+  deleteJobStop(jobId: string, stopId: string) {
+    return request<void>(`/jobs/${encodeURIComponent(jobId)}/stops/${encodeURIComponent(stopId)}`, {
+      method: 'DELETE',
+    });
+  },
+  reorderJobStops(jobId: string, stopIds: string[]) {
+    return request<void>(`/jobs/${encodeURIComponent(jobId)}/stops/order`, {
+      method: 'PUT',
+      body: JSON.stringify({ stopIds }),
     });
   },
   assignJob(id: string, body: { vehicleId: string; driverId: string }) {

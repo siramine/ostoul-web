@@ -12,6 +12,9 @@ export type AppView =
   | 'trip'
   | 'jobs'
   | 'job'
+  | 'jobEditor'
+  | 'jobTemplateEditor'
+  | 'dispatchSettings'
   | 'inbox'
   | 'exceptions'
   | 'reliability'
@@ -503,6 +506,46 @@ export interface AssignmentBlocker {
   workOrderStatus?: string;
   workOrderDue?: string;
   dvirId?: string;
+}
+
+/** COMP-10 dispatch intel from GET /jobs/{id}/route (free-flow honesty). */
+export interface JobRouteIntel {
+  distanceM?: number;
+  durationS?: number;
+  etaSource?: string;
+  freeFlow?: boolean;
+  options?: {
+    etaMode: string;
+    trafficAwareAvailable: boolean;
+    trafficAwareReason?: string;
+    routingProvider: string;
+    freeFlowDefault: boolean;
+  };
+  restrictions?: Array<{
+    code: string;
+    severity: string;
+    status: string;
+    message: string;
+  }>;
+  depots?: Array<{
+    branchId: string;
+    name: string;
+    role?: string;
+    distanceM: number;
+    durationS: number;
+    etaSource: string;
+    freeFlow: boolean;
+  }>;
+  profitability?: {
+    status: string;
+    distanceKm?: number;
+    estimatedCost?: number;
+    quotedRevenue?: number;
+    margin?: number;
+    currency?: string;
+    basis?: string;
+    unavailableReason?: string;
+  };
 }
 
 export interface OtaCampaign {

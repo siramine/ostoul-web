@@ -6,3 +6,7 @@ dist
 uploads
 # Generated from @mapbox/mapbox-gl-rtl-text (see scripts/copy-rtl-plugin.mjs)
 public/mapbox-gl-rtl-text.js
+# Playwright / ad-hoc UI audit output
+test-results
+playwright-report
+*-audit-screenshots

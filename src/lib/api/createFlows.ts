@@ -8,7 +8,6 @@ import {
 } from '../forms/dates';
 import type { FormSpec, FormValues } from '../forms/types';
 import { formFile, formString } from '../forms/types';
-import { parseMapStopsValue } from '../../components/overlays/MapStopsField';
 import { getStoredCurrency, majorToCents } from '../currency';
 
 export type CreateFlowView =
@@ -255,38 +254,6 @@ export async function submitCreateFlow(
         description: s('description') || undefined,
         status: s('status') || 'open',
       });
-    case 'jobTemplates': {
-      const map = parseMapStopsValue(s('stopsMap'));
-      const stops = [
-        {
-          seq: 1,
-          kind: 'pickup',
-          address: s('stop1Address'),
-          lat: map.pickup?.lat ?? 0,
-          lng: map.pickup?.lng ?? 0,
-        },
-        {
-          seq: 2,
-          kind: 'delivery',
-          address: s('stop2Address'),
-          lat: map.delivery?.lat ?? 0,
-          lng: map.delivery?.lng ?? 0,
-        },
-      ];
-      return api.createJobTemplate({
-        name: s('name'),
-        customerName: s('customerName') || undefined,
-        priority: s('priority') || 'Medium',
-        notes: s('notes') || undefined,
-        branchId: s('branchId') || undefined,
-        requiredPayloadKg: s('requiredPayloadKg')
-          ? Number(s('requiredPayloadKg'))
-          : undefined,
-        requiredLicenseClass: s('requiredLicenseClass') || undefined,
-        stops,
-        active: s('active') !== 'false',
-      });
-    }
     case 'jobSchedules':
       return api.createJobSchedule({
         templateId: s('templateId'),
@@ -307,30 +274,6 @@ export async function submitCreateFlow(
       const file = formFile(body, 'file');
       if (!file) throw new Error('CSV file is required.');
       return api.importJobsCSV(file);
-    }
-    case 'jobs': {
-      const map = parseMapStopsValue(s('stopsMap'));
-      const stops = [
-        {
-          kind: 'pickup',
-          address: s('stop1Address'),
-          lat: map.pickup?.lat ?? 0,
-          lng: map.pickup?.lng ?? 0,
-        },
-        {
-          kind: 'delivery',
-          address: s('stop2Address'),
-          lat: map.delivery?.lat ?? 0,
-          lng: map.delivery?.lng ?? 0,
-        },
-      ];
-      return api.createJob({
-        reference: s('reference') || undefined,
-        customerName: s('customerName'),
-        priority: s('priority') || 'Medium',
-        notes: s('notes') || undefined,
-        stops,
-      });
     }
     case 'fuel-log':
       return api.createFuelLog({

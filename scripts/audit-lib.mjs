@@ -7,12 +7,16 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 export const BASE = 'http://127.0.0.1:5173';
 export const OUT = path.join(__dirname, '..', 'views-audit-screenshots');
 
+/** Default matches historical fuel/views audits. Override via OSTOUL_E2E_EMAIL / OSTOUL_E2E_PASSWORD. */
+export const AUDIT_EMAIL = process.env.OSTOUL_E2E_EMAIL || 'ops@atlas-transport.ma';
+export const AUDIT_PASSWORD = process.env.OSTOUL_E2E_PASSWORD || 'password';
+
 /** @param {import('@playwright/test').Page} page */
-export async function login(page) {
+export async function login(page, email = AUDIT_EMAIL, password = AUDIT_PASSWORD) {
   await page.goto(BASE, { waitUntil: 'domcontentloaded', timeout: 30000 });
   await page.waitForSelector('input[type="email"], input[name="email"]', { timeout: 15000 });
-  await page.fill('input[type="email"], input[name="email"]', 'ops@atlas-transport.ma');
-  await page.fill('input[type="password"]', 'password');
+  await page.fill('input[type="email"], input[name="email"]', email);
+  await page.fill('input[type="password"]', password);
   await page.click('button[type="submit"]');
   await page.waitForTimeout(3000);
 }

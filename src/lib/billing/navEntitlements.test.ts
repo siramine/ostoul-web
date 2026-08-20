@@ -7,6 +7,7 @@ describe('navEntitlements', () => {
     expect(navItemEntitlement('alerts')).toBe('alerts');
     expect(navItemEntitlement('trips')).toBe('trips');
     expect(navItemEntitlement('jobs')).toBe('dispatch');
+    expect(navItemEntitlement('dispatchSettings')).toBe('dispatch');
     expect(navItemEntitlement('overview')).toBeUndefined();
   });
 

@@ -18,14 +18,15 @@ const HOT_VEHICLE_FIELDS = [
   'photo',
 ] as const;
 
-const HOT_JOB_FIELDS = [
+const HOT_JOB_EDITOR_FIELDS = [
   'reference',
-  'customerName',
+  'customer',
   'priority',
   'notes',
-  'stop1Address',
-  'stop2Address',
-  'stopsMap',
+  'vehicle',
+  'driver',
+  'stops',
+  'addStop',
 ] as const;
 
 const HOT_REVIEW_FIELDS = [
@@ -87,12 +88,12 @@ describe('U5 i18n coverage', () => {
         expect(resolved).not.toMatch(/^(Plate|Model|Fleet|Class|Group|Device|Branch|Fuel type|Year|Color|Notes|Photo)$/);
       }
     }
-    for (const key of HOT_JOB_FIELDS) {
-      const scoped = String(i18n.t(`forms.jobs.fields.${key}`));
-      const flat = String(i18n.t(`forms.fields.${key}`));
-      const resolved = scoped !== `forms.jobs.fields.${key}` ? scoped : flat;
-      expect(resolved).not.toMatch(/Stop 1 address|Stop 2 address/);
-      expect(resolved).not.toBe(`forms.fields.${key}`);
+    for (const key of HOT_JOB_EDITOR_FIELDS) {
+      const resolved = String(i18n.t(`jobs.editor.${key}`));
+      expect(resolved).not.toBe(`jobs.editor.${key}`);
+      expect(resolved).not.toMatch(
+        /^(Reference|Customer|Priority|Notes|Vehicle|Driver|Stops|Add stop)$/,
+      );
     }
     for (const key of HOT_REVIEW_FIELDS) {
       const scoped = String(i18n.t(`forms.rental-renter-review.fields.${key}`));

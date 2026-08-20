@@ -24,6 +24,8 @@ const DETAIL_VIEWS = new Set<AppView>([
   'driver',
   'otaDetail',
   'job',
+  'jobEditor',
+  'jobTemplateEditor',
 ]);
 
 function normalizePath(pathname: string): string {
@@ -54,6 +56,30 @@ export function parseLocation(pathname: string, search: string): RouteState {
       view: 'trip',
       detailId: decodeURIComponent(tripDeep[1]),
     };
+  }
+
+  const jobEditDeep = path.match(/^\/jobs\/([^/]+)\/edit$/);
+  if (jobEditDeep?.[1]) {
+    return {
+      view: 'jobEditor',
+      detailId: decodeURIComponent(jobEditDeep[1]),
+    };
+  }
+
+  if (path === '/jobs/new') {
+    return { view: 'jobEditor' };
+  }
+
+  const templateEditDeep = path.match(/^\/jobTemplates\/([^/]+)\/edit$/);
+  if (templateEditDeep?.[1]) {
+    return {
+      view: 'jobTemplateEditor',
+      detailId: decodeURIComponent(templateEditDeep[1]),
+    };
+  }
+
+  if (path === '/jobTemplates/new') {
+    return { view: 'jobTemplateEditor' };
   }
 
   const jobDeep = path.match(/^\/jobs\/([^/]+)$/);
@@ -116,6 +142,14 @@ export function buildPath(state: RouteState): string {
   }
   if (view === 'job' && detailId) {
     return `/jobs/${encodeURIComponent(detailId)}`;
+  }
+  if (view === 'jobEditor') {
+    if (detailId) return `/jobs/${encodeURIComponent(detailId)}/edit`;
+    return '/jobs/new';
+  }
+  if (view === 'jobTemplateEditor') {
+    if (detailId) return `/jobTemplates/${encodeURIComponent(detailId)}/edit`;
+    return '/jobTemplates/new';
   }
   if (view === 'install' && detailId) {
     return `/install/${encodeURIComponent(detailId)}`;
@@ -183,6 +217,8 @@ export function routeFromState(input: {
       input.view === 'vehicle' ||
       input.view === 'trip' ||
       input.view === 'job' ||
+      input.view === 'jobEditor' ||
+      input.view === 'jobTemplateEditor' ||
       input.view === 'install'
         ? detailId
         : undefined,

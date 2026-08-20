@@ -13,6 +13,7 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   jobSchedules: 'dispatch_ops',
   jobFailureReasons: 'dispatch_ops',
   jobImport: 'dispatch_ops',
+  dispatchSettings: 'dispatch',
   vehicles: 'fleet',
   assets: 'fleet',
   fuelLogs: 'dispatch',

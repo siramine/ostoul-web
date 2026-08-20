@@ -24,6 +24,8 @@ export const BUILT_VIEWS: AppView[] = [
   'trip',
   'jobs',
   'job',
+  'jobEditor',
+  'jobTemplateEditor',
   'inbox',
   'exceptions',
   'reliability',
@@ -117,11 +119,14 @@ export const BUILT_VIEWS: AppView[] = [
   'jobSchedules',
   'jobFailureReasons',
   'jobImport',
+  'dispatchSettings',
 ];
 
 export const PARENT_VIEW: Partial<Record<AppView, AppView>> = {
   trip: 'trips',
   job: 'jobs',
+  jobEditor: 'jobs',
+  jobTemplateEditor: 'jobTemplates',
   vehicle: 'vehicles',
   device: 'devices',
   driver: 'drivers',
@@ -223,6 +228,7 @@ const SUBS_EN: Partial<Record<AppView, string>> = {
   jobSchedules: 'Recurring job materialization',
   jobFailureReasons: 'Catalog of job failure reasons',
   jobImport: 'Bulk create jobs from CSV',
+  dispatchSettings: 'Detour alerts and route cost per km',
 };
 
 export function viewSubtitle(view: AppView): string | undefined {
