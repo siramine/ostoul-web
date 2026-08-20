@@ -426,6 +426,40 @@ export interface FaultTriageResult {
   items: FaultTriageItem[];
 }
 
+export interface FuelFraudException {
+  transactionId: string;
+  importId?: string;
+  vehicleId: string;
+  plate: string;
+  loggedAt: string;
+  liters: number;
+  costMad: number;
+  odometer?: number;
+  station?: string;
+  cardNumber?: string;
+  reconciliationStatus: string;
+  matchedFillEventId?: string;
+  telematicsMatchScore: number;
+  risk: string;
+  flags: string[];
+  fraudStatus: string;
+  fraudResolveNote?: string;
+  fillDetectedAt?: string;
+  fillEstLiters?: number;
+}
+
+export interface FuelFraudSummary {
+  openTotal: number;
+  openCostMad: number;
+  byRisk: Record<string, number>;
+  byFlag: Record<string, number>;
+}
+
+export interface FuelFraudExceptionsResult {
+  summary: FuelFraudSummary;
+  items: FuelFraudException[];
+}
+
 export interface VehicleServiceHistoryItem {
   workOrderId: string;
   vehicleId: string;

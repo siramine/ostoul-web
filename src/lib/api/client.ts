@@ -1943,6 +1943,51 @@ export const api = {
       }>;
     }>(`/fuel/probe/series?${sp.toString()}`);
   },
+  listFuelFraudExceptions(params?: {
+    vehicleId?: string;
+    risk?: string;
+    status?: string;
+    limit?: number;
+  }) {
+    const sp = new URLSearchParams();
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    if (params?.risk) sp.set('risk', params.risk);
+    if (params?.status) sp.set('status', params.status);
+    if (params?.limit) sp.set('limit', String(params.limit));
+    const q = sp.toString();
+    return request<{
+      summary: {
+        openTotal?: number;
+        openCostMad?: number;
+        byRisk?: Record<string, number>;
+        byFlag?: Record<string, number>;
+      };
+      items: Array<Record<string, unknown>>;
+    }>(`/fuel/fraud/exceptions${q ? `?${q}` : ''}`);
+  },
+  getFuelFraudSummary() {
+    return request<{
+      openTotal?: number;
+      openCostMad?: number;
+      byRisk?: Record<string, number>;
+      byFlag?: Record<string, number>;
+    }>('/fuel/fraud/summary');
+  },
+  resolveFuelFraudException(id: string, body?: { note?: string }) {
+    return request<void>(`/fuel/fraud/exceptions/${encodeURIComponent(id)}/resolve`, {
+      method: 'POST',
+      body: JSON.stringify(body || {}),
+    });
+  },
+  getFuelSpendPolicy() {
+    return request<Record<string, unknown>>('/fuel/fraud/policies');
+  },
+  putFuelSpendPolicy(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/fuel/fraud/policies', {
+      method: 'PUT',
+      body: JSON.stringify(body),
+    });
+  },
   coldChainLive(vehicleId: string) {
     const sp = new URLSearchParams();
     sp.set('vehicleId', vehicleId);

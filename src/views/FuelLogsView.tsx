@@ -11,6 +11,7 @@ import { formatDateTime, formatMoney, formatNumber } from '../i18n/format';
 import { getStoredCurrency } from '../lib/currency';
 import type { HubFuelReconciliation } from '../lib/reportingHubReconciliation';
 import { formatHubPeriod } from '../lib/reportingHubReconciliation';
+import type { FuelFraudException, FuelFraudSummary } from '../data/types';
 import { SectionLink } from './shared';
 import styles from './views.module.css';
 
@@ -117,6 +118,11 @@ export interface FuelLogsViewProps {
   onProbeVehicleChange?: (vehicleId: string) => void;
   onOpenReportingHub?: () => void;
   hubReconciliation?: HubFuelReconciliation | null;
+  fraudExceptions?: { summary: FuelFraudSummary; items: FuelFraudException[] } | null;
+  fraudExceptionsLoading?: boolean;
+  resolvingFraudId?: string | null;
+  onResolveFraudException?: (item: FuelFraudException) => void;
+  onOpenFraudVehicle?: (vehicleId: string) => void;
 }
 
 export function FuelLogsView({
@@ -147,11 +153,19 @@ export function FuelLogsView({
   onProbeVehicleChange,
   onOpenReportingHub,
   hubReconciliation,
+  fraudExceptions,
+  fraudExceptionsLoading,
+  resolvingFraudId,
+  onResolveFraudException,
+  onOpenFraudVehicle,
 }: FuelLogsViewProps) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language;
   const fileRef = useRef<HTMLInputElement>(null);
   const [localFileName, setLocalFileName] = useState('');
+  const [fraudRiskFilter, setFraudRiskFilter] = useState<
+    'all' | 'critical' | 'high' | 'medium' | 'low'
+  >('all');
   const pager = useClientPager(rows, query);
   const currency = getStoredCurrency();
   const trend = (analytics?.daily || []).map((d) =>
@@ -165,6 +179,12 @@ export function FuelLogsView({
     () => rows.filter((row) => String(row.varianceTip || '').trim().length > 0).length,
     [rows],
   );
+  const fraudItems = useMemo(() => {
+    const items = fraudExceptions?.items || [];
+    if (fraudRiskFilter === 'all') return items;
+    return items.filter((it) => it.risk === fraudRiskFilter);
+  }, [fraudExceptions, fraudRiskFilter]);
+  const showFraudPanel = fraudExceptionsLoading || fraudExceptions != null;
   const rankedVehicles = useMemo(
     () => [...byVehicle].sort((a, b) => b.litersPer100Km - a.litersPer100Km),
     [byVehicle],
@@ -213,6 +233,121 @@ export function FuelLogsView({
       />
       <div className={styles.jobsBody}>
         {planRequired ? <EmptyState title={t('fuel.planRequired')} icon="fuel" /> : null}
+
+        {showFraudPanel && !planRequired ? (
+          <div
+            className={styles.triageSummaryStrip}
+            style={{
+              marginBottom: 12,
+              borderRadius: 12,
+              flexDirection: 'column',
+              alignItems: 'stretch',
+            }}
+          >
+            <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'baseline' }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
+                <div className={styles.triageSummaryLabel}>{t('fuel.fraud.title')}</div>
+                <div className={styles.triageSummaryValue}>
+                  {fraudExceptionsLoading
+                    ? '…'
+                    : t('fuel.fraud.count', { count: fraudExceptions?.summary.openTotal ?? 0 })}
+                </div>
+                <p className={styles.muted} style={{ margin: '6px 0 0', fontSize: 12 }}>
+                  {t('fuel.fraud.hint', {
+                    cost: formatMoney(
+                      fraudExceptions?.summary.openCostMad ?? 0,
+                      lang,
+                      currency,
+                    ),
+                  })}
+                </p>
+              </div>
+              <div className={styles.triageFilterRow}>
+                {(['all', 'critical', 'high', 'medium', 'low'] as const).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={[
+                      styles.triageFilterBtn,
+                      fraudRiskFilter === id ? styles.triageFilterBtnActive : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')}
+                    onClick={() => setFraudRiskFilter(id)}
+                  >
+                    {t(`fuel.fraud.risk.${id}`)}
+                    {id !== 'all' && (fraudExceptions?.summary.byRisk?.[id] || 0) > 0
+                      ? ` (${fraudExceptions?.summary.byRisk?.[id]})`
+                      : ''}
+                  </button>
+                ))}
+              </div>
+            </div>
+            {!fraudExceptionsLoading && fraudItems.length > 0 ? (
+              <ul
+                className={styles.skeletonList}
+                style={{ listStyle: 'none', padding: 0, margin: '12px 0 0' }}
+              >
+                {fraudItems.slice(0, 8).map((item) => (
+                  <li
+                    key={item.transactionId}
+                    style={{
+                      display: 'flex',
+                      gap: 12,
+                      flexWrap: 'wrap',
+                      alignItems: 'center',
+                      marginBottom: 8,
+                    }}
+                  >
+                    <strong>{item.plate || item.vehicleId}</strong>
+                    <span className={styles.muted}>
+                      {t(`fuel.fraud.risk.${item.risk}`)} · {t('fuel.fraud.score', {
+                        score: item.telematicsMatchScore,
+                      })}{' '}
+                      · {formatMoney(item.costMad, lang, currency)} ·{' '}
+                      {t(`fuel.fraud.recon.${item.reconciliationStatus}`, {
+                        defaultValue: item.reconciliationStatus,
+                      })}
+                      {item.flags?.length
+                        ? ` · ${item.flags
+                            .slice(0, 3)
+                            .map((f) => t(`fuel.fraud.flag.${f}`, { defaultValue: f }))
+                            .join(', ')}`
+                        : ''}
+                    </span>
+                    <span style={{ marginInlineStart: 'auto', display: 'flex', gap: 8 }}>
+                      {onOpenFraudVehicle ? (
+                        <button
+                          type="button"
+                          className={styles.linkBtn}
+                          onClick={() => onOpenFraudVehicle(item.vehicleId)}
+                        >
+                          {t('fuel.fraud.openVehicle')}
+                        </button>
+                      ) : null}
+                      {allowWrite && onResolveFraudException ? (
+                        <button
+                          type="button"
+                          className={styles.linkBtn}
+                          disabled={resolvingFraudId === item.transactionId}
+                          onClick={() => onResolveFraudException(item)}
+                        >
+                          {resolvingFraudId === item.transactionId
+                            ? t('common.loading')
+                            : t('fuel.fraud.resolve')}
+                        </button>
+                      ) : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : !fraudExceptionsLoading ? (
+              <p className={styles.muted} style={{ margin: '12px 0 0', fontSize: 13 }}>
+                {t('fuel.fraud.empty')}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
 
         {analytics ? (
           <>

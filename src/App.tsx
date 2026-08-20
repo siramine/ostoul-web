@@ -36,7 +36,7 @@ import type { NotificationItem } from './components/overlays';
 import type { ActionMenuItem } from './components/ui/ActionMenu';
 import { Button } from './components/ui/Button';
 import { NAV_GROUPS } from './data/nav';
-import type { ActiveTrip, AppView, AssignmentBlocker, FaultTriageItem, FaultTriageResult, OverviewAlert, StatusSegment, Vehicle } from './data/types';
+import type { ActiveTrip, AppView, AssignmentBlocker, FaultTriageItem, FaultTriageResult, FuelFraudException, FuelFraudExceptionsResult, OverviewAlert, StatusSegment, Vehicle } from './data/types';
 import type { RentalVehicleBlock } from './data/domains';
 import { api, ApiError } from './lib/api/client';
 import { fleetSize, fleetStatusSegments, isCountedVehicle, unpairedDeviceCount } from './lib/fleet';
@@ -587,6 +587,11 @@ function AuthenticatedApp() {
     pendingFile?: File;
   } | null>(null);
   const [fuelImportBusy, setFuelImportBusy] = useState(false);
+  const [fuelFraudExceptions, setFuelFraudExceptions] = useState<FuelFraudExceptionsResult | null>(
+    null,
+  );
+  const [fuelFraudLoading, setFuelFraudLoading] = useState(false);
+  const [resolvingFraudId, setResolvingFraudId] = useState<string | null>(null);
   const [currentOrg, setCurrentOrg] = useState<{
     id: string;
     name: string;
@@ -1663,8 +1668,10 @@ function AuthenticatedApp() {
       setFuelImportPreview(null);
       setFuelProbeSeries(null);
       setFuelProbeVehicleId('');
+      setFuelFraudExceptions(null);
       return;
     }
+    setFuelFraudLoading(true);
     void Promise.all([
       (() => {
         const month = currentCalendarMonthDateRange();
@@ -1677,8 +1684,9 @@ function AuthenticatedApp() {
         return api.fuelAnalyticsByVehicle(from, to);
       })(),
       api.listFuelSupplierMappings().catch(() => ({ items: [] as Record<string, unknown>[] })),
+      api.listFuelFraudExceptions({ limit: 50 }).catch(() => null),
     ])
-      .then(([s, by, maps]) => {
+      .then(([s, by, maps, fraud]) => {
         setFuelAnalytics(s);
         const rows = (by.items || []).map((r) => ({
           vehicleId: String(r.vehicleId || ''),
@@ -1700,11 +1708,50 @@ function AuthenticatedApp() {
             supplierName: String(m.supplierName || m.id || ''),
           })),
         );
+        if (fraud) {
+          setFuelFraudExceptions({
+            summary: {
+              openTotal: Number(fraud.summary?.openTotal || 0),
+              openCostMad: Number(fraud.summary?.openCostMad || 0),
+              byRisk: (fraud.summary?.byRisk || {}) as Record<string, number>,
+              byFlag: (fraud.summary?.byFlag || {}) as Record<string, number>,
+            },
+            items: (fraud.items || []).map((raw) => {
+              const r = raw as Record<string, unknown>;
+              return {
+                transactionId: String(r.transactionId || ''),
+                importId: r.importId ? String(r.importId) : undefined,
+                vehicleId: String(r.vehicleId || ''),
+                plate: String(r.plate || ''),
+                loggedAt: String(r.loggedAt || ''),
+                liters: Number(r.liters || 0),
+                costMad: Number(r.costMad || 0),
+                odometer: r.odometer != null ? Number(r.odometer) : undefined,
+                station: r.station ? String(r.station) : undefined,
+                cardNumber: r.cardNumber ? String(r.cardNumber) : undefined,
+                reconciliationStatus: String(r.reconciliationStatus || ''),
+                matchedFillEventId: r.matchedFillEventId
+                  ? String(r.matchedFillEventId)
+                  : undefined,
+                telematicsMatchScore: Number(r.telematicsMatchScore || 0),
+                risk: String(r.risk || 'low'),
+                flags: Array.isArray(r.flags) ? r.flags.map((f) => String(f)) : [],
+                fraudStatus: String(r.fraudStatus || 'open'),
+                fillDetectedAt: r.fillDetectedAt ? String(r.fillDetectedAt) : undefined,
+                fillEstLiters: r.fillEstLiters != null ? Number(r.fillEstLiters) : undefined,
+              } satisfies FuelFraudException;
+            }),
+          });
+        } else {
+          setFuelFraudExceptions(null);
+        }
       })
       .catch(() => {
         setFuelAnalytics(null);
         setFuelByVehicle([]);
-      });
+        setFuelFraudExceptions(null);
+      })
+      .finally(() => setFuelFraudLoading(false));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [app.view, app.apiConnected, app.entitlements]);
 
@@ -5404,6 +5451,70 @@ function AuthenticatedApp() {
           if (v) app.openVehicle(v);
           else app.navigate('vehicles');
         }}
+        fraudExceptions={
+          (app.entitlements || []).includes('fuel_analytics') ? fuelFraudExceptions : null
+        }
+        fraudExceptionsLoading={
+          (app.entitlements || []).includes('fuel_analytics') && fuelFraudLoading
+        }
+        resolvingFraudId={resolvingFraudId}
+        onOpenFraudVehicle={(vehicleId) => {
+          const v = app.vehicles.find((x) => x.id === vehicleId);
+          if (v) app.openVehicle(v);
+          else app.navigate('vehicles');
+        }}
+        onResolveFraudException={
+          allowDriverWrite && (app.entitlements || []).includes('fuel_analytics')
+            ? (item) => {
+                setResolvingFraudId(item.transactionId);
+                void api
+                  .resolveFuelFraudException(item.transactionId, {
+                    note: 'Resolved from fuel exception queue',
+                  })
+                  .then(async () => {
+                    app.pushToast({
+                      tone: 'success',
+                      title: 'Exception resolved',
+                      msg: item.plate || item.transactionId,
+                    });
+                    const fraud = await api.listFuelFraudExceptions({ limit: 50 });
+                    setFuelFraudExceptions({
+                      summary: {
+                        openTotal: Number(fraud.summary?.openTotal || 0),
+                        openCostMad: Number(fraud.summary?.openCostMad || 0),
+                        byRisk: (fraud.summary?.byRisk || {}) as Record<string, number>,
+                        byFlag: (fraud.summary?.byFlag || {}) as Record<string, number>,
+                      },
+                      items: (fraud.items || []).map((raw) => {
+                        const r = raw as Record<string, unknown>;
+                        return {
+                          transactionId: String(r.transactionId || ''),
+                          importId: r.importId ? String(r.importId) : undefined,
+                          vehicleId: String(r.vehicleId || ''),
+                          plate: String(r.plate || ''),
+                          loggedAt: String(r.loggedAt || ''),
+                          liters: Number(r.liters || 0),
+                          costMad: Number(r.costMad || 0),
+                          reconciliationStatus: String(r.reconciliationStatus || ''),
+                          telematicsMatchScore: Number(r.telematicsMatchScore || 0),
+                          risk: String(r.risk || 'low'),
+                          flags: Array.isArray(r.flags) ? r.flags.map((f) => String(f)) : [],
+                          fraudStatus: String(r.fraudStatus || 'open'),
+                        } satisfies FuelFraudException;
+                      }),
+                    });
+                  })
+                  .catch((e) =>
+                    app.pushToast({
+                      tone: 'danger',
+                      title: 'Resolve failed',
+                      msg: e instanceof Error ? e.message : 'Request failed',
+                    }),
+                  )
+                  .finally(() => setResolvingFraudId(null));
+              }
+            : undefined
+        }
       />
     );
   } else if (app.view === 'exceptions') {

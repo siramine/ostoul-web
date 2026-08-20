@@ -1272,7 +1272,40 @@
     "fullLevel": "Full",
     "noProbe": "No fuel probe on assigned device",
     "noProbeData": "No probe data in this range",
-    "theftTip": "Sudden drop while stationary — possible fuel theft. Check the vehicle and recent alerts."
+    "theftTip": "Sudden drop while stationary — possible fuel theft. Check the vehicle and recent alerts.",
+    "fraud": {
+      "title": "Fuel exception queue",
+      "count_one": "{{count}} open exception",
+      "count_other": "{{count}} open exceptions",
+      "hint": "Imported card rows needing review · {{cost}} at risk. Telematics match is free-flow GPS/probe, not issuer auth.",
+      "empty": "No open fuel exceptions.",
+      "score": "Match {{score}}",
+      "resolve": "Resolve",
+      "openVehicle": "Open vehicle",
+      "risk": {
+        "all": "All",
+        "critical": "Critical",
+        "high": "High",
+        "medium": "Medium",
+        "low": "Low"
+      },
+      "recon": {
+        "unmatched": "Unmatched",
+        "matched": "Matched",
+        "volume_mismatch": "Volume mismatch",
+        "dismissed": "Dismissed"
+      },
+      "flag": {
+        "unmatched": "Unmatched fill",
+        "volume_mismatch": "Volume variance",
+        "low_telematics_match": "Low telematics match",
+        "outside_hours": "Outside hours",
+        "outside_geofence": "Outside geofence",
+        "odometer_jump": "Odometer jump",
+        "over_liter_cap": "Over liter cap",
+        "no_fill_event": "No fill event"
+      }
+    }
   },
   "calendar": {
     "displayMode": "Display mode",

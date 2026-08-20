@@ -1247,7 +1247,40 @@
     "fullLevel": "Plein",
     "noProbe": "Pas de sonde carburant sur l'appareil assigné",
     "noProbeData": "Aucune donnée de sonde sur cette période",
-    "theftTip": "Baisse soudaine à l'arrêt — vol de carburant possible. Vérifiez le véhicule et les alertes récentes."
+    "theftTip": "Baisse soudaine à l'arrêt — vol de carburant possible. Vérifiez le véhicule et les alertes récentes.",
+    "fraud": {
+      "title": "File d'exceptions carburant",
+      "count_one": "{{count}} exception ouverte",
+      "count_other": "{{count}} exceptions ouvertes",
+      "hint": "Lignes carte importées à revoir · {{cost}} à risque. Le score télématique est GPS/sonde, pas une auth émetteur.",
+      "empty": "Aucune exception carburant ouverte.",
+      "score": "Correspondance {{score}}",
+      "resolve": "Résoudre",
+      "openVehicle": "Ouvrir le véhicule",
+      "risk": {
+        "all": "Toutes",
+        "critical": "Critique",
+        "high": "Élevé",
+        "medium": "Moyen",
+        "low": "Faible"
+      },
+      "recon": {
+        "unmatched": "Non apparié",
+        "matched": "Apparié",
+        "volume_mismatch": "Écart de volume",
+        "dismissed": "Ignoré"
+      },
+      "flag": {
+        "unmatched": "Plein non apparié",
+        "volume_mismatch": "Écart de volume",
+        "low_telematics_match": "Faible correspondance télématique",
+        "outside_hours": "Hors horaires",
+        "outside_geofence": "Hors géofence",
+        "odometer_jump": "Saut d'odomètre",
+        "over_liter_cap": "Plafond litres dépassé",
+        "no_fill_event": "Aucun événement de plein"
+      }
+    }
   },
   "calendar": {
     "displayMode": "Mode d'affichage",
