@@ -281,9 +281,15 @@ export function JobDetailView({
     suggestedStopIds: string[];
     savings: { durationS: number; distanceM: number };
   } | null>(null);
-  const [linkOpens, setLinkOpens] = useState<Record<string, { opens: number; lastViewedAt?: string }>>(
-    {},
-  );
+  const [jobLinkAnalytics, setJobLinkAnalytics] = useState<
+    Array<{
+      linkId: string;
+      label?: string;
+      opens: number;
+      lastViewedAt?: string;
+    }>
+  >([]);
+  const [jobAnalyticsLoading, setJobAnalyticsLoading] = useState(false);
 
   useEffect(() => {
     setOptSuggest(null);
@@ -292,26 +298,32 @@ export function JobDetailView({
 
   useEffect(() => {
     if (!trackingAnalyticsEnabled || !job.id) {
-      setLinkOpens({});
+      setJobLinkAnalytics([]);
+      setJobAnalyticsLoading(false);
       return;
     }
     let cancelled = false;
+    setJobAnalyticsLoading(true);
     void api
       .getJobTrackingLinksAnalytics(job.id)
       .then((res) => {
         if (cancelled) return;
-        const map: Record<string, { opens: number; lastViewedAt?: string }> = {};
-        for (const row of res.links || []) {
-          if (!row.linkId) continue;
-          map[row.linkId] = {
-            opens: row.opens ?? 0,
-            lastViewedAt: row.lastViewedAt,
-          };
-        }
-        setLinkOpens(map);
+        setJobLinkAnalytics(
+          (res.links || [])
+            .filter((row) => row.linkId)
+            .map((row) => ({
+              linkId: row.linkId!,
+              label: row.label,
+              opens: row.opens ?? 0,
+              lastViewedAt: row.lastViewedAt,
+            })),
+        );
       })
       .catch(() => {
-        if (!cancelled) setLinkOpens({});
+        if (!cancelled) setJobLinkAnalytics([]);
+      })
+      .finally(() => {
+        if (!cancelled) setJobAnalyticsLoading(false);
       });
     return () => {
       cancelled = true;
@@ -1183,9 +1195,6 @@ export function JobDetailView({
                               when: formatDateTime(link.expiresAt, i18n.language),
                             })}`
                           : ''}
-                        {trackingAnalyticsEnabled && linkOpens[link.id]
-                          ? ` · ${t('tracking.opens', { count: linkOpens[link.id].opens })}`
-                          : ''}
                       </div>
                       {url && !revoked && !expired ? (
                         <div className={styles.muted} style={{ marginTop: 4, wordBreak: 'break-all' }}>
@@ -1232,6 +1241,42 @@ export function JobDetailView({
             </ul>
           )}
         </section>
+
+        {trackingAnalyticsEnabled ? (
+          <section className={styles.panel}>
+            <h2 className={styles.panelTitle}>{t('tracking.shareAnalyticsTitle')}</h2>
+            {jobAnalyticsLoading ? (
+              <p className={styles.muted}>{t('tracking.shareAnalyticsLoading')}</p>
+            ) : jobLinkAnalytics.length === 0 ? (
+              <p className={styles.muted}>{t('tracking.shareAnalyticsNoViews')}</p>
+            ) : (
+              <ul className={styles.exceptionList}>
+                {jobLinkAnalytics.map((row) => {
+                  const link = (trackingLinks || []).find((l) => l.id === row.linkId);
+                  const label = row.label || link?.label || row.linkId;
+                  return (
+                    <li key={row.linkId} className={styles.exceptionItem}>
+                      <div>
+                        <strong>{label}</strong>
+                        <div className={styles.muted}>
+                          {t('tracking.opens', { count: row.opens })}
+                          {row.lastViewedAt
+                            ? ` · ${t('tracking.shareAnalyticsLastViewed', {
+                                when: formatDateTime(row.lastViewedAt, i18n.language),
+                              })}`
+                            : ` · ${t('tracking.shareAnalyticsNeverViewed')}`}
+                        </div>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className={styles.mutedNote} style={{ marginTop: 10, marginBottom: 0 }}>
+              {t('tracking.shareAnalyticsHonesty')}
+            </p>
+          </section>
+        ) : null}
 
         <section className={styles.panel}>
           <h2 className={styles.panelTitle}>{t('jobs.timeline')}</h2>

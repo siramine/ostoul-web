@@ -5949,6 +5949,7 @@ function AuthenticatedApp() {
     content = (
       <FieldServiceProofPacksView
         planRequired={!(app.entitlements || []).includes('field_service')}
+        shareAnalyticsEnabled={(app.entitlements || []).includes('tracking_links')}
         onOpenBilling={() => app.navigate('billing')}
         onOpenJob={(id) => app.openJob(id)}
         onOpenPresets={() => app.navigate('fieldServicePresets')}

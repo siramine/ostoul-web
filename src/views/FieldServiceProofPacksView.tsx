@@ -6,12 +6,16 @@ import type { DataTableColumn, DataTableRow } from '../components/ui/DataTable';
 import { EmptyState } from '../components/ui/EmptyState';
 import { FilterMenu } from '../components/ui/FilterMenu';
 import { PageHeader } from '../components/ui/PageHeader';
+import { Panel } from '../components/ui/Panel';
+import { SegmentedControl } from '../components/ui/SegmentedControl';
 import { api } from '../lib/api/client';
 import { jobMeta } from '../lib/meta';
 import styles from './views.module.css';
 
 export interface FieldServiceProofPacksViewProps {
   planRequired?: boolean;
+  /** Pro+ `tracking_links` entitlement — tenant share analytics rollup. */
+  shareAnalyticsEnabled?: boolean;
   onOpenBilling?: () => void;
   onOpenJob?: (jobId: string) => void;
   onOpenPresets?: () => void;
@@ -37,12 +41,23 @@ type TemplateRow = {
   isDefault?: boolean;
 };
 
+type ShareAnalyticsRollup = {
+  days?: number;
+  asOf?: string;
+  opens?: number;
+  linksOpened?: number;
+  linksActive?: number;
+  topJobs?: Array<{ jobId?: string; reference?: string; opens?: number }>;
+  honesty?: string;
+};
+
 function todayISODate(): string {
   return new Date().toISOString().slice(0, 10);
 }
 
 export function FieldServiceProofPacksView({
   planRequired,
+  shareAnalyticsEnabled,
   onOpenBilling,
   onOpenJob,
   onOpenPresets,
@@ -58,11 +73,9 @@ export function FieldServiceProofPacksView({
   const [shareMsg, setShareMsg] = useState<string | null>(null);
   const [templates, setTemplates] = useState<TemplateRow[]>([]);
   const [templateId, setTemplateId] = useState('');
-  const [analytics, setAnalytics] = useState<{
-    opens?: number;
-    linksOpened?: number;
-    honesty?: string;
-  } | null>(null);
+  const [analyticsDays, setAnalyticsDays] = useState<7 | 30>(7);
+  const [analytics, setAnalytics] = useState<ShareAnalyticsRollup | null>(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(false);
 
   const loadTemplates = useCallback(async () => {
     if (planRequired) {
@@ -110,23 +123,28 @@ export function FieldServiceProofPacksView({
   }, [loadTemplates]);
 
   useEffect(() => {
-    if (planRequired) {
+    if (planRequired || !shareAnalyticsEnabled) {
       setAnalytics(null);
+      setAnalyticsLoading(false);
       return;
     }
     let cancelled = false;
+    setAnalyticsLoading(true);
     void api
-      .getTrackingLinksAnalytics(7)
+      .getTrackingLinksAnalytics(analyticsDays)
       .then((res) => {
         if (!cancelled) setAnalytics(res);
       })
       .catch(() => {
         if (!cancelled) setAnalytics(null);
+      })
+      .finally(() => {
+        if (!cancelled) setAnalyticsLoading(false);
       });
     return () => {
       cancelled = true;
     };
-  }, [planRequired]);
+  }, [planRequired, shareAnalyticsEnabled, analyticsDays]);
 
   const downloadPack = useCallback(
     async (jobId: string, format?: 'zip' | 'pdf') => {
@@ -274,14 +292,98 @@ export function FieldServiceProofPacksView({
         }
       />
       <div className={styles.jobsBody}>
-        {analytics ? (
-          <p className={styles.muted}>
-            {t('tracking.shareAnalyticsSummary', {
-              opens: analytics.opens ?? 0,
-              links: analytics.linksOpened ?? 0,
-            })}
-            {analytics.honesty ? ` — ${analytics.honesty}` : ''}
-          </p>
+        {shareAnalyticsEnabled ? (
+          <Panel
+            title={t('tracking.shareAnalyticsTitle')}
+            className={styles.panelPad}
+            action={
+              <SegmentedControl
+                aria-label={t('tracking.shareAnalyticsRange')}
+                value={String(analyticsDays)}
+                onChange={(v) => setAnalyticsDays(v === '30' ? 30 : 7)}
+                options={[
+                  { value: '7', label: t('tracking.shareAnalyticsDays7') },
+                  { value: '30', label: t('tracking.shareAnalyticsDays30') },
+                ]}
+              />
+            }
+          >
+            <div
+              className={styles.statsGrid}
+              style={{ gridTemplateColumns: 'repeat(3, minmax(0, 1fr))' }}
+            >
+              <div className={styles.statCard}>
+                <div className={styles.statLabel}>{t('tracking.shareAnalyticsOpens')}</div>
+                <div className={styles.statValueRow}>
+                  <span className={styles.statValue}>
+                    {analyticsLoading ? '—' : (analytics?.opens ?? 0)}
+                  </span>
+                </div>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statLabel}>{t('tracking.shareAnalyticsLinksOpened')}</div>
+                <div className={styles.statValueRow}>
+                  <span className={styles.statValue}>
+                    {analyticsLoading ? '—' : (analytics?.linksOpened ?? 0)}
+                  </span>
+                </div>
+              </div>
+              <div className={styles.statCard}>
+                <div className={styles.statLabel}>{t('tracking.shareAnalyticsLinksActive')}</div>
+                <div className={styles.statValueRow}>
+                  <span className={styles.statValue}>
+                    {analyticsLoading ? '—' : (analytics?.linksActive ?? 0)}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <h3 className={styles.panelTitle} style={{ marginTop: 4 }}>
+              {t('tracking.shareAnalyticsTopJobs')}
+            </h3>
+            {analyticsLoading ? (
+              <p className={styles.muted}>{t('tracking.shareAnalyticsLoading')}</p>
+            ) : (analytics?.topJobs?.length ?? 0) === 0 ? (
+              <p className={styles.muted}>{t('tracking.shareAnalyticsNoTopJobs')}</p>
+            ) : (
+              <ul className={styles.exceptionList}>
+                {(analytics?.topJobs || []).map((row) => {
+                  const jobId = row.jobId || '';
+                  const label = row.reference || jobId || '—';
+                  const clickable = Boolean(jobId && onOpenJob);
+                  return (
+                    <li
+                      key={jobId || label}
+                      className={styles.exceptionItem}
+                      onClick={clickable ? () => onOpenJob!(jobId) : undefined}
+                      onKeyDown={
+                        clickable
+                          ? (e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                onOpenJob!(jobId);
+                              }
+                            }
+                          : undefined
+                      }
+                      role={clickable ? 'button' : undefined}
+                      tabIndex={clickable ? 0 : undefined}
+                      style={clickable ? { cursor: 'pointer' } : undefined}
+                    >
+                      <div>
+                        <strong>{label}</strong>
+                      </div>
+                      <div className={styles.muted}>
+                        {t('tracking.opens', { count: row.opens ?? 0 })}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            <p className={styles.mutedNote} style={{ marginTop: 12, marginBottom: 0 }}>
+              {analytics?.honesty || t('tracking.shareAnalyticsHonesty')}
+            </p>
+          </Panel>
         ) : null}
         <div className={styles.listToolbar}>
           <label className={styles.ccField}>
