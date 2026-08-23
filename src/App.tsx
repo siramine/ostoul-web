@@ -132,6 +132,7 @@ import {
   FieldServiceBoardView,
   FieldServicePresetsView,
   FieldServiceProofPacksView,
+  HardwareLifecycleView,
   FieldServiceProofTemplatesView,
   FieldServiceSLAReportView,
   ProfileSettingsView,
@@ -3491,6 +3492,7 @@ function AuthenticatedApp() {
       driverSafety: 'driver_safety',
       fuelLogs: 'dispatch',
       hardwareStock: 'hardware_stock',
+      hardwareLifecycle: 'hardware_stock',
       warranties: 'warranty',
       rma: 'warranty',
       tickets: 'support',
@@ -6104,6 +6106,20 @@ function AuthenticatedApp() {
                 msg: e instanceof Error ? e.message : 'Request failed',
               }),
             );
+        }}
+      />
+    );
+  } else if (app.view === 'hardwareLifecycle') {
+    content = (
+      <HardwareLifecycleView
+        planRequired={!(app.entitlements || []).includes('hardware_stock')}
+        onOpenBilling={() => app.navigate('billing')}
+        onOpenInstall={() => app.navigate('install')}
+        onOpenStock={() => app.navigate('hardwareStock')}
+        onOpenRma={() => app.navigate('rma')}
+        onOpenDevice={(id) => {
+          const dev = (app.devices || []).find((d) => d.id === id);
+          if (dev) app.openDevice(dev);
         }}
       />
     );

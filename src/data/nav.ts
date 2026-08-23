@@ -122,6 +122,7 @@ export const NAV_GROUPS: NavGroup[] = [
     group: 'Field ops',
     items: [
       { id: 'hardwareStock', label: 'Hardware stock', icon: 'box' },
+      { id: 'hardwareLifecycle', label: 'Hardware lifecycle', icon: 'activity' },
       { id: 'warranties', label: 'Warranties', icon: 'shield-check' },
       { id: 'rma', label: 'RMA', icon: 'rotate-cw' },
       { id: 'install', label: 'Install', icon: 'hard-hat' },

@@ -26,6 +26,7 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   complianceDocTypes: 'maintenance_depth',
   maintenanceReminders: 'maintenance_depth',
   hardwareStock: 'hardware_stock',
+  hardwareLifecycle: 'hardware_stock',
   warranties: 'warranty',
   rma: 'warranty',
   install: 'install_workflow',

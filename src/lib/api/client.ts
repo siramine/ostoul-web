@@ -3223,6 +3223,88 @@ export const api = {
     });
   },
 
+  getHardwareLifecycleSummary(days?: 7 | 30) {
+    const sp = new URLSearchParams();
+    if (days === 30) sp.set('days', '30');
+    const q = sp.toString();
+    return request<{
+      days?: number;
+      asOf?: string;
+      stock?: {
+        itemsByStatus?: Array<{ status?: string; count?: number }>;
+        simsByStatus?: Array<{ status?: string; count?: number }>;
+      };
+      installs?: {
+        started?: number;
+        completed?: number;
+        passed?: number;
+        failed?: number;
+      };
+      fleet?: {
+        assignedDevices?: number;
+        unassignedDevices?: number;
+        online?: number;
+        stale?: number;
+        offline?: number;
+      };
+      rma?: { open?: number; openedInWindow?: number; closedInWindow?: number };
+      warranty?: { active?: number; expiringSoon?: number };
+      simAlerts?: { total?: number; byKind?: Record<string, number> };
+      topFailedInstalls?: Array<{
+        sessionId?: string;
+        deviceId?: string;
+        vehicleId?: string;
+        finishedAt?: string;
+      }>;
+      honesty?: string;
+    }>(`/hardware-lifecycle/summary${q ? `?${q}` : ''}`);
+  },
+  getHardwareLifecycleDevice(deviceId: string) {
+    return request<Record<string, unknown>>(
+      `/hardware-lifecycle/devices/${encodeURIComponent(deviceId)}`,
+    );
+  },
+  getHardwareLifecycleSIMAlerts(kind?: string) {
+    const sp = new URLSearchParams();
+    if (kind) sp.set('kind', kind);
+    const q = sp.toString();
+    return request<{
+      items?: Array<{
+        simId?: string;
+        iccid?: string;
+        kind?: string;
+        deviceId?: string;
+        carrier?: string;
+      }>;
+    }>(`/hardware-lifecycle/sim-alerts${q ? `?${q}` : ''}`);
+  },
+  listHardwareLifecycleAccessories(params?: { deviceId?: string; vehicleId?: string }) {
+    const sp = new URLSearchParams();
+    if (params?.deviceId) sp.set('deviceId', params.deviceId);
+    if (params?.vehicleId) sp.set('vehicleId', params.vehicleId);
+    const q = sp.toString();
+    return request<{ items: Record<string, unknown>[] }>(
+      `/hardware-lifecycle/accessories${q ? `?${q}` : ''}`,
+    );
+  },
+  createHardwareLifecycleAccessory(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/hardware-lifecycle/accessories', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchHardwareLifecycleAccessory(id: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(`/hardware-lifecycle/accessories/${encodeURIComponent(id)}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
+  deleteHardwareLifecycleAccessory(id: string) {
+    return request<void>(`/hardware-lifecycle/accessories/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
+  },
+
   listWarranties() {
     return request<{ items: Record<string, unknown>[] }>('/warranties');
   },

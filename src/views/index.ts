@@ -147,6 +147,8 @@ export { FieldServicePresetsView } from './FieldServicePresetsView';
 export type { FieldServicePresetsViewProps } from './FieldServicePresetsView';
 export { FieldServiceProofPacksView } from './FieldServiceProofPacksView';
 export type { FieldServiceProofPacksViewProps } from './FieldServiceProofPacksView';
+export { HardwareLifecycleView } from './HardwareLifecycleView';
+export type { HardwareLifecycleViewProps } from './HardwareLifecycleView';
 export { FieldServiceProofTemplatesView } from './FieldServiceProofTemplatesView';
 export type { FieldServiceProofTemplatesViewProps } from './FieldServiceProofTemplatesView';
 export { FieldServiceSLAReportView } from './FieldServiceSLAReportView';

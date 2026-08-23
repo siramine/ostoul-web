@@ -40,6 +40,7 @@ export type AppView =
   | 'otaDetail'
   | 'assets'
   | 'hardwareStock'
+  | 'hardwareLifecycle'
   | 'warranties'
   | 'rma'
   | 'tickets'
