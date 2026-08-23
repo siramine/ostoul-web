@@ -63,6 +63,7 @@ export const NAV_ITEM_ENTITLEMENT: Record<string, string> = {
   fieldServiceBoard: 'field_service',
   fieldServicePresets: 'field_service',
   fieldServiceProofPacks: 'field_service',
+  fieldServiceProofTemplates: 'field_service',
   fieldServiceSlaReport: 'field_service',
   wasteContracts: 'waste',
   wasteRoutes: 'waste',

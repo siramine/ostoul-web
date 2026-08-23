@@ -19,6 +19,16 @@ export function getStoredLocale(): AppLocale {
   }
 }
 
+/** True when the user (or a prior visit) explicitly set ostoul_locale. */
+export function hasStoredLocale(): boolean {
+  try {
+    const stored = localStorage.getItem('ostoul_locale');
+    return stored != null && isAppLocale(stored);
+  } catch {
+    return false;
+  }
+}
+
 function applyDocumentLocale(locale: AppLocale) {
   document.documentElement.lang = locale;
   document.documentElement.dir = locale === 'ar' ? 'rtl' : 'ltr';

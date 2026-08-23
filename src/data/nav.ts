@@ -184,6 +184,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: 'fieldServiceBoard', label: 'Board', icon: 'file-text' },
       { id: 'fieldServicePresets', label: 'Presets', icon: 'clipboard-list' },
       { id: 'fieldServiceProofPacks', label: 'Proof packs', icon: 'scroll-text' },
+      { id: 'fieldServiceProofTemplates', label: 'Proof templates', icon: 'clipboard-list' },
       { id: 'fieldServiceSlaReport', label: 'SLA report', icon: 'scroll-text' },
     ],
   },
@@ -207,6 +208,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     group: 'Organization',
     items: [
+      { id: 'orgSettings', label: 'Organization', icon: 'building-2' },
       { id: 'branches', label: 'Branches', icon: 'map-pin' },
       { id: 'users', label: 'Users & Roles', icon: 'users' },
       { id: 'roles', label: 'Custom roles', icon: 'shield-check' },

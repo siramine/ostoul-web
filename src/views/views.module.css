@@ -1214,6 +1214,7 @@
   min-width: 0;
   min-height: 0;
   background: var(--canvas);
+  overflow: auto;
 }
 
 .sitesPlaceBanner {
@@ -4016,6 +4017,140 @@ textarea.input {
   .fuelLeadGrid,
   .fuelSectionGrid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* Settings pages (profile / org / prefs) */
+.settingsNarrow {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.settingsSection {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--elevated);
+  padding: 4px 18px 6px;
+}
+
+.settingsSectionHead {
+  padding: 14px 0 6px;
+}
+
+.settingsSectionTitle {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.settingsSectionHint {
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--text-2);
+}
+
+.settingsRows {
+  display: flex;
+  flex-direction: column;
+}
+
+.settingsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid var(--border);
+}
+
+.settingsRowStack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.settingsRowLabel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  flex: 1;
+}
+
+.settingsRowTitle {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.settingsRowHint {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.settingsRowControl {
+  flex: none;
+  min-width: 140px;
+  max-width: 280px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+}
+
+.settingsRowControlGrow {
+  max-width: none;
+  width: 100%;
+  justify-content: stretch;
+}
+
+.settingsRowControl .select,
+.settingsRowControl .input,
+.settingsRowControlGrow .select,
+.settingsRowControlGrow .input,
+.settingsRowControlGrow textarea.input {
+  width: 100%;
+  min-width: 0;
+}
+
+.settingsRowControlGrow textarea.input {
+  resize: vertical;
+  min-height: 64px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.settingsUpgrade {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 8px 0 16px;
+}
+
+.settingsDetailForm {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 4px 0 8px;
+}
+
+@media (max-width: 640px) {
+  .settingsRow {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .settingsRowControl {
+    min-width: 0;
+    max-width: none;
+    width: 100%;
+    justify-content: stretch;
   }
 }
 

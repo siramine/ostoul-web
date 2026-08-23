@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { OstoulMark } from '../components/brand/OstoulMark';
 import { EmptyState } from '../components/ui/EmptyState';
 import { api, ApiError } from '../lib/api/client';
-import { setAppLocale, type AppLocale, isAppLocale } from '../i18n';
+import { setAppLocale, type AppLocale, isAppLocale, hasStoredLocale } from '../i18n';
 import { LocationMap } from './LocationMap';
 import { LegalFooter } from './LegalPage';
 import styles from './views.module.css';
@@ -25,7 +25,7 @@ interface PublicStop {
 interface PublicView {
   tenantName: string;
   reference: string;
-  customerName: string;
+  customerName?: string;
   status: string;
   delayNotice?: string;
   etaEarliest?: string;
@@ -38,6 +38,7 @@ interface PublicView {
   freeFlow?: boolean;
   podAvailable?: boolean;
   expiresAt: string;
+  localeDefault?: string;
   branding?: {
     reportHeader?: string;
     reportFooter?: string;
@@ -172,6 +173,14 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
       try {
         const data = (await api.publicTrack(token)) as unknown as PublicView;
         if (cancelled) return;
+        if (
+          !hasStoredLocale() &&
+          data.localeDefault &&
+          isAppLocale(data.localeDefault) &&
+          i18n.language !== data.localeDefault
+        ) {
+          await setAppLocale(data.localeDefault);
+        }
         viewRef.current = data;
         setView(data);
         setError(null);
@@ -284,9 +293,9 @@ export function PublicTrackingPage({ token }: PublicTrackingPageProps) {
             {t('tracking.refreshError', { message: error })}
           </p>
         ) : null}
-        <h2 className={styles.pageTitleSm}>{view.reference || view.customerName}</h2>
+        <h2 className={styles.pageTitleSm}>{view.reference || view.customerName || view.tenantName}</h2>
         <p className={styles.pageSub}>
-          {view.customerName} · {trackJobStatusLabel(view.status, t)}
+          {[view.customerName, trackJobStatusLabel(view.status, t)].filter(Boolean).join(' · ')}
         </p>
         {view.delayNotice ? (
           <p className={styles.publicTrackDelay}>{view.delayNotice}</p>

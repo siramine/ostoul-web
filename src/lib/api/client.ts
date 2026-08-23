@@ -1859,6 +1859,52 @@ export const api = {
       body: '{}',
     });
   },
+  getTrackingLinksAnalytics(days?: 7 | 30) {
+    const sp = new URLSearchParams();
+    if (days === 30) sp.set('days', '30');
+    const q = sp.toString();
+    return request<{
+      days?: number;
+      asOf?: string;
+      opens?: number;
+      linksOpened?: number;
+      linksActive?: number;
+      topJobs?: Array<{ jobId?: string; reference?: string; opens?: number }>;
+      honesty?: string;
+    }>(`/tracking-links/analytics${q ? `?${q}` : ''}`);
+  },
+  getJobTrackingLinksAnalytics(jobId: string) {
+    return request<{
+      jobId?: string;
+      links?: Array<{
+        linkId?: string;
+        label?: string;
+        createdAt?: string;
+        expiresAt?: string;
+        revokedAt?: string;
+        opens?: number;
+        lastViewedAt?: string;
+      }>;
+    }>(`/tracking-links/by-job/${encodeURIComponent(jobId)}/analytics`);
+  },
+  getPortalSettings() {
+    return request<{
+      defaultLocale?: string;
+      visibilityHours?: number;
+      locationPrecisionM?: number;
+      showPod?: boolean;
+      showVehicleApprox?: boolean;
+      showCustomerName?: boolean;
+      showEtaWindow?: boolean;
+      updatedAt?: string;
+    }>('/portal/settings');
+  },
+  patchPortalSettings(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/portal/settings', {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    });
+  },
   publicTrack(token: string) {
     return request<Record<string, unknown>>(`/public/track/${encodeURIComponent(token)}`, {}, false);
   },
@@ -2253,9 +2299,14 @@ export const api = {
       { method: 'POST', body: JSON.stringify(body || {}) },
     );
   },
-  async downloadFieldServiceProofPack(jobId: string, format?: 'zip' | 'pdf') {
+  async downloadFieldServiceProofPack(
+    jobId: string,
+    format?: 'zip' | 'pdf',
+    templateId?: string,
+  ) {
     const sp = new URLSearchParams();
     if (format === 'pdf') sp.set('format', 'pdf');
+    if (templateId) sp.set('templateId', templateId);
     const q = sp.toString();
     const headers = new Headers();
     const token = getToken();
@@ -2280,6 +2331,26 @@ export const api = {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  },
+  listProofPackTemplates() {
+    return request<{ items: Record<string, unknown>[] }>('/field-service/proof-pack-templates');
+  },
+  createProofPackTemplate(body: Record<string, unknown>) {
+    return request<Record<string, unknown>>('/field-service/proof-pack-templates', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    });
+  },
+  patchProofPackTemplate(id: string, body: Record<string, unknown>) {
+    return request<Record<string, unknown>>(
+      `/field-service/proof-pack-templates/${encodeURIComponent(id)}`,
+      { method: 'PATCH', body: JSON.stringify(body) },
+    );
+  },
+  deleteProofPackTemplate(id: string) {
+    return request<void>(`/field-service/proof-pack-templates/${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    });
   },
   getFieldServiceSLAReport(params?: { from?: string; to?: string }) {
     const sp = new URLSearchParams();
@@ -2882,6 +2953,7 @@ export const api = {
         reportHeader?: string;
         reportFooter?: string;
         hasLogo?: boolean;
+        mfaRequired?: boolean;
       }>;
     }>('/orgs');
   },

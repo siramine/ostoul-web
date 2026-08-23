@@ -109,7 +109,10 @@ export type AppView =
   | 'jobTemplates'
   | 'jobSchedules'
   | 'jobFailureReasons'
-  | 'jobImport';
+  | 'jobImport'
+  | 'settings'
+  | 'orgSettings'
+  | 'fieldServiceProofTemplates';
 
 export type VehicleStatus =
   | 'moving'

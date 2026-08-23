@@ -15,6 +15,7 @@ export interface FieldServiceProofPacksViewProps {
   onOpenBilling?: () => void;
   onOpenJob?: (jobId: string) => void;
   onOpenPresets?: () => void;
+  onManageTemplates?: () => void;
 }
 
 type BoardRow = {
@@ -29,6 +30,13 @@ type BoardRow = {
   scheduledStart?: string;
 };
 
+type TemplateRow = {
+  id?: string;
+  name?: string;
+  locale?: string;
+  isDefault?: boolean;
+};
+
 function todayISODate(): string {
   return new Date().toISOString().slice(0, 10);
 }
@@ -38,6 +46,7 @@ export function FieldServiceProofPacksView({
   onOpenBilling,
   onOpenJob,
   onOpenPresets,
+  onManageTemplates,
 }: FieldServiceProofPacksViewProps) {
   const { t } = useTranslation();
   const [date, setDate] = useState(todayISODate);
@@ -47,6 +56,29 @@ export function FieldServiceProofPacksView({
   const [rows, setRows] = useState<BoardRow[]>([]);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [shareMsg, setShareMsg] = useState<string | null>(null);
+  const [templates, setTemplates] = useState<TemplateRow[]>([]);
+  const [templateId, setTemplateId] = useState('');
+  const [analytics, setAnalytics] = useState<{
+    opens?: number;
+    linksOpened?: number;
+    honesty?: string;
+  } | null>(null);
+
+  const loadTemplates = useCallback(async () => {
+    if (planRequired) {
+      setTemplates([]);
+      return;
+    }
+    try {
+      const res = await api.listProofPackTemplates();
+      const items = (res.items || []) as TemplateRow[];
+      setTemplates(items);
+      const def = items.find((x) => x.isDefault);
+      if (def?.id) setTemplateId(def.id);
+    } catch {
+      setTemplates([]);
+    }
+  }, [planRequired]);
 
   const load = useCallback(async () => {
     if (planRequired) {
@@ -73,17 +105,43 @@ export function FieldServiceProofPacksView({
     void load();
   }, [load]);
 
-  const downloadPack = useCallback(async (jobId: string, format?: 'zip' | 'pdf') => {
-    setBusyId(jobId);
-    setError(null);
-    try {
-      await api.downloadFieldServiceProofPack(jobId, format);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusyId(null);
+  useEffect(() => {
+    void loadTemplates();
+  }, [loadTemplates]);
+
+  useEffect(() => {
+    if (planRequired) {
+      setAnalytics(null);
+      return;
     }
-  }, []);
+    let cancelled = false;
+    void api
+      .getTrackingLinksAnalytics(7)
+      .then((res) => {
+        if (!cancelled) setAnalytics(res);
+      })
+      .catch(() => {
+        if (!cancelled) setAnalytics(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [planRequired]);
+
+  const downloadPack = useCallback(
+    async (jobId: string, format?: 'zip' | 'pdf') => {
+      setBusyId(jobId);
+      setError(null);
+      try {
+        await api.downloadFieldServiceProofPack(jobId, format, templateId || undefined);
+      } catch (e) {
+        setError(e instanceof Error ? e.message : String(e));
+      } finally {
+        setBusyId(null);
+      }
+    },
+    [templateId],
+  );
 
   const shareTracking = useCallback(async (jobId: string) => {
     setBusyId(jobId);
@@ -207,8 +265,24 @@ export function FieldServiceProofPacksView({
       <PageHeader
         title={t('fieldService.proofPacksTitle')}
         subtitle={t('fieldService.proofPacksSubtitle')}
+        actions={
+          onManageTemplates ? (
+            <Button variant="secondary" onClick={onManageTemplates}>
+              {t('fieldService.manageTemplates')}
+            </Button>
+          ) : undefined
+        }
       />
       <div className={styles.jobsBody}>
+        {analytics ? (
+          <p className={styles.muted}>
+            {t('tracking.shareAnalyticsSummary', {
+              opens: analytics.opens ?? 0,
+              links: analytics.linksOpened ?? 0,
+            })}
+            {analytics.honesty ? ` — ${analytics.honesty}` : ''}
+          </p>
+        ) : null}
         <div className={styles.listToolbar}>
           <label className={styles.ccField}>
             <span className={styles.ccFieldLabel}>{t('fieldService.date')}</span>
@@ -232,6 +306,23 @@ export function FieldServiceProofPacksView({
               { value: 'cancelled', label: jobMeta('cancelled')[0] },
             ]}
           />
+          <label className={styles.ccField}>
+            <span className={styles.ccFieldLabel}>{t('fieldService.template')}</span>
+            <select
+              className={styles.select}
+              value={templateId}
+              onChange={(e) => setTemplateId(e.target.value)}
+            >
+              <option value="">{t('fieldService.templateLegacy')}</option>
+              {templates.map((tmpl) => (
+                <option key={tmpl.id} value={tmpl.id}>
+                  {tmpl.name}
+                  {tmpl.isDefault ? ` (${t('fieldService.templateDefault')})` : ''}
+                  {tmpl.locale ? ` · ${tmpl.locale}` : ''}
+                </option>
+              ))}
+            </select>
+          </label>
           <Button variant="secondary" onClick={() => void load()}>
             {t('fieldService.refresh')}
           </Button>

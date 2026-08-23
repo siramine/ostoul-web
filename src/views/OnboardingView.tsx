@@ -39,7 +39,7 @@ export interface OnboardingViewProps {
 }
 
 const STEP_VIEWS: Record<string, string> = {
-  // org_profile opens the org editor from App (not a nav view)
+  org_profile: 'orgSettings',
   add_vehicles: 'vehicles',
   add_drivers: 'drivers',
   register_devices: 'devices',

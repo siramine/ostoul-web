@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import i18n, { getStoredLocale, isAppLocale, setAppLocale } from './i18n';
+import i18n, { getStoredLocale, isAppLocale } from './i18n';
 import { OstoulProvider, useOstoul } from './app/OstoulProvider';
 import { buildListModel, isListView } from './app/listModel';
 import {
@@ -51,7 +51,7 @@ import {
 } from './lib/jobs';
 import { ORG_TIMEZONE, latestRecordedAt, overviewUpdated } from './lib/overviewClock';
 import { fuelCostsAligned, currentCalendarMonthDateRange, dateRangeToHubQuery } from './lib/reportingHubReconciliation';
-import { subscribeWebPush, unsubscribeWebPush, webPushSupported } from './lib/webpush';
+import { subscribeWebPush, webPushSupported } from './lib/webpush';
 import { flushDriverMutationQueue } from './lib/offline/flush';
 import { setJobStatusQueued, submitDVIRQueued } from './lib/offline/driverMutations';
 import { isAllowedExternalRedirect } from './lib/security/redirectHosts';
@@ -80,19 +80,10 @@ import { formFile, formString } from './lib/forms/types';
 import { datetimeLocalToRFC3339, toDateTimeLocalValue } from './lib/forms/dates';
 import {
   commitOrgCurrency,
-  currencySelectOptions,
-  getStoredCurrency,
   isCurrencyCode,
   pendingCurrencyMigration,
   resolveOrgCurrency,
-  setStoredCurrency,
 } from './lib/currency';
-import {
-  listMapStyleOptions,
-  readStoredMapStyleId,
-  setStoredMapStyleId,
-  type MapStyleId,
-} from './lib/map/config';
 import { rememberTrackingUrl, trackingUrlPath } from './lib/trackingUrls';
 import { canAdmin, canDriverWrite, canWrite, isDriverRole } from './lib/rbac';
 import {
@@ -141,7 +132,10 @@ import {
   FieldServiceBoardView,
   FieldServicePresetsView,
   FieldServiceProofPacksView,
+  FieldServiceProofTemplatesView,
   FieldServiceSLAReportView,
+  ProfileSettingsView,
+  OrgPortalSettingsView,
   WasteContractsView,
   WasteRoutesView,
   WasteRunsView,
@@ -3414,7 +3408,10 @@ function AuthenticatedApp() {
       case 'fieldServiceBoard':
       case 'fieldServicePresets':
       case 'fieldServiceProofPacks':
+      case 'fieldServiceProofTemplates':
       case 'fieldServiceSlaReport':
+      case 'settings':
+      case 'orgSettings':
       case 'wasteContracts':
       case 'wasteRoutes':
       case 'wasteRuns':
@@ -3529,6 +3526,7 @@ function AuthenticatedApp() {
       fieldServiceBoard: 'field_service',
       fieldServicePresets: 'field_service',
       fieldServiceProofPacks: 'field_service',
+      fieldServiceProofTemplates: 'field_service',
       fieldServiceSlaReport: 'field_service',
       wasteContracts: 'waste',
       wasteRoutes: 'waste',
@@ -3788,349 +3786,6 @@ function AuthenticatedApp() {
         tone: 'danger',
         title: 'Package failed',
         msg: e instanceof Error ? e.message : 'Request failed',
-      });
-    }
-  };
-
-  const openSettings = async () => {
-    const mapOpts = listMapStyleOptions().map((o) => ({
-      value: o.id,
-      label: t(`map.styles.${o.labelKey}`),
-    }));
-    let orgCurrency = getStoredCurrency();
-    let orgName = currentOrg?.name || '';
-    let mfaRequired = false;
-    let mfaEnabled = false;
-    let vapidPublicKey = '';
-    try {
-      const res = await api.listOrgs();
-      const tid = app.apiUser?.tenantId;
-      const match =
-        res.items?.find((o) => o.id === tid) || res.items?.[0] || null;
-      if (match) {
-        orgName = match.name;
-        orgCurrency = resolveOrgCurrency(match.currency);
-        mfaRequired = Boolean(
-          (match as { mfaRequired?: boolean }).mfaRequired,
-        );
-      }
-    } catch {
-      /* keep local cache */
-    }
-    try {
-      const me = await api.me();
-      mfaEnabled = Boolean(me.mfaEnabled);
-      vapidPublicKey = me.vapidPublicKey || '';
-    } catch {
-      /* ignore */
-    }
-    const values = await app.openForm(
-      editFormSpecs.appSettings({
-        theme: app.theme,
-        density: app.density,
-        account: app.apiUserEmail || app.apiUser?.name || undefined,
-        notifyEmail: app.notificationPrefs.email,
-        emailProvider: app.notifyProviders.email,
-        notifyWebPush: app.notificationPrefs.webpush,
-        webPushProvider: app.notifyProviders.webpush,
-        locale: getStoredLocale(),
-        currency: orgCurrency,
-        currencyOptions: currencySelectOptions(),
-        mapStyle: readStoredMapStyleId(),
-        mapStyleOptions: mapOpts,
-        mfaEnabled,
-        mfaRequired,
-        canAdminMfaPolicy: allowAdmin,
-      }),
-    );
-    if (!values) return;
-    const theme = formString(values, 'theme');
-    const density = formString(values, 'density');
-    const locale = formString(values, 'locale');
-    const currency = formString(values, 'currency');
-    const mapStyle = formString(values, 'mapStyle');
-    if (theme === 'light' || theme === 'dark') {
-      app.setTheme(theme);
-    }
-    if (density === 'calm' || density === 'operational') {
-      app.setDensity(density);
-    }
-    if (isCurrencyCode(currency)) {
-      if (allowAdmin && orgName) {
-        try {
-          const mfaRequiredVal = formString(values, 'mfaRequired');
-          const updated = await api.patchOrg({
-            name: orgName,
-            currency,
-            ...(mfaRequiredVal === 'true' || mfaRequiredVal === 'false'
-              ? { mfaRequired: mfaRequiredVal === 'true' }
-              : {}),
-          });
-          const next = updated.currency || currency;
-          commitOrgCurrency(isCurrencyCode(next) ? next : currency);
-          setCurrentOrg((prev) =>
-            prev
-              ? { ...prev, currency: isCurrencyCode(next) ? next : currency }
-              : prev,
-          );
-        } catch (e) {
-          app.pushToast({
-            tone: 'danger',
-            title: 'Currency not saved',
-            msg: e instanceof Error ? e.message : 'Request failed',
-          });
-          return;
-        }
-      } else if (allowAdmin) {
-        commitOrgCurrency(currency);
-      } else {
-        // Viewers keep a local display preference until an admin sets org currency.
-        setStoredCurrency(currency);
-      }
-    }
-    if (
-      mapStyle === 'bright' ||
-      mapStyle === 'liberty' ||
-      mapStyle === 'positron' ||
-      mapStyle === 'dark' ||
-      mapStyle === 'fiord' ||
-      mapStyle === 'custom'
-    ) {
-      setStoredMapStyleId(mapStyle as MapStyleId);
-    }
-    if (isAppLocale(locale)) {
-      try {
-        await setAppLocale(locale);
-        await api.patchLocale(locale).catch(() => undefined);
-      } catch {
-        /* ignore */
-      }
-    }
-    const wantEmail = formString(values, 'notifyEmail') === 'on';
-    const wantPush = formString(values, 'notifyWebPush') === 'on';
-    const hadPush = app.notificationPrefs.webpush;
-    if (
-      wantEmail !== app.notificationPrefs.email ||
-      wantPush !== hadPush
-    ) {
-      try {
-        const prefs = await api.updateNotificationPrefs({
-          email: wantEmail,
-          webpush: wantPush,
-        });
-        app.setNotificationPrefs(prefs);
-      } catch (e) {
-        app.pushToast({
-          tone: 'danger',
-          title: 'Prefs not saved',
-          msg: e instanceof Error ? e.message : 'Request failed',
-        });
-      }
-    }
-    if (wantPush && app.notifyProviders.webpush) {
-      if (!webPushSupported()) {
-        app.pushToast({
-          tone: 'danger',
-          title: t('forms.app-settings.fields.notifyWebPush'),
-          msg: t('forms.app-settings.hint.notifyWebPushUnsupported'),
-        });
-      } else {
-        try {
-          await subscribeWebPush(vapidPublicKey);
-        } catch (e) {
-          app.pushToast({
-            tone: 'danger',
-            title: t('forms.app-settings.fields.notifyWebPush'),
-            msg: e instanceof Error ? e.message : t('forms.app-settings.hint.notifyWebPushFailed'),
-          });
-        }
-      }
-    } else if (!wantPush && hadPush) {
-      try {
-        await unsubscribeWebPush();
-      } catch {
-        /* already unsubscribed */
-      }
-    }
-    const currentPassword = formString(values, 'currentPassword');
-    const newPassword = formString(values, 'newPassword');
-    if (currentPassword || newPassword) {
-      if (!currentPassword || !newPassword) {
-        app.pushToast({
-          tone: 'danger',
-          title: t('auth.changePassword.title'),
-          msg: t('auth.changePassword.bothRequired'),
-        });
-        return;
-      }
-      if (newPassword.length < 12) {
-        app.pushToast({
-          tone: 'danger',
-          title: t('auth.changePassword.title'),
-          msg: t('auth.passwordHint'),
-        });
-        return;
-      }
-      try {
-        await api.changePassword({ currentPassword, newPassword });
-        app.pushToast({
-          tone: 'success',
-          title: t('auth.changePassword.title'),
-          msg: t('auth.changePassword.success'),
-        });
-      } catch (e) {
-        app.pushToast({
-          tone: 'danger',
-          title: t('auth.changePassword.title'),
-          msg: e instanceof ApiError ? e.message : t('auth.changePassword.failed'),
-        });
-        return;
-      }
-    }
-    const mfaAction = formString(values, 'mfaAction');
-    if (mfaAction === 'enroll') {
-      try {
-        const setup = await api.mfaTotpSetup();
-        const code = await app.prompt({
-          title: t('auth.mfa.enrollLead'),
-          message: `${t('auth.mfa.scanOrEnter')}\n${setup.secret}`,
-          placeholder: t('auth.mfa.code'),
-          confirmLabel: t('auth.mfa.verify'),
-        });
-        if (!code) return;
-        const confirmed = await api.mfaTotpConfirm(code.trim());
-        const codes = confirmed.backupCodes?.join(', ') || '';
-        app.pushToast({
-          tone: 'success',
-          title: t('auth.mfa.enabled'),
-          msg: codes
-            ? `${t('auth.mfa.backupHint')} ${codes}`
-            : t('auth.mfa.enabled'),
-        });
-      } catch (e) {
-        app.pushToast({
-          tone: 'danger',
-          title: t('auth.mfa.setupFailed'),
-          msg: e instanceof Error ? e.message : t('auth.mfa.failed'),
-        });
-        return;
-      }
-    } else if (mfaAction === 'disable') {
-      const password = formString(values, 'currentPassword');
-      if (!password) {
-        app.pushToast({
-          tone: 'danger',
-          title: t('auth.mfa.disableTitle'),
-          msg: t('auth.mfa.disableNeedPassword'),
-        });
-        return;
-      }
-      try {
-        await api.mfaTotpDisable({ password });
-        app.pushToast({
-          tone: 'success',
-          title: t('auth.mfa.disabled'),
-          msg: t('auth.mfa.disabledMsg'),
-        });
-      } catch (e) {
-        app.pushToast({
-          tone: 'danger',
-          title: t('auth.mfa.disableTitle'),
-          msg: e instanceof Error ? e.message : t('auth.mfa.failed'),
-        });
-        return;
-      }
-    }
-    if (formString(values, 'action') === 'logout') {
-      await app.logout();
-      return;
-    }
-    app.pushToast({
-      tone: 'success',
-      title: 'Settings saved',
-      msg: 'Preferences updated.',
-    });
-  };
-
-  const openOrgProfile = async () => {
-    if (!requireApi()) return;
-    if (!allowAdmin) {
-      app.pushToast({
-        tone: 'danger',
-        title: 'Not allowed',
-        msg: 'Your role cannot create or modify this resource.',
-      });
-      return;
-    }
-    try {
-      const res = await api.listOrgs();
-      const tid = app.apiUser?.tenantId;
-      const match =
-        res.items?.find((o) => o.id === tid) ||
-        (currentOrg ? { id: currentOrg.id, name: currentOrg.name, plan: currentOrg.plan } : null) ||
-        res.items?.[0] ||
-        null;
-      if (!match) {
-        app.pushToast({
-          tone: 'info',
-          title: 'No organizations',
-          msg: 'Your user has no tenant memberships.',
-        });
-        return;
-      }
-      const brandingEnabled = (app.entitlements || []).includes('org_branding');
-      const values = await app.openForm(
-        editFormSpecs.orgProfile({
-          name: match.name,
-          plan: match.plan,
-          orgId: match.id,
-          reportHeader: match.reportHeader,
-          reportFooter: match.reportFooter,
-          hasLogo: !!match.hasLogo,
-          brandingEnabled,
-        }),
-      );
-      if (!values) return;
-      const name = formString(values, 'name').trim();
-      if (!name) return;
-      const patchBody: {
-        name: string;
-        updateBranding?: boolean;
-        reportHeader?: string;
-        reportFooter?: string;
-      } = { name };
-      if (brandingEnabled) {
-        patchBody.updateBranding = true;
-        patchBody.reportHeader = formString(values, 'reportHeader');
-        patchBody.reportFooter = formString(values, 'reportFooter');
-      }
-      const updated = await api.patchOrg(patchBody);
-      if (brandingEnabled) {
-        const clearLogo = formString(values, 'clearLogo') === 'clear';
-        const logo = formFile(values, 'logo');
-        if (clearLogo) {
-          await api.deleteOrgLogo();
-        } else if (logo) {
-          await api.uploadOrgLogo(logo);
-        }
-      }
-      setCurrentOrg({
-        id: updated.id,
-        name: updated.name,
-        plan: updated.plan ?? match.plan,
-      });
-      app.pushToast({
-        tone: 'success',
-        title: 'Organization updated',
-        msg: brandingEnabled
-          ? 'Organization profile and branding saved.'
-          : 'Organization profile saved.',
-      });
-    } catch (e) {
-      app.pushToast({
-        tone: 'danger',
-        title: 'Update failed',
-        msg: e instanceof ApiError ? e.message : e instanceof Error ? e.message : 'Request failed',
       });
     }
   };
@@ -5139,6 +4794,46 @@ function AuthenticatedApp() {
         }}
       />
     );
+  } else if (app.view === 'settings') {
+    content = (
+      <ProfileSettingsView
+        theme={app.theme}
+        density={app.density}
+        accountLabel={app.apiUserEmail || app.apiUser?.name || undefined}
+        notifyEmail={app.notificationPrefs.email}
+        notifyWebPush={app.notificationPrefs.webpush}
+        emailProvider={app.notifyProviders.email}
+        webPushProvider={app.notifyProviders.webpush}
+        allowAdmin={allowAdmin}
+        orgName={currentOrg?.name}
+        onTheme={app.setTheme}
+        onDensity={app.setDensity}
+        onNotificationPrefs={(prefs) =>
+          app.setNotificationPrefs({
+            ...app.notificationPrefs,
+            email: prefs.email,
+            webpush: prefs.webpush,
+          })
+        }
+        onOrgCurrency={(currency) =>
+          setCurrentOrg((prev) => (prev ? { ...prev, currency } : prev))
+        }
+        onPrompt={(opts) => app.prompt(opts)}
+        onToast={(toast) => app.pushToast(toast)}
+        onLogout={() => app.logout()}
+      />
+    );
+  } else if (app.view === 'orgSettings') {
+    content = (
+      <OrgPortalSettingsView
+        allowAdmin={allowAdmin}
+        brandingEnabled={(app.entitlements || []).includes('org_branding')}
+        portalEnabled={(app.entitlements || []).includes('tracking_links')}
+        onOrgUpdated={(org) => setCurrentOrg(org)}
+        onToast={(toast) => app.pushToast(toast)}
+        onOpenBilling={() => app.navigate('billing')}
+      />
+    );
   } else if (app.view === 'job' && (jobDetailLoading || !jobDetail)) {
     content = (
       <div style={{ padding: 24, color: 'var(--muted)', fontSize: 13 }}>
@@ -5306,6 +5001,7 @@ function AuthenticatedApp() {
           })();
         }}
         trackingLinks={jobTrackingLinks}
+        trackingAnalyticsEnabled={(app.entitlements || []).includes('tracking_links')}
         onCopyTrackingLink={() => {
           app.pushToast({
             tone: 'success',
@@ -6256,6 +5952,15 @@ function AuthenticatedApp() {
         onOpenBilling={() => app.navigate('billing')}
         onOpenJob={(id) => app.openJob(id)}
         onOpenPresets={() => app.navigate('fieldServicePresets')}
+        onManageTemplates={() => app.navigate('fieldServiceProofTemplates')}
+      />
+    );
+  } else if (app.view === 'fieldServiceProofTemplates') {
+    content = (
+      <FieldServiceProofTemplatesView
+        planRequired={!(app.entitlements || []).includes('field_service')}
+        onOpenBilling={() => app.navigate('billing')}
+        onOpenProofPacks={() => app.navigate('fieldServiceProofPacks')}
       />
     );
   } else if (app.view === 'fieldServiceSlaReport') {
@@ -6342,10 +6047,6 @@ function AuthenticatedApp() {
         summary={onboardingSummary}
         steps={onboardingSteps}
         onGoTo={(id) => {
-          if (id === 'org_profile') {
-            void openOrgProfile();
-            return;
-          }
           const view = onboardingStepTargetView(id);
           if (view) app.navigate(view as AppView);
         }}
@@ -9084,7 +8785,7 @@ function AuthenticatedApp() {
               ? () => void openOrgSwitcher()
               : undefined
           }
-          onSettingsClick={() => void openSettings()}
+          onSettingsClick={() => app.navigate('settings')}
           orgName={currentOrg?.name}
           orgMeta={
             isDriverRole(userRoles)
@@ -9142,7 +8843,7 @@ function AuthenticatedApp() {
               id: 'settings',
               label: t('account.menu.settings', { defaultValue: 'Profile & settings' }),
               onSelect: () => {
-                void openSettings();
+                app.navigate('settings');
               },
             },
             ...(allowAdmin
@@ -9153,7 +8854,7 @@ function AuthenticatedApp() {
                       defaultValue: 'Organization profile',
                     }),
                     onSelect: () => {
-                      void openOrgProfile();
+                      app.navigate('orgSettings');
                     },
                   },
                 ]
@@ -9162,7 +8863,7 @@ function AuthenticatedApp() {
               id: 'change-password',
               label: t('account.menu.changePassword', { defaultValue: 'Change password' }),
               onSelect: () => {
-                void openSettings();
+                app.navigate('settings');
               },
             },
             {

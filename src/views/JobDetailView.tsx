@@ -90,6 +90,8 @@ export interface JobDetailViewProps {
   }>;
   onRevokeTrackingLink?: (id: string) => void;
   onCopyTrackingLink?: (url: string) => void;
+  /** Share analytics entitlement (tracking_links). */
+  trackingAnalyticsEnabled?: boolean;
   blockers?: AssignmentBlocker[];
   onOpenBlockingWorkOrder?: (workOrderId: string) => void;
   /** Cold-chain entitlement: show shipment profile + excursion strip (CC3). */
@@ -256,6 +258,7 @@ export function JobDetailView({
   trackingLinks,
   onRevokeTrackingLink,
   onCopyTrackingLink,
+  trackingAnalyticsEnabled,
   blockers,
   onOpenBlockingWorkOrder,
   coldChainEnabled,
@@ -278,11 +281,42 @@ export function JobDetailView({
     suggestedStopIds: string[];
     savings: { durationS: number; distanceM: number };
   } | null>(null);
+  const [linkOpens, setLinkOpens] = useState<Record<string, { opens: number; lastViewedAt?: string }>>(
+    {},
+  );
 
   useEffect(() => {
     setOptSuggest(null);
     setOptError(null);
   }, [job.id]);
+
+  useEffect(() => {
+    if (!trackingAnalyticsEnabled || !job.id) {
+      setLinkOpens({});
+      return;
+    }
+    let cancelled = false;
+    void api
+      .getJobTrackingLinksAnalytics(job.id)
+      .then((res) => {
+        if (cancelled) return;
+        const map: Record<string, { opens: number; lastViewedAt?: string }> = {};
+        for (const row of res.links || []) {
+          if (!row.linkId) continue;
+          map[row.linkId] = {
+            opens: row.opens ?? 0,
+            lastViewedAt: row.lastViewedAt,
+          };
+        }
+        setLinkOpens(map);
+      })
+      .catch(() => {
+        if (!cancelled) setLinkOpens({});
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [job.id, trackingAnalyticsEnabled, trackingLinks?.length]);
 
   const stopOrderKey = stops.map((s) => `${s.id}:${s.seq}`).join(',');
   useEffect(() => {
@@ -1148,6 +1182,9 @@ export function JobDetailView({
                           ? ` · ${t('tracking.expires', {
                               when: formatDateTime(link.expiresAt, i18n.language),
                             })}`
+                          : ''}
+                        {trackingAnalyticsEnabled && linkOpens[link.id]
+                          ? ` · ${t('tracking.opens', { count: linkOpens[link.id].opens })}`
                           : ''}
                       </div>
                       {url && !revoked && !expired ? (
