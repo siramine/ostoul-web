@@ -216,6 +216,47 @@ export function ColdChainLiveView({ vehicles, mode = 'live' }: ColdChainLiveView
     if (!vehicleId && vehicles[0]?.id) setVehicleId(vehicles[0].id);
   }, [vehicles, vehicleId]);
 
+  // One-shot: prefer a vehicle that actually has cold-chain samples / open excursions.
+  useEffect(() => {
+    if (!vehicles.length) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const open = await api.listColdChainExcursions({ status: 'open' });
+        const ids = new Set(vehicles.map((v) => v.id));
+        const fromOpen = (open.items || []).find(
+          (e) => e && typeof e === 'object' && ids.has(String((e as Excursion).vehicleId)),
+        ) as Excursion | undefined;
+        if (!cancelled && fromOpen?.vehicleId) {
+          setVehicleId(fromOpen.vehicleId);
+          return;
+        }
+        for (const v of vehicles) {
+          if (cancelled) return;
+          try {
+            const live = await api.coldChainLive(v.id);
+            const ch = Array.isArray(live.channels) ? (live.channels as LiveChannel[]) : [];
+            const hasSample = ch.some(
+              (c) => c.value != null || c.boolValue != null || Boolean(c.updatedAt),
+            );
+            if (hasSample) {
+              if (!cancelled) setVehicleId(v.id);
+              return;
+            }
+          } catch {
+            /* try next */
+          }
+        }
+      } catch {
+        /* keep default selection */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot prefer on first vehicle list
+  }, [vehicles.length]);
+
   const refresh = useCallback(async () => {
     if (!vehicleId) return;
     setLoading(true);

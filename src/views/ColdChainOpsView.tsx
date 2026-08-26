@@ -171,6 +171,29 @@ export function ColdChainOpsView({ vehicles, mode, allowWrite }: ColdChainOpsVie
     if (!vehicleId && vehicles[0]?.id) setVehicleId(vehicles[0].id);
   }, [vehicles, vehicleId]);
 
+  // One-shot: prefer a vehicle that already has calibrations on file.
+  useEffect(() => {
+    if (!vehicles.length || mode !== 'calibrations') return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await api.listColdChainCalibrations({});
+        const ids = new Set(vehicles.map((v) => v.id));
+        const hit = (res.items || []).find((r) => {
+          const vid = String((r as { vehicleId?: string }).vehicleId || '');
+          return vid && ids.has(vid);
+        }) as { vehicleId?: string } | undefined;
+        if (!cancelled && hit?.vehicleId) setVehicleId(hit.vehicleId);
+      } catch {
+        /* keep default */
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-shot prefer
+  }, [vehicles.length, mode]);
+
   const plateFor = (id: string) => vehicles.find((v) => v.id === id)?.plate || id;
 
   const refreshCals = useCallback(async () => {

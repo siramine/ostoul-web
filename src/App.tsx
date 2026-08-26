@@ -4028,6 +4028,7 @@ function AuthenticatedApp() {
         vehicles={app.vehicles}
         activeTrips={activeFromApi}
         actionQueue={actionQueueSorted}
+        cluster={app.cluster}
         pulse={pulse}
         trendMeta={trendMeta}
         analyticsPlanRequired={!hasAnalytics}

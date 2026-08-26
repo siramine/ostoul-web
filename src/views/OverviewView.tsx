@@ -120,6 +120,8 @@ export interface OverviewViewProps {
   onOpenCompliance?: () => void;
   onOpenReportingHub?: () => void;
   hubSpendSummary?: HubSpendSummary | null;
+  /** Live-map clustering preference (same as Map view). */
+  cluster?: boolean;
 }
 
 function statDeltaClass(tone: StatCard['tone']): string {
@@ -179,6 +181,7 @@ export function OverviewView({
   onOpenCompliance,
   onOpenReportingHub,
   hubSpendSummary,
+  cluster = true,
 }: OverviewViewProps) {
   const { t: tr, i18n } = useTranslation();
   const resolvedSubtitle = subtitle ?? tr('overview.subtitleDefault');
@@ -561,6 +564,7 @@ export function OverviewView({
               vehicles={vehicles}
               onVehicleSelect={onVehicleSelect}
               footer={resolvedMapFooter}
+              cluster={cluster}
             />
           </Panel>
 
