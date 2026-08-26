@@ -10,3 +10,6 @@ public/mapbox-gl-rtl-text.js
 test-results
 playwright-report
 *-audit-screenshots
+
+# Client brochure leave-behind (screenshots, PDF, generated HTML)
+docs/brochure/
